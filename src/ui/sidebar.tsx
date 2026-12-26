@@ -14,6 +14,7 @@ import {
   addProject,
   archive,
   bringBack,
+  idle,
   newTask,
   openCrew,
   openSaved,
@@ -87,7 +88,20 @@ function Open({ task, on, when, pinned = false }: { task: Task; on: boolean; whe
   );
 }
 
-function Saved({ meta, project, now, pinned = false }: { meta: SessionMeta; project: string; now: number; pinned?: boolean }): ReactNode {
+function Saved({
+  meta,
+  project,
+  now,
+  on,
+  pinned = false,
+}: {
+  meta: SessionMeta;
+  project: string;
+  now: number;
+  /** It is on its way to the front. */
+  on: boolean;
+  pinned?: boolean;
+}): ReactNode {
   const { t, lang } = useWords();
   return (
     <Line
@@ -97,7 +111,7 @@ function Saved({ meta, project, now, pinned = false }: { meta: SessionMeta; proj
       stands={age(meta.updated, now, lang)}
       actions={() => savedActions(t, meta, project, pinned)}
     >
-      <button type="button" className="row" onClick={() => void openSaved(meta, project)}>
+      <button type="button" className="row" aria-current={on} onClick={() => void openSaved(meta, project)}>
         <span className="cut">{meta.title}</span>
         <span className="tail age">{age(meta.updated, now, lang)}</span>
       </button>
@@ -114,7 +128,9 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
     const meta = project && state.saved[project]!.find((s) => s.id === id);
     const task = state.tasks.find((k) => k.state?.session === id);
     if (task) return [<Open key={id} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} pinned />];
-    return meta && !archived.includes(id) ? [<Saved key={id} meta={meta} project={project} now={now} pinned />] : [];
+    return meta && !archived.includes(id)
+      ? [<Saved key={id} meta={meta} project={project} now={now} on={state.opening === id} pinned />]
+      : [];
   });
   return rows.length ? (
     <section>
@@ -145,7 +161,7 @@ function Rows({ rows, state, now }: { rows: readonly Row[]; state: State; now: n
       {task ? (
         <Open task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} />
       ) : (
-        <Saved meta={meta!} project={project} now={now} />
+        <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
       )}
       {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.crew : null} />}
     </div>
@@ -156,13 +172,14 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
   const { t } = useWords();
   const [all, setAll] = useState(false);
   const old = rows.filter((r) => r.old).length;
+  const free = idle(state, path);
   return (
     <section>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}
-      <div className="project" title={path} data-glide={path} onContextMenu={(e) => openMenu(e, projectActions(t, path))}>
+      <div className="project" title={path} data-glide={path} onContextMenu={(e) => openMenu(e, projectActions(t, path, free))}>
         <Icon name="folder" size={15} />
         <span className="cut">{baseName(path)}</span>
-        <IconButton name="x" size={13} label={t("移除项目（文件不动）")} className="small" onClick={() => removeProject(path)} />
+        {free && <IconButton name="x" size={13} label={t("移除项目（文件不动）")} className="small" onClick={() => removeProject(path)} />}
         <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       <Rows rows={all ? rows : rows.filter((r) => !r.old)} state={state} now={now} />

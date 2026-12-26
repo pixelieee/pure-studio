@@ -257,6 +257,7 @@ const EN = {
   "先回一句，任务没有停": "A quick answer. The task goes on.",
   "任务已停，这条没有做": "The task had stopped. This was not done.",
   启动不了: "Cannot start",
+  正在打开: "Opening",
   设置: "Settings",
   旧任务: "Earlier",
 } as const;

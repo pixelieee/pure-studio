@@ -120,6 +120,46 @@ test("a saved task opens with its conversation", async () => {
   await app.is("document.querySelector('nav [aria-current=true] .cut').textContent", "整理导入顺序");
 });
 
+test("clicking a saved task again while it opens does not open it twice, and who goes elsewhere stays there", async () => {
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
+  const row = `[...document.querySelectorAll("nav .row")].find(e => e.textContent.includes("整理导入顺序"))`;
+  try {
+    await own.see("nav .row", "整理导入顺序");
+    await own.run(`${row}.click(); [...document.querySelectorAll("nav .row")].find(e => e.textContent.includes("新任务")).click()`);
+    await own.is(`${row}.parentElement.querySelectorAll(".age").length`, 1);
+    await own.see("h1", "接下来做什么");
+    await own.run(`${row}.click(); ${row}.click(); ${row}.click()`);
+    await own.see(".prose", "整理好了");
+    await own.is(`[...document.querySelectorAll("nav .row")].filter(e => e.textContent.includes("整理导入顺序")).length`, 1);
+  } finally {
+    await own.close();
+  }
+});
+
+test("a project is removed with its tasks, but not while one of them runs", async () => {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), "other-"));
+  const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh", theme: "dark" } });
+  const cross = `([...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(project)})?.querySelector('[aria-label^="移除项目"]') ?? null)`;
+  try {
+    await own.type("wait here");
+    await own.key("Enter");
+    await own.see(".now");
+    await own.is(`${cross} === null`, true);
+    await own.key("Escape");
+    await own.gone(".now");
+    await own.run(`${cross}.click()`);
+    await own.gone("nav .row", "wait here");
+    await own.see("h1", "接下来做什么");
+    await own.see(".where", path.basename(other));
+    await own.type("wait there");
+    await own.key("Enter");
+    await own.see(".now");
+  } finally {
+    await own.close();
+    fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
 test("a running task can be stopped", async () => {
   await start("wait");
   await app.see(".now", "npm test");

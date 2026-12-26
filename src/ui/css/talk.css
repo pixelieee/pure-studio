@@ -300,3 +300,15 @@
   font-size: 13px;
   color: var(--ink3);
 }
+/* A conversation on its way. The sign comes only when it takes long enough to be missed. */
+.opening {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  animation: late 0.2s 0.35s both;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}

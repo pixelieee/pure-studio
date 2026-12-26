@@ -7,7 +7,7 @@ import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { ContextMenu } from "./context-menu.tsx";
 import { Find } from "./find.tsx";
-import { Icon, IconButton, type IconName } from "./icons.tsx";
+import { Icon, IconButton, type IconName, Spinner } from "./icons.tsx";
 import { press } from "./keys.ts";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
@@ -219,6 +219,12 @@ function Stage({ state }: { state: State }): ReactNode {
       </div>
     );
   if (state.settings) return <Settings state={state} page={state.settings} />;
+  if (state.opening)
+    return (
+      <div className="opening">
+        <Spinner label={t("正在打开")} />
+      </div>
+    );
   if (!task) return needsKey(state) ? <Welcome /> : <Fresh state={state} />;
   return (
     <>

@@ -36,6 +36,9 @@ const colours = () =>
 /** The system draws the window's buttons over the page. Clear behind them, so a dialog's shade covers that corner too. */
 const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor, height: Math.round(BAR * settings.size) });
 
+/** Tests run while somebody works: their windows stay off the screen, take no keyboard and open nothing. */
+const aside = !!process.env.PURE_STUDIO_ASIDE;
+
 function open(): void {
   nativeTheme.themeSource = settings.theme;
   window = new BrowserWindow({
@@ -58,8 +61,6 @@ function open(): void {
       zoomFactor: settings.size,
     },
   });
-  // Tests run while somebody works: their windows stay off the screen and never take the keyboard.
-  const aside = !!process.env.PURE_STUDIO_ASIDE;
   if (aside) window.setPosition(-4000, 0);
   window.once("ready-to-show", () => (aside ? window?.showInactive() : window?.show()));
   window.on("closed", () => {
@@ -69,7 +70,7 @@ function open(): void {
   // The window shows one page of ours. Links open in the browser, and only web links.
   window.webContents.on("will-navigate", (e) => e.preventDefault());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+    if (/^https?:\/\//.test(url) && !aside) void shell.openExternal(url);
     return { action: "deny" };
   });
   const zh = () => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
@@ -133,7 +134,7 @@ handle("save", (v) => {
   writeSettings(file, settings);
 });
 handle("pickProject", async () => {
-  const picked = window && (await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] }));
+  const picked = !window || aside ? null : await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] });
   const dir = picked?.filePaths[0];
   if (!dir) return null;
   settings = checkSettings({ ...settings, projects: [dir, ...settings.projects] });
@@ -147,10 +148,15 @@ handle("stop", (task) => running().stop(text(task)));
 handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
 handle("read", (dir, name) => readFile(project(dir), text(name)));
 handle("reveal", async (dir, name) => {
-  if (name === undefined) await shell.openPath(project(dir));
-  else shell.showItemInFolder(await placeIn(project(dir), text(name)));
+  const place = name === undefined ? project(dir) : await placeIn(project(dir), text(name));
+  if (aside) return;
+  if (name === undefined) await shell.openPath(place);
+  else shell.showItemInFolder(place);
 });
-handle("revealOwn", async (name) => shell.showItemInFolder(await placeIn(os.homedir(), text(name))));
+handle("revealOwn", async (name) => {
+  const place = await placeIn(os.homedir(), text(name));
+  if (!aside) shell.showItemInFolder(place);
+});
 handle("mark", (dir) => snapshots.take(project(dir)));
 handle("changes", (dir, since) => {
   if (since === undefined) return changesOf(project(dir));
@@ -175,7 +181,7 @@ const told = new Map<string, Notification>();
 ipcMain.on("notify", (e, task, about, title, body) => {
   if (e.senderFrame !== window?.webContents.mainFrame || window?.isFocused()) return;
   if (!settings.notify[about === "waiting" ? "waiting" : "over"]) return;
-  if (process.env.PURE_STUDIO_ASIDE) return; // tests don't disturb whoever is at the machine
+  if (aside) return;
   const id = text(task);
   told.get(id)?.close();
   const n = new Notification({ title: text(title).slice(0, 100), body: text(body).slice(0, 200), silent: true });

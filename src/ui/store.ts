@@ -60,6 +60,8 @@ export interface State {
   tasks: Task[];
   /** The task in front, or null for the new-task page. */
   open: string | null;
+  /** The saved session that is on its way to the front; "" when none is. */
+  opening: string;
   /** The project the next task starts in. */
   project: string | null;
   /** Saved sessions by project, newest first. */
@@ -101,6 +103,7 @@ let state: State = {
   boot: null,
   tasks: [],
   open: null,
+  opening: "",
   project: null,
   saved: {},
   naming: "",
@@ -296,8 +299,13 @@ async function tell(id: string): Promise<void> {
   const [first, latest] = await Promise.all([mine.first, mine.latest]);
   if (!first || !latest) return;
   const end = task.thread.items.findLast((i) => i.kind === "end");
-  const last = await window.studio.changes(task.project, latest);
-  const files = first === latest ? last : await window.studio.changes(task.project, first);
+  let [last, files]: FileChange[][] = [[], []];
+  try {
+    last = await window.studio.changes(task.project, latest);
+    files = first === latest ? last : await window.studio.changes(task.project, first);
+  } catch {
+    return; // the folder is gone, or git gave up on it: the turn ends without a list
+  }
   change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
   if (state.review && state.open === id) await load(task, state.review.of);
 }
@@ -324,7 +332,7 @@ function rest({ id }: Task): void {
 
 function bringUp(id: string): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, settings: null, ...CLOSED });
+  set({ open: id, opening: "", settings: null, ...CLOSED });
   settle();
 }
 
@@ -354,7 +362,7 @@ export function save(patch: Partial<Settings>): void {
 }
 
 export function newTask(project = state.project): void {
-  set({ open: null, project, settings: null, ...CLOSED });
+  set({ open: null, opening: "", project, settings: null, ...CLOSED });
   if (project && !state.boot?.problem) void warm(project);
 }
 
@@ -387,6 +395,13 @@ export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.run
 
 const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state.boot?.settings.archived ?? []) });
 
+/** End what a task of this window has going, before it leaves the window. */
+function end(task: Task): void {
+  if (task.live) void window.studio.stop(task.id);
+  window.studio.closeShell(task.id);
+  marks.delete(task.id);
+}
+
 /** Put a session out of sight. The search still finds it, and opening it brings it back. */
 export function archive(session: string, title: string): void {
   const task = state.tasks.find((t) => t.state?.session === session);
@@ -396,9 +411,7 @@ export function archive(session: string, title: string): void {
   set({ gone });
   setTimeout(() => state.gone === gone && set({ gone: null }), 8000);
   if (!task) return;
-  if (task.live) void window.studio.stop(task.id);
-  window.studio.closeShell(task.id);
-  marks.delete(task.id);
+  end(task);
   closedHere.add(session);
   // Its last list may be older than its last message.
   const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated: Date.now() };
@@ -413,7 +426,23 @@ export function pin(session: string, on: boolean): void {
   save({ pinned: on ? [session, ...others] : others });
 }
 
-export const removeProject = (path: string): void => save({ projects: (state.boot?.settings.projects ?? []).filter((p) => p !== path) });
+/** Whether a project can be removed: nothing runs in it. */
+export const idle = (s: State, project: string): boolean => !s.tasks.some((t) => t.project === project && t.thread.running);
+
+/** Take a project off the list, and its tasks out of the window. Its files and its saved tasks stay as they are. */
+export function removeProject(path: string): void {
+  if (!state.boot || !idle(state, path)) return;
+  const mine = state.tasks.filter((t) => t.project === path);
+  mine.forEach(end);
+  const projects = state.boot.settings.projects.filter((p) => p !== path);
+  const { [path]: _, ...saved } = state.saved;
+  const next = state.project === path ? (projects[0] ?? null) : state.project;
+  const inFront = mine.some((t) => t.id === state.open);
+  set({ tasks: state.tasks.filter((t) => t.project !== path), saved, project: next });
+  save({ projects });
+  if (inFront) newTask(next);
+  else if (spare?.project === path) void warm(next ?? "");
+}
 
 export const unread = (id: string): void => change(id, (t) => ({ ...t, unread: true }));
 
@@ -433,10 +462,13 @@ export function bringBack(session: string): void {
 export async function openSaved(meta: SessionMeta, project: string): Promise<void> {
   const known = state.tasks.find((t) => t.state?.session === meta.id);
   if (known) return show(known.id);
+  if (state.opening === meta.id) return;
   if (state.boot?.settings.archived.includes(meta.id)) bringBack(meta.id);
   const id = `t${++count}`;
-  await window.studio.start(id, project);
+  // A long one takes a moment: show at once that it comes.
+  set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLOSED });
   try {
+    await window.studio.start(id, project);
     const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
       events: AgentEvent[];
       state: AgentState;
@@ -446,6 +478,9 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
     const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
     const thread = { ...apply(EMPTY, lines), running: false };
+    // The user went elsewhere, and may have come back this way meanwhile.
+    const wanted = state.opening === meta.id;
+    if (state.tasks.some((t) => t.state?.session === meta.id)) return void window.studio.stop(id);
     set({
       tasks: [
         ...state.tasks,
@@ -466,10 +501,14 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
         },
       ],
     });
-    show(id);
+    if (wanted) return show(id);
+    recent.push(id);
+    settle();
   } catch (e) {
-    set({ trouble: reason(e) });
     void window.studio.stop(id);
+    if (state.opening !== meta.id) return;
+    newTask(project);
+    set({ trouble: reason(e) });
   }
 }
 
@@ -743,8 +782,12 @@ export async function review(of: Pane["of"] = front(state)?.files ? "task" : "al
 }
 async function load({ id, project }: Task, of: Pane["of"]): Promise<void> {
   const since = of === "task" ? await marks.get(id)?.first : undefined;
-  const files = await window.studio.changes(project, since);
-  if (state.open === id && !state.settings) set({ review: { of, files } });
+  try {
+    const files = await window.studio.changes(project, since);
+    if (state.open === id && !state.settings) set({ review: { of, files } });
+  } catch (e) {
+    if (state.open === id) set({ review: { of, files: [] }, trouble: reason(e) });
+  }
 }
 
 function turnTo(task: Task, tab: Tab, crew: string | null = null): void {
@@ -809,5 +852,5 @@ export function go(way: "back" | "forward"): void {
   if (open && !settings) show(open);
   else if (!settings) newTask(project);
 }
-export const openSettings = (page: Page = "general"): void => set({ settings: page, ...CLOSED });
+export const openSettings = (page: Page = "general"): void => set({ settings: page, opening: "", ...CLOSED });
 export const leaveSettings = (): void => set({ settings: null });

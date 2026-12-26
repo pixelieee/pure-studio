@@ -33,10 +33,10 @@ export const savedActions = (t: T, meta: SessionMeta, project: string, pinned: b
   { name: t("归档"), icon: "archive", pick: () => archive(meta.id, meta.title) },
 ];
 
-export const projectActions = (t: T, path: string): Action[] => [
+/** `free`: nothing runs in it, so it can be removed. */
+export const projectActions = (t: T, path: string, free: boolean): Action[] => [
   { name: t("新任务"), icon: "plus", pick: () => newTask(path) },
   { name: t("打开所在文件夹"), icon: "folder", pick: () => void window.studio.reveal(path) },
   { name: t("复制路径"), icon: "copy", pick: () => copy(path) },
-  null,
-  { name: t("移除项目（文件不动）"), icon: "x", pick: () => removeProject(path) },
+  ...(free ? [null, { name: t("移除项目（文件不动）"), icon: "x" as const, pick: () => removeProject(path) }] : []),
 ];
