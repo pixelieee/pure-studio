@@ -157,7 +157,8 @@ test("a message sent while a task runs is answered at once, and the task goes on
   await app.key("Enter");
   await app.see(".item .mine", "mute");
   await app.gone(".waiting");
-  assert.equal(await app.run("document.querySelectorAll('.reply').length"), 1);
+  // Its place for an answer is there until the agent has said that there will be none.
+  await app.until("only the first answer to be left", () => app.run("document.querySelectorAll('.reply').length === 1"));
   await app.click(".send");
   await app.see(".note", "已停止");
 });
