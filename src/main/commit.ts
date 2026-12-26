@@ -71,7 +71,11 @@ export async function commit(
       await git(["--literal-pathspecs", "add", "-N", "-f", ...from], { input: listed(unknown) });
       fresh = unknown;
     }
-    await git(["--literal-pathspecs", "commit", "-q", "--only", `--message=${message}`, ...from], { env: ALONE, input: listed(paths) });
+    await git(["--literal-pathspecs", "commit", "-q", "--only", `--message=${message}`, ...from], {
+      env: ALONE,
+      input: listed(paths),
+      hooks: true,
+    });
     return { kind: "done", ...(await placeOf(git)) };
   } catch (e) {
     const gone = fresh.length ? git(["update-index", "--force-remove", "-z", "--stdin"], { input: listed(fresh) }) : "";

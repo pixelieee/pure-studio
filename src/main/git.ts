@@ -5,22 +5,31 @@ import { onPath } from "./programs.ts";
 
 const run = promisify(execFile);
 const MAX = 20 * 1024 * 1024;
-// The repository's own config may name programs to run on a diff or a status: turn those off.
+// The repository's own config may name programs to run on a diff or a status: turn those off. Its hooks run for a commit only.
 const SAFE = ["-c", "core.fsmonitor=false", "-c", "core.quotePath=false"];
+const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 
 /** Where git is, once it was found. */
 let program: string | null = null;
 
-export type Git = (args: string[], options?: { okay?: number; env?: Record<string, string>; input?: string }) => Promise<string>;
+export type Git = (
+  args: string[],
+  options?: { okay?: number; env?: Record<string, string>; input?: string; hooks?: true },
+) => Promise<string>;
 
-/** Git in one folder. `okay`: an exit code that is an answer, not a failure. `input`: what it reads. */
+/** Git in one folder. `okay`: an exit code that is an answer, not a failure. `input`: what it reads. `hooks`: let the repository's hooks run. */
 export const gitIn =
   (cwd: string): Git =>
-  async (args, { okay, env, input } = {}) => {
+  async (args, { okay, env, input, hooks } = {}) => {
     program ??= onPath("git");
     if (!program) throw new Error("git was not found on PATH");
     try {
-      const git = run(program, [...SAFE, ...args], { cwd, env: { ...process.env, ...env }, maxBuffer: MAX, windowsHide: true });
+      const git = run(program, [...SAFE, ...(hooks ? [] : NO_HOOKS), ...args], {
+        cwd,
+        env: { ...process.env, ...env },
+        maxBuffer: MAX,
+        windowsHide: true,
+      });
       if (input !== undefined) {
         git.child.stdin?.on("error", () => {}); // it ended before it read all; its exit code says why
         git.child.stdin?.end(input);

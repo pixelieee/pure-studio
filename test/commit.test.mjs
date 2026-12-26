@@ -182,6 +182,21 @@ test("a hook runs; when it says no there is no commit, its words are told, and t
   assert.equal(fs.readFileSync(path.join(r.top, ".git/seen"), "utf8"), "a.txt\n");
 });
 
+test("a look at the changes runs no hook", async () => {
+  const r = repo();
+  work(r);
+  r.hook("post-index-change", "touch .git/seen");
+  const seen = path.join(r.top, ".git/seen");
+  const touch = (time) => fs.utimesSync(path.join(r.top, "other.txt"), time, time); // git writes its index anew
+  touch(1);
+  r.git("status");
+  assert.ok(fs.existsSync(seen), "git by itself runs it");
+  fs.rmSync(seen);
+  touch(2);
+  await changesOf(r.cwd);
+  assert.ok(!fs.existsSync(seen));
+});
+
 test("what git can't do now is told by its kind, and changes nothing", async () => {
   const r = repo();
   r.put("a.txt", "2\n");
