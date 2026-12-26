@@ -87,6 +87,22 @@ pre,
 .lines {
   font: 400 12.5px / 20px var(--mono);
 }
+/* Words that lose their middle where there is no room (parts/middle.tsx). */
+.middle {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  overflow: hidden;
+  white-space: pre;
+}
+.middle > :nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.middle > :last-child {
+  flex: none;
+}
 :focus-visible {
   outline: none;
 }

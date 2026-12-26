@@ -76,6 +76,25 @@
 .where .pick {
   color: var(--ink);
 }
+.where .pick {
+  min-width: 0;
+}
+/* The branch, as quiet as a value. */
+.branch {
+  min-width: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink3);
+  transition: opacity var(--open) var(--ease);
+}
+@starting-style {
+  .branch {
+    opacity: 0;
+  }
+}
 /* One line: what does not fit is left out. */
 .ideas {
   flex: none;

@@ -118,7 +118,7 @@ export function Entry({
   off = false,
   pick,
 }: {
-  name: string;
+  name: ReactNode;
   icon?: IconName;
   note?: string;
   also?: ReactNode;

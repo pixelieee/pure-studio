@@ -84,7 +84,6 @@ for (const theme of ["light", "dark"])
     try {
       await app.see(".pick", "fake-1");
       await look("new task");
-      await point("nav .row", "新任务");
       await point("nav .row", "设置");
 
       await app.key("k", 2);
@@ -106,6 +105,7 @@ for (const theme of ["light", "dark"])
       await app.see(".ask");
       await look("a question");
       await point("nav .row", "整理导入顺序", ["nav .row", "write"]);
+      await point("nav .row", "新任务", ["nav .row", "write"]);
       await app.click(".ask .no");
       await app.see(".ask input:focus");
       await look("no, and what to do instead");

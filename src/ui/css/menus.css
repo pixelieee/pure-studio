@@ -107,6 +107,7 @@
 }
 /* The task's name in the title bar. */
 .pick.title {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 420px;
   margin-left: -6px;
@@ -141,6 +142,22 @@
 }
 .pick[data-menu] {
   background: var(--hov);
+}
+/* Projects: the name first, and as much of the folder as there is room for. */
+.menu:has(> .places) {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+}
+.places .entry:has(.also) .says {
+  flex: 0 0 auto;
+  max-width: 55%;
+  display: flex;
+}
+.places .also {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
 }
 /* A second menu, beside the entry it belongs to; its first entry stands level with that one. */
 .menu.beyond {

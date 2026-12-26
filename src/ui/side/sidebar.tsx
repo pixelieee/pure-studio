@@ -6,6 +6,7 @@ import { useWords } from "../context.ts";
 import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
+import { Middle } from "../parts/middle.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { restful, type State, type Task } from "../state/state.ts";
@@ -183,7 +184,7 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
         <button type="button" className="folder" aria-expanded={!folded} onClick={() => fold(path)}>
           <Icon name="folder" size={16} />
           <Icon name="down" size={16} />
-          <span className="cut">{baseName(path)}</span>
+          <Middle text={baseName(path)} />
         </button>
         <IconButton name="more" size={15} label={t("更多")} className="small" onClick={more} />
         <IconButton name="plus" size={15} label={t("新任务")} className="small" onClick={() => newTask(path)} />
@@ -212,7 +213,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
   return (
     <nav aria-label={t("任务")}>
       <div>
-        <button type="button" className="row strong" onClick={() => newTask()}>
+        <button type="button" className="row strong" aria-current={!state.open && !state.opening} onClick={() => newTask()}>
           <Icon name="plus" />
           <span className="cut">{t("新任务")}</span>
           <kbd>Ctrl N</kbd>

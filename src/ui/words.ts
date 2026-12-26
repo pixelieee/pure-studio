@@ -503,7 +503,7 @@ export function age(then: number, now: number, lang: "zh" | "en"): string {
     min < 1
       ? [0, "刚刚", "now"]
       : min < 60
-        ? [min, "分钟", "m"]
+        ? [min, "分", "m"]
         : min < 1440
           ? [Math.floor(min / 60), "小时", "h"]
           : [Math.floor(min / 1440), "天", "d"];

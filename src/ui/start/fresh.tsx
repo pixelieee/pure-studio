@@ -3,12 +3,15 @@ import type { DragEvent, ReactNode } from "react";
 import { Composer } from "../compose/composer.tsx";
 import { useWords } from "../context.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
-import { Entry, Menu } from "../parts/menu.tsx";
+import { Menu } from "../parts/menu.tsx";
+import { Middle } from "../parts/middle.tsx";
 import { baseName } from "../parts/path.ts";
+import { ProjectEntries } from "../side/project-entries.tsx";
 import { type } from "../state/messages.ts";
 import type { State } from "../state/state.ts";
 import { addProject, newTask } from "../state/tasks.ts";
 import type { Word } from "../words.ts";
+import { Branch } from "./branch.tsx";
 import { Sea } from "./word.tsx";
 
 /** Ways to begin. A click writes one into the message box; it is not sent. */
@@ -60,30 +63,20 @@ export function Fresh({ state }: { state: State }): ReactNode {
       <div className="frame">
         <div className="where">
           {projects.length ? (
-            <Menu label={t("项目")} text={baseName(state.project ?? "")} icon="folder">
+            <Menu label={t("项目")} text={<Middle text={baseName(state.project ?? "")} />} icon="folder">
               {(close) => (
-                <>
-                  {projects.map((p) => (
-                    <Entry
-                      key={p}
-                      name={baseName(p)}
-                      note={p}
-                      on={p === state.project}
-                      pick={() => {
-                        close();
-                        newTask(p);
-                      }}
-                    />
-                  ))}
-                  <Entry
-                    name={t("打开文件夹")}
-                    on={false}
-                    pick={() => {
-                      close();
-                      void addProject();
-                    }}
-                  />
-                </>
+                <ProjectEntries
+                  projects={projects}
+                  now={state.project}
+                  pick={(p) => {
+                    close();
+                    newTask(p);
+                  }}
+                  add={() => {
+                    close();
+                    void addProject();
+                  }}
+                />
               )}
             </Menu>
           ) : (
@@ -92,6 +85,7 @@ export function Fresh({ state }: { state: State }): ReactNode {
               {t("选择文件夹")}
             </button>
           )}
+          {state.project && <Branch key={state.project} project={state.project} />}
         </div>
         <Composer state={state} />
       </div>

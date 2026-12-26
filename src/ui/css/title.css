@@ -45,10 +45,17 @@ header .cut {
 .corner.reaching {
   --opened: 1;
 }
+/* A long project gives way to the name of the task, but is never gone. */
 .crumb {
+  max-width: 220px;
+  flex-shrink: 8;
   color: var(--ink3);
 }
+.crumb:has(.middle) {
+  min-width: 96px;
+}
 .thin {
+  flex: none;
   opacity: 0.6;
 }
 

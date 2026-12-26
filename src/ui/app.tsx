@@ -24,6 +24,7 @@ import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
+import { Middle } from "./parts/middle.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { baseName } from "./parts/path.ts";
 import { Count, total } from "./review/review.tsx";
@@ -98,7 +99,9 @@ function Header({ state }: { state: State }): ReactNode {
       {state.settings && <span>{t("设置")}</span>}
       {task && !state.settings && (
         <>
-          <span className="crumb">{baseName(task.project)}</span>
+          <span className="crumb">
+            <Middle text={baseName(task.project)} />
+          </span>
           <span className="crumb thin">/</span>
           {state.worker ? (
             <>
