@@ -13,6 +13,7 @@ import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle,
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
+import { usedAt } from "./used.ts";
 
 /** New tasks that still go by their first message, with the times a name may yet be asked for. */
 export const nameless = new Map<string, number>();
@@ -159,7 +160,9 @@ export function archive(session: string, title: string): void {
   end(task);
   closedHere.add(session);
   // Its last list may be older than its last message.
-  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated: Date.now() };
+  const listed = state.saved[task.project]?.find((s) => s.id === session);
+  const updated = usedAt(task.thread, listed) ?? Date.now();
+  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated };
   const others = (state.saved[task.project] ?? []).filter((s) => s.id !== session);
   set({ tasks: state.tasks.filter((t) => t !== task), saved: { ...state.saved, [task.project]: [meta, ...others] } });
   if (state.open === task.id) newTask(task.project);

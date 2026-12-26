@@ -53,6 +53,17 @@ test("five tasks of a project, open or not, the latest first; the older ones wai
   assert.equal(see(order(state([], { saved, archived: ["s-8"] }), null, false))[1], "9 7 6 5 4");
 });
 
+test("a task stands by its last turn, also while the list is older, and comes back there", () => {
+  const ended = task("x", "idle", { thread: { ...EMPTY, items: [{ kind: "end", id: 1, at: 5, took: 1, edited: false }] } });
+  const saved = { a: [meta("s-4", 4), meta("s-6", 6), meta("s-x", 2)] };
+  const o = order(state([ended], { saved }), null, false);
+  assert.equal(see(o)[1], "6 x 4");
+  const without = order(state([], { saved, archived: ["s-x"] }), o, true);
+  assert.equal(see(without)[1], "6 4");
+  const again = { a: [meta("s-6", 6), meta("s-x", 5), meta("s-4", 4)] };
+  assert.equal(see(order(state([], { saved: again }), without, true))[1], "6 x 4");
+});
+
 test("the task in front stays where it was clicked until it is left", () => {
   const saved = { a: [meta("s-3", 3), meta("s-2", 2), meta("s-1", 1)] };
   let o = order(state([], { saved }), null, false);

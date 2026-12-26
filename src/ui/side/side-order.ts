@@ -5,6 +5,7 @@
 import type { SessionMeta } from "../../shared/protocol.ts";
 import type { Worker } from "../crew/swarm.ts";
 import type { State, Task } from "../state/state.ts";
+import { usedAt } from "../state/used.ts";
 
 /** Tasks shown under a project before the older ones are asked for. */
 export const RECENT = 5;
@@ -121,8 +122,8 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
       ...listed.filter((s) => !here.has(s.id) && !archived.includes(s.id)).map((meta) => row({ project, meta })),
     ].filter((r) => !pinned.includes(r.key));
     up.push(...rows.filter(isUp));
-    // Not in the list yet: it was just used.
-    const used = (r: Row) => r.meta?.updated ?? Number.MAX_VALUE;
+    // Nothing says when: it was just used.
+    const used = (r: Row) => usedAt(r.task?.thread, r.meta) ?? Number.MAX_VALUE;
     const byTime = rows.filter((r) => !isUp(r)).sort((a, b) => used(b) - used(a));
     const back = held ? byTime.filter((r) => !was(r)) : [];
     const rest = settle(

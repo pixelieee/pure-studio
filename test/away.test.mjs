@@ -80,6 +80,30 @@ test("with the sidebar closed the way back lies over the page", async () => {
   await app.see("nav .line", "second");
 });
 
+test("tasks that were used here come back to where they stood", async () => {
+  for (const title of ["which one", "which two"]) {
+    await app.key("n", 2);
+    await app.type(title);
+    await app.key("Enter");
+    await app.see(".end");
+  }
+  await app.key("n", 2);
+  const rows = "[...document.querySelectorAll('nav .line .row > .cut')].map(r => r.textContent)";
+  await app.is(`${rows}.slice(0, 2)`, ["which two", "which one"]);
+  const before = await app.run(rows);
+  await archive("which two");
+  await archive("which one");
+  await app.click(".gone button", "撤销");
+  await app.is(rows, before);
+  // One comes back beside the other that is still open.
+  await app.run(`${row("which two")}.querySelector(".row").click()`);
+  await app.see(".end");
+  await app.key("n", 2);
+  await archive("which one");
+  await app.key("z", 2);
+  await app.is(rows, before);
+});
+
 test("a project that was removed comes back where it stood, folded as it was, with its tasks", async () => {
   const names = "[...document.querySelectorAll('.project .folder')].map(p => p.textContent)";
   const both = [one, two].map((p) => path.basename(p));
