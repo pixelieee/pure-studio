@@ -4,12 +4,13 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { addPictures, dropPicture, interrupt, submit, type, unquote } from "../state/messages.ts";
+import { configure } from "../state/settings.ts";
 import { front, type State } from "../state/state.ts";
 import { Quotes } from "../talk/quote.tsx";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { commandsFor } from "./commands.ts";
 import { useOffers, write } from "./offers.tsx";
-import { ModelPicker, ModePicker, SwarmSwitch } from "./pickers.tsx";
+import { ModelPicker, ModePicker, SwarmOn } from "./pickers.tsx";
 import { Usage } from "./usage.tsx";
 
 export function Composer({ state }: { state: State }): ReactNode {
@@ -99,6 +100,17 @@ export function Composer({ state }: { state: State }): ReactNode {
                   nameFile();
                 }}
               />
+              {agent?.swarm !== undefined && !running && (
+                <Entry
+                  name={t("协作")}
+                  note={t("把活分给几个 agent")}
+                  on={agent.swarm}
+                  pick={() => {
+                    close();
+                    void configure({ swarm: !agent.swarm });
+                  }}
+                />
+              )}
             </>
           )}
         </Menu>
@@ -121,7 +133,7 @@ export function Composer({ state }: { state: State }): ReactNode {
         )}
         <span className="fill" />
         {task && <Usage key={task.id} task={task} packs={state.packs} />}
-        {agent && <SwarmSwitch agent={agent} running={running} />}
+        {agent?.swarm && <SwarmOn running={running} />}
         {agent && <ModePicker agent={agent} />}
         <button
           type="button"

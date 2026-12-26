@@ -59,8 +59,9 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
 
 test("the user steps in with one worker: a message to it, what went wrong, and its end", async () => {
   await app.key("n", 2);
-  await app.click(".swarm[aria-pressed=false]");
-  await app.see(".swarm[aria-pressed=true]");
+  await app.click(".adds");
+  await app.click(".adds + .menu .entry", "协作");
+  await app.see(".swarm");
   await app.type("swarm it");
   await app.key("Enter");
   await app.click(".mates .row", "parser");

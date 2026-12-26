@@ -177,7 +177,7 @@ test("a slash offers what can be done now, by its name or its word", async () =>
   await app.type("协作");
   await app.is(ids, ["/swarm"]);
   await app.key("Enter");
-  await app.see(".swarm[aria-pressed=true]");
+  await app.see(".swarm");
   await app.is(text, "");
   await app.type("/pl");
   await app.key("Tab");
@@ -189,7 +189,7 @@ test("a slash offers what can be done now, by its name or its word", async () =>
   await app.see(".pick", "每次都问我");
   await app.type("/swarm");
   await app.key("Enter");
-  await app.see(".swarm[aria-pressed=false]");
+  await app.gone(".swarm");
 });
 
 test("the commands of a task: its name, its changes, away with it, and a new one", async () => {

@@ -93,22 +93,21 @@ export const ModePicker = ({ agent }: { agent: AgentState }): ReactNode => (
   <ModeMenu icon now={agent.mode} scope="只对这个任务生效。" pick={(mode) => void configure({ mode })} />
 );
 
-/** Whether it may give work to other agents. Nothing for a pure without the switch. */
-export function SwarmSwitch({ agent, running }: { agent: AgentState; running: boolean }): ReactNode {
+/** Stands in the message box while the work may be shared among agents; a click ends that. It is turned on in the menu of the plus. */
+export function SwarmOn({ running }: { running: boolean }): ReactNode {
   const { t } = useWords();
-  if (agent.swarm === undefined) return null;
-  const { swarm } = agent;
   return (
     <button
       type="button"
-      className="round swarm"
-      aria-label={t("协作")}
-      aria-pressed={swarm}
-      title={t(running ? "任务结束后才能开关协作" : swarm ? "协作已打开：它会把活分给几个 agent" : "协作：让它把活分给几个 agent")}
+      className="swarm"
+      aria-label={t("关闭协作")}
+      title={t(running ? "任务结束后才能开关协作" : "关闭协作")}
       disabled={running}
-      onClick={() => void configure({ swarm: !swarm })}
+      onClick={() => void configure({ swarm: false })}
     >
-      <Icon name="crew" />
+      <Icon name="crew" size={15} />
+      {t("协作")}
+      {!running && <Icon name="x" size={12} />}
     </button>
   );
 }

@@ -60,32 +60,33 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.see(".trouble", "no such model");
 });
 
-test("swarm is switched beside the mode: for the next task, between messages, and off in an opened one", async () => {
-  const on = () => app.run("document.querySelector('.swarm').getAttribute('aria-pressed')");
+test("swarm is turned on in the menu of the plus, stands in the box, and is turned off there; not while it works", async () => {
   await app.key("n", 2);
-  await app.see(".swarm");
-  await app.click(".swarm");
-  await app.see(".swarm[aria-pressed=true]");
+  await app.gone(".swarm");
+  await app.click(".adds");
+  await app.click(".adds + .menu .entry", "协作");
+  await app.see(".swarm", "协作");
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now", "npm test");
-  assert.equal(await on(), "true");
   await app.is("document.querySelector('.swarm').disabled", true);
+  await app.click(".adds");
+  await app.is("[...document.querySelectorAll('.adds + .menu .entry')].map(e => e.textContent).join()", "图片,文件");
+  await app.key("Escape");
   await app.click(".send");
   await app.see(".note", "已停止");
   await app.see(".swarm:not(:disabled)");
-  assert.equal(await on(), "true");
   await app.click(".swarm");
-  await app.see(".swarm[aria-pressed=false]");
+  await app.gone(".swarm");
   await app.key("n", 2);
   await app.see("h1", "接下来做什么");
-  await app.see(".swarm[aria-pressed=false]");
+  await app.gone(".swarm");
 });
 
 test("a saved task opens with its conversation", async () => {
   await app.click("nav .row", "整理导入顺序");
   await app.see(".prose", "整理好了");
-  await app.see(".swarm[aria-pressed=false]");
+  await app.gone(".swarm");
   await app.is("document.querySelector('nav [aria-current=true] .cut').textContent", "整理导入顺序");
 });
 
@@ -177,7 +178,9 @@ test("an older pure still works: no checklist, and a message waits its turn", as
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {
     await older.see(".pick", "fake-1");
-    await older.is("!!document.querySelector('.swarm')", false);
+    await older.click(".adds");
+    await older.is("[...document.querySelectorAll('.adds + .menu .entry')].map(e => e.textContent).join()", "图片,文件");
+    await older.key("Escape");
     await older.type("wait");
     await older.key("Enter");
     await older.see(".now", "npm test");
@@ -220,8 +223,9 @@ test("tasks at rest give their process back, and go on where they were when they
   await app.click(".pick", "fake-1");
   await app.click(".entry", "Fake 2");
   await app.see(".pick", "fake-2");
-  await app.click(".swarm");
-  await app.see(".swarm[aria-pressed=true]");
+  await app.click(".adds");
+  await app.click(".adds + .menu .entry", "协作");
+  await app.see(".swarm");
   for (const name of ["two", "three", "four"]) {
     await start(`which ${name}`);
     await session(name);

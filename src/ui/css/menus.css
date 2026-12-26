@@ -5,6 +5,26 @@
 }
 
 /* Menus: small choices beside the thing they change. */
+/* What is on besides the choices, with its way off. */
+.swarm {
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 8px;
+  background: var(--chipbg);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.swarm:not(:disabled):hover {
+  background: var(--here);
+}
+.swarm:disabled {
+  color: var(--ink2);
+  cursor: default;
+}
 .pick {
   height: 32px;
   padding: 0 6px 0 8px;

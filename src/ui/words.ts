@@ -65,8 +65,6 @@ const EN = {
   打开或收起终端: "Open or close the terminal",
   "已结束，按 Enter 重开": "It has ended. Press Enter to start again",
   协作: "Swarm",
-  "协作：让它把活分给几个 agent": "Swarm: let it share the work among agents",
-  "协作已打开：它会把活分给几个 agent": "Swarm is on: it shares the work among agents",
   任务结束后才能开关协作: "Swarm can be switched once the task ends",
   "主 agent": "Main agent",
   你: "You",

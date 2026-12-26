@@ -172,10 +172,6 @@ textarea:focus-visible {
   opacity: 0.45;
   cursor: default;
 }
-.round.swarm[aria-pressed="true"] {
-  background: var(--here);
-  color: var(--acc);
-}
 .main,
 .plain {
   height: 32px;
