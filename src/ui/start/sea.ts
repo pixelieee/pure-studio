@@ -8,7 +8,9 @@ declare const LOGO_WATER: Record<"water" | "surface", string>;
 
 /** The glass line: its height in px of the page and its ends, as in css/fresh.css, and the same in its picture. */
 const LINE = { height: 26, end: 45 };
-const PICTURE = { width: 842, height: 52, end: 90 };
+const PICTURE = { width: 842, end: 90 };
+/** By how many pixels the canvas grows. */
+const STEP = 256;
 /** With only the swell to show, a frame every so many ms is enough. */
 const SLOW_MS = 45;
 /** How long the window's speed is averaged; its place arrives in jumps. */
@@ -59,7 +61,12 @@ void main() {
   float start = mix(surface, level, smoothstep(0.0, 220.0, depth)) + 13.75;
   float down = (p.y - start + wind * light * smoothstep(10.0, 120.0, depth)) / (size.y - start);
   vec3 water = texture(body, vec2(p.x / size.x, clamp(down, 0.002, 0.998))).rgb;
-  vec3 glass = texture(line, vec2(p.x / size.x, (depth + 12.25) / ${LINE.height}.0)).rgb;
+  // The ends of the glass line as they are, the rest drawn out.
+  float end = ${LINE.end}.0, rest = ${PICTURE.end / PICTURE.width};
+  float along = p.x < end ? p.x / end * rest
+    : p.x > size.x - end ? 1.0 - (size.x - p.x) / end * rest
+    : mix(rest, 1.0 - rest, (p.x - end) / (size.x - 2.0 * end));
+  vec3 glass = texture(line, vec2(along, (depth + 12.25) / ${LINE.height}.0)).rgb;
   // Light from the left: a wave is brighter on that side, near the surface.
   water *= 1.0 + 0.16 * clamp(slope, -0.6, 0.6) * exp(-max(depth, 0.0) / 70.0);
   vec3 c = depth < -12.0 ? air : mix(glass, water, smoothstep(11.5, 13.5, depth));
@@ -79,6 +86,12 @@ void main() {
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
   colour = vec4(c + grain / 255.0, 1.0);
 }`;
+
+/**
+ * How many pixels the canvas has for so many that are needed. A new size costs more than a frame has time for, so it goes in
+ * steps: what is too much lies outside the page, at the top and the right.
+ */
+const room = (has: number, needs: number): number => (has >= needs && has - needs < 2 * STEP ? has : Math.ceil(needs / STEP) * STEP);
 
 const picture = async (svg: string): Promise<HTMLImageElement> => {
   const image = Object.assign(new Image(), { src: `data:image/svg+xml,${encodeURIComponent(svg)}` });
@@ -149,6 +162,8 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
   let frame = 0;
   let over = false;
   let wide = 0;
+  /** How many pixels wide the word was drawn. It and the glass line are drawn again only for a screen that shows more. */
+  let sharp = 0;
   let pause = 0;
   let [last, time, wind] = [0, 0, 0];
   /** Its middle, so that a wall that is pulled moves the water too. */
@@ -168,28 +183,30 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     if (!glass || !box.width || !box.height) return;
     const at = word.getBoundingClientRect();
     const ratio = devicePixelRatio;
-    canvas.width = Math.round(box.width * ratio);
-    canvas.height = Math.round(box.height * ratio);
-    paint.gl.viewport(0, 0, canvas.width, canvas.height);
-    paint.set("size", canvas.width / ratio, canvas.height / ratio);
+    const [width, height] = [Math.round(box.width * ratio), Math.round(box.height * ratio)];
+    const [roomX, roomY] = [room(canvas.width, width), room(canvas.height, height)];
+    if (canvas.width !== roomX) canvas.width = roomX;
+    if (canvas.height !== roomY) canvas.height = roomY;
+    canvas.style.width = `${roomX / ratio}px`;
+    canvas.style.height = `${roomY / ratio}px`;
+    paint.gl.viewport(0, 0, width, height);
+    paint.set("size", width / ratio, height / ratio);
     paint.set("ratio", ratio);
     paint.set("level", at.top + at.height / 2 - box.top);
     paint.set("place", at.left - box.left, at.top - box.top, at.width, at.height);
     water.resize(box.width, wide > 0 && Math.abs(box.width - wide) > JUMP);
     wide = box.width;
-    // The ends of the glass line as they are, the rest drawn out.
-    const line = paper(canvas.width, LINE.height * ratio);
-    const [w, h, e] = [line.canvas.width, line.canvas.height, LINE.end * ratio];
-    const { width, height, end } = PICTURE;
-    line.drawImage(glass, 0, 0, end, height, 0, 0, e, h);
-    line.drawImage(glass, end, 0, width - 2 * end, height, e, 0, w - 2 * e, h);
-    line.drawImage(glass, width - end, 0, end, height, w - e, 0, e, h);
-    paint.show(1, line.canvas);
-    const letters = paper(at.width * ratio, at.height * ratio);
-    letters.scale(letters.canvas.width / VIEW.width, letters.canvas.height / VIEW.height);
-    letters.translate(-VIEW.x, -VIEW.y);
-    letters.fill(shape, "evenodd");
-    paint.show(2, letters.canvas);
+    if (at.width * ratio !== sharp) {
+      sharp = at.width * ratio;
+      const line = paper(((PICTURE.width * LINE.end) / PICTURE.end) * ratio, LINE.height * ratio);
+      line.drawImage(glass, 0, 0, line.canvas.width, line.canvas.height);
+      paint.show(1, line.canvas);
+      const letters = paper(at.width * ratio, at.height * ratio);
+      letters.scale(letters.canvas.width / VIEW.width, letters.canvas.height / VIEW.height);
+      letters.translate(-VIEW.x, -VIEW.y);
+      letters.fill(shape, "evenodd");
+      paint.show(2, letters.canvas);
+    }
     draw();
   };
 
@@ -236,6 +253,7 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     const [body, line] = await Promise.all([picture(LOGO_WATER.water), picture(LOGO_WATER.surface)]);
     if (over) return;
     glass = line;
+    sharp = 0;
     const sheet = paper(body.width, body.height);
     sheet.drawImage(body, 0, 0);
     paint.show(0, sheet.canvas);
