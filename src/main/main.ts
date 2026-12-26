@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, nativeTheme, session, shell } from "electron";
-import type { Boot } from "../shared/bridge.ts";
+import type { Boot, Shown } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
@@ -10,6 +10,7 @@ import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
+import { Undo } from "./undo.ts";
 
 const PAGE = path.join(import.meta.dirname, "index.html");
 const BAR = 44;
@@ -26,6 +27,7 @@ const launch = agentLaunch(process.resourcesPath, process.env);
 // Snapshots serve this run only: what earlier runs left goes.
 const kept = path.join(app.getPath("userData"), "snapshots");
 const snapshots = new Snapshots(path.join(kept, String(process.pid)));
+const undo = new Undo(path.join(kept, String(process.pid)), snapshots);
 const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
 const shells = new Shells((news) => window?.webContents.send("shellNews", news));
 
@@ -142,11 +144,37 @@ handle("reveal", async (dir, name) => {
   if (name === undefined) await shell.openPath(project(dir));
   else shell.showItemInFolder(await placeIn(project(dir), text(name)));
 });
-handle("mark", (dir) => snapshots.take(project(dir)));
+/** The name of a snapshot; none stands for the last commit. */
+const snapshot = (v: unknown): string | undefined => {
+  if (v !== undefined && !/^[0-9a-f]{40,64}$/.test(text(v))) throw new Error("expected a snapshot");
+  return v as string | undefined;
+};
+const shown = (v: unknown): Shown[] => {
+  if (!Array.isArray(v)) throw new Error("expected changes");
+  return v.map((s) => ({ path: text(message(s).path), id: text(message(s).id) }));
+};
+/** What writes to a project, and what remembers how it is, one after the other. */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const mine = turn.then(work);
+  turn = mine.catch(() => {});
+  return mine;
+}
+handle("mark", (dir) => {
+  const cwd = project(dir);
+  return inTurn(() => snapshots.take(cwd));
+});
 handle("changes", (dir, since) => {
-  if (since === undefined) return changesOf(project(dir));
-  if (!/^[0-9a-f]{40,64}$/.test(text(since))) throw new Error("expected a snapshot");
-  return snapshots.since(project(dir), text(since));
+  const mark = snapshot(since);
+  return mark ? snapshots.since(project(dir), mark) : changesOf(project(dir));
+});
+handle("undo", (dir, files, since) => {
+  const [cwd, picked, mark] = [project(dir), shown(files), snapshot(since)];
+  return inTurn(() => undo.undo(cwd, picked, mark));
+});
+handle("takeBack", (dir, back) => {
+  const [cwd, id] = [project(dir), text(back)];
+  return inTurn(() => undo.takeBack(cwd, id));
 });
 handle("openShell", (task, dir, cols, rows) => shells.open(text(task), project(dir), count(cols), count(rows)));
 ipcMain.on("shell", (e, what, task, ...args) => {
@@ -192,7 +220,8 @@ let saved = false;
 app.on("before-quit", (e) => {
   if (saved || !tasks) return;
   e.preventDefault();
-  void tasks.stopAll().finally(() => {
+  // An undo that has begun is finished too.
+  void Promise.all([tasks.stopAll(), turn]).finally(() => {
     saved = true;
     app.quit();
   });

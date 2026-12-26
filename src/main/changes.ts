@@ -1,5 +1,5 @@
 // What changed in a project, from git: against the last commit, or since a snapshot taken before a task.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { FileChange } from "../shared/bridge.ts";
@@ -9,25 +9,58 @@ import { type Git, gitIn } from "./git.ts";
 const MAX_NEW = 200;
 /** New files larger than this stay out of a snapshot; they are data, not work. */
 const MAX_SIZE = 1024 * 1024;
-const DIFF = ["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
+// Whatever the user's own settings are, the answer has one form.
+const DIFF = [
+  ...["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--full-index", "-M", "--submodule=short"],
+  ...["--src-prefix=a/", "--dst-prefix=b/"],
+];
 
-/** Split `git diff` output into files. */
+/** A name as git writes it: in quotes when it holds a quote, a backslash or a control character. */
+function plain(name: string): string {
+  if (!name.startsWith('"')) return name;
+  const as: Record<string, string> = { a: "\x07", b: "\b", t: "\t", n: "\n", v: "\v", f: "\f", r: "\r" };
+  return name
+    .slice(1, -1)
+    .replace(/\\([0-7]{3}|.)/g, (_, c: string) => (c.length === 3 ? String.fromCharCode(Number.parseInt(c, 8)) : (as[c] ?? c)));
+}
+
+/** Split `git diff` output into files. Only a line feed ends a line here: a file may hold any other sign that breaks lines. */
 export function splitDiff(text: string): FileChange[] {
-  return text
-    .split(/^diff --git /m)
+  return `\n${text.replace(/\n$/, "")}`
+    .split("\ndiff --git ")
     .slice(1)
     .map((part) => {
-      const at = part.search(/^@@ /m);
-      const head = at < 0 ? part : part.slice(0, at);
-      const name = /^\+\+\+ b\/(.*)$/m.exec(head)?.[1] ?? /^--- a\/(.*)$/m.exec(head)?.[1] ?? /^a\/.* b\/(.*)$/m.exec(head)?.[1] ?? "";
-      const diff = at < 0 ? "" : part.slice(at);
-      const count = (sign: string) => diff.split("\n").filter((l) => l.startsWith(sign)).length;
-      return { path: name.replace(/\t$/, ""), diff, added: count("+"), removed: count("-") };
+      const lines = part.split("\n");
+      const at = lines.findIndex((l) => l.startsWith("@@ "));
+      const head = at < 0 ? lines : lines.slice(0, at);
+      const body = at < 0 ? [] : lines.slice(at);
+      const after = (key: string) => head.find((l) => l.startsWith(key))?.slice(key.length);
+      const was = after("new file mode ") === undefined;
+      const is = after("deleted file mode ") === undefined;
+      const from = after("rename from ");
+      // Both names are the same but for their first letter, unless it was renamed.
+      const both = head[0]!.slice(0, (head[0]!.length - 1) / 2);
+      const to = after("rename to ");
+      return {
+        ...(head.some((l) => l.startsWith("Binary files ")) ? { binary: true as const } : {}),
+        path: to === undefined ? plain(both).slice(2) : plain(to),
+        ...(from === undefined ? {} : { from: plain(from) }),
+        id: createHash("sha1").update(part).digest("hex"),
+        was,
+        is,
+        ...(head.some((l) => /^(index|(old|new|new file|deleted file) mode) .*\b160000$/.test(l)) ? { repository: true as const } : {}),
+        diff: body.join("\n"),
+        added: body.filter((l) => l.startsWith("+")).length,
+        removed: body.filter((l) => l.startsWith("-")).length,
+      };
     });
 }
 
-const newFiles = async (git: Git) =>
-  (await git(["ls-files", "--others", "--exclude-standard", "-z"])).split("\0").filter(Boolean).slice(0, MAX_NEW);
+const names = (out: string): string[] => out.split("\0").filter(Boolean);
+/** Names as git reads them from its input. */
+export const listed = (paths: Iterable<string>): string => [...paths].map((p) => `${p}\0`).join("");
+/** Files that git doesn't know. A repository inside the project is not one. */
+const newFiles = async (git: Git) => names(await git(["ls-files", "--others", "--exclude-standard", "-z"])).filter((f) => !f.endsWith("/"));
 const byPath = (files: FileChange[]) => files.sort((a, b) => a.path.localeCompare(b.path));
 
 /** Changed and new files, against the last commit. Empty outside a git repository. */
@@ -41,7 +74,8 @@ export async function changesOf(cwd: string): Promise<FileChange[]> {
   const base = await git(["rev-parse", "--verify", "-q", "HEAD"], { okay: 1 });
   const tracked = await git([...DIFF, "--relative", ...(base ? ["HEAD"] : ["--cached"]), "--"]);
   // --no-index exits with 1 when the files differ, which a new file always does.
-  const added = await Promise.all((await newFiles(git)).map((f) => git([...DIFF, "--no-index", "--", "/dev/null", f], { okay: 1 })));
+  const found = (await newFiles(git)).slice(0, MAX_NEW);
+  const added = await Promise.all(found.map((f) => git([...DIFF, "--no-index", "--", "/dev/null", f], { okay: 1 })));
   return byPath([...splitDiff(tracked), ...added.flatMap(splitDiff)]);
 }
 
@@ -51,6 +85,8 @@ export async function changesOf(cwd: string): Promise<FileChange[]> {
  */
 export class Snapshots {
   private readonly dir: string;
+  /** What was staged at each snapshot, as a tree too. */
+  private readonly staged = new Map<string, string>();
 
   constructor(dir: string) {
     this.dir = dir;
@@ -58,40 +94,131 @@ export class Snapshots {
 
   /** The project as it is now: the name of its tree, or "" where there is no repository or git fails. */
   async take(cwd: string): Promise<string> {
-    const index = path.join(this.dir, `index-${randomUUID()}`);
     try {
-      const git = gitIn(cwd);
-      const [real] = (await git(["rev-parse", "--path-format=absolute", "--git-path", "index"])).split(/\r?\n/);
-      const env = { ...(await this.env(git)), GIT_INDEX_FILE: index };
-      // With the times and sizes the index knows, only files that changed are read.
-      await fs.promises.copyFile(real!, index).catch(() => {});
-      const add = ["-c", "core.safecrlf=false", "add"];
-      await git([...add, "-u", "--", "."], { env });
-      const small = async (f: string) => (await fs.promises.stat(path.join(cwd, f))).size <= MAX_SIZE;
-      const found = await newFiles(git);
-      const fits = await Promise.all(found.map((f) => small(f).catch(() => false)));
-      const files = found.filter((_, i) => fits[i]);
-      if (files.length) await git(["--literal-pathspecs", ...add, "--", ...files], { env });
-      return (await git(["write-tree"], { env })).trim();
+      return await this.withIndex(cwd, async (git, env) => {
+        const staged = async () => {
+          // While a merge waits for the user there is no such tree.
+          const tree = await git(["write-tree"], { env }).catch(() => "");
+          await this.add(git, env, ["-u", "--", "."]);
+          return tree.trim();
+        };
+        const [index, found, ignored] = await Promise.all([staged(), newFiles(git), this.ignored(git)]);
+        const fits = await this.small(cwd, found.slice(0, MAX_NEW));
+        await this.add(git, env, [], fits);
+        const tree = (await git(["write-tree"], { env })).trim();
+        this.staged.set(tree, index);
+        const kept = new Set(fits);
+        const left = [...found.filter((f) => !kept.has(f)), ...ignored];
+        if (left.length) await fs.promises.writeFile(this.leftOf(tree), listed(left));
+        return tree;
+      });
     } catch {
       return "";
+    }
+  }
+
+  /** What was staged at a snapshot, or "". */
+  stagedAt = (tree: string): string => this.staged.get(tree) ?? "";
+
+  /**
+   * What changed since a snapshot. What was there already but is not in it, for its size or because git was to ignore
+   * it, is no change: it must never pass for a new file of the task.
+   */
+  async since(cwd: string, tree: string): Promise<FileChange[]> {
+    try {
+      return await this.withIndex(cwd, async (git, env) => {
+        const left = new Set(names(await fs.promises.readFile(this.leftOf(tree), "utf8").catch(() => "")));
+        const known = (f: string) => left.has(f) || [...f.matchAll(/\//g)].some((m) => left.has(f.slice(0, m.index + 1)));
+        const compare = async () => {
+          await this.add(git, env, ["-u", "--", "."]);
+          const out = names(await git(["diff", "--cached", "--no-renames", "--name-status", "--relative", "-z", tree, "--"], { env }));
+          return (sign: string) => out.filter((_, i) => i % 2 && out[i - 1] === sign);
+        };
+        const [by, found] = await Promise.all([compare(), newFiles(git)]);
+        const off = by("D");
+        // Gone from the list of git, but maybe not from the disk.
+        const there = await Promise.all(off.map((f) => isThere(cwd, f)));
+        const here = off.filter((_, i) => there[i]);
+        const old = new Set(off);
+        const fresh = found.filter((f) => !old.has(f) && !known(f)).slice(0, MAX_NEW);
+        const fits = await this.small(cwd, [...here, ...fresh]);
+        await this.add(git, env, ["-f"], fits);
+        const big = here.filter((f) => !fits.includes(f));
+        if (big.length) await setIndex(git, env, tree, big);
+        const more = by("A").filter(known);
+        if (more.length) await git(["update-index", "--force-remove", "-z", "--stdin"], { env, input: listed(more) });
+        return byPath(splitDiff(await git([...DIFF, "--cached", "--relative", tree, "--"], { env })));
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  /** Run git with a copy of the index, and new objects in a place of our own. */
+  async withIndex<T>(cwd: string, work: (git: Git, env: Record<string, string>) => Promise<T>): Promise<T> {
+    const index = path.join(this.dir, `index-${randomUUID()}`);
+    const git = gitIn(cwd);
+    try {
+      const { real, env } = await this.places(git);
+      // With the times and sizes the index knows, only files that changed are read.
+      await fs.promises.copyFile(real, index).catch(() => {});
+      return await work(git, { ...env, GIT_INDEX_FILE: index });
     } finally {
       await fs.promises.rm(index, { force: true });
     }
   }
 
-  /** What changed since a snapshot. */
-  async since(cwd: string, tree: string): Promise<FileChange[]> {
-    const now = await this.take(cwd);
-    if (!now || now === tree) return [];
-    const git = gitIn(cwd);
-    return byPath(splitDiff(await git([...DIFF, "--relative", tree, now, "--"], { env: await this.env(git) })));
-  }
+  /** The surroundings in which git finds the trees of snapshots. */
+  objects = async (git: Git): Promise<Record<string, string>> => (await this.places(git)).env;
 
-  private async env(git: Git): Promise<Record<string, string>> {
-    const [objects] = (await git(["rev-parse", "--path-format=absolute", "--git-path", "objects"])).split(/\r?\n/);
+  private async places(git: Git): Promise<{ real: string; env: Record<string, string> }> {
+    const out = await git(["rev-parse", "--path-format=absolute", "--git-path", "index", "--git-path", "objects"]);
+    const [real, objects] = out.split(/\r?\n/);
     const own = path.join(this.dir, "objects");
     await fs.promises.mkdir(own, { recursive: true });
-    return { GIT_OBJECT_DIRECTORY: own, GIT_ALTERNATE_OBJECT_DIRECTORIES: objects! };
+    return { real: real!, env: { GIT_OBJECT_DIRECTORY: own, GIT_ALTERNATE_OBJECT_DIRECTORIES: objects! } };
+  }
+
+  private leftOf = (tree: string): string => path.join(this.dir, `left-${tree}`);
+
+  private async add(git: Git, env: Record<string, string>, args: string[], files?: string[]): Promise<void> {
+    if (files && !files.length) return;
+    const from = files ? ["--pathspec-from-file=-", "--pathspec-file-nul"] : [];
+    const input = files ? { input: listed(files) } : {};
+    await git(["--literal-pathspecs", "-c", "core.safecrlf=false", "add", ...from, ...args], { env, ...input });
+  }
+
+  private async small(cwd: string, files: string[]): Promise<string[]> {
+    const fits = await Promise.all(
+      files.map((f) =>
+        fs.promises.lstat(path.join(cwd, f)).then(
+          (s) => s.size <= MAX_SIZE,
+          () => false,
+        ),
+      ),
+    );
+    return files.filter((_, i) => fits[i]);
+  }
+
+  /** What git ignores: files, and whole folders with a "/" at their end. */
+  private async ignored(git: Git): Promise<string[]> {
+    const all = names(await git(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]));
+    const folders = all.filter((f) => f.endsWith("/"));
+    if (!folders.length) return all;
+    // A folder that only happens to hold nothing else is on the list too; a new file in it is news.
+    const really = new Set(names(await git(["check-ignore", "-z", "--stdin"], { okay: 1, input: listed(folders.map((f) => `./${f}`)) })));
+    return all.filter((f) => !f.endsWith("/") || really.has(`./${f}`));
   }
 }
+
+/** Whether a file is on the disk under exactly this name: some disks find `a` when asked for `A`. */
+async function isThere(cwd: string, file: string): Promise<boolean> {
+  const folder = path.join(cwd, path.dirname(file));
+  const found = await fs.promises.readdir(folder, { withFileTypes: true }).catch(() => []);
+  return found.some((e) => e.name === path.basename(file) && !e.isDirectory());
+}
+
+/** Make the index say of these paths what a tree says; what the tree lacks leaves the index. */
+export const setIndex = async (git: Git, env: Record<string, string>, tree: string, paths: Iterable<string>): Promise<void> => {
+  await git(["--literal-pathspecs", "reset", "-q", tree, "--pathspec-from-file=-", "--pathspec-file-nul"], { env, input: listed(paths) });
+};

@@ -185,6 +185,20 @@ const EN = {
   评论: "Comment",
   写评论: "Write a comment",
   删除评论: "Delete comment",
+  全部撤销: "Undo all",
+  正在处理: "Working",
+  只改了名字: "Only renamed",
+  空文件: "Empty file",
+  内容没有变: "Same content",
+  恢复: "Restore",
+  "文件刚刚又变了，现在是最新的改动": "The files have just changed. These are the latest changes",
+  "文件又改过了，不能恢复": "The files have changed since and can't be restored",
+  "任务还在运行，现在不能动文件": "A task is running. Files can't be changed now",
+  "合并还没有完成，现在不能撤销": "Finish the merge first, then undo",
+  "还没有提交过，没有可以恢复的版本": "There is no commit to go back to yet",
+  不能在这里撤销: "This can't be undone here",
+  "没有成功，文件都没有动": "That failed. The files are as they were",
+  "没有全部恢复，原来的文件在这里": "Not everything could be put back. The files are kept here",
 } as const;
 
 export type Word = keyof typeof EN;

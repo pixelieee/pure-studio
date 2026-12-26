@@ -27,11 +27,36 @@ export interface Boot {
 
 export interface FileChange {
   path: string;
-  /** Unified diff text of this file, without the header; empty for a binary file. */
+  /** Its path before, when it was renamed. */
+  from?: string;
+  /** Names exactly this change: another one before or after it on the disk gives another name. */
+  id: string;
+  /** Whether the file was there before, and whether it is there now. */
+  was: boolean;
+  is: boolean;
+  binary?: true;
+  /** Not a file but a repository of its own. */
+  repository?: true;
+  /** Unified diff text of this file, without the header; empty for a binary file, and where no line changed. */
   diff: string;
   added: number;
   removed: number;
 }
+
+/** One change the window has shown, for doing something with exactly that. */
+export type Shown = Pick<FileChange, "path" | "id">;
+
+/**
+ * What came of an undo. `back`: its name, for taking it back. Only after "done" was anything changed:
+ * `stale`: the files are not as they were shown; `blocked`: something at this path is not ours to touch;
+ * `merging`: a merge waits for the user; `uncommitted`: there is no commit to go back to; `failed`: why, in the
+ * words of git or the system. `copies`: even that could not be put right, and here the files are kept.
+ */
+export type Undone =
+  | { kind: "done"; back: string }
+  | { kind: "stale" | "merging" | "uncommitted" }
+  | { kind: "blocked"; path: string }
+  | { kind: "failed"; why: string; copies?: string };
 
 /** One folder of a project: folders first. `more`: how many did not fit. */
 export interface Folder {
@@ -76,6 +101,10 @@ export interface Bridge {
   mark(project: string): Promise<string>;
   /** What changed since a mark of this run, or without one since the last commit. */
   changes(project: string, since?: string): Promise<FileChange[]>;
+  /** Put files back to how they were at a mark, or without one at the last commit. Only what was shown is touched. */
+  undo(project: string, shown: Shown[], since?: string): Promise<Undone>;
+  /** Take the last undo back, by its name; once, and only while its files are as it left them. */
+  takeBack(project: string, back: string): Promise<Undone>;
   /** What is in a folder of a project, by its path there; "" is the project itself. Git's ignored files are left out. */
   list(project: string, folder: string): Promise<Folder>;
   /** A file of a project, by its path there. Rejects for what lies outside, also behind a link. */

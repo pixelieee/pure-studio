@@ -26,3 +26,9 @@ export const gitIn =
       throw e;
     }
   };
+
+/** What a failed call says: git's own words, or the system's. */
+export const wordsOf = (e: unknown): string => {
+  const { stderr, message } = e as { stderr?: unknown; message?: unknown };
+  return (typeof stderr === "string" && stderr.trim()) || String(message ?? e);
+};

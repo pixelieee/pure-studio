@@ -1,4 +1,5 @@
 // What the user does with the changes in the pane, in the real window and a real repository.
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -59,7 +60,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await start("which first");
   await app.see(".end");
   await open();
-  await app.gone(".deal");
+  await app.gone(".deal .main");
   await app.is("document.querySelector('.mark-line.seen')", null);
   await point("items.reduce");
   await app.click(".mark-line.seen");
@@ -94,7 +95,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.see(".lines tr", "购物车");
   await app.is("document.querySelector('.comment textarea').value", "空的时候呢？要返回 0");
   await app.is("document.querySelector('.noted').previousElementSibling.textContent.includes('items.reduce')", true);
-  await app.gone(".deal");
+  await app.gone(".deal .main");
   await app.key("Enter");
 
   // The task runs: the message box keeps its words, and the comments go to the task at once.
@@ -104,7 +105,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.type("还没写完");
   await app.click(".deal .main", "发送 1 条评论");
   await app.gone(".comment");
-  await app.gone(".deal");
+  await app.gone(".deal .main");
   await app.see(".mine .about", "cart.mjs:3return items.reduce((n, i) => n + i.price, 0);");
   await app.see(".mine", "空的时候呢？要返回 0");
   await app.see(".reply", "还在跑测试");
@@ -119,7 +120,7 @@ test("a comment whose file is not changed any more is still there, with its line
   await app.see(".comment textarea:focus");
   await write("不对");
   await app.key("Enter");
-  await app.see(".deal");
+  await app.see(".deal .main");
   put("src/cart.mjs", first);
   await app.see(".sub button.name"); // what the task changed is known
   await app.click(".tabs button", "文件");
@@ -130,6 +131,70 @@ test("a comment whose file is not changed any more is still there, with its line
   await app.see(".deal .main", "发送 1 条评论");
   await app.click(".comment [aria-label=删除评论]");
   await app.gone(".comment");
-  await app.gone(".deal");
+  await app.gone(".deal .main");
   await app.see(".files .none", "没有改动");
+});
+
+const read = (name) => fs.readFileSync(path.join(project, name), "utf8").replaceAll("\r\n", "\n");
+
+test("files go back only after a yes, and can be brought again once", async () => {
+  await start("which undo");
+  await app.see(".end");
+  await app.key("D", 2 + 8);
+  await app.see(".sub button.name"); // the snapshot is made, and what the task changed is known
+  put("src/cart.mjs", "export const total = () => 0;\n");
+  put("src/more.mjs", "1\n");
+  fs.rmSync(path.join(project, "old.txt"));
+  await app.click(".tabs button", "文件");
+  await app.click(".tabs button", "改动");
+  await app.see(".sub .name", "这个任务的改动");
+  await app.see(".file .base", "more.mjs");
+  await app.click(".deal .plain", "全部撤销");
+  await app.see(".sure h2", "撤销 3 个文件的改动？");
+  await app.see(".sure p", "这些文件会恢复到任务开始前，其中 1 个新文件会删除。");
+  await app.key("Enter"); // the way out has the focus
+  await app.gone(".sure");
+  assert.equal(read("src/more.mjs"), "1\n");
+
+  // One file, by the button in its row.
+  await app.click(".file:has([title='src/more.mjs']) .back");
+  await app.see(".sure p", "src/more.mjs 是新文件，会删除。");
+  await app.click(".sure .main", "撤销");
+  await app.see(".deal .gone", "已撤销 1 个文件");
+  await app.gone(".file .base", "more.mjs");
+  assert.equal(fs.existsSync(path.join(project, "src/more.mjs")), false);
+  assert.equal(read("src/cart.mjs"), "export const total = () => 0;\n");
+
+  // Something else writes between the look and the yes.
+  await app.click(".deal .plain", "全部撤销");
+  await app.see(".sure h2", "撤销 2 个文件的改动？");
+  put("src/cart.mjs", "export const total = () => 1;\n");
+  await app.click(".sure .main", "撤销");
+  await app.see(".deal .trouble", "文件刚刚又变了，现在是最新的改动");
+  await app.see(".lines tr", "=> 1;");
+  assert.equal(fs.existsSync(path.join(project, "old.txt")), false);
+
+  await app.click(".deal .plain", "全部撤销");
+  await app.click(".sure .main", "撤销");
+  await app.see(".deal .gone", "已撤销 2 个文件");
+  await app.see(".files .none", "没有改动");
+  assert.deepEqual([read("src/cart.mjs"), read("old.txt")], [first, "one\ntwo\n"]);
+  await app.click(".deal .gone button", "恢复");
+  await app.see(".file .base", "old.txt");
+  await app.gone(".deal .gone");
+  assert.equal(read("src/cart.mjs"), "export const total = () => 1;\n");
+  assert.equal(fs.existsSync(path.join(project, "old.txt")), false);
+});
+
+test("while a task works in the project its files are left alone", async () => {
+  await app.see(".deal .plain", "全部撤销");
+  await app.see(".file .back");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  await app.gone(".deal");
+  await app.gone(".file .back");
+  await app.key("Escape");
+  await app.see(".note", "已停止");
+  await app.see(".deal .plain", "全部撤销");
 });
