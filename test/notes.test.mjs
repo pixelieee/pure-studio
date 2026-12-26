@@ -10,6 +10,7 @@ test("a comment stays with its line when the lines above it change, and is loose
   const at = (n) => [...place([n], all).at.keys()];
   assert.deepEqual(at(note(1, "add", 3, "new", "?")), [1], "the same words nearby");
   assert.deepEqual(at(note(1, "same", 3, "}", "?")), [2], "of two that read the same, the nearer one");
+  assert.deepEqual(at(note(1, "add", 3, "}", "?")), [2], "new since the last commit, but not to the task");
   assert.deepEqual(at(note(1, "del", 3, "x", "?")), [], "an added line is not the removed one");
   assert.equal(place([note(1, "add", 1, "gone", "?")], all).loose.length, 1);
 });
