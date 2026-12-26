@@ -5,8 +5,9 @@ import type { Task } from "../state/state.ts";
 import { Approval } from "./approval.tsx";
 import { Questions } from "./questions.tsx";
 
-export function Asks({ task }: { task: Task }): ReactNode {
-  const ask = task.thread.asks[0];
+/** `worker`: only what this one asks. */
+export function Asks({ task, worker }: { task: Task; worker?: string }): ReactNode {
+  const ask = task.thread.asks.find((a) => !worker || `${a.agent}/`.startsWith(`agent/${worker}/`));
   return (
     <Motion on={!!ask} kind="grow">
       {ask?.kind === "approve" && <Approval key={ask.id} task={task} ask={ask} />}

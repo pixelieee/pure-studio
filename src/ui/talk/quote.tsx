@@ -136,8 +136,9 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
       if (writing()) return;
       const selection = getSelection();
       const text = selection?.toString().trim().slice(0, MOST) ?? "";
-      const task = now().open;
-      if (!task || !box || !text || !selection!.rangeCount) return setPicked(null);
+      // A comment goes to the task with its next message; a worker has no such thing.
+      const { open: task, worker } = now();
+      if (!task || worker || !box || !text || !selection!.rangeCount) return setPicked(null);
       const range = selection!.getRangeAt(0).cloneRange();
       setPicked(box.contains(range.commonAncestorContainer) ? { task, range, text, writing: null } : null);
     };

@@ -68,8 +68,9 @@ export function newTask(project = state.project): void {
   if (project && !state.boot?.problem) void warm(project);
 }
 
-export function show(id: string): void {
-  bringUp(id);
+/** `worker`: the one whose conversation is shown instead of the task's own. */
+export function show(id: string, worker = ""): void {
+  bringUp(id, worker);
   change(id, (t) => ({ ...t, unread: false }));
 }
 

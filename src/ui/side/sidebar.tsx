@@ -9,7 +9,7 @@ import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, bringBack, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
-import { openCrew, openSettings } from "../state/view.ts";
+import { openSettings, openWorker } from "../state/view.ts";
 import { age } from "../words.ts";
 import { useGlide } from "./glide.ts";
 import { usePeek } from "./peek.tsx";
@@ -116,7 +116,10 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
     const project = projects.find((p) => state.saved[p]?.some((s) => s.id === id));
     const meta = project && state.saved[project]!.find((s) => s.id === id);
     const task = state.tasks.find((k) => k.state?.session === id);
-    if (task) return [<Open key={id} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} pinned />];
+    if (task)
+      return [
+        <Open key={id} task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} pinned />,
+      ];
     return meta && !archived.includes(id)
       ? [<Saved key={id} meta={meta} project={project} now={now} on={state.opening === id} pinned />]
       : [];
@@ -130,11 +133,11 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
 }
 
 /** The workers of a task, under it while they are news: as long as it runs, and while it is in front. */
-function Crewmates({ task, count, picked }: { task: Task; count: number; picked: string | null }): ReactNode {
+function Crewmates({ task, count, picked }: { task: Task; count: number; picked: string }): ReactNode {
   return (
     <div className="mates">
       {task.swarm.workers.slice(0, count).map((w) => (
-        <button key={w.name} type="button" className="row" aria-current={picked === w.name} onClick={() => openCrew(task.id, w.name)}>
+        <button key={w.name} type="button" className="row" aria-current={picked === w.name} onClick={() => openWorker(task.id, w.name)}>
           <span className="cut">{w.name}</span>
           <Sign state={w.state} />
         </button>
@@ -148,11 +151,11 @@ function Rows({ rows, state, now }: { rows: readonly Row[]; state: State; now: n
   return rows.map(({ key, project, task, meta, crew }) => (
     <div key={key} data-glide={key}>
       {task ? (
-        <Open task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} />
+        <Open task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />
       ) : (
         <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
       )}
-      {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.crew : null} />}
+      {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.worker : ""} />}
     </div>
   ));
 }

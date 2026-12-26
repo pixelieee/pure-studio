@@ -38,6 +38,8 @@ export type Item =
       missed?: true;
       side?: true;
       unsent?: true;
+      /** The main agent wrote it to a worker, in Markdown; not the user. */
+      told?: true;
       /** The workers its work was shared among. */
       team?: Mate[];
     }

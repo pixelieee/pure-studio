@@ -88,9 +88,9 @@ export function rest({ id }: Task): void {
   resting.set(id, window.studio.stop(id));
 }
 
-export function bringUp(id: string): void {
+export function bringUp(id: string, worker = ""): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, opening: "", settings: null, ...CLOSED });
+  set({ open: id, worker, opening: "", settings: null, ...CLOSED });
   settle();
 }
 

@@ -253,8 +253,10 @@ input.on("line", (line) => {
       if (!["review", "test-fixes"].includes(m.name) || m.content?.includes("late"))
         return error(`${m.name} is not working. Ask the agent to go on with it.`);
       const by = `agent/${m.name}`;
-      if (m.type === "steer_worker") say({ type: "user", content: m.content, steer: true }, by);
-      else say({ type: "subagent_end", path: by, stopReason: "interrupted", usage }, by);
+      if (m.type === "steer_worker") {
+        say({ type: "user", content: m.content, steer: true }, by);
+        say({ type: "text", delta: "好，照这个做。" }, by);
+      } else say({ type: "subagent_end", path: by, stopReason: "interrupted", usage }, by);
       return reply({ type: "worker", name: m.name, role: "general", state: m.type === "stop_worker" ? "stopped" : "working" });
     }
     case "answer":

@@ -1,10 +1,9 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
 import type { Settings } from "../shared/bridge.ts";
-import { interrupt } from "./state/messages.ts";
 import { resize } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { newTask } from "./state/tasks.ts";
-import { closePane, find, go, leaveSettings, openSettings, openTab, review, toggleSide } from "./state/view.ts";
+import { closePane, find, go, halt, leaveSettings, openSettings, openTab, review, toggleSide } from "./state/view.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
@@ -49,7 +48,7 @@ export const IN_TASK: Shortcut[] = [
   {
     name: "停止",
     keys: ["Esc"],
-    run: (s) => (s.settings ? leaveSettings() : front(s)?.thread.running && interrupt()),
+    run: (s) => (s.settings ? leaveSettings() : halt()),
   },
 ];
 

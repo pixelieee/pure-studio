@@ -1,7 +1,8 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
-import { received, sending } from "../crew/swarm.ts";
+import { busy as atWork, received, sending } from "../crew/swarm.ts";
 import { fold, look } from "../pane/tree.ts";
 import { firstMark, marks } from "./marks.ts";
+import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
 import { CLOSED, change, front, type Page, type Pane, reason, type State, set, state, type Tab, type Task, taskOf } from "./state.ts";
 import { newTask, show, suggest } from "./tasks.ts";
@@ -92,13 +93,37 @@ export function openCrew(task: string, worker = ""): void {
   turnTo(taskOf(task)!, "crew", worker);
 }
 
-/** Send a worker a message while it works. Throws with the agent's words. */
+/** Below this width of the window the pane lies over the conversation (page.css). */
+const COVERED = "(max-width: 1000px)";
+
+/** Show the conversation of a worker in the place of the task's own, or without a name that one again. */
+export function openWorker(task: string, name = ""): void {
+  if (name && !taskOf(task)?.talks?.[name]) return;
+  if (state.open !== task || state.settings) show(task, name);
+  else if (state.worker !== name) set({ worker: name });
+  if (matchMedia(COVERED).matches) closePane();
+}
+
+/** What the user is writing to a worker. */
+export const aim = (task: string, name: string, text: string): void => change(task, (t) => ({ ...t, aimed: { ...t.aimed, [name]: text } }));
+
+/** Stop what is in front: the worker, or the task with all of them. */
+export function halt(): void {
+  const task = front(state);
+  if (!state.worker) return void (task?.thread.running && interrupt());
+  if (task?.swarm.workers.some((w) => w.name === state.worker && atWork(w)))
+    void stopWorker(task.id, state.worker).catch((e: Error) => set({ trouble: e.message }));
+}
+
+/** Send a worker a message while it works. Throws with the agent's words, and what was written is there again. */
 export async function tellWorker(task: string, name: string, content: string): Promise<void> {
   change(task, (t) => ({ ...t, swarm: sending(t.swarm, name, content) }));
+  aim(task, name, "");
   try {
     await ask(task, { type: "steer_worker", name, content });
   } catch (e) {
     change(task, (t) => ({ ...t, swarm: received(t.swarm, name, content) }));
+    if (!taskOf(task)?.aimed?.[name]) aim(task, name, content);
     throw new Error(reason(e));
   }
 }
@@ -112,8 +137,9 @@ export async function stopWorker(task: string, name: string): Promise<void> {
 
 export const toggleSide = (): void => set({ side: !state.side });
 
-const there = ({ open, project, settings }: Place): boolean =>
-  !!settings || (open ? !!taskOf(open) : !!project && !!state.boot?.settings.projects.includes(project));
+const there = ({ open, worker, project, settings }: Place): boolean =>
+  !!settings ||
+  (open ? !!taskOf(open) && (!worker || !!taskOf(open)!.talks?.[worker]) : !!project && !!state.boot?.settings.projects.includes(project));
 
 /** Whether there is a step to take that way. */
 export const canGo = (s: State, way: "back" | "forward"): boolean => !!step(s.trail, way, there);
@@ -122,9 +148,9 @@ export const canGo = (s: State, way: "back" | "forward"): boolean => !!step(s.tr
 export function go(way: "back" | "forward"): void {
   const trail = step(state.trail, way, there);
   if (!trail) return;
-  const { open, project, settings } = trail.here;
+  const { open, worker, project, settings } = trail.here;
   set({ ...trail.here, trail, ...CLOSED });
-  if (open && !settings) show(open);
+  if (open && !settings) show(open, worker);
   else if (!settings) newTask(project);
 }
 

@@ -1,8 +1,9 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
-import { type ReactNode, StrictMode, useEffect, useMemo } from "react";
+import { Activity, type ReactNode, StrictMode, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
 import { press } from "./keys.ts";
 import { SidePane } from "./pane/pane.tsx";
@@ -20,7 +21,7 @@ import { type } from "./state/messages.ts";
 import { begin } from "./state/news.ts";
 import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
 import { addProject, archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
-import { canGo, find, go, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, find, go, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
@@ -94,7 +95,17 @@ function Header({ state }: { state: State }): ReactNode {
         <>
           <span className="crumb">{baseName(task.project)}</span>
           <span className="crumb thin">/</span>
-          <Title key={task.id} task={task} naming={state.naming === task.id} />
+          {state.worker ? (
+            <>
+              <button type="button" className="pick title" title={t("回到任务")} onClick={() => openWorker(task.id)}>
+                <span className="cut">{task.title}</span>
+              </button>
+              <span className="crumb thin">/</span>
+              <span className="cut">{state.worker}</span>
+            </>
+          ) : (
+            <Title key={task.id} task={task} naming={state.naming === task.id} />
+          )}
           <span className="fill" />
           <button
             type="button"
@@ -213,13 +224,20 @@ function Stage({ state }: { state: State }): ReactNode {
   if (!task) return needsKey(state) ? <Welcome /> : <Fresh state={state} />;
   return (
     <>
-      <section className="front" aria-label={task.title}>
-        <Talk key={task.id} thread={task.thread} unfold={!!state.boot?.settings.unfold} />
-        <div className="foot">
-          <Asks task={task} />
-          <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
-          <Composer state={state} />
-        </div>
+      <section className="front" aria-label={state.worker || task.title}>
+        {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
+        <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
+          <Talk thread={task.thread} unfold={!!state.boot?.settings.unfold} />
+        </Activity>
+        {state.worker ? (
+          <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />
+        ) : (
+          <div className="foot">
+            <Asks task={task} />
+            <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
+            <Composer state={state} />
+          </div>
+        )}
       </section>
       <Motion on={!!state.tab} kind="slide">
         {state.tab && <SidePane state={state} tab={state.tab} task={task} />}

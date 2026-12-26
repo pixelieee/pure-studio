@@ -1,6 +1,7 @@
 // The start of the window, and what comes from the agents by itself: their events, and the end of a turn.
 import type { FileChange, TaskNews } from "../../shared/bridge.ts";
 import { follow, halted } from "../crew/swarm.ts";
+import { overhear, silenced } from "../crew/talks.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { marks } from "./marks.ts";
@@ -29,10 +30,12 @@ function onNews(news: TaskNews[]): void {
     change(n.task, (t) => {
       const thread = apply(t.thread, n.lines);
       const finished = t.thread.running && !thread.running;
+      const talks = overhear(t.talks ?? {}, n.lines, t.swarm.mine);
       return {
         ...t,
         thread: ending === undefined ? thread : ended(thread, ending),
         swarm: ending === undefined ? follow(t.swarm, n.lines) : halted(follow(t.swarm, n.lines), Date.now()),
+        talks: ending === undefined ? talks : silenced(talks, Date.now()),
         live: ending === undefined && t.live,
         unread: t.unread || (finished && state.open !== t.id),
       };

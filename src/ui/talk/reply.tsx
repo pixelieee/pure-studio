@@ -26,8 +26,14 @@ export function Reply({ text, missed = false, side = false }: { text: string | n
 }
 
 /** What the user said; a side question says that it is one. */
-export function Mine({ text, side = false }: { text: string; side?: boolean }): ReactNode {
+export function Mine({ text, side, told }: { text: string; side?: boolean | undefined; told?: boolean | undefined }): ReactNode {
   const { t } = useWords();
+  if (told)
+    return (
+      <div className="mine told">
+        <Prose text={text} />
+      </div>
+    );
   return (
     <p className={side ? "mine side" : "mine"}>
       <Said message={text} />

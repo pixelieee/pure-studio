@@ -6,6 +6,7 @@ import type { Config } from "../../shared/config.ts";
 import type { AgentState, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
 import type { Swarm } from "../crew/swarm.ts";
+import type { Talks } from "../crew/talks.ts";
 import type { Tree } from "../pane/tree.ts";
 import type { Note } from "../review/notes.ts";
 import type { Hint } from "../talk/hints.ts";
@@ -27,6 +28,10 @@ export interface Task {
   title: string;
   thread: Thread;
   swarm: Swarm;
+  /** What each of its workers did and said, as far as this window has seen it. */
+  talks?: Talks;
+  /** What the user is writing to its workers, by name. */
+  aimed?: Record<string, string>;
   state: AgentState | null;
   /** Its process runs. */
   live: boolean;
@@ -84,6 +89,8 @@ export interface State {
   tasks: Task[];
   /** The task in front, or null for the new-task page. */
   open: string | null;
+  /** The worker of that task whose conversation is shown in its place; "" for none. */
+  worker: string;
   /** The saved session that is on its way to the front; "" when none is. */
   opening: string;
   /** The project the next task starts in. */
@@ -136,6 +143,7 @@ export let state: State = {
   boot: null,
   tasks: [],
   open: null,
+  worker: "",
   opening: "",
   project: null,
   saved: {},
@@ -156,7 +164,7 @@ export let state: State = {
   review: null,
   crew: null,
   finding: false,
-  trail: { past: [], here: { open: null, project: null, settings: null }, next: [] },
+  trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
   gone: null,
   skills: null,
   packs: false,
@@ -169,9 +177,10 @@ export const CLOSED = { tab: null, review: null, crew: null } as const;
 const listeners = new Set<() => void>();
 
 export const set = (change: Partial<State>): void => {
-  state = { ...state, ...change };
-  const { open, project, settings } = state;
-  state.trail = followed(state.trail, { open, project, settings });
+  // Whatever else comes to the front, a worker leaves it.
+  state = { ...state, ...("open" in change && { worker: "" }), ...change };
+  const { open, worker, project, settings } = state;
+  state.trail = followed(state.trail, { open, worker, project, settings });
   for (const l of listeners) l();
 };
 

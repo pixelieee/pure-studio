@@ -5,12 +5,11 @@ import { useWords } from "../context.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { wordsOf } from "../review/notes.ts";
 import type { Task } from "../state/state.ts";
-import { openCrew } from "../state/view.ts";
+import { openWorker } from "../state/view.ts";
 import { duration } from "../words.ts";
 import { partsOf } from "./gist.ts";
 import { Graph } from "./graph.tsx";
 import { Member } from "./members.tsx";
-import { Near } from "./near.tsx";
 import { useNow } from "./now.ts";
 import { Said } from "./passed.tsx";
 import { Replay } from "./replay.tsx";
@@ -75,7 +74,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
   );
   const names = [...swarm.workers.map((w) => w.name), ...Object.values(swarm.coming)];
   const places = new Map(names.map((n, i) => [n, i]));
-  const pick = useCallback((name: string) => openCrew(task.id, name === picked ? "" : name), [task.id, picked]);
+  const pick = useCallback((name: string) => openWorker(task.id, name), [task.id]);
   const go = (i: number | null) => {
     if (i !== null) setList("passed");
     else setSince(swarm.messages.at(-1)?.id ?? 0);
@@ -139,9 +138,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
                 over={setNear}
                 on={picked === w.name}
                 pick={pick}
-              >
-                {picked === w.name && <Near worker={w} task={task.state?.swarm && !back ? task.id : undefined} />}
-              </Member>
+              />
             ))
           : shown.messages
               .toReversed()

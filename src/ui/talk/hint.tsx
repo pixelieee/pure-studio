@@ -7,7 +7,9 @@ import { archive, newTask, noHints, suggest } from "../state/tasks.ts";
 
 export function HintLine(): ReactNode {
   const { t } = useWords();
-  const task = front(useStore());
+  const state = useStore();
+  // It is about the task, not about a worker that is shown in its place.
+  const task = state.worker ? undefined : front(state);
   const id = task?.id;
   const line = useRef<HTMLDivElement>(null);
   // Whoever comes back to the window may have committed elsewhere.

@@ -1,9 +1,10 @@
 // Where the user has been in this window, for going back and forward. Nothing of the window or the agent is in here.
 import type { Page } from "./state.ts";
 
-/** What fills the window: a task, else the settings, else the page for a new task in a project. */
+/** What fills the window: a task or one of its workers, else the settings, else the page for a new task in a project. */
 export interface Place {
   open: string | null;
+  worker: string;
   project: string | null;
   settings: Page | null;
 }
@@ -17,7 +18,8 @@ export interface Trail {
 const LONGEST = 50;
 
 /** Two places that are one stop: every page of the settings is the settings, every new task the new-task page. */
-const same = (a: Place, b: Place): boolean => (a.settings || b.settings ? !!a.settings === !!b.settings : a.open === b.open);
+const same = (a: Place, b: Place): boolean =>
+  a.settings || b.settings ? !!a.settings === !!b.settings : a.open === b.open && a.worker === b.worker;
 
 /** The trail once `place` fills the window. */
 export function follow(trail: Trail, place: Place): Trail {

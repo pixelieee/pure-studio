@@ -21,7 +21,6 @@ export const Member = memo(function Member({
   over,
   on,
   pick,
-  children,
 }: {
   worker: Worker;
   /** Its place among the workers, which is its mark. */
@@ -31,7 +30,6 @@ export const Member = memo(function Member({
   over: (name: string) => void;
   on: boolean;
   pick: (name: string) => void;
-  children?: ReactNode;
 }): ReactNode {
   const { t, lang } = useWords();
   const { name, state } = worker;
@@ -47,7 +45,6 @@ export const Member = memo(function Member({
         {part && <span className="part">{part}</span>}
         <span className="now-at">{doing(worker, t, lang)}</span>
       </button>
-      {children}
     </li>
   );
 });

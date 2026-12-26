@@ -13,12 +13,10 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
   // The same in the conversation, where a row opens the worker beside it.
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
   await app.see(".team .is-waiting", "等待你确认");
-  await app.click(".team button", "docs");
-  await app.see(".member.is-failed[aria-pressed=true]", "503");
+  await app.click("header .changes");
+  await app.see(".member.is-failed", "503");
+  await app.see(".member.is-waiting", "等待你确认");
   await app.see(".node", "review");
-  await app.is('document.querySelectorAll(".graph .node").length', 5);
-  await app.click(".node", "test-fixes");
-  await app.see(".member.is-waiting[aria-pressed=true]", "等待你确认");
   await app.is('document.querySelectorAll(".graph .node").length', 5);
   await app.is('!!document.querySelector(".replay, .again")', false);
 });
@@ -87,43 +85,6 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.see(".node.is-failed", "docs");
   await app.click("header .changes");
   await app.gone(".review");
-});
-
-test("the user steps in with one worker: a message to it, what went wrong, and its end", async () => {
-  await app.key("n", 2);
-  await app.click(".adds");
-  await app.click(".adds + .menu .entry", "协作");
-  await app.see(".swarm");
-  await app.type("swarm it");
-  await app.key("Enter");
-  await app.click(".mates .row", "parser");
-  await app.see(".member.is-done[aria-pressed=true]", "parser");
-  await app.is("document.querySelectorAll('.tell, .halt').length", 0);
-  await app.click(".node", "review");
-  await app.see(".node.is-working .spin");
-  await app.see(".close-up .halt");
-  const tell = async (text) => {
-    await app.run("document.querySelector('.tell input').focus()");
-    await app.call("Input.insertText", { text });
-    await app.key("Enter");
-  };
-  await tell("只看 parser.ts");
-  await app.click(".lists button", "消息");
-  await app.see(".message", "你→ review");
-  await app.see(".message", "只看 parser.ts");
-  await app.click(".lists button", "成员");
-  await app.is("document.querySelector('.tell input').value", "");
-  await tell("too late");
-  await app.see(".close-up .bad", "review is not working");
-  await app.is("document.querySelector('.tell input').value", "too late");
-  await app.key("Escape");
-  await app.see(".member.is-working[aria-pressed=true]");
-  await app.click(".halt");
-  await app.see(".member.is-stopped[aria-pressed=true]", "已停止");
-  await app.gone(".halt");
-  await app.click("header .changes");
-  await app.click(".send");
-  await app.see(".note", "已停止");
 });
 
 test("a message that the stopped task never got says so, for good", async () => {

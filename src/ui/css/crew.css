@@ -216,7 +216,7 @@
 .people > li {
   border-radius: 10px;
 }
-.people > li.is-near {
+.people > li:is(.is-near, :has(> .member[aria-pressed="true"])) {
   background: var(--pass);
 }
 .member {
@@ -344,55 +344,27 @@ button.more:hover {
 .more[aria-expanded="true"] .icon {
   transform: rotate(180deg);
 }
-.close-up {
-  padding: 0 10px 12px 42px;
+/* What the main agent told a worker is written like its other words, with lists and code. */
+.told.mine {
+  white-space: normal;
 }
-.tell {
-  height: 38px;
-  margin-top: 8px;
-  padding: 0 5px 0 13px;
+.told .prose {
+  font-size: inherit;
+}
+/* Under the conversation of a worker that is over: the way back, where the message box was. */
+.leave {
+  align-self: center;
+  height: 32px;
+  padding: 0 14px 0 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-radius: 12px;
-  background: var(--raise);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.tell input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-}
-.tell .send {
-  width: 28px;
-  height: 28px;
-}
-.did {
-  max-height: 190px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: var(--up);
-}
-.did > div:not(:last-child) {
-  height: 28px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  color: var(--ink3);
-  white-space: nowrap;
-}
-.did .mono {
-  flex: 1;
+  gap: 6px;
+  border-radius: 10px;
   color: var(--ink2);
 }
-.close-up > p.bad[role] {
-  margin: 6px 2px 0;
-  font-size: 13px;
-  color: var(--bad);
+.leave:hover {
+  background: var(--hov);
+  color: var(--ink);
 }
 /* The workers in the conversation. */
 .team {

@@ -106,7 +106,7 @@ export const TurnView = memo(
     return (
       <>
         {user?.pictures && <Thumbs pictures={user.pictures} />}
-        {user?.text && <Mine text={user.text} side={user.side} />}
+        {user?.text && <Mine text={user.text} side={user.side} told={user.told} />}
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
