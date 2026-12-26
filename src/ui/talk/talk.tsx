@@ -358,14 +358,14 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
           <Asides asides={asides} />
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">
-              <Said message={q} />
+              <Said message={q.text} />
               <span>{t("排队中")}</span>
             </p>
           ))}
           {!items.length &&
-            queued.map((q) => (
-              <p key={q} className="mine">
-                <Said message={q} />
+            queued.map((q, i) => (
+              <p key={i} className="mine">
+                <Said message={q.text} />
               </p>
             ))}
         </div>

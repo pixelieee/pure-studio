@@ -145,11 +145,13 @@ export function awake(task: Task): Promise<void> {
     await resting.get(task.id);
     await window.studio.start(task.id, task.project);
     const s = task.state;
-    if (s?.session) {
-      await ask(task.id, { type: "open", id: s.session });
+    // One that died before it took in the first message has saved nothing: the task begins again.
+    const saved = task.thread.items.some((i) => i.kind === "user" && !i.unsent);
+    if (s?.session && saved) await ask(task.id, { type: "open", id: s.session });
+    if (s?.provider && s.model) {
       const swarm = s.swarm ? { swarm: true } : {}; // opening a conversation turned it off
-      if (s.provider && s.model)
-        await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode, ...swarm });
+      const now = await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode, ...swarm });
+      if (!saved) change(task.id, (t) => ({ ...t, state: sized(t.state, now) }));
     }
     change(task.id, (t) => ({ ...t, live: true }));
   };

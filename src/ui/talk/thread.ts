@@ -24,9 +24,19 @@ export interface Step {
 export type Item =
   /**
    * `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. `side`:
-   * a side question, which the agent does not know of.
+   * a side question, which the agent does not know of. `unsent`: the agent was gone before it took the message in.
    */
-  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null; missed?: true; side?: true }
+  | {
+      kind: "user";
+      id: number;
+      pictures?: string[];
+      text: string;
+      aside?: number;
+      reply?: string | null;
+      missed?: true;
+      side?: true;
+      unsent?: true;
+    }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; text: string; began: number; took: number }
@@ -68,7 +78,7 @@ export interface Thread {
   items: Item[];
   asks: Ask[];
   /** Sent, not taken in by the agent yet. */
-  queued: string[];
+  queued: Waiting[];
   /** Sent while the task runs, not taken in yet, answered at once. */
   asides: Aside[];
   /** The agent's checklist of this task. */
@@ -78,6 +88,12 @@ export interface Thread {
   began: number;
   edited: boolean;
   next: number;
+}
+
+/** A message on its way to the agent. */
+export interface Waiting {
+  text: string;
+  pictures: readonly string[];
 }
 
 export const EMPTY: Thread = { items: [], asks: [], queued: [], asides: [], todos: null, running: false, began: 0, edited: false, next: 1 };
@@ -164,7 +180,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       const text = wordsOf(e.content);
       if (text === null) return { ...t, ...(t.running ? {} : fresh), running: true };
       const pictures = picturesIn(e.content);
-      const at = t.queued.indexOf(text);
+      const at = t.queued.findIndex((q) => q.text === text);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
       const [rest, reply] = at < 0 ? takenIn(t, text) : [t, {}];
       return add({ ...rest, ...fresh, queued, running: true }, { kind: "user", text, ...(pictures.length && { pictures }), ...reply });
@@ -236,12 +252,31 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
 /** The thread once its process is gone. `why` is empty when it was asked to stop. */
 export function ended(t: Thread, why: string): Thread {
   const asides = t.asides.flatMap((a) => (!a.side ? [{ ...a, missed: true as const }] : a.reply === null ? [] : [a]));
-  const rest = { ...t, queued: [], asides };
+  const items = (thread: Thread, { text, pictures }: Waiting) =>
+    add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true });
+  const rest = t.queued.reduce(items, { ...t, queued: [], asides });
   return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest);
 }
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
-export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: text ? [...t.queued, text] : t.queued, running: true });
+export const sent = (t: Thread, text: string, pictures: readonly string[] = []): Thread => ({
+  ...t,
+  queued: text ? [...t.queued, { text, pictures }] : t.queued,
+  running: true,
+});
+
+/** What the agent was gone too early to take in, and the conversation without it, so that it can go out again. */
+export function unsent(t: Thread): (Waiting & { rest: Thread }) | null {
+  const end = t.items.at(-1)?.kind === "note" ? t.items.length - 1 : t.items.length;
+  const from = t.items.findLastIndex((item, i) => i < end && !(item.kind === "user" && item.unsent)) + 1;
+  const lost = t.items.slice(from, end) as Extract<Item, { kind: "user" }>[];
+  if (!lost.length) return null;
+  return {
+    text: lost.map((m) => m.text).join("\n\n"),
+    pictures: lost.flatMap((m) => m.pictures ?? []),
+    rest: { ...t, items: t.items.slice(0, from) },
+  };
+}
 
 /** An answer goes out: its card leaves at once. */
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });

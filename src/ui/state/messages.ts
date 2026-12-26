@@ -5,7 +5,7 @@ import { UNOPENED } from "../pane/tree.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { withQuotes } from "../talk/quotes.ts";
-import { type Ask, answered, EMPTY, ended, sent } from "../talk/thread.ts";
+import { type Ask, answered, EMPTY, ended, sent, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
@@ -51,7 +51,10 @@ export async function submit(): Promise<void> {
   if (!text && !pictures.length) return;
   if (now) {
     const { draft, quotes } = now;
-    return say(now, text, pictures, { draft: "", quotes: [], pictures: [] }, { draft, quotes, pictures: now.pictures });
+    return say(now, text, pictures, {
+      gone: { draft: "", quotes: [], pictures: [] },
+      back: { draft, quotes, pictures: now.pictures },
+    });
   }
   set({ trouble: "" });
   const project = state.project;
@@ -70,7 +73,7 @@ export async function submit(): Promise<void> {
         id,
         project,
         title,
-        thread: sent(EMPTY, text),
+        thread: sent(EMPTY, text, pictures),
         swarm: ALONE,
         state: fresh,
         live: true,
@@ -87,27 +90,41 @@ export async function submit(): Promise<void> {
   window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
 }
 
-/** Say something to a task, whether it runs or not. `gone`: the task without what is sent; `back`: with it again, when that failed. */
-export async function say(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>, back: Partial<Task>): Promise<void> {
+/**
+ * Say something to a task, whether it runs or not. `typed`: the task without what the user wrote for it (`gone`), and
+ * with it again when it did not go out (`back`); without this the message stays in the conversation as not sent.
+ */
+export async function say(
+  task: Task,
+  text: string,
+  pictures: readonly string[],
+  typed?: { gone: Partial<Task>; back: Partial<Task> },
+): Promise<void> {
   set({ trouble: "" });
-  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue") return interject(task, text, pictures, gone);
+  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue")
+    return interject(task, text, pictures, typed?.gone ?? {});
   if (!task.thread.running) mark(task);
-  change(task.id, (t) => ({ ...t, ...gone, thread: sent(t.thread, text) }));
+  change(task.id, (t) => ({ ...t, ...typed?.gone, thread: sent(t.thread, text, pictures) }));
   try {
     await awake(task);
     window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
   } catch (e) {
-    change(task.id, (t) => ({ ...t, ...back, thread: ended(t.thread, reason(e)) }));
+    change(task.id, (t) => ({ ...t, ...typed?.back, thread: ended(typed ? { ...t.thread, queued: [] } : t.thread, reason(e)) }));
   }
 }
 
 /**
- * Let a task that failed go on. What the user said and every finished step are in its conversation already, so that
- * sending the message again would say it twice: the agent is told to continue. What is being typed stays.
+ * Let a task that failed go on. What the agent took in and every finished step are in its conversation already, so that
+ * sending the message again would say it twice: the agent is told to continue. What it never got goes out again. What
+ * is being typed stays.
  */
 export async function goOn(id: string): Promise<void> {
   const task = taskOf(id);
-  if (task && restful(task)) await say(task, translator(langOf(state.boot))("继续"), [], {}, {});
+  if (!task || !restful(task)) return;
+  const lost = unsent(task.thread);
+  if (!lost) return say(task, translator(langOf(state.boot))("继续"), []);
+  change(id, (t) => ({ ...t, thread: lost.rest }));
+  await say(task, lost.text, lost.pictures);
 }
 
 /** This agent is from before `aside`: a message sent while it works waits its turn. */
@@ -137,7 +154,7 @@ async function interject(task: Task, text: string, pictures: readonly string[], 
     if (again && !thread.running) mark(task);
     change(task.id, (t) => {
       const rest = unanswered(t.thread, mine);
-      return { ...t, thread: waits ? sent(rest, text) : rest };
+      return { ...t, thread: waits ? sent(rest, text, pictures) : rest };
     });
     if (again) window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
   }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
 import { quotesOf, withQuotes } from "../src/ui/talk/quotes.ts";
-import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/talk/thread.ts";
+import { answered, apply, EMPTY, ended, sent, turns, unsent } from "../src/ui/talk/thread.ts";
 import { gist } from "../src/ui/talk/todos.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
@@ -52,6 +52,20 @@ test("a note that pure adds for the model is not shown as the user's words", () 
   );
 });
 
+test("a message the agent was gone too early to take in stays in the conversation, and goes out again", () => {
+  const before = run(user("first"), { type: "text", delta: "ok" });
+  const died = ended(sent(sent(before, "look", ["data:image/png;base64,AA"]), "and there"), "crash");
+  assert.deepEqual(
+    died.items.map((i) => i.kind),
+    ["user", "text", "user", "user", "note"],
+  );
+  const { text, pictures, rest } = unsent(died);
+  assert.deepEqual([text, pictures, rest.items.length], ["look\n\nand there", ["data:image/png;base64,AA"], 2]);
+  // Taken in, or followed by something that was: it is not said twice.
+  assert.equal(unsent(ended(before, "crash")), null);
+  assert.equal(unsent(ended(apply(died, [ev(user("new"))]), "crash")), null);
+});
+
 test("changes are offered only when something that could change files ran", () => {
   const task = (allow, isError) =>
     run(
@@ -80,9 +94,9 @@ test("calls that run side by side each get their own result", () => {
 
 test("a sent message waits until the agent takes it in, once", () => {
   const waiting = sent(sent(EMPTY, "go"), "go");
-  assert.deepEqual([waiting.queued, waiting.running, waiting.items.length], [["go", "go"], true, 0]);
+  assert.deepEqual([waiting.queued.map((q) => q.text), waiting.running, waiting.items.length], [["go", "go"], true, 0]);
   const t = apply(waiting, [ev(user([{ type: "text", text: "go" }]))]);
-  assert.deepEqual([t.queued, t.items[0].text], [["go"], "go"]);
+  assert.deepEqual([t.queued.map((q) => q.text), t.items[0].text], [["go"], "go"]);
 });
 
 test("a question goes when it is answered, by us, by a rule or by the result", () => {

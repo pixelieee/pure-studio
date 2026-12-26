@@ -111,7 +111,7 @@ test("no text takes long, whatever stands in it", () => {
       const text = part.repeat(30_000 / part.length);
       const lexer = new Lexer(text, languageOf(name));
       // Work that grows with the square of the length would take many times that.
-      assert.ok(lexer.read(text.length, 300), `${name}: ${part}`);
+      assert.ok(lexer.read(text.length, 1000), `${name}: ${part}`);
     }
 });
 

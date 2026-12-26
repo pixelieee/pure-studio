@@ -114,6 +114,14 @@ test("a task that failed goes on from where it was, and the key or the model can
     await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
     await mine(["crash", "继续"]);
+
+    // It was gone before it took the message in: the words stay, and go out again.
+    await start("which came too soon");
+    await app.see(".note.bad", "pure 意外退出");
+    await mine(["which came too soon"]);
+    await app.click(".remedies button", "继续");
+    await app.see(".end");
+    await mine(["which came too soon"]);
   } finally {
     await app.close();
     fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

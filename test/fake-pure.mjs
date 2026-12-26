@@ -65,6 +65,11 @@ function save() {
 }
 
 function prompt(content, images = []) {
+  // It is gone before it took the message in, once: with a store it can tell.
+  if (content.includes("too soon") && store && !fs.existsSync(path.join(store, "gone"))) {
+    fs.writeFileSync(path.join(store, "gone"), "");
+    process.exit(4);
+  }
   running = true;
   state.title ||= content.slice(0, 40);
   save();
