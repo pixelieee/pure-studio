@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { agentLaunch } from "../src/main/agent-launch.ts";
 import { AgentProcess } from "../src/main/agent-process.ts";
 import { changesOf, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
@@ -23,6 +24,12 @@ test("a right click on text offers what the place allows", () => {
   assert.deepEqual(textMenu({ ...click, selected: true, link: "https://a.b" }), ["copy", "copyLink"]);
   assert.deepEqual(textMenu({ ...click, link: "file:///c:/a" }), []);
   assert.deepEqual(textMenu({ ...click, editable: true }), ["paste", "selectAll"]);
+});
+
+test("the agent is told what the window can draw", () => {
+  const { args } = agentLaunch("", { PURE_STUDIO_AGENT: fake });
+  assert.match(args[args.indexOf("--append-system-prompt") + 1], /mermaid/);
+  assert.ok("problem" in agentLaunch("", {}));
 });
 
 test("lines that are not ours are left out", () => {
