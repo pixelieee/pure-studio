@@ -32,7 +32,8 @@ export function place(notes: readonly Note[], all: readonly Row[]): { at: Map<nu
     let best = -1;
     let far = Number.POSITIVE_INFINITY;
     all.forEach((r, i) => {
-      if (r.kind !== n.kind || r.text !== n.text || Math.abs(r.line - n.line) >= far) return;
+      // A line that is new since the last commit may be an old one to the task; only a removed line is another thing.
+      if ((r.kind === "del") !== (n.kind === "del") || r.kind === "gap" || r.text !== n.text || Math.abs(r.line - n.line) >= far) return;
       best = i;
       far = Math.abs(r.line - n.line);
     });
