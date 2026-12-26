@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALONE, at, CARD, follow, halted, plan, received, sending } from "../src/ui/crew/swarm.ts";
+import { gist, opening, partsOf } from "../src/ui/crew/gist.ts";
+import { NODE, place } from "../src/ui/crew/place.ts";
+import { ALONE, at, follow, halted, received, sending } from "../src/ui/crew/swarm.ts";
 
 let clock = 0;
 const ev = (agent, event) => ({ kind: "event", agent, time: ++clock, event });
@@ -86,15 +88,46 @@ test("the next task's first worker begins a new picture; without one the old sta
 });
 
 test("one to twelve workers fit any width without touching", () => {
-  for (const width of [300, 340, 460, 720])
+  for (const width of [284, 320, 460, 720, 1100])
     for (let n = 1; n <= 12; n++) {
-      const p = plan(n, width);
-      assert.equal(p.cards.length, n);
-      p.cards.forEach((c, i) => {
-        assert.ok(c.x >= 0 && c.x + c.w <= width && c.w >= 120, `${n} in ${width}: ${JSON.stringify(c)}`);
-        for (const d of p.cards.slice(i + 1)) assert.ok(d.x >= c.x + c.w || c.x >= d.x + d.w || d.y >= c.y + CARD, `${n} in ${width}`);
+      const p = place(
+        Array.from({ length: n }, (_, i) => (i === 5 ? 240 : 100 + 4 * i)),
+        110,
+        width,
+      );
+      assert.equal(p.workers.length, n);
+      p.workers.forEach((b, i) => {
+        assert.ok(b.x >= 0 && b.x + b.w <= width && b.w >= 96, `${n} in ${width}: ${JSON.stringify(b)}`);
+        for (const d of p.workers.slice(i + 1)) assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + NODE, `${n} in ${width}`);
       });
     }
+});
+
+test("workers that were called for have their place before they start, unless the call failed", () => {
+  const call = (id, name) => lead({ type: "tool_call", id, name: "agent", input: { name, task: "x" } });
+  let s = follow(ALONE, [lead({ type: "user", content: "split it" }), call("1", "a"), call("2", "b"), call("3", "c")]);
+  assert.deepEqual(Object.values(s.coming), ["a", "b", "c"]);
+  s = follow(s, [start("a"), lead({ type: "tool_result", id: "3", name: "agent", output: "4 workers are busy", isError: true })]);
+  assert.deepEqual([s.goal, Object.values(s.coming), Object.keys(states(s))], ["split it", ["b"], ["a"]]);
+  assert.deepEqual(follow(s, [lead({ type: "done", stopReason: "interrupted" })]).coming, {});
+});
+
+test("the part of each worker is what the others were not told", () => {
+  const told = (what) =>
+    `You are one of three. Your task: on this machine (Windows, bash) ${what}\n\nPlease run:\n\n\`\`\`sh\nls\n\`\`\`\n\n- Be brief`;
+  assert.deepEqual(partsOf([told("read the **clocks**."), told("list the processes.")]), ["read the clocks.", "list the processes."]);
+  // A word is not cut, and what is alike by chance stays.
+  assert.deepEqual(partsOf(["Fix the parser.", "Fix the tests."]), ["Fix the parser.", "Fix the tests."]);
+  assert.deepEqual(partsOf(["Do it.", "Do it."]), ["Do it.", "Do it."]);
+  assert.deepEqual(partsOf(["你是小队的成员。修好它。"]), ["你是小队的成员。修好它。"]);
+});
+
+test("a message begins with its words, and its code is whole or not there", () => {
+  assert.equal(opening("Look at it.\n\nPlease run:\n\n```sh\nls\n```\n\nThen stop."), "Look at it.");
+  assert.equal(opening("Result:\n\n```\n1\n2\n3\n4\n5\n```"), "Result:\n\n```\n1\n2\n3\n```");
+  assert.equal(opening("```\n1\n```\nmore"), "```\n1\n```");
+  assert.equal(opening("no code"), "no code");
+  assert.equal(gist("Load:\n\n- 9 %\n- 47 °C\n\n| a | b |\n|---|---|\n| 1 | 2 |"), "Load: 9 % · 47 °C");
 });
 
 test("a message is the user's when they sent it, and the main agent's when the same words come again", () => {

@@ -3,7 +3,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { verbOf } from "../talk/verbs.ts";
-import { duration, type T } from "../words.ts";
+import type { T } from "../words.ts";
+import { gist } from "./gist.ts";
 import type { Worker, WorkerState } from "./swarm.ts";
 
 /** The main agent's mark, then those of its workers, by turns. Drawn in a square of 20. */
@@ -18,13 +19,13 @@ const KINDS = MARKS.length - 1;
 
 /**
  * Tells the workers of a task apart. `of`: the place of the worker among them, -1 for the main agent. After four the
- * shapes come again, each in the colour of another. A ring goes round it while it is `busy`.
+ * shapes come again, each in the colour of another.
  */
-export function Mark({ of, size, busy = false }: { of: number; size: number; busy?: boolean }): ReactNode {
+export function Mark({ of, size }: { of: number; size: number }): ReactNode {
   const shape = of < 0 ? 0 : (of % KINDS) + 1;
   const tint = of < 0 ? "var(--ink)" : `var(--w${((of + Math.floor(of / KINDS)) % KINDS) + 1})`;
   return (
-    <span className={busy ? "mark busy" : "mark"} style={{ "--size": `${size}px`, color: tint } as CSSProperties} aria-hidden="true">
+    <span className="mark" style={{ "--size": `${size}px`, color: tint } as CSSProperties} aria-hidden="true">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" fillRule="evenodd">
         <path d={MARKS[shape]} />
       </svg>
@@ -47,15 +48,15 @@ export function Sign({ state }: { state: WorkerState }): ReactNode {
 
 const fileOf = (what: string) => (/^[^\s]+[\\/][^\\/\s]+$/.test(what) ? what.split(/[\\/]/).at(-1)! : what);
 
-/** What a worker does at this moment, or how it ended. */
+/** What a worker does at this moment, or what came of it. Between two steps it is still at the last one. */
 export function doing(w: Worker, t: T, lang: "zh" | "en"): string {
-  if (w.state === "waiting") return t("等待你确认");
+  const last = w.steps.findLast((s) => s.state === "running") ?? w.steps.at(-1);
+  const step = last
+    ? `${t(verbOf(last.tool))}${lang === "zh" && /^[\p{Script=Han}]/u.test(last.what) ? "" : " "}${fileOf(last.what) || last.tool}`
+    : "";
+  if (w.state === "waiting") return step ? `${t("等待你确认")}${lang === "zh" ? "：" : ": "}${step}` : t("等待你确认");
   if (w.state === "failed") return w.error || t("失败");
-  if (w.state === "stopped") return t("已停止");
-  if (w.state === "done") return (lang === "zh" ? "用时 " : "Took ") + duration(w.ended - w.began, lang);
-  const step = w.steps.findLast((s) => s.state === "running");
-  return step ? `${t(verbOf(step.tool))} ${fileOf(step.what) || step.tool}` : t(w.said ? "回复中" : "思考中");
+  if (w.state === "stopped") return gist(w.said) || t("已停止");
+  if (w.state === "done") return gist(w.said) || t("完成");
+  return gist(w.said) || step || t("思考中");
 }
-
-/** The time since the first worker began, or that one took, as a clock shows it. */
-export const clock = (ms: number): string => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;

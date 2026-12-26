@@ -1,6 +1,7 @@
 // The workers of a task, built from the agent's lines: sub-agents, and the workers of a swarm. Pure functions: no
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
 import type { AgentLine } from "../../shared/protocol.ts";
+import { wordsOf } from "../talk/asides.ts";
 import { endOf, type Step, whatOf } from "../talk/thread.ts";
 
 export type WorkerState = "working" | "waiting" | "done" | "failed" | "stopped";
@@ -31,6 +32,10 @@ export interface Message {
   way: "to" | "from";
   /** The user wrote it, not the main agent. */
   mine?: boolean;
+  /** It gave the worker its work, rather than adding to it. */
+  task?: boolean;
+  /** Not its words, but why it failed. */
+  failed?: boolean;
   text: string;
   time: number;
 }
@@ -44,7 +49,13 @@ export interface Frame {
 }
 
 export interface Swarm {
+  /** What the user said that the workers were started for. */
+  goal: string;
+  /** What the user said last. */
+  asked: string;
   workers: Worker[];
+  /** Workers the main agent has called for that have not started, by the call. */
+  coming: Record<string, string>;
   messages: Message[];
   frames: Frame[];
   /** The user asked for something new since: the next worker begins a new picture. */
@@ -55,7 +66,17 @@ export interface Swarm {
   mine: { worker: string; text: string }[];
 }
 
-export const ALONE: Swarm = { workers: [], messages: [], frames: [], over: false, roles: {}, mine: [] };
+export const ALONE: Swarm = {
+  goal: "",
+  asked: "",
+  workers: [],
+  coming: {},
+  messages: [],
+  frames: [],
+  over: false,
+  roles: {},
+  mine: [],
+};
 
 const STEPS = 200;
 const FRAMES = 600;
@@ -70,13 +91,8 @@ const mend = (s: Swarm, name: string, f: (w: Worker) => Worker): Swarm => ({
   ...s,
   workers: s.workers.map((w) => (w.name === name ? f(w) : w)),
 });
-const tell = (s: Swarm, worker: string, way: Message["way"], text: string, time: number, mine = false): Swarm =>
-  text.trim()
-    ? {
-        ...s,
-        messages: [...s.messages, { id: (s.messages.at(-1)?.id ?? 0) + 1, worker, way, ...(mine && { mine }), text: text.trim(), time }],
-      }
-    : s;
+const tell = (s: Swarm, m: Omit<Message, "id">): Swarm =>
+  m.text.trim() ? { ...s, messages: [...s.messages, { ...m, id: (s.messages.at(-1)?.id ?? 0) + 1, text: m.text.trim() }] } : s;
 
 /** The user sends a worker a message: it is theirs when the worker reads it. */
 export const sending = (s: Swarm, worker: string, text: string): Swarm => ({ ...s, mine: [...s.mine, { worker, text }] });
@@ -91,11 +107,23 @@ const keep = (s: Swarm, time: number): Swarm => ({
   frames: [...s.frames, { time, workers: s.workers, messages: s.messages.length }].slice(-FRAMES),
 });
 
-function start(before: Swarm, name: string, time: number): Swarm {
-  const s = before.over ? { ...ALONE, roles: before.roles } : before;
+/** The call for a worker was answered, or the worker is there. */
+const come = (s: Swarm, gone: (call: string, name: string) => boolean): Swarm =>
+  Object.entries(s.coming).some(([call, name]) => gone(call, name))
+    ? { ...s, coming: Object.fromEntries(Object.entries(s.coming).filter(([call, name]) => !gone(call, name))) }
+    : s;
+
+/** Those of before are no longer news once a new one is called for. */
+const afresh = (s: Swarm): Swarm => {
+  const { asked, roles } = s;
+  return s.over || !s.workers.length ? { ...ALONE, coming: s.over ? {} : s.coming, goal: asked, asked, roles } : s;
+};
+
+function start(before: Swarm, name: string, role: string, time: number): Swarm {
+  const s = come(afresh(before), (_, n) => n === name);
   const fresh: Worker = {
     name,
-    role: before.roles[name] ?? (/^(.+)#\d+$/.exec(name)?.[1] || ""),
+    role: role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
     state: "working",
     task: "",
     steps: [],
@@ -122,16 +150,24 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
     if (l.kind !== "event") continue;
     const { event: e, time } = l;
     if (l.agent === LEAD) {
-      if (e.type === "user" && !e.steer && s.workers.length) s = { ...s, over: true };
-      if (e.type === "tool_call" && e.name === "agent" && typeof e.input.name === "string" && typeof e.input.role === "string")
-        s = { ...s, roles: { ...s.roles, [e.input.name]: e.input.role } };
+      if (e.type === "user") {
+        const words = wordsOf(e.content);
+        if (words) s = { ...s, asked: words };
+        if (!e.steer && s.workers.length) s = { ...s, over: true };
+      }
+      if (e.type === "tool_call" && e.name === "agent" && typeof e.input.name === "string") {
+        const { name, role } = e.input;
+        if (typeof role === "string") s = { ...s, roles: { ...s.roles, [name]: role } };
+        if (!s.over && !s.workers.some((w) => w.name === name)) s = { ...s, coming: { ...s.coming, [e.id]: name } };
+      }
+      if (e.type === "tool_result" && e.isError) s = come(s, (call) => call === e.id);
       if (e.type === "done" || e.type === "failure") s = halted(s, time);
       continue;
     }
     const name = nameOf(l.agent);
     const own = l.agent === `${LEAD}/${name}`;
     if (e.type === "subagent_start") {
-      if (own && e.path === l.agent) s = start(s, name, time);
+      if (own && e.path === l.agent) s = start(s, name, e.role ?? "", time);
       continue;
     }
     const w = s.workers.find((x) => x.name === name);
@@ -142,18 +178,11 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         const text = typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? "");
         if (e.steer) {
           const rest = received(s, name, text.trim());
-          s = keep(tell(rest, name, "to", text, time, rest !== s), time);
-        } else
-          s = keep(
-            tell(
-              mend(s, name, (x) => ({ ...x, task: text })),
-              name,
-              "to",
-              text,
-              time,
-            ),
-            time,
-          );
+          s = keep(tell(rest, { worker: name, way: "to", text, time, ...(rest !== s && { mine: true }) }), time);
+        } else {
+          const told = mend(s, name, (x) => ({ ...x, task: text }));
+          s = keep(tell(told, { worker: name, way: "to", text, time, task: true }), time);
+        }
         break;
       }
       case "text":
@@ -188,7 +217,8 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         if (!own || e.path !== l.agent) break;
         const state = endOf(e.stopReason);
         s = mend(s, name, (x) => ({ ...closed(x, state, time), error: e.error ?? "" }));
-        s = keep(tell(s, name, "from", state === "failed" ? e.error || w.said : w.said, time), time);
+        const failed = state === "failed" && !!e.error;
+        s = keep(tell(s, { worker: name, way: "from", text: failed ? e.error! : w.said, time, ...(failed && { failed }) }), time);
         break;
       }
     }
@@ -208,8 +238,8 @@ export const busy = (w: Worker): boolean => w.state === "working" || w.state ===
 
 /** The main agent ended, or its process did: whoever still worked was stopped with it, and has not finished. */
 export function halted(s: Swarm, time: number): Swarm {
-  if (!s.workers.some(busy)) return s;
-  return keep({ ...s, workers: s.workers.map((w) => (busy(w) ? closed(w, "stopped", time) : w)) }, time);
+  if (!s.workers.some(busy)) return Object.keys(s.coming).length ? { ...s, coming: {} } : s;
+  return keep({ ...s, coming: {}, workers: s.workers.map((w) => (busy(w) ? closed(w, "stopped", time) : w)) }, time);
 }
 
 /** The swarm as it was at a frame. */
@@ -217,57 +247,3 @@ export const at = (s: Swarm, frame: Frame): Pick<Swarm, "workers" | "messages"> 
   workers: frame.workers,
   messages: s.messages.slice(0, frame.messages),
 });
-
-// ---------- where things stand in the picture ----------
-
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-}
-export interface Plan {
-  lead: Box;
-  cards: Box[];
-  /** From the main agent to each worker. */
-  wires: string[];
-  height: number;
-}
-
-export const CARD = 54;
-const LEAST = 134;
-const MOST = 176;
-const AISLE = 22;
-const ROW = 14;
-const DROP = 46;
-
-/**
- * Places the main agent over its workers, `width` pixels wide. In one row each wire goes straight to its worker; in
- * several, the wires run down the aisle left of each column, so none crosses a card.
- */
-export function plan(count: number, width: number): Plan {
-  const fits = Math.max(1, Math.floor((width + AISLE) / (LEAST + AISLE)));
-  const rows = Math.max(1, Math.ceil(count / fits));
-  const cols = Math.max(1, Math.ceil(count / rows));
-  const aisle = rows > 1 ? AISLE : 14;
-  // In several rows the first column has an aisle too.
-  const w = Math.min(MOST, Math.floor((width - aisle * (rows > 1 ? cols : cols - 1)) / cols));
-  const wide = cols * w + (rows > 1 ? cols : cols - 1) * aisle;
-  const left = Math.round((width - wide) / 2) + (rows > 1 ? aisle : 0);
-  const lead: Box = { w: Math.min(MOST, width), x: Math.round((width - Math.min(MOST, width)) / 2), y: 2 };
-  const top = lead.y + CARD + DROP;
-  const cards = Array.from({ length: count }, (_, i) => ({
-    x: left + (i % cols) * (w + aisle),
-    y: top + Math.floor(i / cols) * (CARD + ROW),
-    w,
-  }));
-  const [mx, my] = [lead.x + lead.w / 2, lead.y + CARD];
-  const wires = cards.map((c) => {
-    if (rows === 1) {
-      const x = c.x + c.w / 2;
-      return `M${mx} ${my}C${mx} ${my + DROP / 2} ${x} ${top - DROP / 2} ${x} ${top}`;
-    }
-    const [x, y] = [c.x - aisle / 2, c.y + CARD / 2];
-    return `M${mx} ${my}C${mx} ${my + DROP / 2} ${x} ${top - DROP / 2} ${x} ${top}V${y - 7}Q${x} ${y} ${x + 7} ${y}H${c.x}`;
-  });
-  return { lead, cards, wires, height: (cards.at(-1)?.y ?? lead.y) + CARD + 4 };
-}
