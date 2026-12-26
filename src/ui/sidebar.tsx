@@ -14,7 +14,6 @@ import {
   addProject,
   archive,
   bringBack,
-  find,
   newTask,
   openCrew,
   openSaved,
@@ -193,11 +192,6 @@ export function Sidebar({ state }: { state: State }): ReactNode {
           <Icon name="plus" />
           <span className="cut">{t("新任务")}</span>
           <kbd>Ctrl N</kbd>
-        </button>
-        <button type="button" className="row strong" onClick={find}>
-          <Icon name="find" />
-          <span className="cut">{t("搜索")}</span>
-          <kbd>Ctrl K</kbd>
         </button>
       </div>
       <div ref={box} className="projects scroll" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>

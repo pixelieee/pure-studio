@@ -10,6 +10,8 @@ const PATHS = {
   next: "M6.500 5l3 3-3 3",
   x: "M4 4l8 8M12 4l-8 8",
   up: "M8 12.500v-9M4.200 7.300L8 3.500l3.800 3.800",
+  left: "M12.500 8h-9M7.300 4.200L3.500 8l3.800 3.800",
+  forth: "M3.500 8h9M8.700 4.200L12.500 8l-3.800 3.800",
   ok: "M3.500 8.500l3 3 6-7",
   folder: "M2 12V4.500A1 1 0 0 1 3 3.500h3l1.500 1.700H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z",
   code: "M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5",
@@ -62,15 +64,18 @@ export function IconButton({
   onClick,
   size,
   className = "",
+  off = false,
 }: {
   name: IconName;
   label: string;
   onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   size?: number;
   className?: string;
+  /** There is nothing to do with it now. */
+  off?: boolean;
 }): ReactNode {
   return (
-    <button type="button" className={`round ${className}`} aria-label={label} title={label} onClick={onClick}>
+    <button type="button" className={`round ${className}`} aria-label={label} title={label} disabled={off} onClick={onClick}>
       <Icon name={name} size={size} />
     </button>
   );

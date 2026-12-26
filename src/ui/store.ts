@@ -8,6 +8,7 @@ import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
+import { follow as followed, type Place, step, type Trail } from "./trail.ts";
 import { fold, look, type Tree, UNOPENED } from "./tree.ts";
 import { langOf, translator } from "./words.ts";
 
@@ -87,6 +88,8 @@ export interface State {
   crew: string | null;
   /** The search box is open. */
   finding: boolean;
+  /** Where the user has been, for going back and forward. */
+  trail: Trail;
   /** The session archived a moment ago, while that can be taken back at once. */
   gone: { session: string; title: string } | null;
 }
@@ -111,6 +114,7 @@ let state: State = {
   review: null,
   crew: null,
   finding: false,
+  trail: { past: [], here: { open: null, project: null, settings: null }, next: [] },
   gone: null,
 };
 /** No pane, and nothing left of what it showed. */
@@ -118,6 +122,8 @@ const CLOSED = { tab: null, review: null, crew: null } as const;
 const listeners = new Set<() => void>();
 const set = (change: Partial<State>) => {
   state = { ...state, ...change };
+  const { open, project, settings } = state;
+  state.trail = followed(state.trail, { open, project, settings });
   for (const l of listeners) l();
 };
 const subscribe = (l: () => void) => {
@@ -725,5 +731,18 @@ export async function stopWorker(task: string, name: string): Promise<void> {
   });
 }
 export const toggleSide = (): void => set({ side: !state.side });
+const there = ({ open, project, settings }: Place): boolean =>
+  !!settings || (open ? !!taskOf(open) : !!project && !!state.boot?.settings.projects.includes(project));
+/** Whether there is a step to take that way. */
+export const canGo = (s: State, way: "back" | "forward"): boolean => !!step(s.trail, way, there);
+/** Go back to what filled the window before, or forward again. */
+export function go(way: "back" | "forward"): void {
+  const trail = step(state.trail, way, there);
+  if (!trail) return;
+  const { open, project, settings } = trail.here;
+  set({ ...trail.here, trail, ...CLOSED });
+  if (open && !settings) show(open);
+  else if (!settings) newTask(project);
+}
 export const openSettings = (page: Page = "general"): void => set({ settings: page, ...CLOSED });
 export const leaveSettings = (): void => set({ settings: null });

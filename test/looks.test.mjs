@@ -85,7 +85,7 @@ for (const theme of ["light", "dark"])
       await app.see(".pick", "fake-1");
       await look("new task");
       await point("nav .row", "新任务");
-      await point("nav .row", "搜索");
+      await point("nav .row", "设置");
 
       await app.key("k", 2);
       await app.see(".find .hit", "深色");

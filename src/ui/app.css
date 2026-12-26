@@ -293,6 +293,7 @@ textarea:focus-visible {
 .round:disabled {
   background: none;
   color: var(--ink3);
+  opacity: 0.45;
   cursor: default;
 }
 .round.swarm[aria-pressed="true"] {
@@ -362,9 +363,6 @@ header.mac {
 header button {
   -webkit-app-region: no-drag;
 }
-header .cut {
-  flex: 0 1 auto;
-}
 /* A menu of the title bar would take "drag" from it, and so would its backdrop, which is as large as the window: no
    click would reach the page any more. While something is open over the page, a click on the title bar closes it. */
 .menu,
@@ -378,7 +376,7 @@ header .cut {
 /* Its icons stand above those of the sidebar. */
 .corner {
   flex: none;
-  width: 88px;
+  width: 184px;
   padding: 0 10px;
   display: flex;
   align-items: center;
@@ -387,7 +385,6 @@ header .cut {
 }
 .corner.wide {
   width: 264px;
-  padding: 0 8px 0 16px;
 }
 .crumb {
   color: var(--ink3);
@@ -535,15 +532,6 @@ nav section {
 }
 .group .round:hover {
   color: var(--ink);
-}
-.brand {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: var(--big);
-  letter-spacing: -0.01em;
 }
 .project:hover .small,
 .project:focus-within .small {

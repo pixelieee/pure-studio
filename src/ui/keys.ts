@@ -3,6 +3,7 @@ import {
   closePane,
   find,
   front,
+  go,
   interrupt,
   leaveSettings,
   newTask,
@@ -25,6 +26,8 @@ export interface Shortcut {
 export const ANYWHERE: Shortcut[] = [
   { name: "新任务", keys: ["Ctrl", "N"], run: () => newTask() },
   { name: "搜索", keys: ["Ctrl", "K"], run: () => find() },
+  { name: "后退", keys: ["Alt", "←"], run: () => go("back") },
+  { name: "前进", keys: ["Alt", "→"], run: () => go("forward") },
   { name: "收起或展开侧栏", keys: ["Ctrl", "B"], run: (s) => !s.settings && toggleSide() },
   {
     name: "查看改动",
@@ -54,14 +57,17 @@ export const IN_TASK: Shortcut[] = [
   },
 ];
 
+/** Keys whose name on the keyboard is another one in the event. */
+const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright" };
+
 const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
   const key = keys.at(-1)!;
   return (
     // An input method gives this key another name; its place is the same.
-    (key === "`" ? e.code === "Backquote" : (key === "Esc" ? "escape" : key.toLowerCase()) === e.key.toLowerCase()) &&
+    (key === "`" ? e.code === "Backquote" : (NAMES[key] ?? key.toLowerCase()) === e.key.toLowerCase()) &&
     (e.ctrlKey || e.metaKey) === keys.includes("Ctrl") &&
     e.shiftKey === keys.includes("Shift") &&
-    !e.altKey
+    e.altKey === keys.includes("Alt")
   );
 };
 

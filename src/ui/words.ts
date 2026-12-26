@@ -5,6 +5,11 @@ import type { Boot } from "../shared/bridge.ts";
 const EN = {
   新任务: "New task",
   "侧栏（Ctrl+B）": "Sidebar (Ctrl+B)",
+  "后退（Alt+←）": "Back (Alt+←)",
+  "前进（Alt+→）": "Forward (Alt+→)",
+  "搜索（Ctrl+K）": "Search (Ctrl+K)",
+  后退: "Back",
+  前进: "Forward",
   添加项目: "Add project",
   "移除项目（文件不动）": "Remove project (files stay)",
   接下来做什么: "What's next?",

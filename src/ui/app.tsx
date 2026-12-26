@@ -20,8 +20,11 @@ import {
   addProject,
   archive,
   begin,
+  canGo,
   doneNaming,
+  find,
   front,
+  go,
   newTask,
   now,
   rename,
@@ -86,17 +89,20 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 function Header({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const task = front(state);
-  const tools = !!state.boot?.settings.projects.length && !state.settings;
+  const tools = !!state.boot?.settings.projects.length && !needsKey(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
-        {(state.side || state.settings) && (
-          <div className="brand">
-            <span className="cut">Pure Studio</span>
-          </div>
+        {tools && (
+          <>
+            <IconButton name="side" label={t("侧栏（Ctrl+B）")} off={!!state.settings} onClick={toggleSide} />
+            <IconButton name="left" label={t("后退（Alt+←）")} off={!canGo(state, "back")} onClick={() => go("back")} />
+            <IconButton name="forth" label={t("前进（Alt+→）")} off={!canGo(state, "forward")} onClick={() => go("forward")} />
+            <span className="fill" />
+            {!state.side && !state.settings && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
+            <IconButton name="find" label={t("搜索（Ctrl+K）")} onClick={find} />
+          </>
         )}
-        {tools && <IconButton name="side" label={t("侧栏（Ctrl+B）")} onClick={toggleSide} />}
-        {!state.side && tools && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
       </div>
       {state.settings && <span>{t("设置")}</span>}
       {task && !state.settings && (
@@ -240,12 +246,16 @@ function App(): ReactNode {
   }, [lang]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => press(e, now());
+    // The two buttons at the side of a mouse.
+    const side = (e: MouseEvent) => (e.button === 3 ? go("back") : e.button === 4 && go("forward"));
     // As everywhere in the system, a menu closes when another window comes to the front.
     const leave = () => document.querySelector<HTMLElement>(".menu:popover-open")?.hidePopover();
     addEventListener("keydown", key);
+    addEventListener("mouseup", side);
     addEventListener("blur", leave);
     return () => {
       removeEventListener("keydown", key);
+      removeEventListener("mouseup", side);
       removeEventListener("blur", leave);
     };
   }, []);
