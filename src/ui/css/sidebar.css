@@ -40,8 +40,12 @@ nav section {
   display: flex;
   align-items: center;
   gap: 8px;
+  border-radius: 8px;
   color: var(--ink);
   font-weight: var(--mid);
+}
+.project:hover {
+  background: var(--pass);
 }
 /* A press on its name folds it. The arrow stands where the folder does, while the pointer is there. */
 .folder {
@@ -81,6 +85,13 @@ nav section {
   height: 26px;
   margin-left: -6px;
   opacity: 0;
+}
+/* The row is lit already: its buttons only get darker. */
+.small:hover {
+  background: none;
+}
+.project > .small:last-child {
+  margin-right: 6px;
 }
 /* The title over the projects. */
 .group {

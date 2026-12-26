@@ -169,12 +169,12 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}
       <div className="project" title={path} data-glide={path} onContextMenu={more}>
         <button type="button" className="folder" aria-expanded={!folded} onClick={() => fold(path)}>
-          <Icon name="folder" size={15} />
-          <Icon name="down" size={15} />
+          <Icon name="folder" size={16} />
+          <Icon name="down" size={16} />
           <span className="cut">{baseName(path)}</span>
         </button>
-        <IconButton name="more" size={14} label={t("更多")} className="small" onClick={more} />
-        <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
+        <IconButton name="more" size={15} label={t("更多")} className="small" onClick={more} />
+        <IconButton name="plus" size={15} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       <Motion on={!folded} kind="grow">
         <Rows rows={all ? rows : rows.filter((r) => !r.old)} state={state} now={now} />
