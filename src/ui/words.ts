@@ -108,7 +108,6 @@ const EN = {
   对话内容: "In conversations",
   退出码: "Exit code",
   中途结束: "Ended early",
-  可以使用: "Works",
   测试: "Test",
   正在测试: "Testing",
   "它不提供模型列表，发一条消息才知道": "It lists no models; the first message will tell",

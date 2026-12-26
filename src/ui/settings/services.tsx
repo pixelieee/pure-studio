@@ -28,7 +28,7 @@ function Standing({ check, configured, models }: { check: ProviderCheck | null; 
       </span>
     );
   const count = check?.models || models;
-  const says: Word = !configured ? "未设置" : check?.result === "ok" ? "可以使用" : "已设置";
+  const says: Word = !configured ? "未设置" : check?.result === "ok" ? "已连接" : "已设置";
   const tested = check?.result === "unknown" ? [t("它不提供模型列表，发一条消息才知道")] : [];
   return <span className="hint">{[t(says), ...(configured && count ? [modelsIn(count, lang)] : []), ...tested].join(" · ")}</span>;
 }

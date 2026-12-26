@@ -97,7 +97,7 @@ test("a service of one's own: its address, then one of its models", async () => 
 test("a service is tested, and forgotten with its key after a question", async () => {
   await app.click(".service [aria-label^='mine']");
   await app.click(".menu .entry", "测试");
-  await app.see(".service", "可以使用 · 42 个模型");
+  await app.see(".service", "已连接 · 42 个模型");
   await app.click(".service [aria-label^='mine']");
   await app.click(".menu .entry", "移除");
   await app.see(".sure", "移除 mine？");
