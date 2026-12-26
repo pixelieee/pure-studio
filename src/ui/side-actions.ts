@@ -1,11 +1,13 @@
 // What a right click offers on a task and on a project in the sidebar.
+
 import type { SessionMeta } from "../shared/protocol.ts";
 import type { Action } from "./context-menu.tsx";
+import { copyText } from "./copy.ts";
 import { archive, newTask, openSaved, pin, removeProject, restful, startNaming, type Task, unread } from "./store.ts";
 import { transcript } from "./transcript.ts";
 import type { T } from "./words.ts";
 
-const copy = (text: string) => void navigator.clipboard.writeText(text);
+const copy = (text: string) => void copyText(text);
 
 /** For a task of this window. Before it is saved there is nothing to name, pin or put away. */
 export function taskActions(t: T, task: Task, pinned: boolean): Action[] {

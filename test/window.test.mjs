@@ -204,6 +204,30 @@ test("a message sent while a task runs is answered at once, and the task goes on
   await app.see(".note", "已停止");
 });
 
+test("a terminal that is closed before it is there leaves no error behind", async () => {
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
+  try {
+    await own.type("hello");
+    await own.key("Enter");
+    await own.see(".prose");
+    // The first time the terminal has to be loaded; it is closed again meanwhile.
+    const { was, bad } = await own.run(`new Promise((done) => {
+      const bad = [];
+      addEventListener("unhandledrejection", (e) => bad.push(String(e.reason)));
+      const flip = () => dispatchEvent(new KeyboardEvent("keydown", { key: "\`", code: "Backquote", ctrlKey: true }));
+      flip();
+      setTimeout(() => {
+        const was = !!document.querySelector(".shell");
+        flip();
+        setTimeout(() => done({ was, bad }), 300);
+      }, 0);
+    })`);
+    assert.deepEqual({ was, bad }, { was: true, bad: [] });
+  } finally {
+    await own.close();
+  }
+});
+
 test("an older pure still works: no checklist, and a message waits its turn", async () => {
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {

@@ -9,10 +9,11 @@ export function Terminal({ task: { id, project } }: { task: Task }): ReactNode {
   const said = useRef(t);
   said.current = t;
   useEffect(() => {
+    const here = box.current!;
     let left = false;
     let leave = () => {};
     void import("./screen.ts").then(async ({ showScreen }) => {
-      const off = await showScreen(box.current!, id, project, () => said.current("已结束，按 Enter 重开"));
+      const off = await showScreen(here, id, project, () => said.current("已结束，按 Enter 重开"));
       if (left) off();
       else leave = off;
     });

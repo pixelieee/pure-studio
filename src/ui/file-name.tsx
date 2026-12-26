@@ -1,7 +1,9 @@
 // A file by its name, and what can be done with it: read it in the pane, copy its path, show it in its folder.
+
 import type { ReactNode } from "react";
 import { useWords } from "./context.ts";
 import { type Action, openMenu } from "./context-menu.tsx";
+import { copyText } from "./copy.ts";
 import { openFile, useProject } from "./store.ts";
 import { fullPath, within } from "./tree.ts";
 import type { T } from "./words.ts";
@@ -48,7 +50,7 @@ export function FileName({ path, link = false }: { path: string; link?: boolean 
 
 /** What a right click offers on something in a project. */
 export const fileActions = (t: T, project: string, path: string): Action[] => [
-  { name: t("复制路径"), icon: "copy", pick: () => void navigator.clipboard.writeText(fullPath(project, path)) },
+  { name: t("复制路径"), icon: "copy", pick: () => void copyText(fullPath(project, path)) },
   { name: t("在文件夹中显示"), icon: "folder", pick: () => void window.studio.reveal(project, path).catch(() => {}) },
 ];
 

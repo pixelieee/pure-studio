@@ -1,7 +1,9 @@
 // A model's Markdown as elements. Each block is drawn again only when its own text changed, so a long reply
 // that streams in costs one block per frame, not the whole of it.
+
 import { memo, type ReactNode, useState } from "react";
 import { useWords } from "./context.ts";
+import { copyText } from "./copy.ts";
 import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { IconButton } from "./icons.tsx";
 import { Ink } from "./ink.tsx";
@@ -33,7 +35,7 @@ export function CopyButton({ text }: { text: string }): ReactNode {
   const { t } = useWords();
   const [done, setDone] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) return;
     setDone(true);
     setTimeout(() => setDone(false), 1500);
   };

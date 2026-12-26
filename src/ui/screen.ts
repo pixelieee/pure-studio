@@ -1,6 +1,8 @@
 // The screens of the terminals. Each lives as long as its shell, also while another tab or task is in front.
+
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
+import { copyText } from "./copy.ts";
 import { isTerminalKey } from "./keys.ts";
 
 interface Screen {
@@ -88,7 +90,7 @@ function make(task: string, project: string, bye: () => string): Screen {
     if (key !== "c" || !terminal.hasSelection()) return true;
     if (e.type === "keydown") {
       e.preventDefault();
-      void navigator.clipboard.writeText(terminal.getSelection());
+      void copyText(terminal.getSelection());
       terminal.clearSelection();
     }
     return false;
