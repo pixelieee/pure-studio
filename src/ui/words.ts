@@ -117,6 +117,7 @@ const EN = {
   暂停: "Pause",
   外观: "Appearance",
   界面大小: "Size",
+  代码字体: "Code font",
   缩小: "Smaller",
   小: "Small",
   标准: "Standard",

@@ -25,6 +25,8 @@ export interface Settings {
   /** Sessions that stand above the projects, the latest pinned first. */
   pinned: string[];
   size: Size;
+  /** The font of code and terminals; "" for the app's own. */
+  codeFont: string;
   sideWidth: number;
   sideOpen: boolean;
   /** What to tell the user while another window is in front. */

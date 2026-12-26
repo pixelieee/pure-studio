@@ -14,7 +14,8 @@
   color-scheme: light;
   /* The Chinese is what the design was drawn with: Windows has it, and it goes with Geist. */
   --text: Geist, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-  --mono: "Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
+  --code: "Geist Mono";
+  --mono: var(--code), "Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
   --shell: #f7f7f8;
   --bg: #fff;
   --up: #f7f7f8;

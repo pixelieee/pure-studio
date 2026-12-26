@@ -57,6 +57,28 @@ test("a terminal runs in the project, keeps its keys, and stays while another ta
   await typesIn("#message");
 });
 
+test("code and a terminal that is open already take the font that is picked, one that is missing changes nothing", async () => {
+  const font = () => app.run("getComputedStyle(document.querySelector('.xterm-rows')).fontFamily");
+  await toggle();
+  await typesIn(".shell");
+  assert.match(await font(), /^"?Geist Mono/);
+  await toggle();
+  await app.gone(".shell");
+  await app.key(",", 2);
+  // Every computer that runs this has one of them, with the app's own there are two rows at least.
+  await app.click('.setting .pick[aria-label="代码字体"], .setting [aria-label="代码字体"] [aria-checked=false]');
+  await app.run("[...document.querySelectorAll('.menu:popover-open .entry')].at(-1)?.click()");
+  await app.until("a font", () => app.settings().codeFont);
+  const { codeFont } = app.settings();
+  await app.key("Escape");
+  await toggle();
+  await typesIn(".shell");
+  await app.until("the terminal drawn with it", async () => (await font()).replaceAll('"', "").startsWith(codeFont));
+  await shows("42");
+  await toggle();
+  await app.gone(".shell");
+});
+
 test("a shell that ended starts again with Enter", async () => {
   await toggle();
   await typesIn(".shell");

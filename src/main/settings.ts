@@ -12,6 +12,7 @@ const DEFAULTS: Settings = {
   archived: [],
   pinned: [],
   size: 1,
+  codeFont: "",
   sideWidth: SIDE.usual,
   sideOpen: true,
   notify: { waiting: true, over: true },
@@ -50,6 +51,7 @@ export function checkSettings(v: unknown): Settings {
     archived: ids(o.archived),
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
+    codeFont: typeof o.codeFont === "string" ? o.codeFont.slice(0, 100) : DEFAULTS.codeFont,
     sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
     sideOpen: o.sideOpen !== false,
     // It was one switch for both.

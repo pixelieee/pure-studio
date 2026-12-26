@@ -27,6 +27,7 @@ export const PAGES: { group: Word; pages: PageEntry[] }[] = [
           "界面语言",
           "主题",
           "界面大小",
+          "代码字体",
           "发送用",
           "任务进行中发的消息",
           "完成后收起过程",

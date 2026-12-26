@@ -3,6 +3,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { isTerminalKey } from "../keys.ts";
+import { codeFamily } from "../parts/code-font.ts";
 import { copyText } from "../parts/copy.ts";
 
 interface Screen {
@@ -79,7 +80,6 @@ async function start(shell: string, project: string, s: Screen): Promise<void> {
 
 function make(shell: string, project: string, words: Words): Screen {
   const terminal = new Terminal({
-    fontFamily: '"Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace',
     fontSize: 12.5,
     lineHeight: 1.3,
     scrollback: LINES_KEPT,
@@ -124,12 +124,14 @@ function make(shell: string, project: string, words: Words): Screen {
 /** Put the screen of a shell into `box` and give it the keyboard; a new one gets its shell. Returns what takes it out again. */
 export async function showScreen(box: HTMLElement, shell: string, project: string, words: Words): Promise<() => void> {
   // The size of a cell is measured once, so the font has to be there.
-  await document.fonts.load('12.5px "Geist Mono"');
+  await document.fonts.load(`12.5px ${codeFamily()}`);
   if (!box.isConnected) return () => {};
   const known = screens.get(shell);
   const s = known ?? make(shell, project, words);
   s.words = words;
   screens.set(shell, s);
+  // It may be another one since it was shown last.
+  s.terminal.options.fontFamily = codeFamily();
   box.append(s.place);
   if (!known) s.terminal.open(s.place);
   s.fit.fit();

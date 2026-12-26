@@ -20,6 +20,7 @@ import { hintOf, press } from "./keys.ts";
 import { Overview } from "./overview/overview.tsx";
 import { SidePane } from "./pane/pane.tsx";
 import { PaneEdge } from "./pane/pane-edge.tsx";
+import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
@@ -210,6 +211,9 @@ function App(): ReactNode {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  const codeFont = state.boot?.settings.codeFont ?? "";
+  // Before the terminals look which font it is.
+  useLayoutEffect(() => drawCodeWith(codeFont), [codeFont]);
   useEffect(() => {
     const root = document.documentElement;
     // The ring around what has the focus is for who walks with Tab, until the mouse is used again.

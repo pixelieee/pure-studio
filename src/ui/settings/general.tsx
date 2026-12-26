@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Notice, Settings, Size } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
+import { codeFonts } from "../parts/code-font.ts";
 import { save } from "../state/settings.ts";
 import type { State } from "../state/state.ts";
 import type { Word } from "../words.ts";
@@ -30,7 +31,7 @@ const NOTICES: [Notice, Word][] = [
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
-  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
+  const { theme, lang, size, codeFont, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
     <>
@@ -43,6 +44,12 @@ export function General({ state }: { state: State }): ReactNode {
         />
         <Choice name={t("主题")} value={theme} options={said(THEMES)} pick={(v) => save({ theme: v })} />
         <Choice name={t("界面大小")} value={size} options={said(SIZES)} pick={(v) => save({ size: v })} />
+        <Choice
+          name={t("代码字体")}
+          value={codeFonts().includes(codeFont) ? codeFont : ""}
+          options={[["", "Geist Mono"], ...codeFonts().map((f): [string, string] => [f, f])]}
+          pick={(v) => save({ codeFont: v })}
+        />
       </Group>
       <Group title={t("消息")}>
         <Choice name={t("发送用")} value={enter} options={ENTER} pick={(v) => save({ enter: v })} />

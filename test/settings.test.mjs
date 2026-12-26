@@ -35,6 +35,7 @@ test("the language and the look change at once and are kept", async () => {
       archived: [],
       pinned: [],
       size: 1.1,
+      codeFont: "",
       sideWidth: 264,
       sideOpen: true,
       notify: { waiting: true, over: false },
