@@ -39,7 +39,7 @@ test("the page has no Node and no way out", async () => {
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run(`window.studio.read(${JSON.stringify(project)}, "../x").catch(e => e.message)`), /not in this project/);
-  assert.equal(await app.run("window.open('file:///C:/') === null"), true);
+  await app.is("window.open('file:///C:/') === null", true);
   await app.run("location.href = 'https://example.com/'; new Promise(r => requestAnimationFrame(r))");
   assert.match(await app.run("location.href"), /index\.html$/);
 });
@@ -50,7 +50,7 @@ test("our own type and colours are in place", async () => {
   for (const selector of ["body", "nav button", "textarea"]) assert.match(await style(selector, "fontFamily"), /^Geist/, selector);
   assert.equal(await style("body", "backgroundColor"), "rgb(28, 30, 35)");
   assert.equal(await style("body", "color"), "rgb(241, 243, 246)");
-  assert.equal(await app.run("document.fonts.ready.then(f => [...f].filter(x => x.status === 'loaded').length > 0)"), true);
+  await app.is("document.fonts.ready.then(f => [...f].filter(x => x.status === 'loaded').length > 0)", true);
 });
 
 test("a task: the message, the question, the answer and the end", async () => {
@@ -62,7 +62,7 @@ test("a task: the message, the question, the answer and the end", async () => {
   await app.see(".prose", "测试全部通过");
   await app.see(".end");
   await app.gone(".ask");
-  assert.equal(await app.run("document.querySelectorAll('.mine').length"), 1);
+  await app.is("document.querySelectorAll('.mine').length", 1);
 });
 
 test("mode and model are chosen in the message box, for this task and for the next one", async () => {
@@ -79,7 +79,7 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now", "npm test");
-  assert.equal(await app.run("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled"), true);
+  await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
   await app.click(".pick", "只做计划");
   await app.click(".entry", "全自动");
   await app.see(".pick.hot", "全自动");
@@ -100,7 +100,7 @@ test("swarm is switched beside the mode: for the next task, between messages, an
   await app.key("Enter");
   await app.see(".now", "npm test");
   assert.equal(await on(), "true");
-  assert.equal(await app.run("document.querySelector('.swarm').disabled"), true);
+  await app.is("document.querySelector('.swarm').disabled", true);
   await app.click(".send");
   await app.see(".note", "已停止");
   await app.see(".swarm:not(:disabled)");
@@ -116,7 +116,7 @@ test("a saved task opens with its conversation", async () => {
   await app.click("nav .row", "整理导入顺序");
   await app.see(".prose", "整理好了");
   await app.see(".swarm[aria-pressed=false]");
-  assert.equal(await app.run("document.querySelector('nav [aria-current=true] .cut').textContent"), "整理导入顺序");
+  await app.is("document.querySelector('nav [aria-current=true] .cut').textContent", "整理导入顺序");
 });
 
 test("a running task can be stopped", async () => {
@@ -130,14 +130,14 @@ test("a running task can be stopped", async () => {
 test("the steps of a task lie on the message box, and what was not finished stays so", async () => {
   await start("steps");
   await app.see(".gist", "1/4坏文件用默认值 · 补一个测试");
-  assert.equal(await app.run("document.querySelectorAll('.step, .todos li').length"), 0);
+  await app.is("document.querySelectorAll('.step, .todos li').length", 0);
   await app.click(".gist");
   await app.see(".todos li.done", "找到读配置的地方");
   await app.see(".todos li.active", "补一个测试");
   await app.click(".send");
   await app.see(".note", "已停止");
   await app.see(".todos li.pending", "补一个测试");
-  assert.equal(await app.run("document.querySelectorAll('.todos li.done').length"), 1);
+  await app.is("document.querySelectorAll('.todos li.done').length", 1);
   await app.type("which now");
   await app.key("Enter");
   await app.gone(".todos");
@@ -151,14 +151,14 @@ test("a message sent while a task runs is answered at once, and the task goes on
   await app.see(".reply", "跑完就改");
   await app.see(".item .mine", "到哪了？");
   await app.see(".now");
-  assert.equal(await app.run("[...document.querySelectorAll('.mine')].filter(e => e.textContent.includes('到哪了')).length"), 1);
+  await app.is("[...document.querySelectorAll('.mine')].filter(e => e.textContent.includes('到哪了')).length", 1);
   assert.equal(await app.run("document.querySelector('.talk').textContent.includes('notice')"), false);
   await app.type("mute");
   await app.key("Enter");
   await app.see(".item .mine", "mute");
   await app.gone(".waiting");
   // Its place for an answer is there until the agent has said that there will be none.
-  await app.until("only the first answer to be left", () => app.run("document.querySelectorAll('.reply').length === 1"));
+  await app.is("document.querySelectorAll('.reply').length", 1);
   await app.click(".send");
   await app.see(".note", "已停止");
 });
@@ -167,14 +167,14 @@ test("an older pure still works: no checklist, and a message waits its turn", as
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {
     await older.see(".pick", "fake-1");
-    assert.equal(await older.run("!!document.querySelector('.swarm')"), false);
+    await older.is("!!document.querySelector('.swarm')", false);
     await older.type("wait");
     await older.key("Enter");
     await older.see(".now", "npm test");
     await older.type("which one");
     await older.key("Enter");
     await older.see(".prose", "fake-1");
-    assert.equal(await older.run("document.querySelectorAll('.reply, .waiting').length"), 0);
+    await older.is("document.querySelectorAll('.reply, .waiting').length", 0);
   } finally {
     await older.close();
   }
@@ -183,7 +183,7 @@ test("an older pure still works: no checklist, and a message waits its turn", as
 test("a failure is told once, in the agent's words", async () => {
   await start("fail");
   await app.see(".note.bad", "no such model");
-  assert.equal(await app.run("document.querySelectorAll('.note').length"), 1);
+  await app.is("document.querySelectorAll('.note').length", 1);
 });
 
 test("one task's process dies: it says so, the others stay, and the next message starts it again", async () => {
@@ -264,7 +264,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
     document.querySelector("textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: files, bubbles: true, cancelable: true }));
   })()`);
   await app.see(".say .thumb + dialog + .round");
-  assert.equal(await app.run("document.querySelectorAll('.say .thumb').length"), 2);
+  await app.is("document.querySelectorAll('.say .thumb').length", 2);
   await app.click(".say .thumbs .round");
   await app.type("shot");
   await app.key("Enter");
@@ -272,7 +272,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.gone(".say .thumb");
   await app.see(".prose", "截好了");
   // Larger than a model looks at: it was made smaller.
-  assert.equal(await app.run("document.querySelector('.item > .thumbs img').naturalWidth"), 2000);
+  await app.is("document.querySelector('.item > .thumbs img').naturalWidth", 2000);
   await app.click(".item .thumb");
   await app.see("dialog.whole[open] img");
   await app.click("dialog.whole[open] button");
@@ -285,17 +285,16 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
 test("the workers of a swarm: who waits and who failed is seen, and nothing hides the picture", async () => {
   await start("swarm it");
   await app.see(".mates .row", "parser");
-  const signs = () => app.run('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()');
-  assert.equal(await signs(), "完成,失败了,待确认");
-  assert.equal(await app.run('document.querySelectorAll(".mates .spin").length'), 1);
+  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败了,待确认");
+  await app.is('document.querySelectorAll(".mates .spin").length', 1);
   await app.click(".mates .row", "docs");
   await app.see(".near.is-failed", "503");
   await app.see(".hand", "review");
-  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 5);
+  await app.is('document.querySelectorAll(".graph .hand").length', 5);
   await app.click(".hand", "test-fixes");
   await app.see(".near.is-waiting", "等你决定");
-  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 5);
-  assert.equal(await app.run('!!document.querySelector(".replay")'), false);
+  await app.is('document.querySelectorAll(".graph .hand").length', 5);
+  await app.is('!!document.querySelector(".replay")', false);
 });
 
 test("in a narrow window the pane leaves what waits for the user in view", async () => {
@@ -322,10 +321,10 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
     })()`);
   await go("0");
   await app.see(".hand.is-working", "parser");
-  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 2);
+  await app.is('document.querySelectorAll(".graph .hand").length', 2);
   await go("r.max");
   await app.see(".hand.is-failed", "docs");
-  assert.equal(await app.run('document.querySelectorAll(".hand.is-done").length'), 3);
+  await app.is('document.querySelectorAll(".hand.is-done").length', 3);
   await app.click(".tabs button", "改动");
   await app.see(".files");
   await app.gone(".graph");
@@ -343,7 +342,7 @@ test("the user steps in with one worker: a message to it, what went wrong, and i
   await app.key("Enter");
   await app.click(".mates .row", "parser");
   await app.see(".near.is-done", "parser");
-  assert.equal(await app.run("document.querySelectorAll('.tell, .halt').length"), 0);
+  await app.is("document.querySelectorAll('.tell, .halt').length", 0);
   await app.click(".hand", "review");
   await app.see(".near.is-working .halt");
   const tell = async (text) => {
@@ -354,10 +353,10 @@ test("the user steps in with one worker: a message to it, what went wrong, and i
   await tell("只看 parser.ts");
   await app.see(".passed li", "你→ review");
   await app.see(".passed li", "只看 parser.ts");
-  assert.equal(await app.run("document.querySelector('.tell input').value"), "");
+  await app.is("document.querySelector('.tell input').value", "");
   await tell("too late");
   await app.see(".near .bad", "review is not working");
-  assert.equal(await app.run("document.querySelector('.tell input').value"), "too late");
+  await app.is("document.querySelector('.tell input').value", "too late");
   await app.key("Escape");
   await app.see(".near.is-working");
   await app.click(".halt");
@@ -378,7 +377,7 @@ test("a message that the stopped task never got says so, for good", async () => 
   await app.type("which now");
   await app.key("Enter");
   await app.see(".end");
-  assert.equal(await app.run("document.querySelectorAll('.missed').length"), 1);
+  await app.is("document.querySelectorAll('.missed').length", 1);
   assert.deepEqual(await app.run("[...document.querySelectorAll('.mine')].map(e => e.textContent)"), [
     "wait for the words",
     "late: 再写一个命令行版本",
@@ -392,7 +391,7 @@ test("the pane is closed at first, and opens with the tab used last in the task"
   await app.gone(".review");
   await app.click("header .changes[aria-pressed=false]");
   await app.see(".tabs [aria-pressed=true]", "改动");
-  assert.equal(await app.run("[...document.querySelectorAll('.tabs button')].map(b => b.textContent).join()"), "改动,文件,终端");
+  await app.is("[...document.querySelectorAll('.tabs button')].map(b => b.textContent).join()", "改动,文件,终端");
   await app.click(".tabs button", "文件");
   await app.see(".leaf");
   await app.click("header .changes[aria-pressed=true]");
@@ -425,7 +424,7 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.click(".work .fold", "读取");
   await app.click(".step .link", "src/config.ts");
   await app.see(".source pre", "export const b = 2;");
-  assert.equal(await app.run("document.querySelector('.source pre').textContent"), "1\n2");
+  await app.is("document.querySelector('.source pre').textContent", "1\n2");
   assert.equal(await app.run("document.querySelectorAll('.step .over[aria-expanded=true]').length"), 0, "the step stays folded");
   // What the user changed elsewhere is there when they come back.
   put("src/config.ts", "export const c = 3;\n");
@@ -434,13 +433,13 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   const back = () => app.click(".review [aria-label=返回]");
   await back();
   await app.see(".leaf[aria-current=true]", "config.ts");
-  assert.equal(await app.run("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('x.ts'))"), false);
+  await app.is("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('x.ts'))", false);
   await app.click(".leaf[aria-expanded=false]", "deep");
   await app.see(".leaf", "x.ts");
   await app.click(".leaf", "read.md");
   await app.see(".paper h3", "标题");
   await app.see(".paper strong", "重点");
-  assert.equal(await app.run("document.querySelectorAll('.paper b').length"), 0);
+  await app.is("document.querySelectorAll('.paper b').length", 0);
   await back();
   await app.click(".leaf", "dot.svg");
   await app.until("the picture", () => app.run("document.querySelector('.image img')?.naturalWidth > 0"));
@@ -453,7 +452,7 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   assert.equal(await app.run("typeof top.hurt"), "undefined");
   await back();
   await app.see(".leaf", "read.md");
-  assert.equal(await app.run("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('data.bin'))"), false);
+  await app.is("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('data.bin'))", false);
   await app.run(`[...document.querySelectorAll(".leaf")].find(e => e.textContent.includes("read.md"))
     .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 900, clientY: 200 }))`);
   await app.see(".context .entry", "复制路径");
@@ -533,6 +532,20 @@ test("on the new-task page the message box stands below the word, in the smalles
   }
 });
 
+test("the ring around what has the focus is for the Tab key, not for a click", async () => {
+  await start("which ring");
+  await app.see(".end");
+  const ring = "getComputedStyle(document.activeElement).outlineStyle";
+  await app.run("document.querySelector('header .changes').focus()");
+  // As when the user takes a picture of the screen after a click.
+  await app.key("Shift");
+  await app.is(ring, "none");
+  await app.key("Tab");
+  await app.is(ring, "solid");
+  await app.run("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))");
+  await app.is(ring, "none");
+});
+
 test("a menu of the title bar leaves the page its clicks: nothing that is open drags the window", async () => {
   await start("which menu");
   await app.click("header .title");
@@ -575,7 +588,7 @@ test("a right click on a task names it, pins it and marks it unread", async () =
   await app.click(".context .entry", "置顶");
   await app.see("nav .group", "置顶");
   await app.until("the pin in the file", () => app.settings().pinned.length === 1);
-  assert.equal(await app.run("[...document.querySelectorAll('nav .row')].filter(r => r.textContent.includes('菜单里改的名')).length"), 1);
+  await app.is("[...document.querySelectorAll('nav .row')].filter(r => r.textContent.includes('菜单里改的名')).length", 1);
   await right("菜单里改的名");
   await app.click(".context .entry", "取消置顶");
   await app.gone("nav .group", "置顶");
@@ -666,7 +679,7 @@ test("a question is answered by its keys: for good, or no with what to do instea
     return app.run("!document.querySelector('.ask:not(.leaving *)')");
   });
   await app.see(".prose", "以后不再问");
-  assert.equal(await app.run("document.activeElement.id"), "message");
+  await app.is("document.activeElement.id", "message");
   await start("再修一下");
   await app.click(".ask .no");
   await app.see(".way input:focus");
@@ -677,7 +690,7 @@ test("a question is answered by its keys: for good, or no with what to do instea
   await start("写到一半");
   await app.see(".ask .way:focus");
   await app.key("x");
-  assert.equal(await app.run("document.activeElement.id"), "message");
+  await app.is("document.activeElement.id", "message");
   await app.click(".ask .once");
   await app.gone(".ask");
 });
@@ -687,7 +700,7 @@ test("the card shows what an edit would change, and a long command stays in it",
   await app.see(".ask .del", "return items.length");
   assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
   await app.see(".ask .add", "items.reduce");
-  assert.equal(await app.run("document.querySelectorAll('.ask .same').length"), 2);
+  await app.is("document.querySelectorAll('.ask .same').length", 2);
   await app.see(".ask .always", "本任务里都允许修改文件");
   await app.click(".ask .once");
   await app.gone(".ask");
@@ -745,7 +758,7 @@ test("the language and the look change at once and are kept", async () => {
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {
   await app.see("nav .row", "Shortcuts");
-  assert.equal(await app.run("[...document.querySelectorAll('nav .row')].some(e => e.textContent.includes('New task'))"), false);
+  await app.is("[...document.querySelectorAll('nav .row')].some(e => e.textContent.includes('New task'))", false);
   await app.click("nav .row", "Shortcuts");
   await app.see(".setting", "Show or hide the sidebar");
   await app.click("nav .row", "Back");
@@ -755,8 +768,8 @@ test("the settings have their own sidebar, and the way back leads to what was in
 test("a way to begin is written into the message box, not sent", async () => {
   await app.click("nav .row", "New task");
   await app.click(".ideas button", "uncommitted");
-  assert.equal(await app.run("document.querySelector('textarea').value"), "Review my uncommitted changes");
-  assert.equal(await app.run("document.activeElement.tagName"), "TEXTAREA");
+  await app.is("document.querySelector('textarea').value", "Review my uncommitted changes");
+  await app.is("document.activeElement.tagName", "TEXTAREA");
   await app.see("h1", "What's next?");
 });
 
@@ -801,7 +814,7 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   await app.click(".picture");
   await app.see(".whole[open] img");
   // Esc closes the picture; it is not the Esc that stops a task.
-  assert.equal(await app.run("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))"), true);
+  await app.is("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))", true);
   await app.click(".whole[open] button");
   await app.gone(".whole[open]");
 });

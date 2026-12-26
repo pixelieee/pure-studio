@@ -1,8 +1,10 @@
 // Opens the built app with a data folder of its own and drives it through Chromium's debugging port.
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import electron from "electron";
 
 /** `motion`: leave the animations on, for a test about them; the others do not wait for any. */
@@ -75,6 +77,15 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
     pid: child.pid,
     until,
     see: (selector, text) => until(`${selector} "${text ?? ""}"`, () => has(selector, text)),
+    /** What the page says of `expression` becomes `expected`: the agent's lines arrive one by one. */
+    is: async (expression, expected) => {
+      let got;
+      const same = async () => {
+        got = await run(expression);
+        return isDeepStrictEqual(got, expected);
+      };
+      await until("", same).catch(() => assert.deepEqual(got, expected, expression));
+    },
     gone: (selector, text) => until(`no ${selector}`, async () => !(await has(selector, text))),
     click: async (selector, text = "") => {
       await until(`${selector} "${text}" to click`, () => has(selector, text));
@@ -87,7 +98,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
       await call("Input.insertText", { text });
     },
     key: async (key, modifiers = 0) => {
-      const code = key === "Enter" ? 13 : key === "Escape" ? 27 : key.toUpperCase().charCodeAt(0);
+      const code = key === "Enter" ? 13 : key === "Escape" ? 27 : key === "Tab" ? 9 : key.toUpperCase().charCodeAt(0);
       const extra = key === "Enter" && !modifiers ? { text: "\r" } : {};
       await call("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, modifiers, ...extra });
       await call("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code, modifiers });

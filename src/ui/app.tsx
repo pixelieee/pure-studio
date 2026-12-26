@@ -245,16 +245,26 @@ function App(): ReactNode {
     document.documentElement.lang = lang;
   }, [lang]);
   useEffect(() => {
+    const root = document.documentElement;
+    // The ring around what has the focus is for who walks with Tab, until the mouse is used again.
+    const walk = (e: KeyboardEvent) => {
+      if (e.key === "Tab") root.dataset.tab = "";
+    };
+    const point = () => delete root.dataset.tab;
     const key = (e: KeyboardEvent) => press(e, now());
     // The two buttons at the side of a mouse.
     const side = (e: MouseEvent) => (e.button === 3 ? go("back") : e.button === 4 && go("forward"));
     // As everywhere in the system, a menu closes when another window comes to the front.
     const leave = () => document.querySelector<HTMLElement>(".menu:popover-open")?.hidePopover();
+    addEventListener("keydown", walk, true);
     addEventListener("keydown", key);
+    addEventListener("pointerdown", point, true);
     addEventListener("mouseup", side);
     addEventListener("blur", leave);
     return () => {
+      removeEventListener("keydown", walk, true);
       removeEventListener("keydown", key);
+      removeEventListener("pointerdown", point, true);
       removeEventListener("mouseup", side);
       removeEventListener("blur", leave);
     };
