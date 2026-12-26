@@ -1,16 +1,17 @@
 // The changes, file by file: of the task in front, or everything since the last commit.
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { Commented, Loose } from "./comments.tsx";
 import { useWords } from "./context.ts";
 import { rows } from "./diff.ts";
 import { FileName } from "./file-name.tsx";
-import { Icon } from "./icons.tsx";
+import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import type { Note } from "./notes.ts";
-import { sendNotes } from "./review-actions.ts";
-import { type Pane, review, type Task } from "./store.ts";
+import { sendNotes, takeBack, undoFiles } from "./review-actions.ts";
+import { type After, type Pane, review, type Task } from "./store.ts";
+import { Sure } from "./sure.tsx";
 import type { Word } from "./words.ts";
 
 /** Files past this many changed lines start folded. */
@@ -22,8 +23,21 @@ const grouped = (notes: Note[]): Map<string, Note[]> => {
   return by;
 };
 
+/** Why a change shows no lines. */
+const emptyWord = (f: FileChange): Word => (f.binary ? "二进制文件" : f.from ? "只改了名字" : f.was && f.is ? "内容没有变" : "空文件");
+
 /** `notes`: the comments on its lines. */
-const File = memo(function File({ file, notes, task }: { file: FileChange; notes: Note[]; task: string }): ReactNode {
+const File = memo(function File({
+  file,
+  notes,
+  task,
+  undo,
+}: {
+  file: FileChange;
+  notes: Note[];
+  task: string;
+  undo: ((path: string) => void) | null;
+}): ReactNode {
   const { t } = useWords();
   const all = useMemo(() => rows(file.diff), [file.diff]);
   const [open, setOpen] = useState(file.added + file.removed <= LONG);
@@ -34,11 +48,17 @@ const File = memo(function File({ file, notes, task }: { file: FileChange; notes
           <Icon name="next" size={14} />
         </button>
         <FileName path={file.path} link />
+        {file.from && (
+          <span className="dir cut" title={file.from}>
+            ← {file.from}
+          </span>
+        )}
+        {undo && <IconButton name="undo" size={15} className="back" label={t("撤销")} onClick={() => undo(file.path)} />}
         {file.diff && <Count added={file.added} removed={file.removed} />}
       </div>
       <Motion on={open} kind="grow">
         <div className="lines scroll">
-          {!file.diff && <p>{t("二进制文件")}</p>}
+          {!file.diff && <p>{t(emptyWord(file))}</p>}
           <Commented path={file.path} rows={all} notes={notes} task={task} />
         </div>
       </Motion>
@@ -61,29 +81,104 @@ const SCOPES: [Pane["of"], Word][] = [
   ["all", "全部未提交的改动"],
 ];
 
-/** What can be done with all of it, below; there only while there is something to do. */
-function Foot({ task }: { task: Task }): ReactNode {
-  const { lang } = useWords();
-  const ready = task.notes?.filter((n) => !n.open).length ?? 0;
+/** How the last thing done with the changes went. */
+function Went({ after }: { after: After }): ReactNode {
+  const { t, lang } = useWords();
+  const { trouble, undone, working } = after;
+  if (working) return <Spinner label={t("正在处理")} />;
+  if (trouble) {
+    const text = [t(trouble.word), trouble.detail].filter(Boolean).join(lang === "zh" ? "：" : ": ");
+    return (
+      <span className="trouble cut" role="alert" title={text}>
+        {text}
+      </span>
+    );
+  }
+  if (!undone) return null;
+  const { count } = undone;
   return (
-    <Motion on={ready > 0} kind="grow">
+    <span className="gone" role="status">
+      <span className="cut">{lang === "zh" ? `已撤销 ${count} 个文件` : `Undid ${count} ${count === 1 ? "file" : "files"}`}</span>
+      <button type="button" onClick={() => void takeBack()}>
+        {t("恢复")}
+      </button>
+    </span>
+  );
+}
+
+/** What can be done with all of it, below; there only while there is something to do. */
+function Foot({ task, after, undo }: { task: Task; after: After | null; undo: (() => void) | null }): ReactNode {
+  const { t, lang } = useWords();
+  const ready = task.notes?.filter((n) => !n.open).length ?? 0;
+  const went = after?.project === task.project && (after.trouble || after.undone || after.working) ? after : null;
+  return (
+    <Motion on={ready > 0 || !!undo || !!went} kind="grow">
       <div className="deal">
-        <span className="fill" />
-        <button type="button" className="main" onClick={() => void sendNotes()}>
-          {lang === "zh" ? `发送 ${ready} 条评论` : `Send ${ready} ${ready === 1 ? "comment" : "comments"}`}
-        </button>
+        {went && <Went after={went} />}
+        {!went?.trouble && <span className="fill" />}
+        {undo && !went?.working && (
+          <button type="button" className="plain" onClick={undo}>
+            {t("全部撤销")}
+          </button>
+        )}
+        {ready > 0 && (
+          <button type="button" className="main" onClick={() => void sendNotes()}>
+            {lang === "zh" ? `发送 ${ready} 条评论` : `Send ${ready} ${ready === 1 ? "comment" : "comments"}`}
+          </button>
+        )}
       </div>
     </Motion>
   );
 }
 
+/** Asks before files are put back, and says what that does to them. */
+function SureOfUndo({ asked, close }: { asked: Pane; close: () => void }): ReactNode {
+  const { t, lang } = useWords();
+  const { files, of } = asked;
+  const count = new Set(files.map((f) => f.path)).size;
+  const created = files.filter((f) => !f.was).length;
+  const one = files[0]!.path;
+  const zh = of === "task" ? "任务开始前" : "上次提交";
+  const en = of === "task" ? "they were before the task" : "of the last commit";
+  const back = {
+    zh: count === 1 ? `${one} 会恢复到${zh}。` : `这些文件会恢复到${zh}${created ? `，其中 ${created} 个新文件会删除` : ""}。`,
+    en: `${count === 1 ? one : "The files"} will be as ${count === 1 ? en.replace("they were", "it was") : en}${created && count > 1 ? `, and ${created} new ${created === 1 ? "file" : "files"} will be deleted` : ""}.`,
+  };
+  const deleted = { zh: `${one} 是新文件，会删除。`, en: `${one} is new and will be deleted.` };
+  return (
+    <Sure
+      title={lang === "zh" ? `撤销 ${count} 个文件的改动？` : `Undo the changes to ${count} ${count === 1 ? "file" : "files"}?`}
+      text={(count === 1 && created ? deleted : back)[lang]}
+      yes={t("撤销")}
+      act={() => void undoFiles(asked)}
+      close={close}
+    />
+  );
+}
+
 /** `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered. */
-export function Review({ pane, both, task }: { pane: Pane | null; both: boolean; task: Task }): ReactNode {
+/** `still`: no task works in the project, so its files may be changed. */
+export function Review({
+  pane,
+  both,
+  task,
+  still,
+  after,
+}: {
+  pane: Pane | null;
+  both: boolean;
+  task: Task;
+  still: boolean;
+  after: After | null;
+}): ReactNode {
   const { t } = useWords();
+  const [asked, setAsked] = useState<Pane | null>(null);
+  const ask = useCallback((path: string) => pane && setAsked({ of: pane.of, files: pane.files.filter((f) => f.path === path) }), [pane]);
   const notes = useMemo(() => grouped(task.notes ?? NONE), [task.notes]);
   if (!pane) return null;
   // Comments on files that are not among the changes any more.
   const left = [...notes].filter(([path]) => !pane.files.some((f) => f.path === path));
+  const free = still && !after?.working;
   const title = t(SCOPES.find(([of]) => of === pane.of)![1]);
   return (
     <>
@@ -121,11 +216,12 @@ export function Review({ pane, both, task }: { pane: Pane | null; both: boolean;
           </section>
         ))}
         {pane.files.map((f) => (
-          <File key={f.path} file={f} notes={notes.get(f.path) ?? NONE} task={task.id} />
+          <File key={`${f.path} ${f.is}`} file={f} notes={notes.get(f.path) ?? NONE} task={task.id} undo={free ? ask : null} />
         ))}
         {!pane.files.length && !left.length && <p className="none">{t("没有改动")}</p>}
       </div>
-      <Foot task={task} />
+      <Foot task={task} after={still || after?.trouble ? after : null} undo={free && pane.files.length ? () => setAsked(pane) : null} />
+      {asked && <SureOfUndo asked={asked} close={() => setAsked(null)} />}
     </>
   );
 }

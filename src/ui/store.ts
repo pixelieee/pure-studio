@@ -23,7 +23,7 @@ import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } f
 import type { Packed } from "./tokens.ts";
 import { follow as followed, type Place, step, type Trail } from "./trail.ts";
 import { fold, look, type Tree, UNOPENED } from "./tree.ts";
-import { langOf, translator } from "./words.ts";
+import { langOf, translator, type Word } from "./words.ts";
 
 declare global {
   interface Window {
@@ -75,6 +75,16 @@ export interface Pane {
 
 export type Page = "general" | "keys" | "archived" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
 
+/** What came of the last thing the user did with the changes of a project. */
+export interface After {
+  project: string;
+  /** It is still being done. */
+  working?: true;
+  /** An undo that can still be taken back, and how many files it was. */
+  undone?: { back: string; count: number };
+  trouble?: { word: Word; detail?: string | undefined } | undefined;
+}
+
 export interface State {
   boot: Boot | null;
   tasks: Task[];
@@ -125,6 +135,7 @@ export interface State {
   skills: { of: string; list: SkillEntry[] } | null;
   /** This pure can summarize a conversation when it is asked to. */
   packs: boolean;
+  after: After | null;
 }
 
 let state: State = {
@@ -155,11 +166,12 @@ let state: State = {
   gone: null,
   skills: null,
   packs: false,
+  after: null,
 };
 /** No pane, and nothing left of what it showed. */
 const CLOSED = { tab: null, review: null, crew: null } as const;
 const listeners = new Set<() => void>();
-const set = (change: Partial<State>) => {
+export const set = (change: Partial<State>): void => {
   state = { ...state, ...change };
   const { open, project, settings } = state;
   state.trail = followed(state.trail, { open, project, settings });
@@ -333,8 +345,30 @@ const marks = new Map<string, { first: Promise<string>; latest: Promise<string> 
 
 /** Remember the project before a message goes out. It does not wait: the model needs longer than git. */
 function mark({ id, project }: { id: string; project: string }): void {
+  if (state.after?.project === project) set({ after: null });
   const latest = window.studio.mark(project).catch(() => "");
   marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
+}
+
+/** The mark that the changes of a task count from, or "". */
+export const firstMark = async (id: string): Promise<string> => (await marks.get(id)?.first) ?? "";
+
+/** Whether a task works in a project, so that its files are not to be touched. */
+export const busy = (s: State, project: string): boolean => s.tasks.some((t) => t.project === project && t.thread.running);
+
+/** Read the changes of a project again, after the user wrote to it. */
+export async function reread(project: string): Promise<void> {
+  const again = state.tasks.filter((t) => t.project === project && t.files);
+  const task = front(state);
+  await Promise.all([
+    ...(task?.project === project && state.review ? [load(task, wanted)] : []),
+    ...again.map(async ({ id }) => {
+      const first = await firstMark(id);
+      if (!first) return;
+      const files = await window.studio.changes(project, first);
+      change(id, (t) => ({ ...t, files }));
+    }),
+  ]);
 }
 
 /** Say at the end of a turn what it changed. */
@@ -944,6 +978,7 @@ export function answer(task: string, ask: Ask, answers: string[][] | null): void
 export async function review(of: Pane["of"] = front(state)?.files ? "task" : "all"): Promise<void> {
   const task = front(state);
   if (!task || state.settings) return;
+  if (state.after?.trouble) set({ after: { ...state.after, trouble: undefined } });
   turnTo(task, "changes");
   await load(task, of);
 }

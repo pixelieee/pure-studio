@@ -4,7 +4,7 @@ import { useWords } from "./context.ts";
 import { Crew } from "./crew.tsx";
 import { Files } from "./files.tsx";
 import { Review } from "./review.tsx";
-import { openCrew, openTab, type State, type Tab, type Task } from "./store.ts";
+import { busy, openCrew, openTab, type State, type Tab, type Task } from "./store.ts";
 import { Terminal } from "./terminal.tsx";
 import type { Word } from "./words.ts";
 
@@ -34,7 +34,9 @@ export function SidePane({ state, tab, task }: { state: State; tab: Tab; task: T
           ))}
         </div>
       </div>
-      {tab === "changes" && <Review pane={state.review} both={!!task.files} task={task} />}
+      {tab === "changes" && (
+        <Review pane={state.review} both={!!task.files} task={task} still={!busy(state, task.project)} after={state.after} />
+      )}
       {tab === "files" && <Files key={task.id} task={task} />}
       {tab === "terminal" && <Terminal key={task.id} task={task} />}
       {tab === "crew" && <Crew key={task.id} task={task} picked={state.crew ?? ""} />}
