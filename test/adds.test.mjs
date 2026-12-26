@@ -89,7 +89,13 @@ test("a command begins the message, also before what is written already", async 
 
 test("the extensions stand in a second menu: by the keys, and back", async () => {
   await plus();
-  await app.run("[...document.querySelectorAll('.adds + .menu .entry')].at(-1).focus()");
+  // It is there once the agent has named its skills.
+  await app.see(".adds + .menu .entry", "扩展");
+  await app.until("the entry to have the focus", () =>
+    app.run(
+      "(() => { const e = [...document.querySelectorAll('.adds + .menu .entry')].at(-1); e.focus(); return e === document.activeElement; })()",
+    ),
+  );
   await app.key("ArrowRight");
   await app.see(".beyond .entry", "release-notes");
   await app.see(".beyond .entry", "待批准");

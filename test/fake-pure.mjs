@@ -51,12 +51,14 @@ if (store)
 const elsewhere = [{ id: "e1", cwd: "elsewhere", title: "别处的任务", model: "fake-1", updated: Date.now() - 86_400_000 }];
 sessions.sort((a, b) => b.updated - a.updated); // the latest first, as pure lists them
 const usage = { inputTokens: 1, outputTokens: 1 };
-// With FAKE_KEYS, a file, there is no provider until one is set up; the file is where the key "is kept".
+// With FAKE_KEYS, a file, there is no provider until one is set up; the file is where the key "is kept". While it says
+// only "later" the usual one is there.
 const keys = process.env.FAKE_KEYS;
 let own = "";
 /** The key that was given last. */
 let key = "";
-if (keys) Object.assign(state, fs.existsSync(keys) ? { provider: "openai", model: "gpt" } : { provider: null, model: null });
+if (keys && !fs.existsSync(keys)) Object.assign(state, { provider: null, model: null });
+else if (keys && fs.readFileSync(keys, "utf8") !== "later") Object.assign(state, { provider: "openai", model: "gpt" });
 let running = false;
 let after; // what an answer goes on to
 
@@ -328,6 +330,14 @@ input.on("line", (line) => {
       else Object.assign(state, { provider: m.provider, model });
       if (m.save && keys) fs.appendFileSync(keys, `${JSON.stringify(m)}\n`);
       return reply(state);
+    }
+    case "transcribe": {
+      if (old) break;
+      const bytes = Buffer.from(m.audio.data, "base64");
+      if (m.audio.media_type !== "audio/webm" || bytes.readUInt32BE(0) !== 0x1a45dfa3)
+        return reply({ type: "error", message: "no recording" });
+      if (m.model === "deaf") return reply({ type: "error", message: `${m.provider}: 404 no such model` });
+      return reply({ type: "transcript", text: m.model === "mute" ? "" : "add a retry" });
     }
     case "compact": {
       if (old) break;

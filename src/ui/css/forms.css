@@ -201,12 +201,6 @@
 .service .form {
   padding: 0 0 16px;
 }
-.service .form .field > span {
-  display: none;
-}
-.service:last-child .form .field > span {
-  display: block;
-}
 /* Choices on the settings page open below their button, at its right edge. */
 .setting .menu {
   transform-origin: top right;

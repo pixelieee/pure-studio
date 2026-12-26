@@ -23,6 +23,7 @@ const DEFAULTS: Settings = {
   awake: false,
   pane: 0,
   shell: "",
+  voice: "",
   hints: true,
   hinted: [],
 };
@@ -63,6 +64,7 @@ export function checkSettings(v: unknown): Settings {
     awake: o.awake === true,
     pane: typeof o.pane === "number" && o.pane > 0 && o.pane < WIDEST ? Math.round(o.pane) : DEFAULTS.pane,
     shell: typeof o.shell === "string" ? o.shell : DEFAULTS.shell,
+    voice: typeof o.voice === "string" && /^[^/]+\/\S+$/.test(o.voice) ? o.voice : DEFAULTS.voice,
     hints: o.hints !== false,
     hinted: ids(o.hinted).slice(-HINTED),
   };

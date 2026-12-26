@@ -11,6 +11,7 @@ import { commandsFor } from "./commands.ts";
 import { useOffers } from "./offers.tsx";
 import { ModelPicker, ModePicker, SwarmOn } from "./pickers.tsx";
 import { Usage } from "./usage.tsx";
+import { useVoice } from "./voice.tsx";
 
 export function Composer({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -27,6 +28,7 @@ export function Composer({ state }: { state: State }): ReactNode {
   const stop = running && empty;
   const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
   const offers = useOffers(box, place, commandsFor(state, t), () => void submit());
+  const voice = useVoice(box, state);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop files on; the button does the same
     <div
@@ -73,7 +75,8 @@ export function Composer({ state }: { state: State }): ReactNode {
         }}
       />
       {offers.list}
-      <div className="bar">
+      {voice.bar}
+      <div className="bar" hidden={!!voice.bar}>
         <Adds box={box} project={place.project} task={task} agent={agent ?? null} look={offers.look} />
         {agent && <ModelPicker agent={agent} models={state.models} next={task?.next} />}
         {state.trouble && (
@@ -85,6 +88,7 @@ export function Composer({ state }: { state: State }): ReactNode {
         {task && <Usage key={task.id} task={task} packs={state.packs} />}
         {agent?.swarm && <SwarmOn running={running} />}
         {agent && <ModePicker agent={agent} />}
+        {voice.button}
         <button
           type="button"
           className="send"

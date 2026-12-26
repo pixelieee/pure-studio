@@ -7,6 +7,7 @@ export const SHAPES = {
   down: "M6 9l6 6 6-6",
   next: "M9 18l6-6-6-6",
   back: "M15 18l-6-6 6-6",
+  mic: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
   x: "M18 6 6 18M6 6l12 12",
   up: "M5 12l7-7 7 7M12 19V5",
   arrowDown: "M12 5v14M19 12l-7 7-7-7",

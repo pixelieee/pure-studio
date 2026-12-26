@@ -79,7 +79,9 @@ test("a service of one's own: its address, then one of its models", async () => 
   await app.click("nav .row", "设置");
   await app.click("nav .row", "模型服务");
   await app.see(".service", "已设置");
-  await app.run("[...document.querySelectorAll('.service .plain')].at(-1).click()");
+  await app.run(
+    "[...document.querySelectorAll('.service')].find(s => s.innerText.includes('其他兼容接口')).querySelector('.plain').click()",
+  );
   await fill("name", "mine");
   await fill("baseURL", "http://localhost:1/v1");
   await app.click(".form .main");

@@ -10,6 +10,7 @@ import { checkService, dropService, loadProviders } from "../state/settings.ts";
 import { reason, type State } from "../state/state.ts";
 import { CHECKS } from "../talk/failures.ts";
 import type { Word } from "../words.ts";
+import { Dictation } from "./dictation.tsx";
 import { Trouble } from "./extensions/parts.tsx";
 import { KeyForm } from "./key-form.tsx";
 import { SERVICES } from "./presets.ts";
@@ -148,20 +149,23 @@ export function Services({ state }: { state: State }): ReactNode {
   if (!known) return null;
   const own = known.filter((p) => !SERVICES.some((s) => s.id === p.name));
   return (
-    <section>
-      <div className="card">
-        {[...SERVICES, ...own.map((p) => ({ id: p.name, name: p.name }))].map((s) => (
-          <Service
-            key={s.id}
-            id={s.id}
-            title={s.name}
-            known={known.find((p) => p.name === s.id)}
-            models={state.models?.filter((m) => m.provider === s.id).length}
-          />
-        ))}
-        <Service id="" title={t("其他兼容接口")} />
-      </div>
-      <p className="hint">{t("密钥只保存在这台电脑上，只发给对应的服务。")}</p>
-    </section>
+    <>
+      <section>
+        <div className="card">
+          {[...SERVICES, ...own.map((p) => ({ id: p.name, name: p.name }))].map((s) => (
+            <Service
+              key={s.id}
+              id={s.id}
+              title={s.name}
+              known={known.find((p) => p.name === s.id)}
+              models={state.models?.filter((m) => m.provider === s.id).length}
+            />
+          ))}
+          <Service id="" title={t("其他兼容接口")} />
+        </div>
+        <p className="hint">{t("密钥只保存在这台电脑上，只发给对应的服务。")}</p>
+      </section>
+      <Dictation known={known} voice={state.boot!.settings.voice} />
+    </>
   );
 }

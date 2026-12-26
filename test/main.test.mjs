@@ -126,6 +126,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       awake: false,
       pane: 0,
       shell: "",
+      voice: "",
       hints: true,
       hinted: [],
     },

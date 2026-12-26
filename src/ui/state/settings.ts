@@ -160,6 +160,14 @@ export async function modelsOf(provider: string): Promise<ModelEntry[]> {
   return Array.isArray(models) ? (models as ModelEntry[]).filter((m) => m.provider === provider) : [];
 }
 
+/** What is said in a recording, by the model chosen for it; "" when nothing is. */
+export async function transcribe(audio: { media_type: string; data: string }): Promise<string> {
+  const voice = state.boot?.settings.voice ?? "";
+  const at = voice.indexOf("/");
+  const { text } = await askAgent({ type: "transcribe", provider: voice.slice(0, at), model: voice.slice(at + 1), audio });
+  return String(text ?? "");
+}
+
 /** Ask a service whether its key and address are right. Null with a pure that can't, and when nothing came back. */
 export const checkService = (name: string): Promise<ProviderCheck | null> =>
   askAgent({ type: "check_provider", name }).then(

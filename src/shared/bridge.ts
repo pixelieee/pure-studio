@@ -45,6 +45,8 @@ export interface Settings {
   pane: number;
   /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
   shell: string;
+  /** The model that writes down what the user says, as <service>/<model>; "" for no speaking. */
+  voice: string;
   /** Say at the end of a task that it can be put away, or that its conversation is long. */
   hints: boolean;
   /** Sessions that had such a line: none gets a second one. */

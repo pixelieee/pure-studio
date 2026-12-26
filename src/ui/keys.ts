@@ -52,6 +52,12 @@ export const ANYWHERE: Shortcut[] = [
   { name: "下一个任务", keys: ["Alt", "↓"], run: () => stepTask(1) },
   { name: "第 1–9 个任务", keys: ["Ctrl", "1–9"], run: (_, e) => openAt(Number(e.key) - 1) },
   { name: "回到输入框", keys: ["Ctrl", "L"], run: () => document.getElementById("message")?.focus() },
+  {
+    name: "语音输入",
+    keys: ["Ctrl", "M"],
+    run: () => document.getElementById("voice")?.click(),
+    when: () => !!document.getElementById("voice"),
+  },
   { name: "收起或展开侧栏", keys: ["Ctrl", "B"], run: (s) => !s.settings && toggleSide() },
   {
     name: "查看改动",

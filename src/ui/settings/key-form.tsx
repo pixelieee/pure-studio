@@ -13,7 +13,7 @@ import { CHECKS, refusalOf } from "../talk/failures.ts";
 import type { Word } from "../words.ts";
 import { APIS, SERVICES } from "./presets.ts";
 
-function Field({
+export function Field({
   label,
   name,
   wrong = false,
@@ -29,6 +29,7 @@ function Field({
   type?: string;
   required?: boolean;
   placeholder?: string;
+  defaultValue?: string;
 }): ReactNode {
   const { t } = useWords();
   return (

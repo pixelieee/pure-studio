@@ -46,6 +46,7 @@ test("the language and the look change at once and are kept", async () => {
       awake: false,
       pane: 0,
       shell: "",
+      voice: "",
       hints: true,
       hinted: [],
     },

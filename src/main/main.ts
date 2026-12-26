@@ -333,8 +333,11 @@ app.on("before-quit", (e) => {
 void app.whenReady().then(async () => {
   // Without the menu that Electron brings along: its keys reload the page and zoom past the settings. A Mac needs one to copy.
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
-  // Copying is a click of the user's; everything else a page may ask for is refused.
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, answer) => answer(permission === "clipboard-sanitized-write"));
+  // Copying is a click of the user's, and so is speaking; everything else a page may ask for is refused, the camera too.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, answer, about) => {
+    const kinds = "mediaTypes" in about ? about.mediaTypes : undefined;
+    answer(permission === "clipboard-sanitized-write" || (permission === "media" && !!kinds?.length && kinds.every((k) => k === "audio")));
+  });
   open();
   const old = (await fs.promises.readdir(kept).catch(() => [])).filter((d) => d !== String(process.pid));
   await Promise.allSettled(old.map((d) => fs.promises.rm(path.join(kept, d), { recursive: true, force: true })));

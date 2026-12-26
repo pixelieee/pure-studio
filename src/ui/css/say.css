@@ -64,6 +64,28 @@
 .bar > .fill {
   flex-shrink: 1;
 }
+.bar[hidden] {
+  display: none;
+}
+/* A recording: as high as the bar that it stands in for. */
+.voice {
+  gap: 12px;
+  min-height: 47px;
+}
+.voice canvas {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  color: var(--ink2);
+}
+.voice time {
+  font-size: 13px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.voice .hint {
+  padding: 0 9px 0 0;
+}
 .send {
   width: 34px;
   height: 34px;

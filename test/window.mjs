@@ -9,9 +9,9 @@ import electron from "electron";
 
 /**
  * `motion`: leave the animations on, for a test about them; the others do not wait for any.
- * `data`: the folder that an earlier window left behind, with its settings.
+ * `args`: more switches for Chromium. `data`: the folder that an earlier window left behind, with its settings.
  */
-export async function openApp({ agent, settings = {}, env = {}, motion = false, data }) {
+export async function openApp({ agent, settings = {}, env = {}, motion = false, data, args = [] }) {
   // Electron would tell this in a box on the user's screen and wait there.
   if (!fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
   if (!data) {
@@ -26,6 +26,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
       "--remote-debugging-port=0",
       ...(motion ? ["--force-prefers-no-reduced-motion"] : ["--force-prefers-reduced-motion"]),
       "--disable-features=CalculateNativeWinOcclusion",
+      ...args,
     ],
     {
       env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },

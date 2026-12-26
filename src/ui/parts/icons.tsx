@@ -42,6 +42,7 @@ export function IconButton({
   size,
   className = "",
   off = false,
+  id,
 }: {
   name: IconName;
   label: string;
@@ -50,9 +51,10 @@ export function IconButton({
   className?: string;
   /** There is nothing to do with it now. */
   off?: boolean;
+  id?: string;
 }): ReactNode {
   return (
-    <button type="button" className={`round ${className}`} aria-label={label} title={label} disabled={off} onClick={onClick}>
+    <button type="button" id={id} className={`round ${className}`} aria-label={label} title={label} disabled={off} onClick={onClick}>
       <Swap name={name} size={size} />
     </button>
   );
