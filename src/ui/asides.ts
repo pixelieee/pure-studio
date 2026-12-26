@@ -36,6 +36,14 @@ export const replied = (t: Thread, id: number, reply: string): Thread => change(
 /** There will be no answer: the message is an ordinary one again. */
 export const unanswered = (t: Thread, id: number): Thread => change(t, id, undefined);
 
+/** No task will take the message in: it stays where it is, with its answer, and what comes next stands below it. */
+export function leftOver(t: Thread, id: number): Thread {
+  const aside = t.asides.find((a) => a.id === id);
+  if (!aside) return t;
+  const said: Item = { kind: "user", id: t.next, text: aside.text, aside: id, reply: aside.reply };
+  return { ...t, asides: t.asides.filter((a) => a !== aside), items: [...t.items, said], next: t.next + 1 };
+}
+
 /** The task takes in a message: what stays with it, and the thread without it at the end. */
 export function takenIn(t: Thread, text: string): [Thread, Pick<Said, "aside" | "reply">] {
   const aside = t.asides.find((a) => a.text === text);

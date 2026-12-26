@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
-import { asked, replied, unanswered } from "./asides.ts";
+import { asked, leftOver, replied, unanswered } from "./asides.ts";
 import { noticeOf } from "./notices.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
@@ -152,9 +152,12 @@ async function list(id: string, project: string, elsewhere = false): Promise<voi
     // Without `cwd` in its answer it can only list its own project.
     if (!Array.isArray(sessions) || (!cwd && elsewhere)) return;
     const now = sessions as SessionMeta[];
-    // A task this window has just closed may be missing from a list that was asked for before.
-    const closed = (state.saved[project] ?? []).filter((s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id));
-    set({ saved: { ...state.saved, [project]: [...closed, ...now] } });
+    // A list may be from before this window closed a task: without it, or with an earlier name.
+    const closed = (state.saved[project] ?? []).filter(
+      (s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id && n.updated > s.updated),
+    );
+    const others = now.filter((n) => !closed.some((s) => s.id === n.id));
+    set({ saved: { ...state.saved, [project]: [...closed, ...others].sort((a, b) => b.updated - a.updated) } });
   } catch {}
 }
 
@@ -483,7 +486,12 @@ async function interject(task: Task, text: string, pictures: readonly string[]):
   try {
     await awake(task);
     const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
-    change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, String(reply.text ?? "")) }));
+    // Stopped before the task got it: said and answered all the same.
+    const over = reply.steered === false;
+    change(task.id, (t) => {
+      const thread = replied(t.thread, mine, String(reply.text ?? ""));
+      return { ...t, thread: over ? leftOver(thread, mine) : thread };
+    });
   } catch (e) {
     const why = reason(e);
     const old = why.startsWith("unknown type");
