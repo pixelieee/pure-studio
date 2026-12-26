@@ -10,6 +10,7 @@ const bridge: Bridge = {
   send: (task, message) => ipcRenderer.send("send", task, message),
   ask: (task, message) => ipcRenderer.invoke("ask", task, message),
   stop: (task) => ipcRenderer.invoke("stop", task),
+  revealOwn: (file) => ipcRenderer.invoke("revealOwn", file),
   mark: (project) => ipcRenderer.invoke("mark", project),
   changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
   list: (project, folder) => ipcRenderer.invoke("list", project, folder),

@@ -1,6 +1,7 @@
 // The window's state and everything that changes it. Components read it with useStore and call these functions.
 import { useSyncExternalStore } from "react";
 import { type Boot, type Bridge, type FileChange, type Settings, SIZES, type TaskNews } from "../shared/bridge.ts";
+import type { Config, ConfigPatch } from "../shared/config.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { asked, leftOver, replied, unanswered } from "./asides.ts";
 import { noticeOf } from "./notices.ts";
@@ -52,7 +53,7 @@ export interface Pane {
   files: FileChange[];
 }
 
-export type Page = "general" | "keys" | "models" | "access";
+export type Page = "general" | "keys" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
 
 export interface State {
   boot: Boot | null;
@@ -75,6 +76,8 @@ export interface State {
   models: ModelEntry[] | null;
   /** The model services, for the settings page; null until it asked for them. */
   providers: ProviderEntry[] | null;
+  /** The agent's own settings, for the settings page; null with an agent that cannot tell them. */
+  config: Config | null;
   /** Why the last thing the user asked for did not happen. */
   trouble: string;
   side: boolean;
@@ -107,6 +110,7 @@ let state: State = {
   asked: false,
   models: null,
   providers: null,
+  config: null,
   trouble: "",
   side: true,
   settings: null,
@@ -640,6 +644,44 @@ async function atHand(): Promise<string> {
   const project = state.project ?? "";
   if (spare?.project !== project) await warm(project);
   return spare!.id;
+}
+
+/** Ask what concerns no task in particular. */
+export const askAgent = async (message: Record<string, unknown>): Promise<Record<string, unknown>> =>
+  window.studio.ask(await atHand(), message);
+
+/** The project that the settings speak about, and where the next task starts. */
+export function aim(project: string): void {
+  set({ project });
+  void warm(project);
+}
+
+export async function loadConfig(): Promise<void> {
+  try {
+    set({ config: (await askAgent({ type: "settings" })).settings as Config });
+  } catch {
+    set({ config: null });
+  }
+}
+
+/** Change the agent's own settings. It checks them, and says why when it refuses. */
+export async function saveConfig(settings: ConfigPatch): Promise<void> {
+  set({ trouble: "" });
+  try {
+    set({ config: (await askAgent({ type: "save_settings", settings })).settings as Config });
+  } catch (e) {
+    set({ trouble: reason(e) });
+    return;
+  }
+  // The process that waits for the next task began with the old ones.
+  if (typeof settings.effort === "string") await askAgent({ type: "set", effort: settings.effort }).then(fresh, () => {});
+}
+const fresh = (state: unknown): void => set({ fresh: state as AgentState });
+
+/** The model that new tasks start with. */
+export async function setNextModel({ provider, id }: ModelEntry): Promise<void> {
+  await saveConfig({ provider, model: id });
+  await askAgent({ type: "set", model: `${provider}/${id}` }).then(fresh, () => {});
 }
 
 export async function loadProviders(): Promise<void> {

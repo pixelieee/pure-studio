@@ -1,5 +1,6 @@
 // The main process: one window without Node, and the calls it may make (shared/bridge.ts).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, nativeTheme, session, shell } from "electron";
 import type { Boot } from "../shared/bridge.ts";
@@ -149,6 +150,7 @@ handle("reveal", async (dir, name) => {
   if (name === undefined) await shell.openPath(project(dir));
   else shell.showItemInFolder(await placeIn(project(dir), text(name)));
 });
+handle("revealOwn", async (name) => shell.showItemInFolder(await placeIn(os.homedir(), text(name))));
 handle("mark", (dir) => snapshots.take(project(dir)));
 handle("changes", (dir, since) => {
   if (since === undefined) return changesOf(project(dir));

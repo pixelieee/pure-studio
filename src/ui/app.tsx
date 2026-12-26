@@ -14,7 +14,7 @@ import { Motion } from "./motion.tsx";
 import { SidePane } from "./pane.tsx";
 import { Count, total } from "./review.tsx";
 import { Welcome } from "./services.tsx";
-import { Settings, SettingsNav } from "./settings.tsx";
+import { Settings, SettingsNav } from "./settings/settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
 import {
   addProject,
@@ -278,7 +278,7 @@ function App(): ReactNode {
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">
-          {state.settings ? <SettingsNav page={state.settings} /> : <Sidebar state={state} />}
+          {state.settings ? <SettingsNav page={state.settings} config={!!state.config} /> : <Sidebar state={state} />}
         </Motion>
         <main className={side ? "" : "full"}>
           <Stage state={state} />

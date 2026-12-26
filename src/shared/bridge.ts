@@ -90,6 +90,8 @@ export interface Bridge {
   read(project: string, file: string): Promise<FileContent>;
   /** Show a project's folder in the system's file manager, or a file of it in its folder. */
   reveal(project: string, file?: string): Promise<void>;
+  /** Show something of the user's own, such as a skill, where it is. Only inside their home folder. */
+  revealOwn(file: string): Promise<void>;
   /** Start a shell for a task in its project; one that it has goes. What it writes arrives through onShell. */
   openShell(task: string, project: string, cols: number, rows: number): Promise<void>;
   writeShell(task: string, text: string): void;

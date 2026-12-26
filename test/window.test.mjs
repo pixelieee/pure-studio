@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,closeShell,drawnShell,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,save,send,sizeShell,start,stop,writeShell",
+    "ask,boot,changes,closeShell,drawnShell,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
@@ -793,6 +793,57 @@ test("what a new task may do is chosen once, and full auto is asked about first"
   await app.click("nav .row", "Permissions");
   await app.click(".setting .pick", "Plan only");
   await app.click(".menu .entry", "Ask every time");
+});
+
+test("what a project wants to run is shown whole before it may", async () => {
+  await app.click("nav .row", "MCP servers");
+  await app.see(".setting", "26 tools");
+  await app.click(".setting button", "Reconnect");
+  await app.see(".setting", "1 tool");
+  await app.gone(".setting button", "Reconnect");
+  await app.click(".pending-row button", "Details");
+  await app.see(".details", "linear-mcp --read");
+  await app.see(".details", "LINEAR_TOKEN=(not shown)");
+  await app.see(".details", "All of its tools");
+  await app.click(".pending-row button", "Approve");
+  await app.see(".setting", "2 tools");
+  await app.click("nav .row", "Hooks");
+  await app.see(".setting", "scripts/notify.ps1");
+  await app.click(".pending-row button", "Details");
+  await app.see(".details", "scripts/format.mjs");
+  await app.click(".pending-row button", "Approve");
+  await app.gone(".pending-row");
+  await app.click("nav .row", "Skills");
+  await app.see(".setting", "release-notes");
+  await app.click("nav .row", "Instruction files");
+  await app.see(".setting", "Too long");
+  await app.is("document.querySelectorAll('.setting').length", 3);
+});
+
+test("the agent's own settings are changed through it, and it says when it refuses", async () => {
+  await app.click("nav .row", "Conversation");
+  await app.click(".switch[aria-label='Compact when nearly full']");
+  await app.see(".switch[aria-checked=false]");
+  await app.click("nav .row", "Permissions");
+  for (const [name, seen] of [
+    ["bad/", ".trouble"],
+    ["Makefile", ".setting .mono"],
+  ]) {
+    await app.click(".setting button", "Add");
+    await app.is("document.activeElement.name", "name");
+    await app.call("Input.insertText", { text: name });
+    await app.key("Enter");
+    await app.see(seen);
+  }
+  await app.click(".setting button", "Remove");
+  await app.gone(".setting .mono");
+  await app.click("nav .row", "Model services");
+  await app.click(".setting .pick", "fake-1");
+  await app.click(".menu .entry", "Fake 2");
+  await app.see(".setting .pick", "Fake 2");
+  await app.click(".setting .pick", "Fake 2");
+  await app.click(".menu .entry", "fake-1");
+  await app.see(".setting", "Effort");
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {

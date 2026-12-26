@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { aboutConfig } from "./fake-config.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
 // With FAKE_OLD it is a pure from before the checklist and `aside`.
@@ -284,6 +285,8 @@ input.on("line", (line) => {
       });
     }
   }
+  const said = !old && aboutConfig(m, process.cwd());
+  if (said) return reply(said);
   return reply({ type: "error", message: `unknown type: ${m.type}` });
 });
 input.on("close", () => {

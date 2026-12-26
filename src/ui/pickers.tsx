@@ -13,11 +13,12 @@ const MODES: [Mode, Word, Word, IconName][] = [
   ["plan", "只做计划", "只读，不动任何东西", "list"],
   ["auto", "全自动", "都不问，受保护的文件除外", "bolt"],
 ];
-const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
+export const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
 /** With more models than this, a field to search them. */
 const MANY = 8;
 
-const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
+/** A model without the name of who made it. */
+export const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 
 /** The modes. Full auto is asked about once more: nothing that lets it do everything happens with one click. */
 function Modes({ now, scope, pick }: { now: Mode; scope: Word; pick: (mode: Mode) => void }): ReactNode {
