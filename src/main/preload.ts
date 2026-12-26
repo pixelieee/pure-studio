@@ -32,6 +32,17 @@ const bridge: Bridge = {
     ipcRenderer.on("shellNews", on);
     return () => ipcRenderer.off("shellNews", on);
   },
+  goPage: (page, address, take) => ipcRenderer.invoke("goPage", page, address, take),
+  actPage: (page, what) => ipcRenderer.send("actPage", page, what),
+  placePage: (page, place) => ipcRenderer.invoke("placePage", page, place),
+  stillPage: (page) => ipcRenderer.invoke("stillPage", page),
+  keepKeys: (keys) => ipcRenderer.send("keepKeys", keys),
+  onPage: (listener) => {
+    const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
+    ipcRenderer.on("pageNews", on);
+    return () => ipcRenderer.off("pageNews", on);
+  },
+  openOutside: (address) => ipcRenderer.invoke("openOutside", address),
   notify: (task, about, title, body) => ipcRenderer.send("notify", task, about, title, body),
   keepAwake: (on) => ipcRenderer.send("keepAwake", on),
   onCalled: (listener) => {

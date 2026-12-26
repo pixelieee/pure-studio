@@ -1,0 +1,82 @@
+// The web pages in the pane: opening one, and what the main process tells of them.
+import { hostOf } from "../../shared/address.ts";
+import type { PageNews } from "../../shared/bridge.ts";
+import { pressInPage } from "../keys.ts";
+import { put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
+import { langOf, translator } from "../words.ts";
+import { reason, set, state, type Task } from "./state.ts";
+import { inView, paneOf, putTab, setPane, tabInFront } from "./view.ts";
+
+let pages = 0;
+
+/** A tab for an address, or one that waits for it. What it shows is asked for when it comes into view. */
+export const webTab = (url = ""): Tab => ({
+  kind: "web",
+  id: `web ${++pages}`,
+  now: { url, title: "", loading: false, back: false, forward: false },
+});
+
+/** Open an address beside the task in front, in the tab that shows it already or in a new one. */
+export function openWeb(url: string): void {
+  const task = inView();
+  // Without a task there is no pane.
+  if (!task) {
+    void window.studio.openOutside(url).catch(() => {});
+    return;
+  }
+  const there = paneOf(task).row.find((t) => t.kind === "web" && t.now.url === url);
+  putTab(task, there ?? webTab(url));
+  // The server may be there by now.
+  if (there?.kind === "web" && there.now.failed) window.studio.actPage(there.id, "reload");
+}
+
+/** Pages that the main process has heard of. */
+const begun = new Set<string>();
+
+/** Go to an address in a page. `take`: the page gets the keyboard. */
+export function visit(id: string, url: string, take: boolean): void {
+  begun.add(id);
+  void window.studio.goPage(id, url, take).catch((e) => set({ trouble: reason(e) }));
+}
+
+/** Begin with the address that a tab was opened for, when it is seen the first time. */
+export const begin = (id: string, url: string): void => void (begun.has(id) || visit(id, url, false));
+
+const ownerOf = (id: string): Task | undefined => state.tasks.find((t) => t.pane && tabOf(t.pane, id));
+
+/** What the main process tells of the pages. */
+export function onPage(news: PageNews): void {
+  if (news.kind === "now") {
+    const { page, now } = news;
+    const task = ownerOf(page);
+    if (task) setPane(task.id, (p) => ({ ...p, row: p.row.map((t) => (t.kind === "web" && t.id === page ? { ...t, now } : t)) }));
+  } else if (news.kind === "open") opened(news);
+  else if (news.kind === "download")
+    set({ trouble: `${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}` });
+  else pressInPage(news.key, state);
+}
+
+/** A link was clicked that wants a tab. One of a page gets it beside that page, and in front only where that one is. */
+function opened({ address, from, behind }: PageNews & { kind: "open" }): void {
+  const task = from && ownerOf(from);
+  if (!task) {
+    openWeb(address);
+    return;
+  }
+  const tab = webTab(address);
+  setPane(task.id, (p) => {
+    const more = putBehind(p, tab, from);
+    return behind || p.used[0] !== from ? more : put(more, tab);
+  });
+}
+
+/** Give the keyboard to the address of the page in front. */
+export function writeAddress(): void {
+  if (tabInFront(state)?.kind === "web") document.querySelector<HTMLInputElement>(".sheet:not([hidden]) .address")?.focus();
+}
+
+/** Load the page in front again. */
+export function reloadPage(): void {
+  const tab = tabInFront(state);
+  if (tab?.kind === "web") window.studio.actPage(tab.id, "reload");
+}

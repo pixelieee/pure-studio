@@ -33,7 +33,7 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, a shell for each terminal, git changes, the project's files, the app's own settings |
+| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs, git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface, a folder per part of the window (below) |
 | `test` | Tests; `fake-pure.mjs` stands in for the agent |
@@ -45,13 +45,17 @@ Inside `src/ui`:
 | `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news` |
 | `talk` | The conversation. `thread.ts` builds it from the agent's lines |
 | `compose` | The message box: files, commands, model, mode, context |
-| `side`, `pane` | The sidebar; the pane on the right with files and terminals |
+| `side`, `pane` | The sidebar; the pane on the right with files, terminals and web pages |
 | `review` | The changes: comments, undo, commit |
 | `crew` | The workers of a swarm and their picture |
 | `overview` | One card with what a task stands on, made and still runs |
 | `start`, `settings` | The new-task page with its water; the settings pages |
 | `code` | Code in colour |
 | `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
+
+A web page in a tab is a process of its own that the main process holds (`src/main/pages.ts`): sandboxed, without Node
+and without the window's bridge. It gets no permissions and downloads nothing. Its cookies are kept apart from the
+window's, in the app's data folder.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 

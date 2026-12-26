@@ -23,6 +23,7 @@ import {
   toggleSide,
   toggleWide,
 } from "./state/view.ts";
+import { reloadPage, writeAddress } from "./state/web.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
@@ -31,6 +32,8 @@ export interface Shortcut {
   keys: string[];
   /** A shell keeps the keys it may have a use for; this one works in a terminal too. */
   everywhere?: true;
+  /** So it does while a page of the web has the keyboard: what gets one out of it, and what is a browser's own. */
+  overPage?: true;
   /** What it does anywhere in the window. Without it, the place where it works handles the key itself. */
   run?: (s: State, e: KeyboardEvent) => void;
   /** Whether there is something to do. If not, the key stays with what has the focus. */
@@ -51,6 +54,14 @@ export const ANYWHERE: Shortcut[] = [
   { name: "上一个任务", keys: ["Alt", "↑"], run: () => stepTask(-1) },
   { name: "下一个任务", keys: ["Alt", "↓"], run: () => stepTask(1) },
   { name: "第 1–9 个任务", keys: ["Ctrl", "1–9"], run: (_, e) => openAt(Number(e.key) - 1) },
+  // In a web page the same keys are for its address.
+  {
+    name: "在网页中输入网址",
+    keys: ["Ctrl", "L"],
+    overPage: true,
+    when: (s) => tabInFront(s)?.kind === "web" && !!document.activeElement?.closest(".sheet"),
+    run: () => writeAddress(),
+  },
   { name: "回到输入框", keys: ["Ctrl", "L"], run: () => document.getElementById("message")?.focus() },
   {
     name: "语音输入",
@@ -75,12 +86,14 @@ export const ANYWHERE: Shortcut[] = [
       document.getElementById("message")?.focus();
     },
   },
+  { name: "新网页", keys: ["Ctrl", "T"], overPage: true, run: () => openTab("web", true) },
+  { name: "重新加载网页", keys: ["Ctrl", "R"], when: (s) => tabInFront(s)?.kind === "web", run: () => reloadPage() },
   { name: "新终端", keys: ["Ctrl", "Shift", "`"], everywhere: true, run: () => openTab("terminal", true) },
   { name: "打开或收起右侧栏", keys: ["Ctrl", "Shift", "B"], everywhere: true, run: () => togglePane() },
   { name: "占满宽度", keys: ["Ctrl", "Shift", "M"], everywhere: true, run: () => toggleWide() },
   { name: "下一个标签", keys: ["Ctrl", "Tab"], everywhere: true, run: () => stepTab(1) },
   { name: "上一个标签", keys: ["Ctrl", "Shift", "Tab"], everywhere: true, run: () => stepTab(-1) },
-  { name: "关闭标签", keys: ["Ctrl", "W"], run: () => closeTab() },
+  { name: "关闭标签", keys: ["Ctrl", "W"], overPage: true, run: () => closeTab() },
   { name: "撤销", keys: ["Ctrl", "Z"], run: takeBack, when: (s) => !!s.gone && !writing() },
   { name: "放大", keys: ["Ctrl", "+"], run: () => resize(1) },
   { name: "缩小", keys: ["Ctrl", "−"], run: () => resize(-1) },
@@ -122,6 +135,13 @@ const IN_TASK: Shortcut[] = [
     run: (s) => (s.settings ? leaveSettings() : paneOver() ? closePane() : halt()),
   },
 ];
+
+const OVER_PAGE = ANYWHERE.filter((k) => k.everywhere || k.overPage);
+/** The keys that a page of the web does not get. */
+export const IN_PAGE = OVER_PAGE.map((k) => k.keys.join("+"));
+/** Do what one of these is for: it was pressed in a page. */
+export const pressInPage = (key: string, s: State): void =>
+  OVER_PAGE.find((k) => k.keys.join("+") === key)?.run?.(s, new KeyboardEvent("keydown"));
 
 /** The same, with the keys that send and break the line as the user wants them. */
 export const inTask = (enter: Settings["enter"]): Shortcut[] =>

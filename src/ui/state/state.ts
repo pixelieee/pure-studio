@@ -216,6 +216,9 @@ export const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.t
 
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
 
+/** One part of the state. Its reader is drawn again only when that is another one. */
+export const usePart = <T>(of: (s: State) => T): T => useSyncExternalStore(subscribe, () => of(state));
+
 /** The project of the task in front. Its reader is drawn again only when that is another one. */
 export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => front(state)?.project);
 

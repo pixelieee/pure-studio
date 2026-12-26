@@ -1,0 +1,56 @@
+// Addresses of web pages: what somebody types, what may be opened at all, and how one is shown. The window and the main
+// process ask the same questions here; the main process does not rely on the window's answer.
+
+/** An address as `URL` reads it, if it is one of the web. Everything else, such as file: or javascript:, is none. */
+function webOf(text: string): URL | null {
+  const url = URL.canParse(text) ? new URL(text) : null;
+  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname) return null;
+  // A name before the "@" only serves to look like another host.
+  url.username = "";
+  url.password = "";
+  return url;
+}
+
+export const isWeb = (address: string): boolean => !!webOf(address);
+
+const isOwn = (host: string): boolean => /^(localhost|.+\.localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1?\])$/.test(host);
+
+/** A page of this computer, such as a server under development. */
+export const isLocal = (address: string): boolean => isOwn(webOf(address)?.hostname ?? "");
+
+/** Hosts that hardly ever have a certificate: this computer, bare numbers, and names of the local network. */
+const isPlain = (host: string): boolean => isOwn(host) || /^\d+(\.\d+){3}$|^\[.+\]$|\.(local|test|internal)$/.test(host);
+
+/**
+ * The address that somebody means: "localhost:3000", ":3000" and "example.com/a" are enough. Null for what is none; words
+ * are not sent to a search engine, which nobody has chosen.
+ */
+export function addressOf(typed: string): string | null {
+  const text = typed.trim();
+  if (!text || /\s/.test(text)) return null;
+  const whole = /^https?:\/\//i.test(text);
+  const named = /^:\d+/.test(text) ? `localhost${text}` : text;
+  // "localhost:3000" looks like a scheme, and so does "javascript:1": only a port may follow the name.
+  if (!whole && !/^(\[[\da-f:]+\]|[^\s:/?#@[\]]+)(:\d{1,5})?([/?#]|$)/i.test(named)) return null;
+  const url = webOf(whole ? named : `http://${named}`);
+  if (!url || (!whole && !isPlain(url.hostname) && !url.hostname.includes("."))) return null;
+  if (!whole && !isPlain(url.hostname)) url.protocol = "https:";
+  // Servers say that they listen on every address; that one cannot be gone to everywhere.
+  if (/^(0\.0\.0\.0|\[::\])$/.test(url.hostname)) url.hostname = "localhost";
+  return url.href;
+}
+
+/** Typed where files are searched too: only what can be no file. */
+export const isSurely = (typed: string): boolean =>
+  /^(https?:\/\/|:\d+|localhost(:\d+)?([/?#]|$)|127\.0\.0\.1)/i.test(typed.trim()) && !!addressOf(typed);
+
+/** An address for reading: without what goes without saying. That a page of the web comes unprotected does not. */
+export function shortOf(address: string): string {
+  const url = webOf(address);
+  if (!url) return address;
+  const said = url.protocol === "https:" || isPlain(url.hostname) ? url.href.slice(url.protocol.length + 2) : url.href;
+  return said.replace(/^([^/?#]+)\/$/, "$1").replace(/^(http:\/\/[^/?#]+)\/$/, "$1");
+}
+
+/** The host of an address, with its port. */
+export const hostOf = (address: string): string => webOf(address)?.host ?? "";

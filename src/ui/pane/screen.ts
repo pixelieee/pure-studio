@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import { isTerminalKey } from "../keys.ts";
 import { codeFamily } from "../parts/code-font.ts";
 import { copyText } from "../parts/copy.ts";
+import { linksOf } from "./links.ts";
 
 interface Screen {
   terminal: Terminal;
@@ -90,6 +91,7 @@ function make(shell: string, project: string, words: Words): Screen {
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
+  terminal.registerLinkProvider(linksOf(terminal));
   const place = document.createElement("div");
   const s: Screen = { terminal, fit, place, over: false, words };
   terminal.attachCustomKeyEventHandler((e) => {

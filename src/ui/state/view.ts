@@ -7,8 +7,9 @@ import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, front, type Page, type Pane, reason, type State, set, state, type Task, taskOf } from "./state.ts";
-import { newTask, show, suggest } from "./tasks.ts";
+import { endTab, newTask, show, suggest } from "./tasks.ts";
 import { type Place, step } from "./trail.ts";
+import { webTab } from "./web.ts";
 
 /** Whether a task works in a project, so that its files are not to be touched. */
 export const busy = (s: State, project: string): boolean => s.tasks.some((t) => t.project === project && t.thread.running);
@@ -90,11 +91,11 @@ export async function load(task: Task, of = ofTask(task)): Promise<void> {
 /** The pane beside a task. */
 export const paneOf = (task: Task): Tabs => task.pane ?? NO_TABS;
 
-const setPane = (id: string, f: (tabs: Tabs) => Tabs): void => change(id, (t) => ({ ...t, pane: f(paneOf(t)) }));
-const putTab = (task: Task, tab: Tab): void => setPane(task.id, (p) => put(p, tab));
+export const setPane = (id: string, f: (tabs: Tabs) => Tabs): void => change(id, (t) => ({ ...t, pane: f(paneOf(t)) }));
+export const putTab = (task: Task, tab: Tab): void => setPane(task.id, (p) => put(p, tab));
 
 /** The task in front, while it can have a pane. */
-const inView = (): Task | undefined => (state.settings ? undefined : front(state));
+export const inView = (): Task | undefined => (state.settings ? undefined : front(state));
 
 /** What the user looks at beside the task in front; none while the pane is closed or empty. */
 export function tabInFront(s: State): Tab | undefined {
@@ -104,14 +105,14 @@ export function tabInFront(s: State): Tab | undefined {
 
 let terminals = 0;
 
-/** Bring what a pane can show to the front. A terminal is the one used last, or with `another` a new one. */
+/** Bring what a pane can show to the front. A terminal or a web page is the one used last, or with `another` a new one. */
 export function openTab(kind: Exclude<Kind, "file">, another = false): void {
   const task = inView();
   if (!task) return;
   const there = another ? undefined : lastOf(paneOf(task), kind);
   if (kind === "changes") void review();
   else if (there) putTab(task, there);
-  else putTab(task, kind === "terminal" ? terminal() : { kind });
+  else putTab(task, kind === "terminal" ? terminal() : kind === "web" ? webTab() : { kind });
   if (kind === "files") set({ seek: true });
 }
 
@@ -138,7 +139,7 @@ export function stepTab(by: 1 | -1): void {
 export function closeTabs(gone: (id: string) => boolean): void {
   const task = inView();
   if (!task) return;
-  for (const tab of paneOf(task).row) if (tab.kind === "terminal" && gone(tab.id)) window.studio.closeShell(tab.id);
+  for (const tab of paneOf(task).row) if (gone(idOf(tab))) endTab(tab);
   setPane(task.id, (p) => drop(p, gone));
 }
 

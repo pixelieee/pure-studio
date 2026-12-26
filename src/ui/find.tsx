@@ -53,6 +53,7 @@ function commands(state: State, t: T, text: string): Hit[] {
       ? [
           one(t("查看改动"), "right", () => void review(), "Ctrl Shift D"),
           one(t("查找文件"), "folder", () => openTab("files"), "Ctrl P"),
+          one(t("浏览器"), "web", () => openTab("web", true), "Ctrl T"),
           one(t("新终端"), "term", () => openTab("terminal", true), "Ctrl Shift `"),
         ]
       : []),

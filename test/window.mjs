@@ -7,11 +7,40 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import electron from "electron";
 
+/** Chromium's debugging protocol with one page. */
+async function talkTo(target) {
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener("open", r));
+  let id = 0;
+  const waiting = new Map();
+  // A page that has ended gives no more answers.
+  ws.addEventListener("close", () => {
+    for (const answer of waiting.values()) answer({ result: { exceptionDetails: { exception: { description: "the page has ended" } } } });
+  });
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    waiting.get(m.id)?.(m);
+    waiting.delete(m.id);
+  });
+  const call = (method, params = {}) =>
+    new Promise((r) => {
+      waiting.set(++id, r);
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const run = async (expression) => {
+    const { result } = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? "failed in the page");
+    return result.result.value;
+  };
+  return { ws, call, run };
+}
+
 /**
  * `motion`: leave the animations on, for a test about them; the others do not wait for any.
+ * `inspect`: let the main process be asked too, with `main`.
  * `args`: more switches for Chromium. `data`: the folder that an earlier window left behind, with its settings.
  */
-export async function openApp({ agent, settings = {}, env = {}, motion = false, data, args = [] }) {
+export async function openApp({ agent, settings = {}, env = {}, motion = false, inspect = false, data, args = [] }) {
   // Electron would tell this in a box on the user's screen and wait there.
   if (!fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
   if (!data) {
@@ -22,6 +51,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
   const child = spawn(
     electron,
     [
+      ...(inspect ? ["--inspect=0"] : []),
       ".",
       "--remote-debugging-port=0",
       ...(motion ? ["--force-prefers-no-reduced-motion"] : ["--force-prefers-reduced-motion"]),
@@ -54,27 +84,9 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
   const page = await until("a page", async () =>
     (await (await fetch(`${base}/json`)).json()).find((t) => t.type === "page" && t.url.endsWith("index.html")),
   );
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r) => ws.addEventListener("open", r));
-  let id = 0;
-  const waiting = new Map();
-  ws.addEventListener("message", (e) => {
-    const m = JSON.parse(e.data);
-    waiting.get(m.id)?.(m);
-    waiting.delete(m.id);
-  });
-  const call = (method, params = {}) =>
-    new Promise((r) => {
-      waiting.set(++id, r);
-      ws.send(JSON.stringify({ id, method, params }));
-    });
+  const { call, run, ws } = await talkTo(page);
   // The page keeps the keyboard, whichever window of the machine is in front.
   await call("Emulation.setFocusEmulationEnabled", { enabled: true });
-  const run = async (expression) => {
-    const { result } = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? "failed in the page");
-    return result.result.value;
-  };
   // The address is there before the page is: wait until our script has drawn something.
   await until("the app", () => run("!!document.querySelector('#root > *')"));
   const has = (selector, text = "") =>
@@ -85,11 +97,28 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
       const page = await run("[document.activeElement?.tagName, document.querySelector('#root').innerText.slice(0, 900)].join(' | ')");
       throw new Error(`${e.message}\non the page: ${page}`);
     });
+  let main;
   const app = {
     run,
     call,
     pid: child.pid,
     until,
+    /** The value of an expression in the main process. */
+    main: async (expression) => {
+      main ??= await talkTo({
+        webSocketDebuggerUrl: await until("the main process", () => /Debugger listening on (ws:\S+)/.exec(log)?.[1]),
+      });
+      return main.run(expression);
+    },
+    /** What a web page in the pane can be asked, by a part of its address: it is another page than the window's. */
+    page: async (part) => {
+      const target = await until(`the page ${part}`, async () =>
+        (await (await fetch(`${base}/json`)).json()).find((t) => t.url.includes(part) && !t.url.endsWith("index.html")),
+      );
+      return talkTo(target);
+    },
+    /** The addresses of the web pages that have a process now. */
+    pages: async () => (await (await fetch(`${base}/json`)).json()).map((t) => t.url).filter((url) => url.startsWith("http")),
     see: (selector, text) => onPage(`${selector} "${text ?? ""}"`, () => has(selector, text)),
     /** What the page says of `expression` becomes `expected`: the agent's lines arrive one by one. */
     is: async (expression, expected) => {
@@ -131,6 +160,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     /** Close the window as a user would, and wait until the app is gone. `keep`: another one will use its folder. */
     close: async (keep = false) => {
       if (child.exitCode === null) {
+        // The main process would wait for it at the end.
+        main?.ws.close();
         const exit = new Promise((r) => child.once("exit", r));
         void run("window.close()").catch(() => {});
         await exit;

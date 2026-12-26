@@ -156,6 +156,41 @@ export interface ShellNews {
   ended?: "itself" | "closed";
 }
 
+/** Why a page did not open: nobody answers there, no such name, no network, no answer in time, no valid certificate. */
+export type PageFailure = "refused" | "unknown" | "offline" | "slow" | "unsafe" | "crashed" | "other";
+
+/** How a web page in a tab stands. */
+export interface PageNow {
+  /** Where it is; "" before the first address. */
+  url: string;
+  title: string;
+  loading: boolean;
+  /** Whether there is a page to go back to, and forward. */
+  back: boolean;
+  forward: boolean;
+  failed?: PageFailure | undefined;
+}
+
+/** What is told of the pages, each by the name that the window gave it. */
+export type PageNews =
+  | { kind: "now"; page: string; now: PageNow }
+  /** An address wants a tab: from a link of the window, or `from` a page. `behind`: the page stays in front. */
+  | { kind: "open"; address: string; from?: string; behind?: true }
+  /** Something was to be downloaded, which does not happen here. */
+  | { kind: "download"; address: string }
+  /** One of the window's keys was pressed in a page. */
+  | { kind: "key"; key: string };
+
+export type PageAct = "back" | "forward" | "reload" | "stop" | "focus" | "close";
+
+/** Where in the window, in its CSS pixels. */
+export interface PagePlace {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Bridge {
   boot(): Promise<Boot>;
   save(settings: Settings): Promise<void>;
@@ -199,6 +234,18 @@ export interface Bridge {
   /** End a shell, with what runs in it. */
   closeShell(shell: string): void;
   onShell(listener: (news: ShellNews) => void): () => void;
+  /** Open an address of the web in a page, which begins with it. `take`: the page gets the keyboard. */
+  goPage(page: string, address: string, take: boolean): Promise<void>;
+  actPage(page: string, what: PageAct): void;
+  /** Lay a page over this place of the window, or take it out of sight. It lies above everything the window draws. */
+  placePage(page: string, place: PagePlace | null): Promise<void>;
+  /** What can be seen of a page, as a data URL that stands in for it. Null when nothing can. */
+  stillPage(page: string): Promise<string | null>;
+  /** The keys that stay the window's while a page has the keyboard, such as "Ctrl+W". */
+  keepKeys(keys: string[]): void;
+  onPage(listener: (news: PageNews) => void): () => void;
+  /** Open an address of the web in the user's own browser. */
+  openOutside(address: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
   notify(task: string, about: Notice, title: string, body: string): void;
   /** Whether the computer has to stay awake now. */

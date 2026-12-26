@@ -231,8 +231,11 @@
   font-size: 14px;
 }
 .begins .found {
-  margin: 0 -8px;
-  padding: 0 8px 20px;
+  padding: 0 0 20px;
+}
+.begins .hit {
+  padding: 0 14px;
+  gap: 10px;
 }
 .begins .opener {
   min-height: 36px;

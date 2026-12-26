@@ -1,8 +1,9 @@
 // The row of tabs. The mouse takes one, closes it, drags it; the arrow keys walk along the row.
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import { shortOf } from "../../shared/address.ts";
 import { useWords } from "../context.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
-import { Icon } from "../parts/icons.tsx";
+import { Icon, Spinner } from "../parts/icons.tsx";
 import type { Task } from "../state/state.ts";
 import { closeTabs, moveTab, paneOf, turnTab } from "../state/view.ts";
 import type { T } from "../words.ts";
@@ -21,9 +22,24 @@ export function nameOf(tab: Tab, t: T): string {
       return baseOf(tab.path);
     case "terminal":
       return tab.runs || tab.shell || t(NAMES.terminal);
+    case "web":
+      return tab.now.title || shortOf(tab.now.url) || t(NAMES.web);
     default:
       return t(NAMES[tab.kind]);
   }
+}
+
+/** What a tab says of itself under the pointer, where its name may be cut or is not all. */
+function hintFor(tab: Tab): string | undefined {
+  if (tab.kind === "file") return tab.path;
+  if (tab.kind === "web") return [tab.now.title, shortOf(tab.now.url)].filter(Boolean).join("\n") || undefined;
+  return (tab.kind === "terminal" && tab.runs) || undefined;
+}
+
+function Sign({ tab }: { tab: Tab }): ReactNode {
+  if (tab.kind === "file") return <Kind path={tab.path} />;
+  if (tab.kind === "web" && tab.now.loading) return <Spinner />;
+  return <KindIcon kind={tab.kind} size={15} />;
 }
 
 const focusTab = (id: string) => document.getElementById(domIdOf(id))?.focus();
@@ -97,7 +113,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
             className={`tab is-${tab.kind}${held?.id === id ? " lifted" : ""}`}
             data-on={on || undefined}
             style={by ? { transform: `translateX(${by}px)` } : undefined}
-            title={tab.kind === "file" ? tab.path : tab.kind === "terminal" && tab.runs ? tab.runs : undefined}
+            title={hintFor(tab)}
             onPointerDown={(e) => {
               if (e.button === 0) turnTab(id);
               press(e, id);
@@ -117,7 +133,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
               onClick={() => turnTab(id)}
               onKeyDown={(e) => key(e, id)}
             >
-              {tab.kind === "file" ? <Kind path={tab.path} /> : <KindIcon kind={tab.kind} size={15} />}
+              <Sign tab={tab} />
               <span className="cut">
                 {name}
                 {folder && <small>{folder}</small>}

@@ -157,6 +157,10 @@ function prompt(content, images = []) {
       text(part);
     return done();
   }
+  if (content.startsWith("link ")) {
+    text(content.slice(5));
+    return done();
+  }
   if (content.includes("which")) {
     text(`${state.session} ${state.model} ${state.mode}${state.swarm ? " swarm" : ""}`);
     return done();

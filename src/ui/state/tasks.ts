@@ -3,7 +3,7 @@ import type { Proposal } from "../../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
-import { idOf } from "../pane/tabs.ts";
+import type { Tab } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
@@ -133,10 +133,16 @@ export async function rename(id: string, name: string): Promise<void> {
 
 const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state.boot?.settings.archived ?? []) });
 
+/** End what runs in a tab, as it goes. */
+export function endTab(tab: Tab): void {
+  if (tab.kind === "terminal") window.studio.closeShell(tab.id);
+  else if (tab.kind === "web") window.studio.actPage(tab.id, "close");
+}
+
 /** End what a task of this window has going, before it leaves the window. */
 function end(task: Task): void {
   if (task.live) void window.studio.stop(task.id);
-  for (const tab of task.pane?.row ?? []) if (tab.kind === "terminal") window.studio.closeShell(idOf(tab));
+  for (const tab of task.pane?.row ?? []) endTab(tab);
   marks.delete(task.id);
 }
 

@@ -1,0 +1,71 @@
+/* A page of the web in its tab: the row with its address, and the place that the page is laid over. */
+.sub.steers {
+  padding: 0 8px;
+  gap: 2px;
+}
+.steers .round {
+  width: 30px;
+  height: 30px;
+}
+.steers .address {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin: 0 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--pass);
+  font-size: 13px;
+  color: var(--ink2);
+  text-overflow: ellipsis;
+  outline: none;
+  transition: background-color var(--quick);
+}
+.steers .address:hover,
+.steers .address:focus {
+  background: var(--hov);
+}
+.steers .address:focus {
+  color: var(--ink);
+}
+.steers .address[aria-invalid="true"] {
+  color: var(--bad);
+}
+/* The page itself is no part of ours: the main process lays it exactly over this (main/pages.ts, which has the same
+   corners). The room around it leaves the edge of the pane to be taken, and the corner of the window round. */
+.webpage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 8px 8px;
+  border-radius: 8px;
+}
+.webpage.framed {
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.webpage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.webpage .lost {
+  height: 100%;
+  padding: 0 24px 6vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--ink);
+}
+.lost span {
+  flex: none;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lost button {
+  margin-top: 14px;
+}

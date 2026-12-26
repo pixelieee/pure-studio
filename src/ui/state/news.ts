@@ -2,6 +2,7 @@
 import type { FileChange, TaskNews } from "../../shared/bridge.ts";
 import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
+import { IN_PAGE } from "../keys.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
@@ -12,9 +13,12 @@ import { turnOver } from "./settings.ts";
 import { change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
 import { load, wanted } from "./view.ts";
+import { onPage } from "./web.ts";
 
 export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
+  window.studio.onPage(onPage);
+  window.studio.keepKeys(IN_PAGE);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;

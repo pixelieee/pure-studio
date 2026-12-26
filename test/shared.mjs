@@ -15,13 +15,14 @@ fs.mkdirSync(store);
 const mark = path.join(project, "mark");
 export let app;
 
-/** Open the window before the first test, and close it after the last. */
-export function openShared() {
+/** Open the window before the first test, and close it after the last. `more`: what else `openApp` is told. */
+export function openShared(more = {}) {
   before(async () => {
     app = await openApp({
       agent,
       settings: { projects: [project], lang: "zh", theme: "dark" },
       env: { FAKE_MARK: mark, FAKE_STORE: store },
+      ...more,
     });
   });
   after(async () => {

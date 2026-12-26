@@ -1,0 +1,212 @@
+// Web pages in the pane, from a server of the test on this computer: how they open, what they cannot reach, and that
+// they give way.
+import assert from "node:assert/strict";
+import http from "node:http";
+import { after, test } from "node:test";
+import { app, openShared, start } from "./shared.mjs";
+
+// Longer than Chromium takes to note where a page is scrolled to, which is a second.
+process.env.PURE_STUDIO_UNSEEN = "2500";
+Object.assign(process.env, { PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HISTORY: "", NO_COLOR: "1" });
+openShared({ inspect: true });
+
+const asked = [];
+const server = http.createServer((q, a) => {
+  asked.push(q.url);
+  if (q.url === "/file") a.setHeader("content-disposition", "attachment; filename=x.bin");
+  a.setHeader("content-type", "text/html; charset=utf-8");
+  a.end(`<!doctype html><title>Page ${q.url}</title><h1>${q.url}</h1>
+    <a id="next" href="/next">next</a><a id="tab" href="/tab" target="_blank">tab</a><a id="file" href="/file">file</a>
+    <a id="disk" href="file:///c:/">disk</a><input id="field" name="field"><div style="height:3000px"></div>`);
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const { port } = server.address();
+const at = (path) => `http://localhost:${port}${path}`;
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+const front = ".tab[data-on]";
+const address = "document.querySelector('.sheet:not([hidden]) .address').value";
+const go = async (text) => {
+  await app.run("document.querySelector('.sheet:not([hidden]) .address').focus()");
+  await app.run("document.querySelector('.sheet:not([hidden]) .address').select()");
+  await app.call("Input.insertText", { text });
+  await app.key("Enter");
+};
+/** A page once it is seen. Before Chromium has painted it, it drops every click. */
+const inSight = async (path) => {
+  const page = await app.page(path);
+  await app.until(`${path} in sight`, async () => (await page.run("document.visibilityState")) === "visible");
+  await page.run("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+  return page;
+};
+/** A real click in a page. */
+const clickIn = async (page, selector, modifiers = 0) => {
+  const [x, y] = await page.run(
+    `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`,
+  );
+  for (const type of ["mousePressed", "mouseReleased"])
+    await page.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1, modifiers });
+};
+
+test("an address opens in a tab that goes by the title of the page, and the page goes back and forward", async () => {
+  await start("which page");
+  await app.see(".end");
+  await app.key("t", 2);
+  await app.is("document.activeElement.className", "address");
+  await go("no address");
+  await app.is("document.querySelector('.address').ariaInvalid", "true");
+  await go(`:${port}/one`);
+  await app.see(front, "Page /one");
+  await app.is(address, `localhost:${port}/one`);
+  const page = await inSight("/one");
+  // Nobody clicked: no tab for this one.
+  await page.run("window.open('/unasked')");
+  await clickIn(page, "#next");
+  await app.see(front, "Page /next");
+  await app.click(".steers [aria-label=后退]");
+  await app.see(front, "Page /one");
+  await app.click(".steers [aria-label=前进]");
+  await app.see(front, "Page /next");
+  await app.click(".steers [aria-label=后退]");
+  await app.see(front, "Page /one");
+});
+
+test("a page has no way to the window, to this computer or to a permission", async () => {
+  const page = await inSight("/one");
+  assert.equal(
+    await page.run("[typeof studio, typeof require, typeof process, typeof module].join()"),
+    "undefined,undefined,undefined,undefined",
+  );
+  assert.equal(await page.run("window.opener === null && window.parent === window"), true);
+  assert.equal(await page.run("Notification.requestPermission()"), "denied");
+  assert.equal(
+    await page.run("new Promise(r => navigator.geolocation.getCurrentPosition(() => r('told'), e => r(e.code)))"),
+    1,
+    "the place of the computer",
+  );
+  assert.equal(await page.run("navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'heard', e => e.name)"), "NotAllowedError");
+  assert.doesNotMatch(await page.run("navigator.userAgent"), /electron|pure/i);
+  await clickIn(page, "#disk");
+  await clickIn(page, "#file");
+  await app.see(".trouble", "这里不能下载");
+  assert.equal(await page.run("location.pathname"), "/one");
+});
+
+test("a page opens another one as a tab, and only after a click", async () => {
+  const page = await inSight("/one");
+  await page.run("document.querySelector('#tab').addEventListener('click', () => setTimeout(() => open('/unasked')))");
+  await clickIn(page, "#tab", 2);
+  const names = "[...document.querySelectorAll('.tab')].map(e => e.textContent + (e.matches('[data-on]') ? '*' : ''))";
+  const waits = `localhost:${port}/tab`;
+  await app.is(names, ["Page /one*", waits]);
+  assert.ok(!asked.includes("/tab"), "a tab behind loads when it is looked at");
+  await clickIn(page, "#tab");
+  await app.is(names, ["Page /one", "Page /tab*", waits]);
+  assert.ok(!asked.includes("/unasked"));
+  for (let i = 0; i < 2; i++) {
+    await app.click(".tab [role=tab]", "/tab");
+    await app.key("w", 2);
+  }
+  await app.is(names, ["Page /one*"]);
+});
+
+test("the keys of the window work in a page, and all others are the page's", async () => {
+  const page = await inSight("/one");
+  // From the main process, as the system would: what the debugging protocol sends to a page never meets the window.
+  const key = (keyCode) =>
+    app.main(`(() => {
+      const page = require("electron").webContents.getAllWebContents().find((c) => c.getURL().endsWith("/one"));
+      for (const type of ["keyDown", "keyUp"]) page.sendInputEvent({ type, keyCode: "${keyCode}", modifiers: ["control"] });
+    })()`);
+  await page.run("window.got = []; addEventListener('keydown', e => got.push(e.key))");
+  await key("K");
+  await app.until("the key in the page", async () => (await page.run("got.join()")) === "k");
+  await app.gone(".find");
+  const before = asked.length;
+  await key("R");
+  await app.until("the page again", () => asked.length > before);
+  await app.until("the page", async () => (await page.run("document.readyState")) === "complete");
+  await key("L");
+  await app.is("document.activeElement.className", "address");
+  await key("W");
+  await app.gone(".tab");
+  await app.until("its process to end", async () => !(await app.pages()).length);
+});
+
+test("a page that is not seen for a while ends, and comes back as it was left", async () => {
+  await app.key("t", 2);
+  await go(at("/long"));
+  await app.see(front, "Page /long");
+  const page = await inSight("/long");
+  await page.run("document.querySelector('#field').value = 'typed'; scrollTo(0, 700)");
+  await app.tab("文件");
+  await app.until("the page to end", async () => !(await app.pages()).length);
+  await app.see(".tab", "Page /long");
+  await app.click(".tab [role=tab]", "Page /long");
+  const again = await app.page("/long");
+  await app.until("its place", async () => (await again.run("scrollY")) === 700);
+  assert.equal(await again.run("document.querySelector('#field').value"), "typed");
+  await app.see(front, "Page /long");
+});
+
+test("a menu over a page is seen: a picture stands in for the page until it closes", async () => {
+  const page = await inSight("/long");
+  const seen = () => page.run("document.visibilityState");
+  await app.click(".top > .round:has(+ .menu)");
+  await app.see(".top .menu:popover-open");
+  await app.until("the page out of sight", async () => (await seen()) === "hidden");
+  await app.is("document.querySelector('.webpage img').src.slice(0, 14)", "data:image/png");
+  await app.key("Escape");
+  await app.until("the page in sight again", async () => (await seen()) === "visible");
+  await app.gone(".webpage img");
+});
+
+test("a server that is not there is named, and tried again", async () => {
+  const other = http.createServer((_, a) => a.end("<title>Late</title>"));
+  await new Promise((r) => other.listen(0, "127.0.0.1", r));
+  const { port: late } = other.address();
+  await new Promise((r) => other.close(r));
+  await go(`127.0.0.1:${late}`);
+  await app.see(".lost", "没有服务在这个地址运行");
+  await app.see(".lost", `127.0.0.1:${late}`);
+  await new Promise((r) => other.listen(late, "127.0.0.1", r));
+  await app.click(".lost button", "重新加载");
+  await app.see(front, "Late");
+  other.closeAllConnections();
+  other.close();
+});
+
+test("links to this computer open here, from an answer, a terminal and the search; others in the user's own browser", async () => {
+  await start(`link [here](${at("/answer")}) [there](https://example.com/)`);
+  await app.click(".prose a", "there");
+  await app.click(".prose a", "here");
+  await app.see(front, "Page /answer");
+  await app.is("document.querySelectorAll('.tab').length", 1);
+  await app.tab("终端");
+  const rows = "document.querySelector('.xterm-rows')";
+  await app.until("the prompt", async () => (await app.run(`${rows}?.innerText ?? ''`)).includes(">"));
+  await app.call("Input.insertText", { text: `'here ' + 'localhost:${port}/' + 'terminal'` });
+  await app.key("Enter");
+  const place = `(() => { const row = [...${rows}.children].find(r => r.textContent.includes('/terminal')); if (!row) return null;
+    const r = row.getBoundingClientRect(); return [r.x + 80, r.y + r.height / 2]; })()`;
+  const [x, y] = await app.until("the address in the terminal", () => app.run(place));
+  // The terminal finds its links under the mouse.
+  await app.until("the link", async () => {
+    await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + Math.random(), y });
+    return app.run("!!document.querySelector('.xterm-cursor-pointer')");
+  });
+  for (const type of ["mousePressed", "mouseReleased"])
+    await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  await app.see(front, "Page /terminal");
+  await app.tab("文件");
+  await app.click(".sheet:not([hidden]) .hunt input");
+  await app.run("document.querySelector('.sheet:not([hidden]) .hunt input').focus()");
+  await app.call("Input.insertText", { text: `localhost:${port}/answer` });
+  await app.key("Enter");
+  // The tab that has it already.
+  await app.see(front, "Page /answer");
+  await app.is("document.querySelectorAll('.tab.is-web').length", 2);
+});

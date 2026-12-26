@@ -16,6 +16,7 @@ import { Start } from "./start.tsx";
 import { domIdOf, Strip, sheetIdOf } from "./strip.tsx";
 import { idOf, type Tab, tabOf } from "./tabs.ts";
 import { Terminal } from "./terminal.tsx";
+import { Web } from "./web.tsx";
 
 /** Tabs that stay drawn behind the one in front, as they were left: where they scrolled to, what is open in them. */
 const KEPT = 6;
@@ -39,6 +40,8 @@ function Shows({ tab, state, task }: { tab: Tab; state: State; task: Task }): Re
       return <Files task={task} seek={state.seek} />;
     case "terminal":
       return <Terminal id={tab.id} shell={tab.shell} project={task.project} />;
+    case "web":
+      return <Web id={tab.id} now={tab.now} />;
     case "crew":
       return <Crew task={task} picked={state.worker} />;
     case "file":

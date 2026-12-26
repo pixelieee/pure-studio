@@ -9,7 +9,13 @@ import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
 import { type Kind, lastOf, type Tab } from "./tabs.ts";
 
-export const NAMES: Record<Exclude<Kind, "file">, Word> = { changes: "改动", files: "文件", terminal: "终端", crew: "Swarm" };
+export const NAMES: Record<Exclude<Kind, "file">, Word> = {
+  changes: "改动",
+  files: "文件",
+  terminal: "终端",
+  web: "浏览器",
+  crew: "Swarm",
+};
 
 /** The sign of what a tab shows. */
 export function KindIcon({ kind, size = 16 }: { kind: Tab["kind"]; size?: number }): ReactNode {
@@ -18,6 +24,8 @@ export function KindIcon({ kind, size = 16 }: { kind: Tab["kind"]; size?: number
       return <Icon name="folder" size={size} />;
     case "terminal":
       return <Icon name="term" size={size} />;
+    case "web":
+      return <Icon name="web" size={size} />;
     case "file":
       return <Icon name="file" size={size} />;
     case "crew":
@@ -36,6 +44,7 @@ export function Openers({ task, close }: { task: Task; close?: () => void }): Re
     ["changes", "查看改动"],
     ["files", "查找文件"],
     ["terminal", another ? "新终端" : "打开或收起终端"],
+    ["web", "新网页"],
     ...(task.swarm.workers.length ? [["crew", null] as [Kind & "crew", null]] : []),
   ];
   return rows.map(([kind, shortcut]) => (

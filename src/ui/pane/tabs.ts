@@ -1,10 +1,13 @@
 // The tabs of the pane beside a task: which there are, in which order, and which one is in front. Pure functions.
+import type { PageNow } from "../../shared/bridge.ts";
 
-/** What a tab shows. All but terminals and files are there once in a task. */
+/** What a tab shows. All but terminals, web pages and files are there once in a task. */
 export type Tab =
   | { kind: "changes" | "files" | "crew" }
   /** `id` names its shell. `runs`: what the shell says is running in it; "" for nothing. */
   | { kind: "terminal"; id: string; shell: string; runs: string; since: number }
+  /** A page of the web; `id` names it. */
+  | { kind: "web"; id: string; now: PageNow }
   /** `path`: in the project, with "/". */
   | { kind: "file"; path: string };
 
@@ -22,7 +25,8 @@ export interface Tabs {
 }
 export const NO_TABS: Tabs = { open: false, wide: false, row: [], used: [] };
 
-export const idOf = (tab: Tab): string => (tab.kind === "terminal" ? tab.id : tab.kind === "file" ? `file ${tab.path}` : tab.kind);
+export const idOf = (tab: Tab): string =>
+  tab.kind === "terminal" || tab.kind === "web" ? tab.id : tab.kind === "file" ? `file ${tab.path}` : tab.kind;
 
 export const tabOf = (tabs: Tabs, id: string): Tab | undefined => tabs.row.find((t) => idOf(t) === id);
 
@@ -39,6 +43,17 @@ export function put(tabs: Tabs, tab: Tab): Tabs {
   const id = idOf(tab);
   const row = tabOf(tabs, id) ? tabs.row.map((t) => (idOf(t) === id ? tab : t)) : [...tabs.row, tab];
   return { ...tabs, open: true, row, used: first(tabs.used, id) };
+}
+
+/** Add a new tab right after another one, without bringing it to the front: it is the next one behind. */
+export function putBehind(tabs: Tabs, tab: Tab, after: string): Tabs {
+  const at = tabs.row.findIndex((t) => idOf(t) === after);
+  const [front, ...rest] = tabs.used;
+  return {
+    ...tabs,
+    row: tabs.row.toSpliced(at < 0 ? tabs.row.length : at + 1, 0, tab),
+    used: [...(front ? [front] : []), idOf(tab), ...rest],
+  };
 }
 
 /** Take tabs away. The one that was looked at before comes to the front. */

@@ -9,11 +9,12 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "aboutCommit,ask,boot,changes,closeShell,commit,drawnShell,dropProject,findFiles,keepAwake,list,mark,notify,onCalled,onNews,onShell,openShell,pathOf,pickFolder,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,takeBack,undo,writeShell",
+    "aboutCommit,actPage,ask,boot,changes,closeShell,commit,drawnShell,dropProject,findFiles,goPage,keepAwake,keepKeys,list,mark,notify,onCalled,onNews,onPage,onShell,openOutside,openShell,pathOf,pickFolder,pickProject,placePage,read,reveal,revealOwn,save,send,sizeShell,start,stillPage,stop,takeBack,undo,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run(`window.studio.read(${JSON.stringify(project)}, "../x").catch(e => e.message)`), /not in this project/);
+  assert.match(await app.run("window.studio.goPage('x', 'file:///C:/', true).catch(e => e.message)"), /not a web address/);
   await app.is("window.open('file:///C:/') === null", true);
   await app.run("location.href = 'https://example.com/'; new Promise(r => requestAnimationFrame(r))");
   assert.match(await app.run("location.href"), /index\.html$/);

@@ -15,13 +15,16 @@ import {
   screen,
   session,
   shell,
+  type WebContents,
 } from "electron";
-import type { Boot, Shown } from "../shared/bridge.ts";
+import { isLocal, isWeb } from "../shared/address.ts";
+import type { Boot, PageAct, PagePlace, Shown } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
+import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
@@ -53,6 +56,13 @@ const shells = new Shells(
   (news) => window?.webContents.send("shellNews", news),
   () => settings.shell,
 );
+const pages = new Pages({
+  window: () => window,
+  tell: (news) => window?.webContents.send("pageNews", news),
+  dress: withMenu,
+  // Tests do not wait for minutes.
+  unseen: Number(process.env.PURE_STUDIO_UNSEEN),
+});
 /** Set while the computer is kept awake. */
 let blocker: number | null = null;
 function keepAwake(on: boolean): void {
@@ -70,6 +80,21 @@ const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor,
 
 /** Tests run while somebody works: their windows stay off the screen, take no keyboard and open nothing. */
 const aside = !!process.env.PURE_STUDIO_ASIDE;
+
+const openOutside = async (url: string): Promise<void> => {
+  if (isWeb(url) && !aside) await shell.openExternal(url);
+};
+
+/** The menu of a right click on text, pictures and links. */
+function withMenu(contents: WebContents): void {
+  const zh = () => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
+  addTextMenu(
+    contents,
+    () => (zh() ? "zh" : "en"),
+    (url) => clipboard.writeText(url),
+    (template) => Menu.buildFromTemplate(template).popup(),
+  );
+}
 
 function open(): void {
   nativeTheme.themeSource = settings.theme;
@@ -118,21 +143,17 @@ function open(): void {
     clearTimeout(soon);
     window = null;
     shells.closeAll();
+    pages.closeAll();
     keepAwake(false);
   });
-  // The window shows one page of ours. Links open in the browser, and only web links.
+  // The window shows one page of ours. Links to this computer open beside the task, those of the web in the browser.
   window.webContents.on("will-navigate", (e) => e.preventDefault());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url) && !aside) void shell.openExternal(url);
+    if (isLocal(url)) window?.webContents.send("pageNews", { kind: "open", address: url });
+    else void openOutside(url);
     return { action: "deny" };
   });
-  const zh = () => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
-  addTextMenu(
-    window.webContents,
-    () => (zh() ? "zh" : "en"),
-    (url) => clipboard.writeText(url),
-    (template) => Menu.buildFromTemplate(template).popup(),
-  );
+  withMenu(window.webContents);
   void window.loadFile(PAGE);
 }
 
@@ -285,6 +306,28 @@ ipcMain.on("shell", (e, what, shell, ...args) => {
   else if (what === "size") shells.size(id, count(args[0]), count(args[1]));
   else if (what === "drawn") shells.drawn(id, count(args[0]));
   else if (what === "close") shells.close(id);
+});
+handle("goPage", (page, address, take) => pages.go(text(page), text(address), take === true));
+/** From the pixels of the window's page to those of the screen: they differ by how large everything is drawn. */
+const place = (v: unknown): PagePlace => {
+  const at = message(v);
+  const [x, y, width, height] = ["x", "y", "width", "height"].map((k) => {
+    const n = at[k];
+    if (typeof n !== "number" || !Number.isFinite(n)) throw new Error("expected a place");
+    return Math.max(0, Math.round(n * settings.size));
+  });
+  return { x: x!, y: y!, width: width!, height: height! };
+};
+handle("placePage", (page, at) => pages.place(text(page), at === null ? null : place(at)));
+// Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
+handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
+handle("openOutside", (url) => openOutside(text(url)));
+ipcMain.on("actPage", (e, page, what) => {
+  const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
+  if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
+});
+ipcMain.on("keepKeys", (e, keys) => {
+  if (e.senderFrame === window?.webContents.mainFrame && Array.isArray(keys)) pages.keys = new Set(keys.map(text));
 });
 ipcMain.on("send", (e, task, m) => {
   if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));

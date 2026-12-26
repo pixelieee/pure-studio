@@ -42,7 +42,7 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   await app.click("header .changes[aria-pressed=false]");
   await app.is(
     "[...document.querySelectorAll('.begins .opener')].map(b => b.textContent).join()",
-    "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`",
+    "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`,浏览器Ctrl+T",
   );
   await app.see(".begins input:focus");
   await app.tab("文件");
