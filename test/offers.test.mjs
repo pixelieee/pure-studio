@@ -99,11 +99,14 @@ test("Esc closes the list, keeps the text and stops nothing; the next word opens
 
 test("a list closed with Esc is closed for that text only, and none stays open over another one", async () => {
   await fresh();
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".end");
   await app.type("@which");
   await app.see(".offers", "which.md");
   await app.key("Escape");
   await app.key("Enter");
-  await app.see(".end");
+  await app.is("document.querySelectorAll('.end').length", 2);
   await app.type("@");
   await app.see(".offers");
   await app.key("n", 2);
