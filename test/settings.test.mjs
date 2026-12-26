@@ -141,6 +141,8 @@ test("what a project wants to run is shown whole before it may", async () => {
   await app.gone(".setting button", "Reconnect");
   await app.click(".pending-row button", "Details");
   await app.see(".details", "linear-mcp --read");
+  await app.see(".details", "Runs inC:\\work\\shop");
+  await app.see(".details", "Connects tomcp.example.com");
   await app.see(".details", "LINEAR_TOKEN=(hidden)");
   await app.see(".details", "All of its tools");
   await app.click(".pending-row button", "Approve");

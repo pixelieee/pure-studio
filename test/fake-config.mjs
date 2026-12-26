@@ -32,7 +32,14 @@ const servers = [
     state: "pending",
     tools: [],
     id: "s1",
-    declaration: { command: "npx", args: ["linear-mcp", "--read"], env: { LINEAR_TOKEN: null }, autoApprove: "all" },
+    declaration: {
+      command: "npx",
+      args: ["linear-mcp", "--read"],
+      cwd: "C:\\work\\shop",
+      host: "mcp.example.com",
+      env: { LINEAR_TOKEN: null },
+      autoApprove: "all",
+    },
   },
 ];
 

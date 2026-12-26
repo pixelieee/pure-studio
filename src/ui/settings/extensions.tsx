@@ -194,7 +194,9 @@ const inWords = (v: unknown): string => {
 const PARTS: Record<string, Word> = {
   command: "命令",
   args: "参数",
+  cwd: "运行目录",
   url: "地址",
+  host: "实际连接到",
   env: "环境变量",
   headers: "请求头",
   autoApprove: "无需询问",
