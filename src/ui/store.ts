@@ -207,17 +207,42 @@ function onNews(news: TaskNews[]): void {
     const after = taskOf(n.task)!;
     const notice = noticeOf(before.thread, after.thread);
     if (notice) window.studio.notify(n.task, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
-    // Known as soon as it is saved: should the process die now, the conversation can still be opened.
-    if (!after.state?.session && after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) void refresh(n.task);
+    // Its first message is in, so it is saved.
+    if (after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) {
+      // Known at once: should the process die now, the conversation can still be opened.
+      const known = after.state?.session ? Promise.resolve() : refresh(n.task);
+      void known.then(() => christen(n.task));
+    }
     if (before.thread.running && !after.thread.running) {
       void tell(n.task);
       if (after.live) {
         void refresh(n.task).then(() => {
-          void list(n.task, after.project);
+          void christen(n.task).then(() => list(n.task, after.project));
           settle();
         });
       }
     }
+  }
+}
+
+/** New tasks that still go by their first message, with the times a name may yet be asked for. */
+const nameless = new Map<string, number>();
+
+/** Ask the agent for a short name: once when the task is saved, and again after its first turn if that failed. The user's own name stays. */
+async function christen(id: string): Promise<void> {
+  const tries = nameless.get(id);
+  const session = taskOf(id)?.state?.session;
+  if (!tries || !session) return;
+  nameless.set(id, 0); // not twice at a time
+  try {
+    const { title } = (await window.studio.ask(id, { type: "name" })) as { title?: unknown };
+    if (nameless.has(id) && typeof title === "string" && title) change(id, (t) => ({ ...t, title }));
+    nameless.delete(id);
+  } catch {
+    // An older pure, or a model that gave none: the first message stays.
+    if (!nameless.has(id)) return;
+    nameless.set(id, tries - 1);
+    if (!taskOf(id)?.thread.running) await christen(id); // its first turn is over already
   }
 }
 
@@ -310,6 +335,7 @@ export async function rename(id: string, name: string): Promise<void> {
   const task = taskOf(id);
   const title = name.replace(/\s+/g, " ").trim();
   if (!task || !title || title === task.title) return;
+  nameless.delete(id);
   change(id, (t) => ({ ...t, title }));
   set({ trouble: "" });
   try {
@@ -464,6 +490,7 @@ export async function submit(): Promise<void> {
   if (spare?.project !== project) await warm(project);
   const id = spare!.id;
   mark({ id, project });
+  nameless.set(id, 2);
   const { fresh } = state;
   spare = null;
   const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";

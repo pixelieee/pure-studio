@@ -462,6 +462,27 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.gone(".review");
 });
 
+test("a new task gets a short name, a second try when there was none, and the user's name stays", async () => {
+  await start("please name me soon, whatever else I may say in this long first message");
+  await app.see("nav .row", "短名 soon");
+  await app.see(".pick.title", "短名 soon");
+  await start("please name me later");
+  await app.see(".ask");
+  await app.click(".ask .once");
+  await app.see("nav .row", "短名 later");
+
+  await start("please name me slowly");
+  await app.click(".ask .once");
+  await app.see(".end");
+  await app.click(".pick.title", "please name me slowly");
+  await app.click(".menu .entry", "改名");
+  await app.see(".name");
+  await app.call("Input.insertText", { text: "我起的名" });
+  await app.key("Enter");
+  await app.see("nav .row", "我起的名");
+  await app.see(".pick.title", "我起的名");
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");

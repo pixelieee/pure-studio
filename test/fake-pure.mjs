@@ -11,6 +11,9 @@ if (old && process.argv.includes("--checklist")) {
   process.exit(2);
 }
 const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);
+let asked = 0;
+let renamed = false;
+let answerName;
 const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
 const state = {
   type: "state",
@@ -18,7 +21,7 @@ const state = {
   model: "fake-1",
   effort: "medium",
   mode: "ask",
-  session: null,
+  session: `p${process.pid}`, // there from the start, as in pure; it is saved with the first message
   title: "",
   contextWindow: 200000,
   stats: { context: 0 },
@@ -59,7 +62,6 @@ function save() {
 
 function prompt(content, images = []) {
   running = true;
-  state.session ??= `p${process.pid}`;
   state.title ||= content.slice(0, 40);
   save();
   const seen = images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
@@ -244,10 +246,27 @@ input.on("line", (line) => {
       });
     case "sessions":
       return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });
+    case "name": {
+      // Only the prompts that are about names get one, some at the second time.
+      const at = /name me (\w+)/.exec(state.title)?.[1];
+      asked++;
+      if (!at || (at === "later" && asked === 1)) return out({ type: "error", req: m.req, message: "the model gave no name" });
+      const named = () => {
+        if (!renamed) state.title = `短名 ${at}`;
+        save();
+        reply({ type: "name", session: state.session, title: state.title });
+      };
+      // The test says when, by its own rename.
+      if (at !== "slowly") return named();
+      answerName = named;
+      return;
+    }
     case "rename":
+      renamed = true;
       state.title = m.title;
-      if (state.session) save();
-      return reply(state);
+      if (state.title) save();
+      reply(state);
+      return answerName?.();
     case "open": {
       const meta = sessions.find((s) => s.id === m.id);
       if (!meta) return reply({ type: "error", message: "no such session" });
