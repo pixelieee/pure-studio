@@ -123,3 +123,16 @@ test("Esc in the conversation of a worker does not stop the task, and another ta
   await app.see("#message");
   await app.gone(".leave");
 });
+
+test("where the pane covers the conversation, it makes room for the worker that is opened from it", async () => {
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
+  await start("swarm it");
+  await app.see(".ask");
+  await app.click("header .changes");
+  await app.click(".node", "parser");
+  await app.gone(".graph");
+  await reads("原来的 12 个测试全部通过");
+  await app.click(".leave");
+  await app.click(".ask .once");
+  await app.see(".end");
+});

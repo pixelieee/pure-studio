@@ -103,6 +103,11 @@ test("one to twelve workers fit any width without touching", () => {
     }
 });
 
+test("a name is not cut while there is room for it, and one that is too long does not widen the others", () => {
+  assert.equal(place([110, 110, 110, 110, 110, 110, 110, 128], 100, 480).workers[0].w, 128);
+  assert.equal(place([110, 110, 110, 110, 110, 110, 110, 400], 100, 480).workers[0].w, 110);
+});
+
 test("workers that were called for have their place before they start, unless the call failed", () => {
   const call = (id, name) => lead({ type: "tool_call", id, name: "agent", input: { name, task: "x" } });
   let s = follow(ALONE, [lead({ type: "user", content: "split it" }), call("1", "a"), call("2", "b"), call("3", "c")]);

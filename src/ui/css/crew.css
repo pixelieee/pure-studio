@@ -153,6 +153,7 @@
   cursor: default;
 }
 .node[aria-pressed="true"]:not(:first-of-type) {
+  color: var(--ink);
   background: linear-gradient(var(--here), var(--here)), var(--raise);
 }
 /* The mark of a worker: its shape on a ground of its colour. */
@@ -462,4 +463,10 @@ button.more:hover {
 .none {
   padding: 6px;
   color: var(--ink3);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The wire still says that something passes; nothing travels on it. */
+  .bead {
+    display: none;
+  }
 }

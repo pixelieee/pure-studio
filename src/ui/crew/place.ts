@@ -26,7 +26,7 @@ const ROUND = 7;
 
 /**
  * Places the main agent over its workers, `width` pixels wide. `needs` is what the node of each worker needs for its
- * name, `lead` what that of the main agent does. All workers are as wide as most of them need. In one row each wire goes
+ * name, `lead` what that of the main agent does. All workers are equally wide: most names fit, and all that there is room for. In one row each wire goes
  * straight to its worker; in several, the wires run down the aisle left of each column, so none crosses a node.
  */
 export function place(needs: readonly number[], lead: number, width: number): Places {
@@ -39,7 +39,8 @@ export function place(needs: readonly number[], lead: number, width: number): Pl
   // As many rows as needed, filled evenly: four are two and two, not three and one.
   const across = Math.ceil(count / Math.ceil(count / cols));
   const gap = one ? GAP : AISLE;
-  const w = one ? want : Math.min(want, Math.floor(width / across) - AISLE);
+  const room = one ? Math.floor((width + GAP) / count) - GAP : Math.floor(width / across) - AISLE;
+  const w = Math.min(room, Math.max(want, widths.findLast((n) => n <= room) ?? 0));
   const wide = across * (w + gap) - (one ? gap : 0);
   const left = Math.round((width - wide) / 2) + (one ? 0 : gap);
   const leadWidth = Math.min(width, Math.ceil(lead));
