@@ -4,10 +4,18 @@ import { set, state } from "./state.ts";
 /** The project before a task's first message, and before its latest one. */
 export const marks = new Map<string, { first: Promise<string>; latest: Promise<string> }>();
 
-/** Remember the project before a message goes out. It does not wait: the model needs longer than git. */
+/** Longer than this, in ms, no message waits for git; then what the task changes may count from a little later. */
+const PATIENCE = 4000;
+
+/** What goes to the agent waits for this: were it faster than git, its first change would count as there before. */
+const ready = new Map<string, Promise<unknown>>();
+export const marked = async (id: string): Promise<void> => void (await ready.get(id));
+
+/** Remember the project before a message goes out. */
 export function mark({ id, project }: { id: string; project: string }): void {
   if (state.after?.project === project && !state.after.working) set({ after: null });
   const latest = window.studio.mark(project).catch(() => "");
+  ready.set(id, Promise.race([latest, new Promise((over) => setTimeout(over, PATIENCE))]));
   marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
 }
 

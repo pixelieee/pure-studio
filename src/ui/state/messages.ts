@@ -7,7 +7,7 @@ import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
 import { type Ask, answered, EMPTY, ended, sent, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
-import { mark } from "./marks.ts";
+import { mark, marked } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
 import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 import { addProject, nameless } from "./tasks.ts";
@@ -92,6 +92,7 @@ export async function submit(): Promise<void> {
     ],
   });
   bringUp(id);
+  await marked(id);
   window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
 }
 
@@ -112,6 +113,7 @@ export async function say(
   change(task.id, (t) => ({ ...t, ...typed?.gone, thread: sent(t.thread, text, pictures) }));
   try {
     await awake(task);
+    await marked(task.id);
     window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
   } catch (e) {
     change(task.id, (t) => ({ ...t, ...typed?.back, thread: ended(typed ? { ...t.thread, queued: [] } : t.thread, reason(e)) }));
@@ -143,6 +145,7 @@ async function interject(task: Task, text: string, pictures: readonly string[], 
   change(task.id, (t) => ({ ...t, ...gone, thread: asked(t.thread, mine, text) }));
   try {
     await awake(task);
+    await marked(task.id);
     const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
     // Stopped before the task got it: said and answered all the same.
     const take = reply.steered === false ? leftOver : replied;
@@ -161,6 +164,7 @@ async function interject(task: Task, text: string, pictures: readonly string[], 
       const rest = unanswered(t.thread, mine);
       return { ...t, thread: waits ? sent(rest, text, pictures) : rest };
     });
+    if (again) await marked(task.id);
     if (again) window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
   }
 }
@@ -191,7 +195,8 @@ async function askBeside(task: Task): Promise<void> {
 }
 
 export const interrupt = (): void => {
-  if (state.open) window.studio.send(state.open, { type: "interrupt" });
+  const id = state.open;
+  if (id) void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
 };
 
 /** Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. */
