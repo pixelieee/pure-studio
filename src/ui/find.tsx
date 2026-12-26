@@ -61,6 +61,12 @@ function matching(hits: Hit[], text: string): Hit[] {
   return [...found.filter(first), ...found.filter((h) => !first(h))];
 }
 
+/** Closed without a choice: on with the message. */
+const leave = () => {
+  closeFind();
+  document.getElementById("message")?.focus();
+};
+
 export function Find({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
   const box = useRef<HTMLDialogElement>(null);
@@ -84,7 +90,7 @@ export function Find({ state }: { state: State }): ReactNode {
       setAt(next);
       document.getElementById(`hit${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") pick(all[at]);
-    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) closeFind();
+    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) leave();
     else return;
     e.preventDefault();
   };
@@ -109,7 +115,7 @@ export function Find({ state }: { state: State }): ReactNode {
     ));
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: a click beside the box closes it; the key for that is Esc
-    <dialog ref={box} className="find" aria-label={t("搜索")} onClose={closeFind} onClick={(e) => e.target === box.current && closeFind()}>
+    <dialog ref={box} className="find" aria-label={t("搜索")} onClose={leave} onClick={(e) => e.target === box.current && leave()}>
       <div>
         <label>
           <Icon name="find" />

@@ -638,7 +638,7 @@ kbd {
 .begin {
   justify-content: flex-start;
   gap: 0;
-  padding: 21vh 28px 28px;
+  padding: 13vh 28px 28px;
   overflow: auto;
 }
 /* The project and the message in one frame: what is asked, and where. */
@@ -1080,7 +1080,8 @@ kbd {
 }
 .picture img {
   max-width: 100%;
-  max-height: 960px;
+  /* All of it at a glance; a click shows it large. */
+  max-height: min(360px, 48vh);
 }
 /* A drawing or a page of someone's own is made for a white ground more often than not. */
 .svg .picture,
@@ -2151,6 +2152,10 @@ kbd {
 .fresh img {
   filter: var(--under);
 }
+.begin img {
+  flex: none;
+  margin-bottom: 22px;
+}
 
 /* Menus: small choices beside the thing they change. */
 .pick {
@@ -2234,6 +2239,7 @@ kbd {
 /* The task's name in the title bar. */
 .pick.title {
   min-width: 0;
+  max-width: 420px;
   margin-left: -6px;
   gap: 5px;
   color: var(--ink);

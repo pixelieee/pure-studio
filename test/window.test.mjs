@@ -275,7 +275,6 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.click("dialog.whole[open] button");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .fold");
-  await app.click(".item:last-child .work .fold");
   await app.click(".item:last-child .step");
   await app.see(".steps .thumb");
 });
