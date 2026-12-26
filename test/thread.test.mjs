@@ -279,4 +279,10 @@ test("the line for the steps counts files once, and commands each time", () => {
     );
   assert.equal(of("zh"), "读取 1 个文件 · 查找 1 次 · 编辑 1 个文件 · 运行 2 条命令");
   assert.equal(of("en"), "Read 1 file · Searched 1 time · Edited 1 file · Ran 2 commands");
+  const refused = [
+    { tool: "read", what: "a.ts" },
+    { tool: "shell", what: "ls", refused: true },
+  ];
+  assert.equal(tally(refused, "zh"), "读取 1 个文件 · 没有允许 1 次");
+  assert.equal(tally(refused, "en"), "Read 1 file · 1 not allowed");
 });

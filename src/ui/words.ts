@@ -212,8 +212,10 @@ export function age(then: number, now: number, lang: "zh" | "en"): string {
   return n === 0 ? (lang === "zh" ? zh : en) : lang === "zh" ? `${n} ${zh}` : `${n}${en}`;
 }
 
-/** What a fold says: which files were read and changed, and how many commands ran. */
-export function tally(steps: readonly { tool: string; what: string }[], lang: "zh" | "en"): string {
+/** What a fold says: which files were read and changed, and how many commands ran. What the user did not allow has not been done. */
+export function tally(all: readonly { tool: string; what: string; refused?: boolean }[], lang: "zh" | "en"): string {
+  const steps = all.filter((s) => !s.refused);
+  const refused = all.length - steps.length;
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
   const files = (...tools: string[]) => new Set(of(...tools).map((s) => s.what)).size;
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob"];
@@ -226,6 +228,7 @@ export function tally(steps: readonly { tool: string; what: string }[], lang: "z
     [edited, `编辑 ${edited} 个文件`, `Edited ${many(edited, "file")}`],
     [ran, `运行 ${ran} 条命令`, `Ran ${many(ran, "command")}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
+    [refused, `没有允许 ${refused} 次`, `${refused} not allowed`],
   ];
   return parts
     .filter(([n]) => n)
