@@ -31,6 +31,7 @@ const inView = `(() => {
 test("a conversation is found by what was said in it, and opens there with the words marked", async () => {
   await find("parser json");
   await app.is("[...document.querySelectorAll('.hit.two mark')].map((m) => m.textContent)", ["JSON", "parser"]);
+  await app.see(".hit .line", "The JSON parser stops at the first comma.");
   await app.click(".hit.two", "一段很长的对话");
   await app.see(".prose", "The JSON parser stops");
   await app.is(inView, true);
