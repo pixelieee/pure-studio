@@ -170,6 +170,14 @@ test("a menu over a page is seen: a picture stands in for the page until it clos
   await app.key("Escape");
   await app.until("the page in sight again", async () => (await seen()) === "visible");
   await app.gone(".webpage img");
+  // The search is taken out of the window as it closes, and says nothing of it.
+  await app.key("l", 2);
+  await app.key("k", 2);
+  await app.see(".find");
+  await app.until("the page behind the search", async () => (await seen()) === "hidden");
+  await app.key("Escape");
+  await app.until("the page back from the search", async () => (await seen()) === "visible");
+  await app.gone(".webpage img");
 });
 
 test("a picture of the page goes into the message", async () => {
