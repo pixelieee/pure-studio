@@ -170,7 +170,7 @@ test("files go back only after a yes, and can be brought again once", async () =
   await app.see(".sure h2", "撤销 2 个文件的改动？");
   put("src/cart.mjs", "export const total = () => 1;\n");
   await app.click(".sure .main", "撤销");
-  await app.see(".deal .trouble", "文件刚刚又变了，现在是最新的改动");
+  await app.see(".deal .trouble", "文件刚有更新，已显示最新改动");
   await app.see(".lines tr", "=> 1;");
   assert.equal(fs.existsSync(path.join(project, "old.txt")), false);
 
@@ -221,7 +221,7 @@ test("the changes in view are committed with a message, and a hook that says no 
   await app.click(".deal .main", "提交…"); // what was written is still there
   await app.is("document.querySelector('.committing textarea')?.value === '合计改好了'", true);
   await app.click(".deal .main", "提交");
-  await app.see(".committing .trouble", "提交前的检查没有通过");
+  await app.see(".committing .trouble", "提交前检查未通过");
   await app.see(".committing pre", "cart.mjs: no tests");
   assert.equal(git("rev-parse", "HEAD"), before);
 

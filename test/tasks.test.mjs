@@ -24,9 +24,9 @@ test("a task: the message, the question, the answer and the end", async () => {
 test("mode and model are chosen in the message box, for this task and for the next one", async () => {
   await app.key("n", 2);
   await app.see(".pick", "fake-1");
-  await app.click(".pick", "每次都问我");
-  await app.click(".entry", "只做计划");
-  await app.see(".pick", "只做计划");
+  await app.click(".pick", "手动批准");
+  await app.click(".entry", "计划模式");
+  await app.see(".pick", "计划模式");
   await app.click(".pick", "fake-1");
   await app.click(".menu .seg button", "高");
   await app.see(".seg [aria-checked=true]", "高");
@@ -36,7 +36,7 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.key("Enter");
   await app.see(".now", "npm test");
   await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
-  await app.click(".pick", "只做计划");
+  await app.click(".pick", "计划模式");
   await app.click(".entry", "全自动");
   // The menu makes room for the question, which stands in the middle of the window over the shaded page.
   await app.see(".sure p", "只对这个任务生效");
@@ -51,8 +51,8 @@ test("mode and model are chosen in the message box, for this task and for the ne
   );
   await app.click(".sure .plain", "取消");
   await app.gone(".sure");
-  await app.see(".pick", "只做计划");
-  await app.click(".pick", "只做计划");
+  await app.see(".pick", "计划模式");
+  await app.click(".pick", "计划模式");
   await app.click(".entry", "全自动");
   await app.click(".sure .main", "开启");
   await app.see(".pick.hot", "全自动");
@@ -236,9 +236,9 @@ test("tasks at rest give their process back, and go on where they were when they
   };
   await start("which one");
   const first = await session("one");
-  await app.click(".pick", "每次都问我");
-  await app.click(".entry", "只做计划");
-  await app.see(".pick", "只做计划");
+  await app.click(".pick", "手动批准");
+  await app.click(".entry", "计划模式");
+  await app.see(".pick", "计划模式");
   await app.click(".pick", "fake-1");
   await app.click(".entry", "Fake 2");
   await app.see(".pick", "fake-2");

@@ -103,7 +103,7 @@ export function Composer({ state }: { state: State }): ReactNode {
               {agent?.swarm !== undefined && !running && (
                 <Entry
                   name={t("协作")}
-                  note={t("把活分给几个 agent")}
+                  note={t("由多个 agent 分工完成")}
                   on={agent.swarm}
                   pick={() => {
                     close();

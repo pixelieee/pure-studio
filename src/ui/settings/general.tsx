@@ -23,12 +23,12 @@ const ENTER: [Settings["enter"], string][] = [
   ["line", "Ctrl+Enter"],
 ];
 const MEANWHILE: [Settings["meanwhile"], Word][] = [
-  ["answer", "马上回答"],
+  ["answer", "立即回复"],
   ["queue", "排队"],
 ];
 const NOTICES: [Notice, Word][] = [
-  ["over", "任务做完时"],
-  ["waiting", "需要我决定时"],
+  ["over", "任务完成时"],
+  ["waiting", "需要我确认时"],
 ];
 
 export function General({ state }: { state: State }): ReactNode {
@@ -53,21 +53,21 @@ export function General({ state }: { state: State }): ReactNode {
         <Choice name={t("发送用")} value={enter} options={ENTER} pick={(v) => save({ enter: v })} />
         <Choice
           name={t("任务进行中发的消息")}
-          note={t(meanwhile === "answer" ? "先回一句，任务不停，也会看到它" : "等这一轮做完再处理")}
+          note={t(meanwhile === "answer" ? "先回复你，任务继续并会看到这条消息" : "当前任务完成后处理")}
           value={meanwhile}
           options={said(MEANWHILE)}
           pick={(v) => save({ meanwhile: v })}
         />
-        <Switch name={t("做完后收起过程")} on={!unfold} set={(on) => save({ unfold: !on })} />
+        <Switch name={t("完成后收起过程")} on={!unfold} set={(on) => save({ unfold: !on })} />
         <Switch name={t("任务结束后建议归档或新开")} on={hints} set={(on) => save({ hints: on })} />
       </Group>
-      <Group title={t("桌面通知")} foot={t("只在窗口不在前台时通知")}>
+      <Group title={t("桌面通知")} foot={t("仅当窗口不在前台时通知")}>
         {NOTICES.map(([about, name]) => (
           <Switch key={about} name={t(name)} on={notify[about]} set={(on) => save({ notify: { ...notify, [about]: on } })} />
         ))}
       </Group>
       <Group title={t("电脑")}>
-        <Switch name={t("任务进行时不睡眠")} on={awake} set={(on) => save({ awake: on })} />
+        <Switch name={t("任务进行时阻止睡眠")} on={awake} set={(on) => save({ awake: on })} />
         {shells.length > 1 && (
           <Choice
             name={t("终端")}

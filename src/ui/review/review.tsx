@@ -26,7 +26,7 @@ const grouped = (notes: Note[]): Map<string, Note[]> => {
 };
 
 /** Why a change shows no lines. */
-const emptyWord = (f: FileChange): Word => (f.binary ? "二进制文件" : f.from ? "只改了名字" : f.was && f.is ? "内容没有变" : "空文件");
+const emptyWord = (f: FileChange): Word => (f.binary ? "二进制文件" : f.from ? "仅重命名" : f.was && f.is ? "内容未变" : "空文件");
 
 /** `notes`: the comments on its lines. */
 const File = memo(function File({

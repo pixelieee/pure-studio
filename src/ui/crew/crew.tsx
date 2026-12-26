@@ -157,15 +157,15 @@ function Close({ worker, place, task, close }: { worker: Worker; place: number; 
           <button
             type="button"
             className="round halt"
-            aria-label={t("让它停下")}
-            title={t("让它停下")}
+            aria-label={t("停止这个 agent")}
+            title={t("停止这个 agent")}
             disabled={asked === "stop"}
             onClick={() => void step("stop", () => stopWorker(task, worker.name))}
           >
             <span className="square" />
           </button>
         )}
-        <IconButton name="x" size={14} label={t("看全部")} onClick={close} />
+        <IconButton name="x" size={14} label={t("查看全部")} onClick={close} />
       </div>
       {told("stop")}
       <p>{doing(worker, t, lang)}</p>
@@ -178,7 +178,7 @@ function Close({ worker, place, task, close }: { worker: Worker; place: number; 
                 {s.what || s.tool}
               </span>
               {s.state === "running" && busy(worker) && <Spinner label={t("运行中")} />}
-              {s.state === "failed" && <span className="bad">{t("失败了")}</span>}
+              {s.state === "failed" && <span className="bad">{t("失败")}</span>}
             </div>
           ))}
           <div ref={end} />
@@ -189,8 +189,8 @@ function Close({ worker, place, task, close }: { worker: Worker; place: number; 
         <div className="tell">
           <input
             type="text"
-            aria-label={t("给它发消息")}
-            title={t("给它发消息")}
+            aria-label={t("发送消息")}
+            title={t("发送消息")}
             value={text}
             readOnly={asked === "tell"}
             onChange={(e) => setText(e.target.value)}
@@ -282,7 +282,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
         )}
         {messages.length > 0 && (
           <>
-            <h2>{t("往来的消息")}</h2>
+            <h2>{t("消息记录")}</h2>
             <ol className="passed">
               {messages.toReversed().map((m) => (
                 <Said key={m.id} m={m} began={began} from={m.way === "to" ? -1 : swarm.workers.findIndex((w) => w.name === m.worker)} />

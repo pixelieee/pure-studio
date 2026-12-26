@@ -27,16 +27,16 @@ export function commandsFor(state: State, t: T): CommandGroup[] {
   const agent = task ? task.state : state.fresh;
   const session = task?.state?.session;
   const all: (Command | false | "" | null | undefined)[] = [
-    !!task?.thread.items.length && { id: "btw", name: t("顺便问一句"), note: t("不进入对话") },
+    !!task?.thread.items.length && { id: "btw", name: t("顺便提问"), note: t("不计入对话") },
     agent &&
       (agent.mode === "plan"
-        ? { id: "ask", name: t("每次都问我"), note: t("改文件和运行命令前先问"), run: () => void configure({ mode: "ask" }) }
-        : { id: "plan", name: t("只做计划"), note: t("只读，不动任何东西"), run: () => void configure({ mode: "plan" }) }),
+        ? { id: "ask", name: t("手动批准"), note: t("改文件、运行命令前都会询问"), run: () => void configure({ mode: "ask" }) }
+        : { id: "plan", name: t("计划模式"), note: t("只读文件、给出方案，不做改动"), run: () => void configure({ mode: "plan" }) }),
     agent?.swarm !== undefined &&
       !task?.thread.running && {
         id: "swarm",
         name: t(agent.swarm ? "关闭协作" : "打开协作"),
-        ...(!agent.swarm && { note: t("把活分给几个 agent") }),
+        ...(!agent.swarm && { note: t("由多个 agent 分工完成") }),
         run: () => void configure({ swarm: !agent.swarm }),
       },
     task && { id: "diff", name: t("查看改动"), run: () => void review() },

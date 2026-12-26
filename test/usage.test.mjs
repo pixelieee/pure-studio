@@ -72,9 +72,9 @@ test("the ring says how full the context is: after each step, for the task in fr
     await point(".mine");
     await card(null);
     // The agent goes on naming the last request; the number that was won does not go away with the next state.
-    await app.click(".pick", "每次都问我");
-    await app.click(".entry", "只做计划");
-    await app.see(".pick", "只做计划");
+    await app.click(".pick", "手动批准");
+    await app.click(".entry", "计划模式");
+    await app.see(".pick", "计划模式");
     await ring("上下文已用 11%");
     await app.type("fill 20");
     await app.key("Enter");

@@ -40,10 +40,10 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
   // An edit's "always" covers all edits, not a rule one could read.
   const always =
     ask.permission === "write"
-      ? { name: t("本任务里都允许修改文件") }
+      ? { name: t("本任务内始终允许修改文件") }
       : ask.always === ask.what && CHAINED.test(ask.what)
-        ? { name: t("本任务里都允许这条命令") }
-        : { name: t("本任务里都允许"), note: exactLine(ask.always ?? "") };
+        ? { name: t("本任务内始终允许这条命令") }
+        : { name: t("本任务内始终允许"), note: exactLine(ask.always ?? "") };
   // The keys go to the card, unless something is being written.
   useEffect(() => {
     const at = document.activeElement;
@@ -105,8 +105,8 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
             autoFocus
             name="reason"
             autoComplete="off"
-            aria-label={t("告诉它换个做法，可以不填")}
-            placeholder={t("告诉它换个做法，可以不填")}
+            aria-label={t("告诉 agent 应该怎么做（可选）")}
+            placeholder={t("告诉 agent 应该怎么做（可选）")}
             onKeyDown={(e) => {
               if (e.key !== "Escape") return;
               e.stopPropagation();
@@ -163,7 +163,7 @@ function Questions({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "quest
               </span>
             )}
             {q.question}
-            {q.multiSelect && <span className="who">{t("可以多选")}</span>}
+            {q.multiSelect && <span className="who">{t("可多选")}</span>}
           </legend>
           {q.options.map((o) => (
             <button
@@ -184,7 +184,7 @@ function Questions({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "quest
       ))}
       <div className="buttons">
         <button type="button" className="plain" onClick={() => answer(task.id, ask, null)}>
-          {t("跳过，让它决定")}
+          {t("跳过，由 agent 决定")}
         </button>
         <button type="button" className="main" disabled={picked.some((p) => !p.length)} onClick={() => answer(task.id, ask, picked)}>
           {t("回答")}

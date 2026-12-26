@@ -14,18 +14,18 @@ export interface Cause {
 }
 
 const CAUSES = {
-  none: { says: "还没有接入模型服务", remedies: ["key"], stuck: true },
-  key: { says: "模型服务没有接受密钥", remedies: ["key", "model"], stuck: true },
+  none: { says: "尚未接入模型服务", remedies: ["key"], stuck: true },
+  key: { says: "密钥无效或没有权限", remedies: ["key", "model"], stuck: true },
   forbidden: { says: "模型服务拒绝了这次请求", remedies: ["go-on", "key", "model"] },
-  quota: { says: "模型服务的额度或余额不够了", remedies: ["go-on", "key", "model"] },
-  many: { says: "请求太多，模型服务要我们等一等", remedies: ["go-on", "model"] },
-  busy: { says: "模型服务现在太忙", remedies: ["go-on", "model"] },
-  service: { says: "模型服务出错了", remedies: ["go-on", "model"] },
-  offline: { says: "连不上模型服务", remedies: ["go-on"] },
-  silent: { says: "模型服务太久没有回应", remedies: ["go-on", "model"] },
-  broken: { says: "回答到一半，连接断了", remedies: ["go-on"] },
-  long: { says: "对话太长，这个模型装不下了", remedies: ["compact", "new-task", "model"], stuck: true },
-  model: { says: "用不了这个模型", remedies: ["model"], stuck: true },
+  quota: { says: "模型服务的额度或余额不足", remedies: ["go-on", "key", "model"] },
+  many: { says: "请求过于频繁，请稍后再试", remedies: ["go-on", "model"] },
+  busy: { says: "模型服务繁忙", remedies: ["go-on", "model"] },
+  service: { says: "模型服务出错", remedies: ["go-on", "model"] },
+  offline: { says: "无法连接模型服务", remedies: ["go-on"] },
+  silent: { says: "模型服务响应超时", remedies: ["go-on", "model"] },
+  broken: { says: "回复中途连接断开", remedies: ["go-on"] },
+  long: { says: "对话超出了这个模型的上下文长度", remedies: ["compact", "new-task", "model"], stuck: true },
+  model: { says: "无法使用这个模型", remedies: ["model"], stuck: true },
   request: { says: "模型服务不接受这次请求", remedies: ["go-on", "model"] },
 } as const satisfies Record<string, Cause>;
 

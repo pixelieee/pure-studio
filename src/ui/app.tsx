@@ -34,7 +34,7 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
     return (
       <input
         className="name"
-        aria-label={t("任务的名字")}
+        aria-label={t("任务名称")}
         defaultValue={task.title}
         ref={(i) => i?.select()}
         onBlur={(e) => {
@@ -199,7 +199,7 @@ function Stage({ state }: { state: State }): ReactNode {
   if (state.boot?.problem)
     return (
       <div className="fresh">
-        <h1>{t("启动不了")}</h1>
+        <h1>{t("无法启动")}</h1>
         <p>{state.boot.problem}</p>
       </div>
     );

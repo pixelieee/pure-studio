@@ -168,15 +168,15 @@ const Read = memo(function Read({ project, path, stamp }: { project: string; pat
 
 function Content({ file, path }: { file: FileContent | "closed"; path: string }): ReactNode {
   const { t } = useWords();
-  if (file === "closed") return <p className="shut">{t("打不开这个文件")}</p>;
+  if (file === "closed") return <p className="shut">{t("无法打开这个文件")}</p>;
   switch (file.kind) {
     case "gone":
-      return <p className="shut">{t("文件已经不在了")}</p>;
+      return <p className="shut">{t("文件已不存在")}</p>;
     case "big":
     case "binary":
       return (
         <p className="shut">
-          {t(file.kind === "big" ? "文件太大，不在这里显示" : "二进制文件")}
+          {t(file.kind === "big" ? "文件太大，无法预览" : "二进制文件")}
           <span>{sizeOf(file.size)}</span>
         </p>
       );

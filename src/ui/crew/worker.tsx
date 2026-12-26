@@ -36,7 +36,7 @@ export function Mark({ of, size, busy = false }: { of: number; size: number; bus
 export function Sign({ state }: { state: WorkerState }): ReactNode {
   const { t } = useWords();
   if (state === "working") return <Spinner label={t("运行中")} />;
-  const label = t(state === "waiting" ? "待确认" : state === "failed" ? "失败了" : state === "done" ? "完成" : "已停止");
+  const label = t(state === "waiting" ? "待确认" : state === "failed" ? "失败" : state === "done" ? "完成" : "已停止");
   return (
     <span className={`sign is-${state}`} role="img" aria-label={label} title={label}>
       {state === "done" && <Icon name="ok" size={14} />}
@@ -49,12 +49,12 @@ const fileOf = (what: string) => (/^[^\s]+[\\/][^\\/\s]+$/.test(what) ? what.spl
 
 /** What a worker does at this moment, or how it ended. */
 export function doing(w: Worker, t: T, lang: "zh" | "en"): string {
-  if (w.state === "waiting") return t("等你决定");
-  if (w.state === "failed") return w.error || t("失败了");
+  if (w.state === "waiting") return t("等待你确认");
+  if (w.state === "failed") return w.error || t("失败");
   if (w.state === "stopped") return t("已停止");
   if (w.state === "done") return (lang === "zh" ? "用时 " : "Took ") + duration(w.ended - w.began, lang);
   const step = w.steps.findLast((s) => s.state === "running");
-  return step ? `${t(verbOf(step.tool))} ${fileOf(step.what) || step.tool}` : t(w.said ? "在写" : "在想");
+  return step ? `${t(verbOf(step.tool))} ${fileOf(step.what) || step.tool}` : t(w.said ? "回复中" : "思考中");
 }
 
 /** The time since the first worker began, or that one took, as a clock shows it. */

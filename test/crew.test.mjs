@@ -8,17 +8,17 @@ openShared();
 test("the workers of a swarm: who waits and who failed is seen, and nothing hides the picture", async () => {
   await start("swarm it");
   await app.see(".mates .row", "parser");
-  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败了,待确认");
+  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败,待确认");
   await app.is('document.querySelectorAll(".mates .spin").length', 1);
   // The same in the conversation, where a row opens the worker beside it.
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
-  await app.see(".team .is-waiting", "等你决定");
+  await app.see(".team .is-waiting", "等待你确认");
   await app.click(".team button", "docs");
   await app.see(".near.is-failed", "503");
   await app.see(".hand", "review");
   await app.is('document.querySelectorAll(".graph .hand").length', 5);
   await app.click(".hand", "test-fixes");
-  await app.see(".near.is-waiting", "等你决定");
+  await app.see(".near.is-waiting", "等待你确认");
   await app.is('document.querySelectorAll(".graph .hand").length', 5);
   await app.is('!!document.querySelector(".replay")', false);
 });
@@ -101,7 +101,7 @@ test("a message that the stopped task never got says so, for good", async () => 
   await app.type("late: 再写一个命令行版本");
   await app.key("Enter");
   await app.see(".reply", "我会接着写");
-  await app.see(".missed", "任务已停，这条没有做");
+  await app.see(".missed", "任务已停止，这条未执行");
   await app.type("which now");
   await app.key("Enter");
   await app.see(".end");

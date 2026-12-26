@@ -9,16 +9,16 @@ import { Said } from "./quote.tsx";
 /** `text` is null while the answer is on its way. `missed`: the task stopped before it got the message. `side`: it never gets it. */
 export function Reply({ text, missed = false, side = false }: { text: string | null; missed?: boolean; side?: boolean }): ReactNode {
   const { t } = useWords();
-  const title = side ? t("不进入对话") : missed ? undefined : t("先回一句，任务没有停");
+  const title = side ? t("不计入对话") : missed ? undefined : t("即时回复，任务仍在进行");
   return (
-    <div className="reply" role="note" aria-label={t(side ? "顺便问" : "先回一句")} title={title}>
+    <div className="reply" role="note" aria-label={t(side ? "顺便问" : "即时回复")} title={title}>
       <Icon name="reply" size={15} />
       {text === null ? (
-        <span className="beat" role="img" aria-label={t("在想")} />
+        <span className="beat" role="img" aria-label={t("思考中")} />
       ) : (
         <div>
           {text && <Prose text={text} />}
-          {missed && <p className="missed">{t("任务已停，这条没有做")}</p>}
+          {missed && <p className="missed">{t("任务已停止，这条未执行")}</p>}
         </div>
       )}
     </div>

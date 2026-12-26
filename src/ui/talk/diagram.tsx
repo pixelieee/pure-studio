@@ -63,7 +63,7 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
         <Code text={text} lang={kind} />
       )}
       <div className="tools">
-        {src && <IconButton name={code ? "eye" : "code"} label={t(code ? "看图" : "看代码")} size={15} onClick={() => setCode(!code)} />}
+        {src && <IconButton name={code ? "eye" : "code"} label={t(code ? "预览" : "源码")} size={15} onClick={() => setCode(!code)} />}
         <CopyButton text={text} />
       </div>
       <dialog ref={whole} className={`whole ${kind}`} aria-label={t("图")}>
@@ -87,7 +87,7 @@ export function Page({ text }: { text: string }): ReactNode {
     <div className={`code ${shown ? "drawing" : ""}`}>
       {shown ? <iframe title={t("网页")} sandbox="" srcDoc={text} /> : <Code text={text} lang="html" />}
       <div className="tools">
-        <IconButton name={shown ? "code" : "eye"} label={t(shown ? "看代码" : "看图")} size={15} onClick={() => setShown(!shown)} />
+        <IconButton name={shown ? "code" : "eye"} label={t(shown ? "源码" : "预览")} size={15} onClick={() => setShown(!shown)} />
         <CopyButton text={text} />
       </div>
     </div>

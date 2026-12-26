@@ -181,12 +181,12 @@ test("a slash offers what can be done now, by its name or its word", async () =>
   await app.is(text, "");
   await app.type("/pl");
   await app.key("Tab");
-  await app.see(".pick", "只做计划");
+  await app.see(".pick", "计划模式");
   await app.type("/");
-  await app.see(".offers .hit", "每次都问我");
+  await app.see(".offers .hit", "手动批准");
   await app.see(".offers .hit", "关闭协作");
   await app.key("Enter");
-  await app.see(".pick", "每次都问我");
+  await app.see(".pick", "手动批准");
   await app.type("/swarm");
   await app.key("Enter");
   await app.gone(".swarm");
@@ -273,7 +273,7 @@ test("while a task runs no skill is offered, and an older pure has none", async 
   await app.key("Enter");
   await app.see(".now", "npm test");
   await app.type("/");
-  await app.see(".offers .hit", "顺便问一句");
+  await app.see(".offers .hit", "顺便提问");
   await app.gone(".offers h6");
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {

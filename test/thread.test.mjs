@@ -277,13 +277,13 @@ test("the user is told when a task needs them, is done or failed, and not when t
   const text = { kind: "text", id: 1, text: "## 改好了 `a.ts`\n更多" };
   assert.equal(noticeOf(thread(), thread({ items: [text] })), null);
   const ask = { kind: "approve", id: "1", agent: "agent", tool: "shell", what: "npm test", permission: "exec", reason: "" };
-  assert.deepEqual(noticeOf(thread(), thread({ asks: [ask] })), { about: "waiting", what: "等你确认", detail: "npm test" });
+  assert.deepEqual(noticeOf(thread(), thread({ asks: [ask] })), { about: "waiting", what: "待你确认", detail: "npm test" });
   assert.equal(noticeOf(thread({ asks: [ask] }), thread({ asks: [ask] })), null);
-  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text] })), { about: "over", what: "做完了", detail: "改好了 a.ts" });
+  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text] })), { about: "over", what: "已完成", detail: "改好了 a.ts" });
   const note = (note, tone) => ({ kind: "note", id: 2, note, tone, detail: "no route" });
   assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text, note("failed", "bad")] })), {
     about: "over",
-    what: "失败了",
+    what: "失败",
     detail: "no route",
   });
   assert.equal(noticeOf(thread(), thread({ running: false, items: [text, note("interrupted", "plain")] })), null);
@@ -331,7 +331,7 @@ test("the line for the steps counts files once, and commands each time", () => {
     { tool: "read", what: "a.ts" },
     { tool: "shell", what: "ls", refused: true },
   ];
-  assert.equal(tally(refused, "zh"), "读取 1 个文件 · 没有允许 1 次");
+  assert.equal(tally(refused, "zh"), "读取 1 个文件 · 拒绝 1 次");
   assert.equal(tally(refused, "en"), "Read 1 file · 1 not allowed");
 });
 

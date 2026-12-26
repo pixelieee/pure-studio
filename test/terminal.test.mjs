@@ -61,7 +61,7 @@ test("a shell that ended starts again with Enter", async () => {
   await toggle();
   await typesIn(".shell");
   await line(".exit");
-  await shows("已结束，按 Enter 重开");
+  await shows("已结束，按 Enter 重新打开");
   await app.key("Enter");
   await app.until("an empty screen", async () => !(await app.run("document.querySelector('.xterm-rows').innerText")).includes("42"));
   await shows(">");

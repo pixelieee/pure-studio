@@ -10,10 +10,10 @@ import { configure, loadModels } from "../state/settings.ts";
 import type { Word } from "../words.ts";
 
 const MODES: [Mode, Word, Word, IconName][] = [
-  ["ask", "每次都问我", "改文件和运行命令前先问", "hand"],
-  ["accept-edits", "自动改文件", "改文件不问，运行命令前先问", "pen"],
-  ["plan", "只做计划", "只读，不动任何东西", "list"],
-  ["auto", "全自动", "都不问，受保护的文件除外", "bolt"],
+  ["ask", "手动批准", "改文件、运行命令前都会询问", "hand"],
+  ["accept-edits", "自动编辑", "直接改文件，运行命令前询问", "pen"],
+  ["plan", "计划模式", "只读文件、给出方案，不做改动", "list"],
+  ["auto", "全自动", "不再询问，受保护的文件除外", "bolt"],
 ];
 export const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
 /** With more models than this, a field to search them. */
@@ -43,7 +43,7 @@ export function ModeMenu({
   return (
     <>
       <Menu
-        label={t("它能自己做什么")}
+        label={t("权限模式")}
         text={t(name)}
         className={`${className} ${now === "auto" ? "hot" : ""}`}
         {...(icon ? { icon: sign } : {})}
@@ -114,7 +114,7 @@ export function ModelList({
   return (
     <>
       {models.length > MANY && (
-        <input type="text" placeholder={t("找模型")} aria-label={t("找模型")} value={find} onChange={(e) => setFind(e.target.value)} />
+        <input type="text" placeholder={t("搜索模型")} aria-label={t("搜索模型")} value={find} onChange={(e) => setFind(e.target.value)} />
       )}
       <div className="list scroll">
         {[...new Set(shown.map((m) => m.provider))].map((p) => (
@@ -127,7 +127,7 @@ export function ModelList({
               ))}
           </section>
         ))}
-        {!shown.length && <p className="hint">{t("没有找到")}</p>}
+        {!shown.length && <p className="hint">{t("没有结果")}</p>}
       </div>
     </>
   );

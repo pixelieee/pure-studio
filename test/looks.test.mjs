@@ -93,7 +93,7 @@ for (const theme of ["light", "dark"])
       await app.key("Escape");
       await app.gone(".find");
 
-      for (const pick of ["fake-1", "每次都问我"]) {
+      for (const pick of ["fake-1", "手动批准"]) {
         await app.click(".pick", pick);
         await app.see(".menu:popover-open");
         await look(`menu of ${pick}`);

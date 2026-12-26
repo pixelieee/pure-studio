@@ -25,7 +25,7 @@ function Sources<T extends { source: string }>({
   const theirs = all.filter((x) => x.source === "project");
   return (
     <>
-      {own.length > 0 && <Group title={t("你自己的")}>{own.map(row)}</Group>}
+      {own.length > 0 && <Group title={t("个人")}>{own.map(row)}</Group>}
       {theirs.length > 0 && <Group title={folderName(project)}>{theirs.map(row)}</Group>}
     </>
   );
@@ -72,11 +72,11 @@ const Nothing = ({ children }: { children: ReactNode }): ReactNode => <p classNa
 
 /** Why a file is not read; the others are not worth a word. */
 const SKIPPED: Record<string, Word> = {
-  shadowed: "旁边有 AGENTS.md，读那一份",
-  budget: "前面的已经够长，没有读",
-  "too-large": "太大，没有读",
-  "outside-root": "在项目外面，没有读",
-  unreadable: "读不出来",
+  shadowed: "未读取：同一目录有 AGENTS.md",
+  budget: "未读取：前面的文件已达上限",
+  "too-large": "未读取：文件太大",
+  "outside-root": "未读取：不在项目内",
+  unreadable: "无法读取",
 };
 
 export function InstructionFiles({ project }: { project: string }): ReactNode {
@@ -85,7 +85,7 @@ export function InstructionFiles({ project }: { project: string }): ReactNode {
   if (!data) return <Trouble>{error}</Trouble>;
   const short = (path: string) => (path.startsWith(project) ? path.slice(project.length + 1) : path);
   const all = [
-    ...data.files.map((f) => ({ ...f, note: f.truncated ? t("太长，只读前面一部分") : "" })),
+    ...data.files.map((f) => ({ ...f, note: f.truncated ? t("过长，只读取开头部分") : "" })),
     ...data.skipped
       .filter((f) => SKIPPED[f.reason])
       .map((f) => ({ path: f.path, source: f.path.startsWith(project) ? "project" : "user", note: t(SKIPPED[f.reason]!) })),
@@ -154,7 +154,7 @@ function Pending({
       <Row mono name={name} note={note}>
         {!open && (
           <>
-            <span className="hint hot">{t("等你批准")}</span>
+            <span className="hint hot">{t("待批准")}</span>
             <button type="button" className="plain" onClick={() => setOpen(true)}>
               {t("查看")}
             </button>
@@ -197,7 +197,7 @@ const PARTS: Record<string, Word> = {
   url: "地址",
   env: "环境变量",
   headers: "请求头",
-  autoApprove: "不问你就能用",
+  autoApprove: "无需询问",
 };
 /** Names with their values, a line each; pure sends null for a value that looks like a secret. */
 const pairs = (v: Record<string, unknown>, hidden: string): string =>
@@ -208,10 +208,10 @@ const pairs = (v: Record<string, unknown>, hidden: string): string =>
 const STATES: Record<Server["state"], Word> = {
   ready: "已连接",
   connecting: "正在连接",
-  failed: "连不上",
-  disconnected: "断开了",
-  pending: "等你批准",
-  off: "没有启动",
+  failed: "连接失败",
+  disconnected: "已断开",
+  pending: "待批准",
+  off: "未启动",
 };
 /** How often to look again while a server connects, in ms. */
 const LOOK = 1500;
@@ -230,7 +230,7 @@ export function Servers({ project }: { project: string }): ReactNode {
     Object.entries(s.declaration ?? {}).map(([part, v]) => {
       const name = PARTS[part] ? t(PARTS[part]) : exactLine(part);
       if (part === "autoApprove" && v === "all") return [name, t("全部工具")];
-      return [name, typeof v === "object" && v && !Array.isArray(v) ? pairs(v as Record<string, unknown>, t("（不显示）")) : inWords(v)];
+      return [name, typeof v === "object" && v && !Array.isArray(v) ? pairs(v as Record<string, unknown>, t("（已隐藏）")) : inWords(v)];
     });
   const tools = (n: number) => (lang === "zh" ? `${n} 个工具` : `${n} tool${n === 1 ? "" : "s"}`);
   return (
@@ -245,7 +245,7 @@ export function Servers({ project }: { project: string }): ReactNode {
             <Pending
               key={s.name}
               name={exactLine(s.name)}
-              note={t("批准后才会启动")}
+              note={t("批准后启动")}
               details={declared(s)}
               busy={busy}
               approve={() => void send({ type: "approve_mcp", ids: [s.id] })}
@@ -308,7 +308,7 @@ export function Hooks({ project }: { project: string }): ReactNode {
             [t("命令"), command],
             [t("时机"), when(h)],
             ...(h.shell ? ([["shell", exactLine(h.shell)]] as [string, string][]) : []),
-            ...(h.scripts?.length ? ([[t("会运行的文件"), h.scripts.map(exactLine).join("\n")]] as [string, string][]) : []),
+            ...(h.scripts?.length ? ([[t("运行的文件"), h.scripts.map(exactLine).join("\n")]] as [string, string][]) : []),
           ];
           return h.status === "pending" && h.id ? (
             <Pending

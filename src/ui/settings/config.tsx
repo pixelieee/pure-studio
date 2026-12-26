@@ -15,7 +15,7 @@ function useOverruled(): (s: Setting<unknown>) => string {
   const { t } = useWords();
   return (s) =>
     s.source === "project"
-      ? t("这个项目自己的设置文件说了算")
+      ? t("由这个项目的设置文件决定")
       : s.source === "environment"
         ? `${t("由环境变量决定：")}${s.variable ?? ""}`
         : "";
@@ -73,21 +73,21 @@ export function Conversation({ config }: { config: Config }): ReactNode {
     <>
       <Group title={t("上下文")}>
         <Switch
-          name={t("快满时自动压缩")}
-          note={overruled(compact) || t("把前面的对话总结成一段")}
+          name={t("自动压缩上下文")}
+          note={overruled(compact) || t("快满时，把前面的对话总结成摘要")}
           on={compact.value}
           set={(on) => void saveConfig({ "compaction.auto": on ? null : false })}
         />
         <Switch
-          name={t("防止原地打转")}
-          note={overruled(repeatGuard) || t("反复得到同样的结果时先提醒它，再不变就停下")}
+          name={t("防止重复循环")}
+          note={overruled(repeatGuard) || t("连续得到相同结果时先提醒，仍无变化则停止")}
           on={repeatGuard.value !== false}
           set={(on) => void saveConfig({ repeatGuard: on ? null : false })}
         />
       </Group>
       <Group title={t("协作")}>
         <Choice
-          name={t("最多几个 agent 同时干活")}
+          name={t("同时工作的 agent 上限")}
           note={overruled(workers)}
           value={workers.value}
           options={counts.map((n) => [n, String(n)])}
@@ -111,8 +111,8 @@ export function Guarded({ config }: { config: Config }): ReactNode {
   };
   return (
     <Group
-      title={t("改这些文件时总会问你")}
-      foot={t("git、编辑器和各家 agent 的配置本来就在里面。就算开了全自动，改它们也会先问。" satisfies Word)}
+      title={t("始终询问的文件")}
+      foot={t("修改这些文件前一定会询问，全自动也不例外。git、编辑器和各家 agent 的配置始终包含在内。" satisfies Word)}
     >
       {names.map((name) => (
         <div key={name} className="setting">

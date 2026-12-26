@@ -11,27 +11,27 @@ import { openApp } from "./window.mjs";
 
 test("the cause is told only from what the service said", () => {
   const cases = {
-    "openai: 401 Incorrect API key provided": "模型服务没有接受密钥",
-    '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}': "模型服务没有接受密钥",
+    "openai: 401 Incorrect API key provided": "密钥无效或没有权限",
+    '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}': "密钥无效或没有权限",
     "my.own-one: 403 Forbidden": "模型服务拒绝了这次请求",
-    "openai: 429 You exceeded your current quota, please check your plan": "模型服务的额度或余额不够了",
-    "400 Your credit balance is too low to access the API": "模型服务的额度或余额不够了",
-    "deepseek: 402 Insufficient Balance": "模型服务的额度或余额不够了",
-    "openai: 429 Rate limit reached: maximum context 10 tokens per min": "请求太多，模型服务要我们等一等",
-    '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}': "模型服务现在太忙",
-    "openai: 503 Service Unavailable": "模型服务现在太忙",
-    "openai: 500 internal": "模型服务出错了",
-    "local: cannot connect (ECONNREFUSED)": "连不上模型服务",
-    "Connection error.": "连不上模型服务",
-    "Request timed out.": "模型服务太久没有回应",
-    "openai: the stream stalled (nothing for 120 s)": "模型服务太久没有回应",
-    "openai: the stream broke off (ECONNRESET)": "回答到一半，连接断了",
-    "openai: the stream ended before the response was complete": "回答到一半，连接断了",
-    "the conversation no longer fits gpt's context window (400 too long)": "对话太长，这个模型装不下了",
-    "400 prompt is too long: 210000 tokens > 200000 maximum": "对话太长，这个模型装不下了",
-    "openai: 404 The model `gpt-x` does not exist": "用不了这个模型",
+    "openai: 429 You exceeded your current quota, please check your plan": "模型服务的额度或余额不足",
+    "400 Your credit balance is too low to access the API": "模型服务的额度或余额不足",
+    "deepseek: 402 Insufficient Balance": "模型服务的额度或余额不足",
+    "openai: 429 Rate limit reached: maximum context 10 tokens per min": "请求过于频繁，请稍后再试",
+    '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}': "模型服务繁忙",
+    "openai: 503 Service Unavailable": "模型服务繁忙",
+    "openai: 500 internal": "模型服务出错",
+    "local: cannot connect (ECONNREFUSED)": "无法连接模型服务",
+    "Connection error.": "无法连接模型服务",
+    "Request timed out.": "模型服务响应超时",
+    "openai: the stream stalled (nothing for 120 s)": "模型服务响应超时",
+    "openai: the stream broke off (ECONNRESET)": "回复中途连接断开",
+    "openai: the stream ended before the response was complete": "回复中途连接断开",
+    "the conversation no longer fits gpt's context window (400 too long)": "对话超出了这个模型的上下文长度",
+    "400 prompt is too long: 210000 tokens > 200000 maximum": "对话超出了这个模型的上下文长度",
+    "openai: 404 The model `gpt-x` does not exist": "无法使用这个模型",
     "openai: 400 Unsupported parameter": "模型服务不接受这次请求",
-    "no provider is set up": "还没有接入模型服务",
+    "no provider is set up": "尚未接入模型服务",
   };
   for (const [words, says] of Object.entries(cases)) assert.equal(causeOf(words)?.says, says, words);
   // A number in the text is no status, and what is not known stays as it is.
@@ -53,8 +53,8 @@ test("the note of the system has our words for a failure it knows", () => {
   const ev = (event) => ({ kind: "event", agent: "agent", time: 1, event });
   const running = apply(EMPTY, [ev({ type: "user", content: "a" })]);
   const failed = (message) => noticeOf(running, apply(running, [ev({ type: "failure", message })]));
-  assert.equal(failed("openai: 500 x").says, "模型服务出错了");
-  assert.deepEqual(failed("odd"), { about: "over", what: "失败了", detail: "odd" });
+  assert.equal(failed("openai: 500 x").says, "模型服务出错");
+  assert.deepEqual(failed("odd"), { about: "over", what: "失败", detail: "odd" });
 });
 
 test("a task that failed goes on from where it was, and the key or the model can be changed right there", async () => {
@@ -77,8 +77,8 @@ test("a task that failed goes on from where it was, and the key or the model can
     // The service was busy: go on, with what is typed meanwhile left alone.
     const busy = "fail: openai: 503 <b>Service Unavailable</b>";
     await start(busy);
-    await app.see(".note.bad", "模型服务现在太忙");
-    await offers(["继续", "换个模型"]);
+    await app.see(".note.bad", "模型服务繁忙");
+    await offers(["继续", "换用其他模型"]);
     await app.is("document.querySelectorAll('.original').length", 0);
     await app.click(".words");
     await app.see(".original", "openai: 503 <b>Service Unavailable</b>");
@@ -93,17 +93,17 @@ test("a task that failed goes on from where it was, and the key or the model can
 
     // The model can't be used: with another one it can go on.
     await start("fail: openai: 404 The model gpt-x does not exist");
-    await app.see(".note.bad", "用不了这个模型");
-    await offers(["换个模型"]);
+    await app.see(".note.bad", "无法使用这个模型");
+    await offers(["换用其他模型"]);
     await app.click(".remedies .pick");
     await app.click(".remedies .entry", "Fake 2");
     await app.see(".bar .pick", "fake-2");
-    await offers(["继续", "换个模型"]);
+    await offers(["继续", "换用其他模型"]);
 
     // The key was refused: its page opens.
     await start("fail: openai: 401 Incorrect API key");
-    await app.see(".note.bad", "模型服务没有接受密钥");
-    await offers(["更换密钥", "换个模型"]);
+    await app.see(".note.bad", "密钥无效或没有权限");
+    await offers(["更换密钥", "换用其他模型"]);
     await app.click(".remedies button", "更换密钥");
     await app.see("h1", "模型");
 
@@ -157,7 +157,7 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     await app.click(".form .main");
     await app.gone(".form");
     await app.click("nav .row", "返回");
-    await app.is("[...document.querySelectorAll('.remedies > button')].map(e => e.innerText.trim())", ["继续", "更换密钥", "换个模型"]);
+    await app.is("[...document.querySelectorAll('.remedies > button')].map(e => e.innerText.trim())", ["继续", "更换密钥", "换用其他模型"]);
     await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
 

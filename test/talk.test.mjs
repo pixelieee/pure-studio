@@ -119,7 +119,7 @@ test("a question is answered with its buttons and their keys: for good, or no wi
   await app.see(".ask .more:focus");
   await app.click(".ask .more");
   await app.see(".menu:popover-open small", "npm test");
-  await app.click(".menu .entry", "本任务里都允许");
+  await app.click(".menu .entry", "本任务内始终允许");
   await app.see(".prose", "以后不再问");
   await app.is("document.activeElement.id", "message");
   await start("再修一下");
@@ -144,12 +144,12 @@ test("the card shows what an edit would change, and a long command stays in it",
   await app.see(".ask .add", "items.reduce");
   await app.is("document.querySelectorAll('.ask .same').length", 2);
   await app.click(".ask .more");
-  await app.see(".menu:popover-open .entry", "本任务里都允许修改文件");
+  await app.see(".menu:popover-open .entry", "本任务内始终允许修改文件");
   await app.key("Escape");
   await app.click(".ask .once");
   await app.gone(".ask");
   for (const [text, always] of [
-    ["chain", "本任务里都允许这条命令"],
+    ["chain", "本任务内始终允许这条命令"],
     ["chain, in parts", "git diff, echo, cat"],
   ]) {
     await start(text);
@@ -208,7 +208,7 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   const sizes = await app.run("[...document.querySelectorAll('.picture img')].map(i => i.naturalWidth > 0)");
   assert.deepEqual(sizes, [true, true]);
   await app.see(".code pre", "A[[[");
-  await app.click(".code button[aria-label='看图']");
+  await app.click(".code button[aria-label='预览']");
   await app.run(
     "new Promise(r => { const f = document.querySelector('.code iframe'); f.addEventListener('load', r, { once: true }); setTimeout(r, 1000); })",
   );

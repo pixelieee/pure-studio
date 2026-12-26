@@ -28,6 +28,7 @@ test("the language and the look change at once and are kept", async () => {
     { ...app.settings(), projects: [] },
     {
       projects: [],
+      folded: [],
       theme: "light",
       lang: "en",
       archived: [],
@@ -55,11 +56,11 @@ test("a setting is found by its name, here and with Ctrl+K, and the page leads t
   };
   await seek("guard");
   await app.gone("nav .row", "Shortcuts");
-  await seek("going in circles");
-  await app.see("nav .row", "going in circles"); // the agent has told its settings
+  await seek("repeated loops");
+  await app.see("nav .row", "repeated loops"); // the agent has told its settings
   await app.key("Enter");
   await app.see("h1", "Conversation");
-  await app.see(".setting.sought", "going in circles");
+  await app.see(".setting.sought", "repeated loops");
   await seek("zzz");
   await app.see("nav .nothing");
   await app.key("Escape");
@@ -113,24 +114,24 @@ test("archived tasks have a page, with the way back", async () => {
 
 test("what a new task may do is chosen once, and full auto is asked about first", async () => {
   await app.click("nav .row", "Permissions");
-  await app.click(".setting .pick", "Ask every time");
+  await app.click(".setting .pick", "Ask first");
   await app.click(".menu .entry", "Full auto");
   await app.see(".sure p", "Every new task will start this way;");
   await app.click(".sure button", "Cancel");
-  await app.is("document.querySelector('.setting .pick').textContent", "Ask every time");
-  await app.click(".setting .pick", "Ask every time");
-  await app.click(".menu .entry", "Plan only");
+  await app.is("document.querySelector('.setting .pick').textContent", "Ask first");
+  await app.click(".setting .pick", "Ask first");
+  await app.click(".menu .entry", "Plan");
   await app.click("nav .row", "Back");
   await app.click("nav .row", "New task");
-  await app.see(".bar .pick", "Plan only");
+  await app.see(".bar .pick", "Plan");
   await app.type("which one");
   await app.key("Enter");
   await app.see(".mine", "which one");
-  await app.see(".bar .pick", "Plan only");
+  await app.see(".bar .pick", "Plan");
   await app.click("nav .row", "Settings");
   await app.click("nav .row", "Permissions");
-  await app.click(".setting .pick", "Plan only");
-  await app.click(".menu .entry", "Ask every time");
+  await app.click(".setting .pick", "Plan");
+  await app.click(".menu .entry", "Ask first");
 });
 
 test("what a project wants to run is shown whole before it may", async () => {
@@ -141,7 +142,7 @@ test("what a project wants to run is shown whole before it may", async () => {
   await app.gone(".setting button", "Reconnect");
   await app.click(".pending-row button", "Details");
   await app.see(".details", "linear-mcp --read");
-  await app.see(".details", "LINEAR_TOKEN=(not shown)");
+  await app.see(".details", "LINEAR_TOKEN=(hidden)");
   await app.see(".details", "All of its tools");
   await app.click(".pending-row button", "Approve");
   await app.see(".setting", "2 tools");
@@ -160,7 +161,7 @@ test("what a project wants to run is shown whole before it may", async () => {
 
 test("the agent's own settings are changed through it, and it says when it refuses", async () => {
   await app.click("nav .row", "Conversation");
-  await app.click(".switch[aria-label='Compact when nearly full']");
+  await app.click(".switch[aria-label='Compact the context automatically']");
   await app.see(".switch[aria-checked=false]");
   await app.click("nav .row", "Permissions");
   for (const [name, seen] of [

@@ -25,7 +25,7 @@ export function Failure({ note }: { note: Note }): ReactNode {
       <div className="wrong">
         <p className="note bad" role="alert">
           <Icon name="alert" size={15} />
-          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败了"))}
+          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败"))}
         </p>
         <Remedies note={note} />
         {cause && (
@@ -78,7 +78,7 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
     case "model":
       return (
         task.state && (
-          <Menu label={t("换个模型")} text={t("换个模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
+          <Menu label={t("换用其他模型")} text={t("换用其他模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
             {(close) => <Models agent={task.state!} models={state.models} close={close} only />}
           </Menu>
         )

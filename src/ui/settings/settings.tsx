@@ -23,7 +23,7 @@ function Access({ state }: { state: State }): ReactNode {
     <>
       <Group title={t("新任务")} foot={t("读文件从不询问。每个任务还可以在输入框里单独改。")}>
         <div className="setting">
-          <span>{t("它能自己做什么")}</span>
+          <span>{t("权限模式")}</span>
           <ModeMenu
             className="plain"
             now={state.boot!.settings.mode}
@@ -112,7 +112,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
       {page === "keys" && (
         <>
           <Keys list={ANYWHERE} />
-          <Keys title="在对话里" list={inTask(state.boot!.settings.enter)} />
+          <Keys title="对话中" list={inTask(state.boot!.settings.enter)} />
         </>
       )}
       {page === "archived" && <Archived state={state} />}

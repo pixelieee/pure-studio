@@ -95,7 +95,7 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.see(".shut", "二进制文件3 B");
   fs.rmSync(path.join(project, "data.bin"));
   await app.run("dispatchEvent(new Event('focus'))");
-  await app.see(".shut", "文件已经不在了");
+  await app.see(".shut", "文件已不存在");
   assert.equal(await app.run("typeof top.hurt"), "undefined");
   await back();
   await app.see(".leaf", "read.md");

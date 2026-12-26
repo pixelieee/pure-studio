@@ -147,7 +147,7 @@ export function Find({ state }: { state: State }): ReactNode {
           {rows(found, 0)}
           {!!doing.length && <h6>{t("命令")}</h6>}
           {rows(doing, found.length)}
-          {!all.length && <p>{t("没有找到")}</p>}
+          {!all.length && <p>{t("没有结果")}</p>}
         </div>
       </div>
     </dialog>

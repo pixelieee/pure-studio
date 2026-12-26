@@ -7,7 +7,7 @@ import { Motion } from "../parts/motion.tsx";
 import type { Word } from "../words.ts";
 import { gist, type Todo } from "./todos.ts";
 
-const STATUS: Record<Todo["status"], Word> = { pending: "还没做", active: "正在做", done: "做完了" };
+const STATUS: Record<Todo["status"], Word> = { pending: "待办", active: "进行中", done: "已完成" };
 
 function List({ todos, running }: { todos: Todo[]; running: boolean }): ReactNode {
   const { t } = useWords();
@@ -19,7 +19,7 @@ function List({ todos, running }: { todos: Todo[]; running: boolean }): ReactNod
         <span className="tally">
           {done}/{todos.length}
         </span>
-        <span className="cut">{text || t("做完了")}</span>
+        <span className="cut">{text || t("已完成")}</span>
         <Icon name="next" size={14} />
       </button>
       <Motion on={open} kind="grow">

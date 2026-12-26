@@ -24,11 +24,11 @@ import { verbOf } from "./verbs.ts";
 const ON_FILES = ["read", "edit", "write"];
 
 const NOTES: Record<Note, Word> = {
-  failed: "失败了",
+  failed: "失败",
   retry: "网络不稳，正在重试",
   interrupted: "已停止",
-  limit: "到了上限，先停在这里",
-  refused: "没有继续",
+  limit: "已达上限，任务停止",
+  refused: "未继续",
   ended: "pure 意外退出",
 };
 
@@ -45,7 +45,7 @@ function StepRow({ step }: { step: Step }): ReactNode {
           <span className="mono cut">{step.what || step.tool}</span>
         )}
         {step.state === "running" && <Spinner label={t("运行中")} />}
-        {step.state === "failed" && <span className="bad">{t(step.refused ? "没有允许" : "失败了")}</span>}
+        {step.state === "failed" && <span className="bad">{t(step.refused ? "已拒绝" : "失败")}</span>}
         <button
           type="button"
           className="over"
@@ -268,7 +268,7 @@ function Now({ thread }: { thread: Thread }): ReactNode {
   return (
     <div className="now">
       <span className="beat" aria-hidden="true" />
-      <span>{t(step ? verbOf(step.tool) : end?.kind === "text" ? "在写" : "在想")}</span>
+      <span>{t(step ? verbOf(step.tool) : end?.kind === "text" ? "回复中" : "思考中")}</span>
       {step && <span className="mono cut">{step.what || step.tool}</span>}
       {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
     </div>

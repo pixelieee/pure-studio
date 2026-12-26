@@ -13,7 +13,7 @@ export function Terminal({ task: { id, project } }: { task: Task }): ReactNode {
     let left = false;
     let leave = () => {};
     void import("./screen.ts").then(async ({ showScreen }) => {
-      const off = await showScreen(here, id, project, () => said.current("已结束，按 Enter 重开"));
+      const off = await showScreen(here, id, project, () => said.current("已结束，按 Enter 重新打开"));
       if (left) off();
       else leave = off;
     });

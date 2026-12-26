@@ -42,7 +42,7 @@ export function SettingsNav({ page, config }: { page: Page; config: boolean }): 
               {row && <span className="tail age">{t(p.name)}</span>}
             </button>
           ))}
-          {!hits.length && <p className="nothing">{t("没有找到")}</p>}
+          {!hits.length && <p className="nothing">{t("没有结果")}</p>}
         </div>
       ) : (
         <div>

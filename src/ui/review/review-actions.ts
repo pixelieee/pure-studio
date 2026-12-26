@@ -52,15 +52,15 @@ function troubleOf(said: Exclude<Undone, { kind: "done" }>, stale: Word): NonNul
     case "stale":
       return { word: stale };
     case "merging":
-      return { word: "合并还没有完成，现在不能撤销" };
+      return { word: "合并尚未完成，无法撤销" };
     case "uncommitted":
-      return { word: "还没有提交过，没有可以恢复的版本" };
+      return { word: "仓库还没有提交，无法撤销" };
     case "blocked":
-      return { word: "不能在这里撤销", detail: said.path };
+      return { word: "无法在这里撤销", detail: said.path };
     case "failed":
       return said.copies
-        ? { word: "没有全部恢复，原来的文件在这里", detail: said.copies }
-        : { word: "没有成功，文件都没有动", detail: said.why };
+        ? { word: "部分文件未能恢复，原文件保存在", detail: said.copies }
+        : { word: "操作失败，文件未改动", detail: said.why };
   }
 }
 
@@ -68,22 +68,22 @@ function troubleOf(said: Exclude<Undone, { kind: "done" }>, stale: Word): NonNul
 function refusalOf(said: Exclude<Committed, { kind: "done" }>): NonNullable<After["trouble"]> {
   switch (said.kind) {
     case "stale":
-      return { word: "文件刚刚又变了，现在是最新的改动" };
+      return { word: "文件刚有更新，已显示最新改动" };
     case "merging":
-      return { word: "合并还没有完成，现在不能提交" };
+      return { word: "合并尚未完成，无法提交" };
     case "busy":
-      return { word: "另一个 git 正在用这个仓库，等一会儿再试" };
+      return { word: "仓库正被另一个 git 进程使用，请稍后再试" };
     case "nobody":
       return {
-        word: "git 里还没有你的名字和邮箱",
+        word: "git 尚未设置用户名和邮箱",
         output: 'git config --global user.name "…"\ngit config --global user.email "…"',
       };
     case "blocked":
-      return { word: "不能在这里提交", detail: said.path };
+      return { word: "无法在这里提交", detail: said.path };
     case "hook":
-      return { word: "提交前的检查没有通过", output: said.why };
+      return { word: "提交前检查未通过", output: said.why };
     case "failed":
-      return { word: "没有提交成功", output: said.why };
+      return { word: "提交失败", output: said.why };
   }
 }
 
@@ -93,7 +93,7 @@ async function deal(working: Word, work: (task: Task) => Promise<Omit<After, "pr
   const task = front(state);
   if (!task || state.after?.working) return;
   const { project } = task;
-  if (busy(state, project)) return set({ after: { project, trouble: { word: "任务还在运行，现在不能动文件" } } });
+  if (busy(state, project)) return set({ after: { project, trouble: { word: "任务进行中，暂时无法修改文件" } } });
   set({ after: { project, working } });
   const after = await work(task);
   // First what is true now, then what is said about it.
@@ -111,7 +111,7 @@ export const undoFiles = ({ files, of }: Pane): Promise<void> =>
   deal("正在撤销", async (task) => {
     const since = await sinceOf(task, of);
     const said: Undone = since === "" ? { kind: "stale" } : await window.studio.undo(task.project, shownOf(files), since).catch(failed);
-    if (said.kind !== "done") return { trouble: troubleOf(said, "文件刚刚又变了，现在是最新的改动") };
+    if (said.kind !== "done") return { trouble: troubleOf(said, "文件刚有更新，已显示最新改动") };
     return { undone: { back: said.back, count: new Set(files.map((f) => f.path)).size } };
   });
 
@@ -121,7 +121,7 @@ export async function takeBack(): Promise<void> {
   if (!undone) return;
   await deal("正在恢复", async ({ project }) => {
     const said: Undone = await window.studio.takeBack(project, undone.back).catch(failed);
-    return said.kind === "done" ? {} : { trouble: troubleOf(said, "文件又改过了，不能恢复") };
+    return said.kind === "done" ? {} : { trouble: troubleOf(said, "文件已再次修改，无法恢复") };
   });
 }
 
