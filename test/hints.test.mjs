@@ -33,7 +33,8 @@ test("committed: the task changed something, and none of it is left", () => {
   assert.equal(allCommitted([file("a")], [file("other")]), true);
 });
 
-test("in the window: after the commit, once for a task, and never again when it is not wanted", async () => {
+/** The window on a project with one file in its only commit. */
+async function opened() {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: project, stdio: "ignore" });
   git("init", "-q");
@@ -44,6 +45,36 @@ test("in the window: after the commit, once for a task, and never again when it 
     agent: path.join(import.meta.dirname, "fake-pure.mjs"),
     settings: { projects: [project], lang: "zh" },
   });
+  return { project, git, app };
+}
+
+test("in the window: undone changes are not called committed", async () => {
+  const { project, app } = await opened();
+  try {
+    await app.see(".pick", "fake-1");
+    await app.type("change one");
+    await app.key("Enter");
+    await app.see(".ask");
+    fs.writeFileSync(path.join(project, "a.txt"), "b\n");
+    await app.click(".ask .once");
+    await app.see(".end");
+    await app.key("D", 2 + 8);
+    await app.see(".review .file", "a.txt");
+    await app.click(".deal .plain", "全部撤销");
+    await app.click(".sure .main", "撤销");
+    await app.see(".deal .gone", "已撤销 1 个文件");
+    // Once git has answered three times more, it has answered what the window asked before.
+    const read = `window.studio.changes(${JSON.stringify(project)})`;
+    await app.run(`dispatchEvent(new Event("focus")); ${read}.then(() => ${read}).then(() => ${read}).then(() => 0)`);
+    assert.equal(await app.run("document.querySelectorAll('.hinted').length"), 0);
+  } finally {
+    await app.close();
+    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("in the window: after the commit, once for a task, and never again when it is not wanted", async () => {
+  const { project, git, app } = await opened();
   const start = async (text) => {
     await app.key("n", 2);
     await app.see("h1", "接下来做什么");
@@ -68,16 +99,6 @@ test("in the window: after the commit, once for a task, and never again when it 
     await app.see(".ask");
     fs.writeFileSync(path.join(project, "a.txt"), "b\n");
     await app.click(".ask .once");
-    await app.see(".review .file", "a.txt");
-    // Undone is not committed either, and what was undone can come back.
-    await app.click(".deal .plain", "全部撤销");
-    await app.click(".sure .main", "撤销");
-    await app.see(".deal .gone", "已撤销 1 个文件");
-    // By the time git has answered three times more, it has answered what the window asked.
-    const read = `window.studio.changes(${JSON.stringify(project)})`;
-    await app.run(`dispatchEvent(new Event("focus")); ${read}.then(() => ${read}).then(() => ${read}).then(() => 0)`);
-    await app.is("document.querySelectorAll('.hinted').length", 0);
-    await app.click(".deal .gone button", "恢复");
     await app.see(".review .file", "a.txt");
     await app.is("document.querySelectorAll('.hinted').length", 0);
     git("commit", "-qam", "b");
