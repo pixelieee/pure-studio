@@ -3,7 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Settings } from "../shared/bridge.ts";
 
-const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [], pinned: [], notify: true };
+const DEFAULTS: Settings = {
+  projects: [],
+  theme: "system",
+  lang: "system",
+  archived: [],
+  pinned: [],
+  notify: true,
+  hints: true,
+  hinted: [],
+};
+/** Of the sessions that had a hint, the latest are remembered. */
+const HINTED = 500;
 
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
@@ -19,6 +30,8 @@ export function checkSettings(v: unknown): Settings {
     archived: ids(o.archived),
     pinned: ids(o.pinned),
     notify: o.notify !== false,
+    hints: o.hints !== false,
+    hinted: ids(o.hinted).slice(-HINTED),
   };
 }
 

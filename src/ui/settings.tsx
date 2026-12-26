@@ -86,7 +86,7 @@ const THEMES: [Theme, Word][] = [
 
 function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
-  const { theme, lang, notify } = state.boot!.settings;
+  const { theme, lang, notify, hints } = state.boot!.settings;
   // A language is named in itself, so whoever needs it can find it.
   const langs: [Lang, string][] = [
     ["system", t("跟随系统")],
@@ -106,6 +106,17 @@ function General({ state }: { state: State }): ReactNode {
           aria-label={t("做完或等我时通知")}
           aria-checked={notify}
           onClick={() => save({ notify: !notify })}
+        />
+      </div>
+      <div className="setting">
+        <span>{t("任务结束后建议归档或新开")}</span>
+        <button
+          type="button"
+          role="switch"
+          className="switch"
+          aria-label={t("任务结束后建议归档或新开")}
+          aria-checked={hints}
+          onClick={() => save({ hints: !hints })}
         />
       </div>
     </div>

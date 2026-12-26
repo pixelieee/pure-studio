@@ -15,6 +15,10 @@ export interface Settings {
   pinned: string[];
   /** Say when a task needs the user or is over, while another window is in front. */
   notify: boolean;
+  /** Say at the end of a task that it can be put away, or that its conversation is long. */
+  hints: boolean;
+  /** Sessions that had such a line: none gets a second one. */
+  hinted: string[];
 }
 
 export interface Boot {

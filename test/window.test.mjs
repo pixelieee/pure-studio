@@ -795,7 +795,7 @@ test("the language and the look change at once and are kept", async () => {
   await app.see(".switch[aria-checked=false]");
   assert.deepEqual(
     { ...app.settings(), projects: [] },
-    { projects: [], theme: "light", lang: "en", archived: [], pinned: [], notify: false },
+    { projects: [], theme: "light", lang: "en", archived: [], pinned: [], notify: false, hints: true, hinted: [] },
   );
 });
 
