@@ -1,0 +1,234 @@
+// A task from its first message to its end, and its process.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { agent, app, openShared, project, start, store } from "./shared.mjs";
+import { openApp } from "./window.mjs";
+
+openShared();
+
+test("a task: the message, the question, the answer and the end", async () => {
+  await start("修一下配置");
+  await app.see(".mine", "修一下配置");
+  await app.see(".ask .what", "npm test");
+  await app.see("nav .wait", "待确认");
+  await app.click(".ask .once");
+  await app.see(".prose", "测试全部通过");
+  await app.see(".end");
+  await app.gone(".ask");
+  await app.is("document.querySelectorAll('.mine').length", 1);
+});
+
+test("mode and model are chosen in the message box, for this task and for the next one", async () => {
+  await app.key("n", 2);
+  await app.see(".pick", "fake-1");
+  await app.click(".pick", "每次都问我");
+  await app.click(".entry", "只做计划");
+  await app.see(".pick", "只做计划");
+  await app.click(".pick", "fake-1");
+  await app.click(".menu .seg button", "高");
+  await app.see(".seg [aria-checked=true]", "高");
+  await app.click(".entry", "Fake 2");
+  await app.see(".pick", "fake-2");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
+  await app.click(".pick", "只做计划");
+  await app.click(".entry", "全自动");
+  await app.click(".sure button", "开启");
+  await app.see(".pick.hot", "全自动");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.click(".pick", "fake-2");
+  await app.click(".entry", "gone");
+  await app.see(".trouble", "no such model");
+});
+
+test("swarm is switched beside the mode: for the next task, between messages, and off in an opened one", async () => {
+  const on = () => app.run("document.querySelector('.swarm').getAttribute('aria-pressed')");
+  await app.key("n", 2);
+  await app.see(".swarm");
+  await app.click(".swarm");
+  await app.see(".swarm[aria-pressed=true]");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  assert.equal(await on(), "true");
+  await app.is("document.querySelector('.swarm').disabled", true);
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.see(".swarm:not(:disabled)");
+  assert.equal(await on(), "true");
+  await app.click(".swarm");
+  await app.see(".swarm[aria-pressed=false]");
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.see(".swarm[aria-pressed=false]");
+});
+
+test("a saved task opens with its conversation", async () => {
+  await app.click("nav .row", "整理导入顺序");
+  await app.see(".prose", "整理好了");
+  await app.see(".swarm[aria-pressed=false]");
+  await app.is("document.querySelector('nav [aria-current=true] .cut').textContent", "整理导入顺序");
+});
+
+test("clicking a saved task again while it opens does not open it twice, and who goes elsewhere stays there", async () => {
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
+  const row = `[...document.querySelectorAll("nav .row")].find(e => e.textContent.includes("整理导入顺序"))`;
+  try {
+    await own.see("nav .row", "整理导入顺序");
+    await own.run(`${row}.click(); [...document.querySelectorAll("nav .row")].find(e => e.textContent.includes("新任务")).click()`);
+    await own.is(`${row}.parentElement.querySelectorAll(".age").length`, 1);
+    await own.see("h1", "接下来做什么");
+    await own.run(`${row}.click(); ${row}.click(); ${row}.click()`);
+    await own.see(".prose", "整理好了");
+    await own.is(`[...document.querySelectorAll("nav .row")].filter(e => e.textContent.includes("整理导入顺序")).length`, 1);
+  } finally {
+    await own.close();
+  }
+});
+
+test("a project is removed with its tasks, but not while one of them runs", async () => {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), "other-"));
+  const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh", theme: "dark" } });
+  const cross = `([...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(project)})?.querySelector('[aria-label^="移除项目"]') ?? null)`;
+  try {
+    await own.type("wait here");
+    await own.key("Enter");
+    await own.see(".now");
+    await own.is(`${cross} === null`, true);
+    await own.key("Escape");
+    await own.gone(".now");
+    await own.run(`${cross}.click()`);
+    await own.gone("nav .row", "wait here");
+    await own.see("h1", "接下来做什么");
+    await own.see(".where", path.basename(other));
+    await own.type("wait there");
+    await own.key("Enter");
+    await own.see(".now");
+  } finally {
+    await own.close();
+    fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a running task can be stopped", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.gone(".now");
+});
+
+test("the steps of a task lie on the message box, and what was not finished stays so", async () => {
+  await start("steps");
+  await app.see(".gist", "1/4坏文件用默认值 · 补一个测试");
+  await app.is("document.querySelectorAll('.step, .todos li').length", 0);
+  await app.click(".gist");
+  await app.see(".todos li.done", "找到读配置的地方");
+  await app.see(".todos li.active", "补一个测试");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.see(".todos li.pending", "补一个测试");
+  await app.is("document.querySelectorAll('.todos li.done').length", 1);
+  await app.type("which now");
+  await app.key("Enter");
+  await app.gone(".todos");
+});
+
+test("a message sent while a task runs is answered at once, and the task goes on", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.type("到哪了？");
+  await app.key("Enter");
+  await app.see(".reply", "跑完就改");
+  await app.see(".item .mine", "到哪了？");
+  await app.see(".now");
+  await app.is("[...document.querySelectorAll('.mine')].filter(e => e.textContent.includes('到哪了')).length", 1);
+  assert.equal(await app.run("document.querySelector('.talk').textContent.includes('notice')"), false);
+  await app.type("mute");
+  await app.key("Enter");
+  await app.see(".item .mine", "mute");
+  await app.gone(".waiting");
+  // Its place for an answer is there until the agent has said that there will be none.
+  await app.is("document.querySelectorAll('.reply').length", 1);
+  await app.click(".send");
+  await app.see(".note", "已停止");
+});
+
+test("an older pure still works: no checklist, and a message waits its turn", async () => {
+  const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
+  try {
+    await older.see(".pick", "fake-1");
+    await older.is("!!document.querySelector('.swarm')", false);
+    await older.type("wait");
+    await older.key("Enter");
+    await older.see(".now", "npm test");
+    await older.type("which one");
+    await older.key("Enter");
+    await older.see(".prose", "fake-1");
+    await older.is("document.querySelectorAll('.reply, .waiting').length", 0);
+  } finally {
+    await older.close();
+  }
+});
+
+test("a failure is told once, in the agent's words", async () => {
+  await start("fail");
+  await app.see(".original", "no such model");
+  await app.is("document.querySelectorAll('.note').length", 1);
+});
+
+test("one task's process dies: it says so, the others stay, and the next message starts it again", async () => {
+  await start("crash");
+  await app.see(".original", "out of luck");
+  assert.ok((await app.run("document.querySelectorAll('nav .row').length")) > 4);
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+});
+
+test("tasks at rest give their process back, and go on where they were when they are used again", async () => {
+  const session = async (name) => {
+    await app.see(".prose", "fake");
+    const [id] = (await app.run("[...document.querySelectorAll('.prose')].at(-1).textContent")).split(" ");
+    assert.ok(fs.existsSync(path.join(store, `${id}.json`)), name);
+    return id;
+  };
+  await start("which one");
+  const first = await session("one");
+  await app.click(".pick", "每次都问我");
+  await app.click(".entry", "只做计划");
+  await app.see(".pick", "只做计划");
+  await app.click(".pick", "fake-1");
+  await app.click(".entry", "Fake 2");
+  await app.see(".pick", "fake-2");
+  await app.click(".swarm");
+  await app.see(".swarm[aria-pressed=true]");
+  for (const name of ["two", "three", "four"]) {
+    await start(`which ${name}`);
+    await session(name);
+  }
+  while (!fs.existsSync(path.join(store, `${first}.ended`))) await app.run("new Promise(r => requestAnimationFrame(r))");
+  await app.click("nav .row", "which one");
+  await app.gone(".note");
+  await app.type("which again");
+  await app.key("Enter");
+  await app.see(".prose", `${first} fake-2 plan swarm`);
+});
+
+test("a task of an earlier window is there again, with its model", async () => {
+  const again = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_STORE: store } });
+  try {
+    await again.click("nav .row", "which one");
+    await again.see(".mine", "which one");
+    await again.see(".prose", "整理好了");
+    await again.see(".pick", "fake-2");
+  } finally {
+    await again.close();
+  }
+});

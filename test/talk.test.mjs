@@ -1,0 +1,160 @@
+// What is said in a conversation, and the questions it asks.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { app, openShared, start } from "./shared.mjs";
+
+openShared();
+
+test("selected words can be quoted in the next message", async () => {
+  await start("which to quote");
+  await app.see(".end");
+  await app.run(
+    "getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))",
+  );
+  await app.click(".quote", "引用");
+  await app.gone(".quote");
+  await app.see(".quotes .cut", "fake-1");
+  await app.type("which again");
+  await app.key("Enter");
+  await app.gone(".quotes");
+  await app.see(".mine .quoted", "fake-1");
+  await app.see(".mine", "which again");
+});
+
+test("pasted pictures go out with the message and are shown, a tool's too", async () => {
+  await app.key("n", 2);
+  await app.see(".pick", "fake-1");
+  await app.run(`(async () => {
+    const canvas = new OffscreenCanvas(2400, 1200);
+    canvas.getContext("2d").fillRect(0, 0, 900, 900);
+    const files = new DataTransfer();
+    for (const n of [1, 2]) files.items.add(new File([await canvas.convertToBlob()], n + ".png", { type: "image/png" }));
+    files.items.add(new File(["x"], "broken.png", { type: "image/png" }));
+    document.querySelector("textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: files, bubbles: true, cancelable: true }));
+  })()`);
+  await app.see(".say .thumb + dialog + .round");
+  await app.is("document.querySelectorAll('.say .thumb').length", 2);
+  await app.click(".say .thumbs .round");
+  await app.type("shot");
+  await app.key("Enter");
+  await app.see(".item > .thumbs .thumb");
+  await app.gone(".say .thumb");
+  await app.see(".prose", "截好了");
+  // Larger than a model looks at: it was made smaller.
+  await app.is("document.querySelector('.item > .thumbs img').naturalWidth", 2000);
+  await app.click(".item .thumb");
+  await app.see("dialog.whole[open] img");
+  await app.click("dialog.whole[open] button");
+  await app.gone("dialog.whole[open]");
+  await app.click(".item:last-child .fold");
+  await app.click(".item:last-child .step .over");
+  await app.see(".steps .thumb");
+});
+
+test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
+  await start("which time");
+  await app.see(".end");
+  assert.match(await app.run("document.querySelector('.end time').textContent"), /^\d\d:\d\d$/);
+  await app.see(".end span", "用时 1 秒");
+});
+
+test("a question is answered by its keys: for good, or no with what to do instead", async () => {
+  await start("修一下别的");
+  await app.see(".ask .way:focus", "允许一次");
+  assert.deepEqual(await app.run("[...document.querySelectorAll('.way')].map(e => e.textContent)"), [
+    "1允许一次",
+    "2本任务里都允许npm test",
+    "3不允许",
+  ]);
+  await app.until("the card takes keys", async () => {
+    await app.key("2");
+    return app.run("!document.querySelector('.ask:not(.leaving *)')");
+  });
+  await app.see(".prose", "以后不再问");
+  await app.is("document.activeElement.id", "message");
+  await start("再修一下");
+  await app.click(".ask .no");
+  await app.see(".way input:focus");
+  await app.call("Input.insertText", { text: "先别跑测试" });
+  await app.key("Enter");
+  await app.see(".prose", "好，没有运行。先别跑测试");
+  // What is being written is not taken for an answer.
+  await start("写到一半");
+  await app.see(".ask .way:focus");
+  await app.key("x");
+  await app.is("document.activeElement.id", "message");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+});
+
+test("the card shows what an edit would change, and a long command stays in it", async () => {
+  await start("change it");
+  await app.see(".ask .del", "return items.length");
+  assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
+  await app.see(".ask .add", "items.reduce");
+  await app.is("document.querySelectorAll('.ask .same').length", 2);
+  await app.see(".ask .always", "本任务里都允许修改文件");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+  for (const [text, always] of [
+    ["chain", "本任务里都允许这条命令"],
+    ["chain, in parts", "git diff, echo, cat"],
+  ]) {
+    await start(text);
+    await app.see(".ask .always", always);
+    assert.deepEqual(
+      await app.run(
+        "[...document.querySelectorAll('.way')].map(e => e.getBoundingClientRect().right <= e.closest('.ask').getBoundingClientRect().right)",
+      ),
+      [true, true, true],
+    );
+    await app.click(".ask .once");
+    await app.gone(".ask");
+  }
+});
+
+test("the rail leads back to what was said, in a conversation of any length", async () => {
+  await app.click("nav .row", "新任务");
+  for (const [i, words] of ["which one", "long", "which two", "which three"].entries()) {
+    await app.type(words);
+    await app.key("Enter");
+    await app.run(
+      `new Promise(r => { const look = () => document.querySelectorAll('.end').length > ${i} ? r() : requestAnimationFrame(look); look(); })`,
+    );
+  }
+  await app.see(".rail [aria-current=true]", "which");
+  const landed = (i) =>
+    app.run(`new Promise(r => { let last = null, same = 0; const look = () => {
+      const top = Math.round(document.querySelectorAll('.column > .item')[${i}].getBoundingClientRect().top - document.querySelector('.talk').getBoundingClientRect().top);
+      same = top === last ? same + 1 : 0; last = top;
+      same > 10 ? r(top) : requestAnimationFrame(look);
+    }; look(); })`);
+  await app.click(".rail button", "long");
+  const top = await landed(1);
+  assert.ok(Math.abs(top - 24) < 8, `it stopped at ${top}`);
+  await app.see(".rail [aria-current=true]", "long");
+});
+
+test("diagrams are drawn as images, nothing in them runs, and what can't be drawn stays code", async () => {
+  await app.click("nav .row", "新任务");
+  await app.type("draw");
+  await app.key("Enter");
+  await app.see(".end");
+  await app.see(".drawing.mermaid");
+  await app.see(".drawing.svg");
+  await app.run("Promise.all([...document.querySelectorAll('.picture img')].map(i => i.decode()))");
+  const sizes = await app.run("[...document.querySelectorAll('.picture img')].map(i => i.naturalWidth > 0)");
+  assert.deepEqual(sizes, [true, true]);
+  await app.see(".code pre", "A[[[");
+  await app.click(".code button[aria-label='看图']");
+  await app.run(
+    "new Promise(r => { const f = document.querySelector('.code iframe'); f.addEventListener('load', r, { once: true }); setTimeout(r, 1000); })",
+  );
+  assert.equal(await app.run("typeof window.hurt"), "undefined");
+  await app.click(".picture");
+  await app.see(".whole[open] img");
+  // Esc closes the picture; it is not the Esc that stops a task.
+  await app.is("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))", true);
+  await app.click(".whole[open] button");
+  await app.gone(".whole[open]");
+});

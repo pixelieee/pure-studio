@@ -1,0 +1,193 @@
+// The settings in the window.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { app, openShared } from "./shared.mjs";
+
+openShared();
+
+test("the language and the look change at once and are kept", async () => {
+  await app.click("nav .row", "设置");
+  await app.click(".seg button", "English");
+  await app.see("h1", "General");
+  await app.click(".seg button", "Light");
+  assert.equal(
+    await app.run(
+      "new Promise(r => { const m = matchMedia('(prefers-color-scheme: light)'); if (m.matches) r(true); m.onchange = () => r(m.matches); })",
+    ),
+    true,
+  );
+  await app.click(".switch[aria-label='When a task is done']");
+  await app.see(".switch[aria-checked=false]");
+  const wide = await app.run("innerWidth");
+  await app.click(".pick", "Standard");
+  await app.click(".menu .entry", "Extra large");
+  await app.until("the page drawn larger", async () => Math.abs((await app.run("innerWidth")) - wide / 1.25) < 2);
+  await app.key("-", 2);
+  await app.see(".pick", "Large");
+  assert.deepEqual(
+    { ...app.settings(), projects: [] },
+    {
+      projects: [],
+      theme: "light",
+      lang: "en",
+      archived: [],
+      pinned: [],
+      size: 1.1,
+      notify: { waiting: true, over: false },
+      mode: "ask",
+      enter: "send",
+      meanwhile: "answer",
+      unfold: false,
+      awake: false,
+      shell: "",
+      hints: true,
+      hinted: [],
+    },
+  );
+  await app.key("-", 2);
+  await app.is("innerWidth", wide);
+});
+
+test("a setting is found by its name, here and with Ctrl+K, and the page leads to it", async () => {
+  const seek = async (text) => {
+    await app.run("document.querySelector('.seek input').select(); document.querySelector('.seek input').focus()");
+    await app.call("Input.insertText", { text });
+  };
+  await seek("guard");
+  await app.gone("nav .row", "Shortcuts");
+  await seek("going in circles");
+  await app.see("nav .row", "going in circles"); // the agent has told its settings
+  await app.key("Enter");
+  await app.see("h1", "Conversation");
+  await app.see(".setting.sought", "going in circles");
+  await seek("zzz");
+  await app.see("nav .nothing");
+  await app.key("Escape");
+  await app.see("nav .row", "Shortcuts");
+  await app.key("k", 2);
+  await app.call("Input.insertText", { text: "stay awake" });
+  await app.see(".hit", "Settings · General");
+  await app.key("Enter");
+  await app.see(".setting.sought", "Stay awake");
+});
+
+test("the message box sends with the key of the user's choice, and a message may wait its turn", async () => {
+  await app.click(".seg button", "Ctrl+Enter");
+  await app.click(".seg button", "Queue");
+  await app.click(".switch[aria-label='Fold the work when it is done']");
+  await app.click("nav .row", "Shortcuts");
+  await app.see(".setting", "SendCtrlEnter");
+  await app.click("nav .row", "Back");
+  await app.click("nav .row", "New task");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.type("for it");
+  await app.is("document.querySelector('textarea').value", "wait\nfor it");
+  await app.key("Enter", 2);
+  await app.see(".mine", "wait");
+  await app.see(".now");
+  await app.type("which one");
+  await app.key("Enter", 2);
+  await app.see(".prose", "fake-1");
+  await app.see(".fold[aria-expanded=true]");
+  await app.is("document.querySelectorAll('.reply').length", 0);
+  await app.click("nav .row", "Settings");
+  await app.click(".seg button", "Enter");
+  await app.click(".seg button", "Answer at once");
+  await app.click(".switch[aria-label='Fold the work when it is done']");
+  assert.equal(app.settings().enter, "send");
+});
+
+test("archived tasks have a page, with the way back", async () => {
+  await app.click("nav .row", "Archived");
+  await app.see(".none", "No archived tasks");
+  await app.click("nav .row", "Back");
+  await app.click("[aria-label=Archive]");
+  const name = await app.run("document.querySelector('.gone .cut').textContent.split(' · ')[1]");
+  await app.key(",", 2);
+  await app.click("nav .row", "Archived");
+  await app.see(".setting", name);
+  await app.click(".setting button", "Restore");
+  await app.see(".none", "No archived tasks");
+});
+
+test("what a new task may do is chosen once, and full auto is asked about first", async () => {
+  await app.click("nav .row", "Permissions");
+  await app.click(".setting .pick", "Ask every time");
+  await app.click(".menu .entry", "Full auto");
+  await app.see(".sure", "Every new task will start this way.");
+  await app.click(".sure button", "Cancel");
+  await app.is("document.querySelector('.setting .pick').textContent", "Ask every time");
+  await app.click(".menu .entry", "Plan only");
+  await app.click("nav .row", "Back");
+  await app.click("nav .row", "New task");
+  await app.see(".bar .pick", "Plan only");
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".mine", "which one");
+  await app.see(".bar .pick", "Plan only");
+  await app.click("nav .row", "Settings");
+  await app.click("nav .row", "Permissions");
+  await app.click(".setting .pick", "Plan only");
+  await app.click(".menu .entry", "Ask every time");
+});
+
+test("what a project wants to run is shown whole before it may", async () => {
+  await app.click("nav .row", "MCP servers");
+  await app.see(".setting", "26 tools");
+  await app.click(".setting button", "Reconnect");
+  await app.see(".setting", "1 tool");
+  await app.gone(".setting button", "Reconnect");
+  await app.click(".pending-row button", "Details");
+  await app.see(".details", "linear-mcp --read");
+  await app.see(".details", "LINEAR_TOKEN=(not shown)");
+  await app.see(".details", "All of its tools");
+  await app.click(".pending-row button", "Approve");
+  await app.see(".setting", "2 tools");
+  await app.click("nav .row", "Hooks");
+  await app.see(".setting", "scripts/notify.ps1");
+  await app.click(".pending-row button", "Details");
+  await app.see(".details", "scripts/format.mjs");
+  await app.click(".pending-row button", "Approve");
+  await app.gone(".pending-row");
+  await app.click("nav .row", "Skills");
+  await app.see(".setting", "release-notes");
+  await app.click("nav .row", "Instruction files");
+  await app.see(".setting", "Too long");
+  await app.is("document.querySelectorAll('.setting').length", 3);
+});
+
+test("the agent's own settings are changed through it, and it says when it refuses", async () => {
+  await app.click("nav .row", "Conversation");
+  await app.click(".switch[aria-label='Compact when nearly full']");
+  await app.see(".switch[aria-checked=false]");
+  await app.click("nav .row", "Permissions");
+  for (const [name, seen] of [
+    ["bad/", ".trouble"],
+    ["Makefile", ".setting .mono"],
+  ]) {
+    await app.click(".setting button", "Add");
+    await app.is("document.activeElement.name", "name");
+    await app.call("Input.insertText", { text: name });
+    await app.key("Enter");
+    await app.see(seen);
+  }
+  await app.click(".setting button", "Remove");
+  await app.gone(".setting .mono");
+  await app.click("nav .row", "Model services");
+  await app.click(".setting .pick", "fake-1");
+  await app.click(".menu .entry", "Fake 2");
+  await app.see(".setting .pick", "Fake 2");
+  await app.click(".setting .pick", "Fake 2");
+  await app.click(".menu .entry", "fake-1");
+  await app.see(".setting", "Effort");
+});
+
+test("the settings have their own sidebar, and the way back leads to what was in front", async () => {
+  await app.see("nav .row", "Shortcuts");
+  await app.is("[...document.querySelectorAll('nav .row')].some(e => e.textContent.includes('New task'))", false);
+  await app.click("nav .row", "Shortcuts");
+  await app.see(".setting", "Show or hide the sidebar");
+  await app.click("nav .row", "Back");
+  await app.see("nav .row", "New task");
+});
