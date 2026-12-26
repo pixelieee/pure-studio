@@ -2,6 +2,7 @@
 // that streams in costs one block per frame, not the whole of it.
 import { memo, type ReactNode, useState } from "react";
 import { useWords } from "./context.ts";
+import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { IconButton } from "./icons.tsx";
 import { Ink } from "./ink.tsx";
 import { type Block, blocks, type Inline } from "./markdown.ts";
@@ -62,10 +63,15 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
       return block.ordered ? <ol start={block.start}>{items}</ol> : <ul>{items}</ul>;
     }
     case "code":
+      // While it is still being written it is text.
+      if (!live && drawable(block.lang, block.text)) return <Diagram lang={block.lang} text={block.text} />;
+      if (!live && isPage(block.lang, block.text)) return <Page text={block.text} />;
       return (
         <div className="code">
           <pre>{block.text}</pre>
-          <CopyButton text={block.text} />
+          <div className="tools">
+            <CopyButton text={block.text} />
+          </div>
         </div>
       );
     case "quote":

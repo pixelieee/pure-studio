@@ -42,9 +42,12 @@ const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
   );
 };
 
-/** Run the shortcut for a key press, if there is one. An open menu, and typing in an input method, keep their keys. */
+/**
+ * Run the shortcut for a key press, if there is one. An open menu or picture, and typing in an input method, keep
+ * their keys.
+ */
 export function press(e: KeyboardEvent, s: State): void {
-  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open")) return;
+  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open, dialog[open]")) return;
   const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys));
   if (!hit) return;
   e.preventDefault();

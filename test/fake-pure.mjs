@@ -64,6 +64,16 @@ function prompt(content) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
   }
+  if (content.includes("draw")) {
+    for (const part of [
+      "配置是这样读的：\n\n```mermaid\nflowchart LR\n  A[读配置] --> B{读得懂吗}\n  B -->|是| C[补默认值]\n  B -->|否| D[用默认值]\n  C --> E[启动]\n  D --> E\n```\n\n",
+      '一个标志：\n\n```svg\n<svg viewBox="0 0 120 60" width="240"><script>top.hurt = 1</script><circle cx="30" cy="30" r="20" fill="#3b82f6"/><rect x="65" y="12" width="40" height="36" rx="8" fill="#15181e"/></svg>\n```\n\n',
+      '一页：\n\n```html\n<style>b { color: #1d66f0 }</style><div onclick="top.hurt = 1"><b>一页</b> <img src=x onerror="top.hurt = 1"></div>\n```\n\n',
+      "这张画不出来：\n\n```mermaid\nflowchart LR\n  A[[[ -->\n```\n\n完。",
+    ])
+      text(part);
+    return done();
+  }
   if (content.includes("which")) {
     text(`${state.session} ${state.model} ${state.mode}`);
     return done();

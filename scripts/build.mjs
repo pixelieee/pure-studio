@@ -17,9 +17,12 @@ await Promise.all([
   build({
     ...common,
     entryPoints: ["src/ui/app.tsx"],
-    outfile: "dist/app.js",
+    outdir: "dist",
     platform: "browser",
     format: "esm",
+    // Parts loaded only when they are needed, such as the one that draws diagrams.
+    splitting: true,
+    chunkNames: "parts/[name]-[hash]",
     jsx: "automatic",
     minify: true,
     define: { "process.env.NODE_ENV": '"production"' },

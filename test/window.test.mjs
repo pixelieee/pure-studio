@@ -210,3 +210,27 @@ test("the rail leads back to what was said, in a conversation of any length", as
   assert.ok(Math.abs(top - 24) < 8, `it stopped at ${top}`);
   await app.see(".rail [aria-current=true]", "long");
 });
+
+test("diagrams are drawn as images, nothing in them runs, and what can't be drawn stays code", async () => {
+  await app.click("nav .row", "New task");
+  await app.type("draw");
+  await app.key("Enter");
+  await app.see(".end");
+  await app.see(".drawing.mermaid");
+  await app.see(".drawing.svg");
+  await app.run("Promise.all([...document.querySelectorAll('.picture img')].map(i => i.decode()))");
+  const sizes = await app.run("[...document.querySelectorAll('.picture img')].map(i => i.naturalWidth > 0)");
+  assert.deepEqual(sizes, [true, true]);
+  await app.see(".code pre", "A[[[");
+  await app.click(".code button[aria-label='Show the picture']");
+  await app.run(
+    "new Promise(r => { const f = document.querySelector('.code iframe'); f.addEventListener('load', r, { once: true }); setTimeout(r, 1000); })",
+  );
+  assert.equal(await app.run("typeof window.hurt"), "undefined");
+  await app.click(".picture");
+  await app.see(".whole[open] img");
+  // Esc closes the picture; it is not the Esc that stops a task.
+  assert.equal(await app.run("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))"), true);
+  await app.click(".whole[open] button");
+  await app.gone(".whole[open]");
+});
