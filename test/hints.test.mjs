@@ -90,16 +90,32 @@ test("in the window: after the commit, once for a task, and never again when it 
     await app.see(".hinted", "这段对话已经很长");
     assert.equal(app.settings().hinted.length, 2);
 
-    // "Not again" holds for every task.
+    // Closing puts away this one only. The second time it asks, and closing the question keeps them.
     await app.click(".hinted .round");
     await app.gone(".hinted");
-    await app.until("the choice to be kept", () => app.settings().hints === false);
+    await start("fill 81");
+    await app.see(".hinted", "这段对话已经很长");
+    await app.click(".hinted .round");
+    await app.see(".hinted", "以后不再建议新开任务？");
+    await app.click(".hinted .round");
+    await app.gone(".hinted");
+    assert.deepEqual(app.settings().hints, { tidy: true, long: true });
+    for (const n of [82, 83]) {
+      await start(`fill ${n}`);
+      await app.see(".hinted", "这段对话已经很长");
+      await app.click(".hinted .round");
+    }
+    // "Not again" holds for this kind, in every task.
+    await app.click(".hinted button", "不再建议");
+    await app.gone(".hinted");
+    await app.until("the choice to be kept", () => app.settings().hints.long === false);
+    assert.equal(app.settings().hints.tidy, true);
     await start("fill 85");
     await app.is("document.querySelector('.usage')?.ariaLabel ?? null", "上下文已用 85%");
     await app.see(".end");
     await app.run("dispatchEvent(new Event('focus'))");
     await app.gone(".hinted");
-    assert.equal(app.settings().hinted.length, 2);
+    assert.equal(app.settings().hinted.length, 5);
   } finally {
     await app.close();
     fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

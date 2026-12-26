@@ -1,12 +1,13 @@
 // The one line that may stand at the end of a task: it can be put away, or the next thing had better be a new one. Pure.
-import type { FileChange } from "../../shared/bridge.ts";
+import type { FileChange, Proposal } from "../../shared/bridge.ts";
 import type { Thread } from "./thread.ts";
 
-/** `tidy`: its changes are committed. `long`: its context is nearly full. */
 export interface Hint {
-  kind: "tidy" | "long";
+  kind: Proposal;
   /** The end of the turn that it stands under. It is gone when something follows. */
   end: number;
+  /** Its line was closed again and again: it asks whether to go on with this kind. */
+  asks?: true;
 }
 
 /** From how much of the context on a conversation is long, in percent. */

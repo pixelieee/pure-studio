@@ -47,11 +47,16 @@ export interface Settings {
   shell: string;
   /** The model that writes down what the user says, as <service>/<model>; "" for no speaking. */
   voice: string;
-  /** Say at the end of a task that it can be put away, or that its conversation is long. */
-  hints: boolean;
+  /** What may be proposed at the end of a task. */
+  hints: Record<Proposal, boolean>;
+  /** How often such a line was closed since it last asked; the second time it asks whether to go on with that kind. */
+  waved: Record<Proposal, number>;
   /** Sessions that had such a line: none gets a second one. */
   hinted: string[];
 }
+
+/** `tidy`: put a task away, its changes are committed. `long`: go on in a new one, the conversation is long. */
+export type Proposal = "tidy" | "long";
 
 export interface Boot {
   settings: Settings;

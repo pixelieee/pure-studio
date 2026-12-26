@@ -1,6 +1,6 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
 import type { ReactNode } from "react";
-import type { Notice, Settings, Size } from "../../shared/bridge.ts";
+import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { codeFonts } from "../parts/code-font.ts";
 import { save } from "../state/settings.ts";
@@ -26,6 +26,11 @@ const MEANWHILE: [Settings["meanwhile"], Word][] = [
 const NOTICES: [Notice, Word][] = [
   ["over", "任务完成时"],
   ["waiting", "需要我确认时"],
+];
+
+const PROPOSALS: [Proposal, Word][] = [
+  ["tidy", "改动提交后归档"],
+  ["long", "对话变长时新开任务"],
 ];
 
 export function General({ state }: { state: State }): ReactNode {
@@ -61,7 +66,11 @@ export function General({ state }: { state: State }): ReactNode {
           pick={(v) => save({ meanwhile: v })}
         />
         <Switch name={t("完成后收起过程")} on={!unfold} set={(on) => save({ unfold: !on })} />
-        <Switch name={t("任务结束后建议归档或新开")} on={hints} set={(on) => save({ hints: on })} />
+      </Group>
+      <Group title={t("任务结束后建议")}>
+        {PROPOSALS.map(([kind, name]) => (
+          <Switch key={kind} name={t(name)} on={hints[kind]} set={(on) => save({ hints: { ...hints, [kind]: on } })} />
+        ))}
       </Group>
       <Group title={t("桌面通知")} foot={t("仅当窗口不在前台时通知")}>
         {NOTICES.map(([about, name]) => (

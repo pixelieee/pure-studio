@@ -127,10 +127,15 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       pane: 0,
       shell: "",
       voice: "",
-      hints: true,
+      hints: { tidy: true, long: true },
+      waved: { tidy: 0, long: 0 },
       hinted: [],
     },
   );
+  // It was one switch for both kinds.
+  assert.deepEqual(checkSettings({ hints: false }).hints, { tidy: false, long: false });
+  assert.deepEqual(checkSettings({ hints: { long: false }, waved: { tidy: 1, long: "2" } }).hints, { tidy: true, long: false });
+  assert.deepEqual(checkSettings({ waved: { tidy: 1, long: "2" } }).waved, { tidy: 1, long: 0 });
   writeSettings(file, checkSettings({ theme: "dark" }));
   assert.equal(readSettings(file).theme, "dark");
   fs.writeFileSync(file, "{");

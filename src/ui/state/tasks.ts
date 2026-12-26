@@ -1,4 +1,5 @@
 // The tasks and projects of the sidebar: open, name, pin, put away and bring back.
+import type { Proposal } from "../../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
@@ -37,25 +38,50 @@ export async function christen(id: string): Promise<void> {
 /** Propose to put a task away or to go on in a new one, when there is a reason and it was not proposed before. */
 export async function suggest(id: string): Promise<void> {
   const allowed = (task = taskOf(id)): task is Task => {
-    const { hints = false, hinted = [] } = state.boot?.settings ?? {};
-    return !!task?.state?.session && hints && !task.hint && !hinted.includes(task.state.session) && restful(task);
+    const { hinted = [] } = state.boot?.settings ?? {};
+    return !!task?.state?.session && !task.hint && !hinted.includes(task.state.session) && restful(task);
   };
   const before = taskOf(id);
-  if (!allowed(before)) return;
+  const wanted = state.boot?.settings.hints;
+  if (!wanted || !allowed(before)) return;
   // Nothing is asked of git for a task that changed nothing.
-  const open = before.files?.length ? await window.studio.changes(before.project).catch(() => null) : null;
+  const open = wanted.tidy && before.files?.length ? await window.studio.changes(before.project).catch(() => null) : null;
   const task = taskOf(id); // it may have gone on meanwhile
   if (!allowed(task)) return;
   const committed = !!open && allCommitted(task.files, open);
-  const hint = hintFor(task.thread, { committed, percent: fullness(task.state, task.packed)?.percent ?? 0 });
+  const hint = hintFor(task.thread, { committed, percent: wanted.long ? (fullness(task.state, task.packed)?.percent ?? 0) : 0 });
   if (!hint) return;
   change(id, (t) => ({ ...t, hint }));
   save({ hinted: [...state.boot!.settings.hinted, task.state!.session!] });
 }
 
-export function noHints(): void {
-  save({ hints: false });
-  set({ tasks: state.tasks.map(({ hint: _, ...t }) => t) });
+/** So often a kind of line is closed before it asks whether to go on with that kind. */
+const ENOUGH = 2;
+
+const dropHints = (which: (t: Task) => boolean): void =>
+  set({
+    tasks: state.tasks.map((t) => {
+      if (!t.hint || !which(t)) return t;
+      const { hint: _, ...rest } = t;
+      return rest;
+    }),
+  });
+
+/** The user closed the line of a task: this one goes, and one that was closed often asks before it does. */
+export function waveHint({ id, hint }: Task): void {
+  if (!hint) return;
+  const { waved } = state.boot!.settings;
+  const times = hint.asks ? 0 : waved[hint.kind] + 1; // whoever closes the question wants to keep them
+  save({ waved: { ...waved, [hint.kind]: times } });
+  if (times < ENOUGH) dropHints((t) => t.id === id);
+  else change(id, (t) => ({ ...t, hint: { ...hint, asks: true } }));
+}
+
+/** No more lines of this kind, in any task. The settings bring them back. */
+export function noHints(kind: Proposal): void {
+  const { hints, waved } = state.boot!.settings;
+  save({ hints: { ...hints, [kind]: false }, waved: { ...waved, [kind]: 0 } });
+  dropHints((t) => t.hint?.kind === kind);
 }
 
 /** `folder`: one that was dropped here; without it the user is asked for one. */

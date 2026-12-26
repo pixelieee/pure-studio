@@ -24,7 +24,8 @@ const DEFAULTS: Settings = {
   pane: 0,
   shell: "",
   voice: "",
-  hints: true,
+  hints: { tidy: true, long: true },
+  waved: { tidy: 0, long: 0 },
   hinted: [],
 };
 /** No screen is wider. */
@@ -32,8 +33,14 @@ const WIDEST = 10_000;
 /** Of the sessions that had a hint, the latest are remembered. */
 const HINTED = 500;
 
-const wants = (notify: unknown, about: string): boolean =>
-  typeof notify === "object" && notify !== null ? (notify as Record<string, unknown>)[about] !== false : notify !== false;
+/** One of several switches that were a single one before. */
+const wants = (all: unknown, about: string): boolean =>
+  typeof all === "object" && all !== null ? (all as Record<string, unknown>)[about] !== false : all !== false;
+
+const times = (all: unknown, about: string): number => {
+  const n = typeof all === "object" && all !== null ? (all as Record<string, unknown>)[about] : 0;
+  return Number.isSafeInteger(n) && (n as number) > 0 ? (n as number) : 0;
+};
 
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
@@ -55,7 +62,6 @@ export function checkSettings(v: unknown): Settings {
     codeFont: typeof o.codeFont === "string" ? o.codeFont.slice(0, 100) : DEFAULTS.codeFont,
     sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
     sideOpen: o.sideOpen !== false,
-    // It was one switch for both.
     notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },
     mode: one(o.mode, ["ask", "accept-edits", "plan", "auto"], DEFAULTS.mode),
     enter: one(o.enter, ["send", "line"], DEFAULTS.enter),
@@ -65,7 +71,8 @@ export function checkSettings(v: unknown): Settings {
     pane: typeof o.pane === "number" && o.pane > 0 && o.pane < WIDEST ? Math.round(o.pane) : DEFAULTS.pane,
     shell: typeof o.shell === "string" ? o.shell : DEFAULTS.shell,
     voice: typeof o.voice === "string" && /^[^/]+\/\S+$/.test(o.voice) ? o.voice : DEFAULTS.voice,
-    hints: o.hints !== false,
+    hints: { tidy: wants(o.hints, "tidy"), long: wants(o.hints, "long") },
+    waved: { tidy: times(o.waved, "tidy"), long: times(o.waved, "long") },
     hinted: ids(o.hinted).slice(-HINTED),
   };
 }
