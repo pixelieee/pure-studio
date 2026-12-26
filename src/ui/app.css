@@ -845,6 +845,50 @@ kbd {
   font-size: 13.5px;
   line-height: 21px;
 }
+/* Pictures: small, in a row; on the user's side at the right. */
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thumbs > div {
+  position: relative;
+}
+.thumb {
+  display: block;
+  cursor: zoom-in;
+}
+.thumb img {
+  display: block;
+  max-width: 240px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.item > .thumbs {
+  justify-content: flex-end;
+}
+.steps .thumbs {
+  padding: 4px 0 10px;
+}
+.say .thumbs {
+  padding: 12px 14px 0;
+}
+.say .thumb img {
+  height: 64px;
+  max-width: 128px;
+  border-radius: 10px;
+}
+.say .thumbs .round {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--solid);
+  color: var(--on);
+}
 .quotes {
   display: flex;
   flex-direction: column;

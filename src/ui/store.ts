@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { asked, replied, unanswered } from "./asides.ts";
+import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
@@ -26,6 +27,8 @@ export interface Task {
   draft: string;
   /** Words of the conversation that go out with the next message. */
   quotes: string[];
+  /** Pictures that go out with it, as data URLs. */
+  pictures: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
 }
@@ -50,6 +53,7 @@ export interface State {
   /** The task whose name is being changed. */
   naming: string;
   draft: string;
+  pictures: string[];
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
   /** Whether a first process has answered, or cannot. */
@@ -77,6 +81,7 @@ let state: State = {
   project: null,
   saved: {},
   naming: "",
+  pictures: [],
   draft: "",
   fresh: null,
   asked: false,
@@ -354,7 +359,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     set({
       tasks: [
         ...state.tasks,
-        { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", quotes: [], files: null },
+        { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", quotes: [], pictures: [], files: null },
       ],
     });
     show(id);
@@ -377,21 +382,36 @@ export const unquote = (i: number): void => {
   if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.toSpliced(i, 1) }));
 };
 
+/** Add pictures to the next message, of the task in front or of the new one; what is too many stays out. */
+export async function addPictures(files: Iterable<File>): Promise<void> {
+  const { open } = state;
+  const more = await picturesOf(files);
+  setPictures(open, (p) => [...p, ...more].slice(0, MOST));
+}
+export const dropPicture = (i: number): void => setPictures(state.open, (p) => p.toSpliced(i, 1));
+
+function setPictures(id: string | null, f: (p: string[]) => string[]): void {
+  if (id) change(id, (t) => ({ ...t, pictures: f(t.pictures) }));
+  else set({ pictures: f(state.pictures) });
+}
+
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
   const now = front(state);
   const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
-  if (!text) return;
+  const pictures = now ? now.pictures : state.pictures;
+  if (!text && !pictures.length) return;
+  const message = { type: "prompt", content: text, ...forAgent(pictures) };
   set({ trouble: "" });
-  if (now?.thread.running && !silent) return interject(now, text);
+  if (now?.thread.running && !silent) return interject(now, text, pictures);
   if (now) {
     if (!now.thread.running) mark(now);
-    change(now.id, (t) => ({ ...t, draft: "", quotes: [], thread: sent(t.thread, text) }));
+    change(now.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: sent(t.thread, text) }));
     try {
       await awake(now);
-      window.studio.send(now.id, { type: "prompt", content: text });
+      window.studio.send(now.id, message);
     } catch (e) {
-      change(now.id, (t) => ({ ...t, draft: now.draft, quotes: now.quotes, thread: ended(t.thread, reason(e)) }));
+      change(now.id, (t) => ({ ...t, draft: now.draft, quotes: now.quotes, pictures, thread: ended(t.thread, reason(e)) }));
     }
     return;
   }
@@ -402,16 +422,29 @@ export async function submit(): Promise<void> {
   mark({ id, project });
   const { fresh } = state;
   spare = null;
-  const title = text.replace(/\s+/g, " ").slice(0, 80);
+  const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
   set({
     draft: "",
+    pictures: [],
     tasks: [
       ...state.tasks,
-      { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "", quotes: [], files: null },
+      {
+        id,
+        project,
+        title,
+        thread: sent(EMPTY, text),
+        state: fresh,
+        live: true,
+        unread: false,
+        draft: "",
+        quotes: [],
+        pictures: [],
+        files: null,
+      },
     ],
   });
   bringUp(id);
-  window.studio.send(id, { type: "prompt", content: text });
+  window.studio.send(id, message);
 }
 
 /** This agent is from before `aside`: a message sent while it works waits its turn. */
@@ -419,12 +452,12 @@ let silent = false;
 let asideCount = 0;
 
 /** Send a message while a task runs: it is answered at once, and the task gets it too. */
-async function interject(task: Task, text: string): Promise<void> {
+async function interject(task: Task, text: string, pictures: readonly string[]): Promise<void> {
   const mine = ++asideCount;
-  change(task.id, (t) => ({ ...t, draft: "", quotes: [], thread: asked(t.thread, mine, text) }));
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text) }));
   try {
     await awake(task);
-    const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true });
+    const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
     change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, String(reply.text ?? "")) }));
   } catch (e) {
     const why = reason(e);
@@ -440,7 +473,7 @@ async function interject(task: Task, text: string): Promise<void> {
       const rest = unanswered(t.thread, mine);
       return { ...t, thread: waits ? sent(rest, text) : rest };
     });
-    if (again) window.studio.send(task.id, { type: "prompt", content: text });
+    if (again) window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
   }
 }
 

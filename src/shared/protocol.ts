@@ -11,7 +11,7 @@ export interface Question {
   multiSelect?: boolean;
 }
 
-type Block = { type: string; text?: string };
+type Block = { type: string; text?: string; source?: { type: string; media_type?: string; data?: string } };
 
 /** An event of the conversation. */
 export type AgentEvent =

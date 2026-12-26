@@ -2,6 +2,7 @@
 import type { FileChange } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
 import { type Aside, takenIn, wordsOf } from "./asides.ts";
+import { picturesIn } from "./pictures.ts";
 import { type Todo, todosOf } from "./todos.ts";
 
 /** One thing the agent did with a tool. */
@@ -12,13 +13,15 @@ export interface Step {
   what: string;
   state: "running" | "done" | "failed";
   output: string;
+  /** What it gave back to look at: a screenshot. */
+  pictures?: string[];
   /** The user, or the mode, did not let it run. */
   refused?: boolean;
 }
 
 export type Item =
   /** `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. */
-  | { kind: "user"; id: number; text: string; aside?: number; reply?: string | null }
+  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; text: string; began: number; took: number }
@@ -134,10 +137,11 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       const fresh = e.steer ? {} : { began: time, edited: false, todos: null };
       const text = wordsOf(e.content);
       if (text === null) return { ...t, ...(t.running ? {} : fresh), running: true };
+      const pictures = picturesIn(e.content);
       const at = t.queued.indexOf(text);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
       const [rest, reply] = at < 0 ? takenIn(t, text) : [t, {}];
-      return add({ ...rest, ...fresh, queued, running: true }, { kind: "user", text, ...reply });
+      return add({ ...rest, ...fresh, queued, running: true }, { kind: "user", text, ...(pictures.length && { pictures }), ...reply });
     }
     case "thinking":
       if (!e.delta) return t;
@@ -156,7 +160,13 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
     case "tool_output":
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
-      const done = step(t, e.id, (s) => ({ ...s, state: e.isError ? "failed" : "done", output: textOf(e.output).slice(-OUTPUT) }));
+      const pictures = picturesIn(e.output);
+      const done = step(t, e.id, (s) => ({
+        ...s,
+        state: e.isError ? "failed" : "done",
+        output: textOf(e.output).slice(-OUTPUT),
+        ...(pictures.length && { pictures }),
+      }));
       // A command that failed may still have changed something, but one that was refused has not run.
       const refused = t.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.id === e.id && s.refused));
       const edited = t.edited || (!refused && (e.name === "shell" || (!e.isError && (e.name === "write" || e.name === "edit"))));
@@ -204,7 +214,7 @@ export const ended = (t: Thread, why: string): Thread =>
     : stop({ ...t, queued: [], asides: [] });
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
-export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: [...t.queued, text], running: true });
+export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: text ? [...t.queued, text] : t.queued, running: true });
 
 /** An answer goes out: its card leaves at once. */
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });

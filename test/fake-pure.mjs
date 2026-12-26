@@ -50,13 +50,20 @@ const list = (id, ...steps) => {
   say({ type: "tool_result", id, name: "checklist", output: "Shown.", isError: false });
 };
 
-function prompt(content) {
+function prompt(content, images = []) {
   running = true;
   state.session ??= `p${process.pid}`;
   state.title ||= content.slice(0, 40);
   const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
   if (store) fs.writeFileSync(path.join(store, `${meta.id}.json`), JSON.stringify(meta));
-  say({ type: "user", content });
+  const seen = images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
+  say({ type: "user", content: seen.length ? [...seen, ...(content ? [{ type: "text", text: content }] : [])] : content });
+  if (content.includes("shot")) {
+    say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });
+    say({ type: "tool_result", id: "s1", name: "screenshot", output: seen, isError: false });
+    text("截好了。");
+    return done();
+  }
   if (content.includes("crash")) {
     process.stderr.write("out of luck\n");
     process.exit(3);
@@ -133,7 +140,7 @@ input.on("line", (line) => {
   const reply = (body) => out({ ...body, ...(m.req === undefined ? {} : { req: m.req }) });
   switch (m.type) {
     case "prompt":
-      return prompt(m.content);
+      return prompt(m.content, m.images);
     case "aside": {
       if (old) break;
       if (!running) return reply({ type: "error", message: "nothing is running" });

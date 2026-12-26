@@ -12,6 +12,7 @@ import { Asides, Reply } from "./reply.tsx";
 import { Count, FileName, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
+import { Thumbs } from "./thumbs.tsx";
 import { duration, tally, type Word } from "./words.ts";
 
 const VERBS: Record<string, Word> = {
@@ -49,8 +50,9 @@ function StepRow({ step }: { step: Step }): ReactNode {
       <Motion on={open} kind="grow">
         <pre className="output">
           {step.tool === "shell" && <b>{step.what}</b>}
-          {step.output.trim() || t("没有输出")}
+          {step.output.trim() || (!step.pictures && t("没有输出"))}
         </pre>
+        {step.pictures && <Thumbs pictures={step.pictures} />}
       </Motion>
     </div>
   );
@@ -169,7 +171,8 @@ const TurnView = memo(
     const last = answer.at(-1);
     return (
       <>
-        {user && (
+        {user?.pictures && <Thumbs pictures={user.pictures} />}
+        {user?.text && (
           <p className="mine">
             <Said message={user.text} />
           </p>

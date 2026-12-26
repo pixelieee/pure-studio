@@ -223,6 +223,37 @@ test("selected words can be quoted in the next message", async () => {
   await app.see(".mine", "which again");
 });
 
+test("pasted pictures go out with the message and are shown, a tool's too", async () => {
+  await app.key("n", 2);
+  await app.see(".pick", "fake-1");
+  await app.run(`(async () => {
+    const canvas = new OffscreenCanvas(2400, 1200);
+    canvas.getContext("2d").fillRect(0, 0, 900, 900);
+    const files = new DataTransfer();
+    for (const n of [1, 2]) files.items.add(new File([await canvas.convertToBlob()], n + ".png", { type: "image/png" }));
+    files.items.add(new File(["x"], "broken.png", { type: "image/png" }));
+    document.querySelector("textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: files, bubbles: true, cancelable: true }));
+  })()`);
+  await app.see(".say .thumb + dialog + .round");
+  assert.equal(await app.run("document.querySelectorAll('.say .thumb').length"), 2);
+  await app.click(".say .thumbs .round");
+  await app.type("shot");
+  await app.key("Enter");
+  await app.see(".item > .thumbs .thumb");
+  await app.gone(".say .thumb");
+  await app.see(".prose", "截好了");
+  // Larger than a model looks at: it was made smaller.
+  assert.equal(await app.run("document.querySelector('.item > .thumbs img').naturalWidth"), 2000);
+  await app.click(".item .thumb");
+  await app.see("dialog.whole[open] img");
+  await app.click("dialog.whole[open] button");
+  await app.gone("dialog.whole[open]");
+  await app.click(".item:last-child .fold", "用时");
+  await app.click(".item:last-child .work .fold");
+  await app.click(".item:last-child .step");
+  await app.see(".steps .thumb");
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");

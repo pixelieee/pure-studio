@@ -1,10 +1,11 @@
 // Where the user types. It holds no hints: the page around it says what is going on. Enter sends, Shift+Enter breaks the line; while a task runs the message queues.
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "./context.ts";
-import { Icon } from "./icons.tsx";
+import { Icon, IconButton } from "./icons.tsx";
 import { ModelPicker, ModePicker } from "./pickers.tsx";
 import { Quotes } from "./quote.tsx";
-import { front, interrupt, type State, submit, type, unquote } from "./store.ts";
+import { addPictures, dropPicture, front, interrupt, type State, submit, type, unquote } from "./store.ts";
+import { Thumbs } from "./thumbs.tsx";
 
 export function Composer({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -16,11 +17,23 @@ export function Composer({ state }: { state: State }): ReactNode {
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task came to the front
   useEffect(() => box.current?.focus(), [state.open]);
   const quotes = task?.quotes ?? [];
-  const empty = !draft.trim() && !quotes.length;
+  const pictures = task ? task.pictures : state.pictures;
+  const empty = !draft.trim() && !quotes.length && !pictures.length;
+  const files = useRef<HTMLInputElement>(null);
   const stop = running && empty;
   return (
-    <div className="say">
+    // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop pictures on; the button does the same
+    <div
+      className="say"
+      onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        void addPictures(e.dataTransfer.files);
+      }}
+    >
       <Quotes quotes={quotes} drop={unquote} />
+      <Thumbs pictures={pictures} drop={dropPicture} />
       <textarea
         ref={box}
         id="message"
@@ -29,6 +42,11 @@ export function Composer({ state }: { state: State }): ReactNode {
         aria-label={t("消息")}
         value={draft}
         onChange={(e) => type(e.target.value)}
+        onPaste={(e) => {
+          if (!e.clipboardData.files.length) return;
+          e.preventDefault();
+          void addPictures(e.clipboardData.files);
+        }}
         onKeyDown={(e) => {
           if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
           e.preventDefault();
@@ -36,6 +54,18 @@ export function Composer({ state }: { state: State }): ReactNode {
         }}
       />
       <div className="bar">
+        <IconButton name="plus" label={t("添加图片")} onClick={() => files.current?.click()} />
+        <input
+          ref={files}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            void addPictures(e.target.files ?? []);
+            e.target.value = "";
+          }}
+        />
         {agent && <ModelPicker agent={agent} models={state.models} running={running} />}
         {state.trouble && (
           <span className="trouble cut" role="alert" title={state.trouble}>

@@ -41,6 +41,8 @@ const EN = {
   复制对话: "Copy conversation",
   打开所在文件夹: "Open folder",
   复制路径: "Copy path",
+  去掉图片: "Remove picture",
+  添加图片: "Add pictures",
   引用: "Quote",
   去掉引用: "Remove quote",
   改名: "Rename",
