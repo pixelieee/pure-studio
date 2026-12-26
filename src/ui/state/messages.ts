@@ -1,0 +1,190 @@
+// What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
+import { asked, leftOver, replied, unanswered } from "../asides.ts";
+import { forAgent, MOST, picturesOf } from "../pictures.ts";
+import { withQuotes } from "../quotes.ts";
+import { ALONE } from "../swarm.ts";
+import { type Ask, answered, EMPTY, ended, sent } from "../thread.ts";
+import { UNOPENED } from "../tree.ts";
+import { langOf, translator } from "../words.ts";
+import { mark } from "./marks.ts";
+import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
+import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
+import { nameless } from "./tasks.ts";
+
+export const type = (text: string): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, draft: text }));
+  else set({ draft: text });
+};
+
+/** Take words of the task in front into its next message, once each. */
+export const quote = (text: string): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, quotes: [...t.quotes.filter((q) => q !== text), text] }));
+};
+
+export const unquote = (i: number): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.toSpliced(i, 1) }));
+};
+
+/** Add pictures to the next message, of the task in front or of the new one; what is too many stays out. */
+export async function addPictures(files: Iterable<File>): Promise<void> {
+  const { open } = state;
+  const more = await picturesOf(files);
+  setPictures(open, (p) => [...p, ...more].slice(0, MOST));
+}
+
+export const dropPicture = (i: number): void => setPictures(state.open, (p) => p.toSpliced(i, 1));
+
+function setPictures(id: string | null, f: (p: string[]) => string[]): void {
+  if (id) change(id, (t) => ({ ...t, pictures: f(t.pictures) }));
+  else set({ pictures: f(state.pictures) });
+}
+
+/** Send what is typed: to the task in front, or as the first message of a new one. */
+export async function submit(): Promise<void> {
+  const now = front(state);
+  if (now && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
+  const words = (now ? now.draft : state.draft).trim();
+  const quotes = now?.quotes ?? [];
+  const text = withQuotes(quotes, words);
+  const pictures = now ? now.pictures : state.pictures;
+  if (!text && !pictures.length) return;
+  if (now) {
+    const { draft, quotes } = now;
+    return say(now, text, pictures, { draft: "", quotes: [], pictures: [] }, { draft, quotes, pictures: now.pictures });
+  }
+  set({ trouble: "" });
+  const project = state.project;
+  if (!project) return;
+  const id = await take();
+  mark({ id, project });
+  nameless.set(id, 2);
+  const { fresh } = state;
+  const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
+  set({
+    draft: "",
+    pictures: [],
+    tasks: [
+      ...state.tasks,
+      {
+        id,
+        project,
+        title,
+        thread: sent(EMPTY, text),
+        swarm: ALONE,
+        state: fresh,
+        live: true,
+        unread: false,
+        draft: "",
+        quotes: [],
+        pictures: [],
+        files: null,
+        tree: UNOPENED,
+      },
+    ],
+  });
+  bringUp(id);
+  window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
+}
+
+/** Say something to a task, whether it runs or not. `gone`: the task without what is sent; `back`: with it again, when that failed. */
+export async function say(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>, back: Partial<Task>): Promise<void> {
+  set({ trouble: "" });
+  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue") return interject(task, text, pictures, gone);
+  if (!task.thread.running) mark(task);
+  change(task.id, (t) => ({ ...t, ...gone, thread: sent(t.thread, text) }));
+  try {
+    await awake(task);
+    window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
+  } catch (e) {
+    change(task.id, (t) => ({ ...t, ...back, thread: ended(t.thread, reason(e)) }));
+  }
+}
+
+/**
+ * Let a task that failed go on. What the user said and every finished step are in its conversation already, so that
+ * sending the message again would say it twice: the agent is told to continue. What is being typed stays.
+ */
+export async function goOn(id: string): Promise<void> {
+  const task = taskOf(id);
+  if (task && restful(task)) await say(task, translator(langOf(state.boot))("继续"), [], {}, {});
+}
+
+/** This agent is from before `aside`: a message sent while it works waits its turn. */
+let silent = false;
+
+let asideCount = 0;
+
+/** Send a message while a task runs: it is answered at once, and the task gets it too. */
+async function interject(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>): Promise<void> {
+  const mine = ++asideCount;
+  change(task.id, (t) => ({ ...t, ...gone, thread: asked(t.thread, mine, text) }));
+  try {
+    await awake(task);
+    const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
+    // Stopped before the task got it: said and answered all the same.
+    const take = reply.steered === false ? leftOver : replied;
+    change(task.id, (t) => ({ ...t, thread: take(t.thread, mine, String(reply.text ?? "")) }));
+  } catch (e) {
+    const why = reason(e);
+    const old = why.startsWith("unknown type");
+    if (old) silent = true;
+    const { thread } = taskOf(task.id) ?? {};
+    if (!thread) return;
+    // Without an answer the task has the message all the same, unless there was no task or no such request.
+    const waits = thread.asides.some((a) => a.id === mine);
+    const again = waits && (old || why === "nothing is running");
+    if (again && !thread.running) mark(task);
+    change(task.id, (t) => {
+      const rest = unanswered(t.thread, mine);
+      return { ...t, thread: waits ? sent(rest, text) : rest };
+    });
+    if (again) window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
+  }
+}
+
+/** Ask about the conversation without adding to it, while the task works or rests. */
+async function askBeside(task: Task): Promise<void> {
+  const { draft, quotes, pictures } = task;
+  const words = draft.slice("/btw".length).trim();
+  if (!words) return;
+  const mine = ++asideCount;
+  const text = withQuotes(quotes, words);
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, true) }));
+  try {
+    await awake(task);
+    const reply = await window.studio.ask(task.id, { type: "aside", content: text, ...forAgent(pictures) });
+    if (typeof reply.text !== "string" || !reply.text) throw new Error(translator(langOf(state.boot))("没有回答"));
+    const answer = reply.text;
+    change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, answer) }));
+  } catch (e) {
+    // To be asked again, unless something else is being written by now.
+    change(task.id, (t) => ({
+      ...t,
+      thread: unanswered(t.thread, mine),
+      ...(!t.draft && !t.quotes.length && !t.pictures.length && { draft, quotes, pictures }),
+    }));
+    set({ trouble: reason(e) });
+  }
+}
+
+export const interrupt = (): void => {
+  if (state.open) window.studio.send(state.open, { type: "interrupt" });
+};
+
+/** Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. */
+export function approve(task: string, ask: Ask, allow: boolean, more: { always?: true; reason?: string } = {}): void {
+  window.studio.send(task, { type: "approve", id: ask.id, allow, ...more });
+  change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
+  // Allowing all edits is a mode of its own: show it.
+  if (more.always)
+    void stateOf(task).then(
+      (now) => change(task, (t) => ({ ...t, state: sized(t.state, now) })),
+      () => {},
+    );
+}
+
+/** Answers per question, or null to let the agent decide. */
+export function answer(task: string, ask: Ask, answers: string[][] | null): void {
+  window.studio.send(task, { type: "answer", id: ask.id, ...(answers ? { answers } : {}) });
+  change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
+}

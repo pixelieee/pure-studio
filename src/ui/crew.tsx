@@ -4,7 +4,8 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { useWords } from "./context.ts";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { Prose } from "./prose.tsx";
-import { openCrew, stopWorker, type Task, tellWorker } from "./store.ts";
+import type { Task } from "./state/state.ts";
+import { openCrew, stopWorker, tellWorker } from "./state/view.ts";
 import { at, busy, CARD, type Message, plan, type Swarm, type Worker, type WorkerState } from "./swarm.ts";
 import { verbOf } from "./talk.tsx";
 import { duration, type T } from "./words.ts";

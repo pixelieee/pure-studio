@@ -2,7 +2,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { AboutCommit } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
-import type { After } from "./store.ts";
+import type { After } from "./state/state.ts";
 
 /** `off`: it is being committed, or there is nothing left to commit. */
 export function CommitForm({

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { useWords } from "./context.ts";
 import { type Action, openMenu } from "./context-menu.tsx";
 import { copyText } from "./copy.ts";
-import { openFile, useProject } from "./store.ts";
+import { useProject } from "./state/state.ts";
+import { openFile } from "./state/view.ts";
 import { fullPath, within } from "./tree.ts";
 import type { T } from "./words.ts";
 

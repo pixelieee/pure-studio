@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, 
 import { type Command, type CommandGroup, fitting } from "./commands.ts";
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
-import { loadSkills } from "./store.ts";
+import { loadSkills } from "./state/settings.ts";
 import { endOf, mention, type Token, tokenAt } from "./token.ts";
 
 interface Offer {

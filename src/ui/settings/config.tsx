@@ -5,7 +5,8 @@ import type { Effort } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Menu } from "../menu.tsx";
 import { EFFORTS, ModelList, short } from "../pickers.tsx";
-import { loadModels, type State, saveConfig, setNextModel } from "../store.ts";
+import { loadModels, saveConfig, setNextModel } from "../state/settings.ts";
+import type { State } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { Choice, Group, Switch } from "./rows.tsx";
 

@@ -3,7 +3,8 @@
 import type { SessionMeta } from "../shared/protocol.ts";
 import type { Action } from "./context-menu.tsx";
 import { copyText } from "./copy.ts";
-import { archive, newTask, openSaved, pin, removeProject, restful, startNaming, type Task, unread } from "./store.ts";
+import { restful, type Task } from "./state/state.ts";
+import { archive, newTask, openSaved, pin, removeProject, startNaming, unread } from "./state/tasks.ts";
 import { transcript } from "./transcript.ts";
 import type { T } from "./words.ts";
 

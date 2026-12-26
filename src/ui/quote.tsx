@@ -6,7 +6,7 @@ import { useWords } from "./context.ts";
 import { Icon, IconButton } from "./icons.tsx";
 import { notesIn } from "./notes.ts";
 import { quotesOf } from "./quotes.ts";
-import { quote } from "./store.ts";
+import { quote } from "./state/messages.ts";
 
 /** The most of a selection that is quoted. */
 const MOST = 4000;

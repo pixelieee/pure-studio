@@ -2,7 +2,8 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../icons.tsx";
-import { leaveSettings, openSettings, type Page } from "../store.ts";
+import type { Page } from "../state/state.ts";
+import { leaveSettings, openSettings } from "../state/view.ts";
 import { pagesFor, searched } from "./pages.ts";
 
 export function SettingsNav({ page, config }: { page: Page; config: boolean }): ReactNode {

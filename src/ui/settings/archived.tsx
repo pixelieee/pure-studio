@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { baseName } from "../sidebar.tsx";
-import { bringBack, openSaved, type State } from "../store.ts";
+import type { State } from "../state/state.ts";
+import { bringBack, openSaved } from "../state/tasks.ts";
 import { age } from "../words.ts";
 import { Group } from "./rows.tsx";
 

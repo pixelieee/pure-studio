@@ -7,7 +7,8 @@ import { Entry, Menu } from "./menu.tsx";
 import { useOffers, write } from "./offers.tsx";
 import { ModelPicker, ModePicker, SwarmSwitch } from "./pickers.tsx";
 import { Quotes } from "./quote.tsx";
-import { addPictures, dropPicture, front, interrupt, type State, submit, type, unquote } from "./store.ts";
+import { addPictures, dropPicture, interrupt, submit, type, unquote } from "./state/messages.ts";
+import { front, type State } from "./state/state.ts";
 import { Thumbs } from "./thumbs.tsx";
 import { Usage } from "./usage.tsx";
 

@@ -1,0 +1,201 @@
+// The window's state: what it is, who hears of a change, and the few ways to look at it. Only `set` writes it.
+
+import { useSyncExternalStore } from "react";
+import type { Boot, Bridge, FileChange } from "../../shared/bridge.ts";
+import type { Config } from "../../shared/config.ts";
+import type { AgentState, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
+import type { Hint } from "../hints.ts";
+import type { Note } from "../notes.ts";
+import type { Swarm } from "../swarm.ts";
+import type { Thread } from "../thread.ts";
+import type { Packed } from "../tokens.ts";
+import { follow as followed, type Trail } from "../trail.ts";
+import type { Tree } from "../tree.ts";
+import type { Word } from "../words.ts";
+
+declare global {
+  interface Window {
+    studio: Bridge;
+  }
+}
+
+export interface Task {
+  id: string;
+  project: string;
+  /** The first message, until the session has a name. */
+  title: string;
+  thread: Thread;
+  swarm: Swarm;
+  state: AgentState | null;
+  /** Its process runs. */
+  live: boolean;
+  /** It finished while another task was in front. */
+  unread: boolean;
+  draft: string;
+  /** Words of the conversation that go out with the next message. */
+  quotes: string[];
+  /** Pictures that go out with it, as data URLs. */
+  pictures: string[];
+  /** What it changed since it was opened here; null where that can't be told. */
+  files: FileChange[] | null;
+  /** The tab of the pane that was used last with it. */
+  tab?: Tab;
+  /** What the pane shows of the project's files. */
+  tree: Tree;
+  /** Its conversation is being summarized, to make room. */
+  packing?: boolean;
+  /** What the last summary left. */
+  packed?: Packed;
+  /** The key, the model or the conversation was changed since it failed. */
+  mended?: boolean;
+  /** Comments on lines of its changes, until they are sent. */
+  notes?: Note[];
+  /** What to propose at its end; once in its life. */
+  hint?: Hint;
+}
+
+/** What the pane beside a task can show. */
+export type Tab = "changes" | "files" | "terminal" | "crew";
+
+/** The changes in the pane: what this task changed, or everything that is not committed. */
+export interface Pane {
+  of: "task" | "all";
+  files: FileChange[];
+}
+
+export type Page = "general" | "keys" | "archived" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
+
+/** What came of the last thing the user did with the changes of a project. */
+export interface After {
+  project: string;
+  /** What is still being done. */
+  working?: Word;
+  /** The branch of a commit, or with `loose` the commit itself. */
+  committed?: { branch: string; loose?: true };
+  /** An undo that can still be taken back, and how many files it was. */
+  undone?: { back: string; count: number };
+  /** `output`: what git or a hook said, line by line. */
+  trouble?: { word: Word; detail?: string; output?: string } | undefined;
+}
+
+export interface State {
+  boot: Boot | null;
+  tasks: Task[];
+  /** The task in front, or null for the new-task page. */
+  open: string | null;
+  /** The saved session that is on its way to the front; "" when none is. */
+  opening: string;
+  /** The project the next task starts in. */
+  project: string | null;
+  /** Saved sessions by project, newest first. */
+  saved: Record<string, SessionMeta[]>;
+  /** The task whose name is being changed. */
+  naming: string;
+  draft: string;
+  pictures: string[];
+  /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
+  fresh: AgentState | null;
+  /** Whether a first process has answered, or cannot. */
+  asked: boolean;
+  /** Every model that can be chosen; null until a menu asked for them. */
+  models: ModelEntry[] | null;
+  /** The model services, for the settings page; null until it asked for them. */
+  providers: ProviderEntry[] | null;
+  /** The agent's own settings, for the settings page; null with an agent that cannot tell them. */
+  config: Config | null;
+  /** The file that they are in; "" while that is not known. */
+  configFile: string;
+  /** Why the last thing the user asked for did not happen. */
+  trouble: string;
+  side: boolean;
+  /** The settings page shown instead of a task, or null. */
+  settings: Page | null;
+  /** The row of that page that was searched for, until it is on screen. */
+  sought: string;
+  /** The tab of the pane beside the task in front; null while the pane is closed. */
+  tab: Tab | null;
+  /** The changes as last read; null before that. */
+  review: Pane | null;
+  /** The workers of the task in front are shown beside it; "" shows them all, a name one of them. */
+  crew: string | null;
+  /** The search box is open. */
+  finding: boolean;
+  /** Where the user has been, for going back and forward. */
+  trail: Trail;
+  /** The session archived a moment ago, while that can be taken back at once. */
+  gone: { session: string; title: string } | null;
+  /** The skills of one place (see `placeOf`), as last read. */
+  skills: { of: string; list: SkillEntry[] } | null;
+  /** This pure can summarize a conversation when it is asked to. */
+  packs: boolean;
+  after: After | null;
+}
+
+export let state: State = {
+  boot: null,
+  tasks: [],
+  open: null,
+  opening: "",
+  project: null,
+  saved: {},
+  naming: "",
+  pictures: [],
+  draft: "",
+  fresh: null,
+  asked: false,
+  models: null,
+  providers: null,
+  config: null,
+  configFile: "",
+  trouble: "",
+  side: true,
+  settings: null,
+  sought: "",
+  tab: null,
+  review: null,
+  crew: null,
+  finding: false,
+  trail: { past: [], here: { open: null, project: null, settings: null }, next: [] },
+  gone: null,
+  skills: null,
+  packs: false,
+  after: null,
+};
+
+/** No pane, and nothing left of what it showed. */
+export const CLOSED = { tab: null, review: null, crew: null } as const;
+
+const listeners = new Set<() => void>();
+
+export const set = (change: Partial<State>): void => {
+  state = { ...state, ...change };
+  const { open, project, settings } = state;
+  state.trail = followed(state.trail, { open, project, settings });
+  for (const l of listeners) l();
+};
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** The state at this moment, for what is not drawn. */
+export const now = (): State => state;
+
+export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
+
+export const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
+
+export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
+
+/** The project of the task in front. Its reader is drawn again only when that is another one. */
+export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => front(state)?.project);
+
+export const taskOf = (id: string) => state.tasks.find((t) => t.id === id);
+
+/** Whether a task can be put away: it is saved, and nothing goes on in it. */
+export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running && !t.packing;
+
+/** The words of an error from the main process, without the name of the call that Electron puts before them. */
+export const reason = (e: unknown): string =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '\w+': (Error: )?/, "");

@@ -9,7 +9,8 @@ import { Icon, IconButton } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { Prose } from "./prose.tsx";
 import { useSource } from "./source.ts";
-import { foldFolder, openFile, type Task } from "./store.ts";
+import type { Task } from "./state/state.ts";
+import { foldFolder, openFile } from "./state/view.ts";
 import type { Item } from "./thread.ts";
 import type { Tree } from "./tree.ts";
 

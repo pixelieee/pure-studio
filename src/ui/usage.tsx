@@ -2,7 +2,8 @@
 import { type FocusEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Spinner } from "./icons.tsx";
-import { compact, type Task } from "./store.ts";
+import { compact } from "./state/settings.ts";
+import type { Task } from "./state/state.ts";
 import { cached, fullness, short } from "./tokens.ts";
 
 /** How long the pointer rests before the card opens, and how long it may be off both before it closes, in ms. */

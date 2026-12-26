@@ -5,7 +5,8 @@ import { FileName } from "./file-name.tsx";
 import { Icon } from "./icons.tsx";
 import { Lines } from "./lines.tsx";
 import { Motion } from "./motion.tsx";
-import { answer, approve, type Task } from "./store.ts";
+import { answer, approve } from "./state/messages.ts";
+import type { Task } from "./state/state.ts";
 import type { Ask } from "./thread.ts";
 
 const from = (agent: string) => (agent === "agent" ? "" : agent.replace(/^agent\//, ""));

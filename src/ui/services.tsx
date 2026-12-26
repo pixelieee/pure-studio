@@ -6,7 +6,8 @@ import { Icon } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { ModelList } from "./pickers.tsx";
 import { Seg } from "./seg.tsx";
-import { loadProviders, modelsOf, reason, type State, setUp } from "./store.ts";
+import { loadProviders, modelsOf, setUp } from "./state/settings.ts";
+import { reason, type State } from "./state/state.ts";
 import type { Word } from "./words.ts";
 
 /** Services offered by name; pure knows the first two itself, the others need their address. */

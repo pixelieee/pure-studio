@@ -1,0 +1,86 @@
+// The start of the window, and what comes from the agents by itself: their events, and the end of a turn.
+import type { FileChange, TaskNews } from "../../shared/bridge.ts";
+import { noticeOf } from "../notices.ts";
+import { follow, halted } from "../swarm.ts";
+import { apply, changed, ended } from "../thread.ts";
+import { langOf, translator } from "../words.ts";
+import { marks } from "./marks.ts";
+import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
+import { change, set, state, taskOf } from "./state.ts";
+import { christen, show, suggest } from "./tasks.ts";
+import { load, wanted } from "./view.ts";
+
+export async function begin(): Promise<void> {
+  window.studio.onNews(onNews);
+  window.studio.onCalled((task) => taskOf(task) && show(task));
+  const boot = await window.studio.boot();
+  const project = boot.settings.projects[0] ?? null;
+  set({ boot, project });
+  if (!boot.problem) await warm(project ?? "");
+}
+
+function onNews(news: TaskNews[]): void {
+  for (const n of news) {
+    if (n.ended !== undefined) lost(n.task);
+    const before = taskOf(n.task);
+    if (!before) continue;
+    // We ended it ourselves; it may be running again by now.
+    const ending = resting.has(n.task) && resting.delete(n.task) ? undefined : n.ended;
+    change(n.task, (t) => {
+      const thread = apply(t.thread, n.lines);
+      const finished = t.thread.running && !thread.running;
+      return {
+        ...t,
+        thread: ending === undefined ? thread : ended(thread, ending),
+        swarm: ending === undefined ? follow(t.swarm, n.lines) : halted(follow(t.swarm, n.lines), Date.now()),
+        live: ending === undefined && t.live,
+        unread: t.unread || (finished && state.open !== t.id),
+      };
+    });
+    // What was mended before this failure did not help.
+    if (before.thread.running && !taskOf(n.task)!.thread.running) change(n.task, (t) => ({ ...t, mended: outdated.has(t.id) }));
+    const after = taskOf(n.task)!;
+    // A step ends with its result, and the numbers are those of the request before it.
+    if (after.live && n.lines.some((l) => l.kind === "event" && l.agent === "agent" && l.event.type === "tool_result"))
+      void measure(n.task);
+    const notice = noticeOf(before.thread, after.thread);
+    const t = translator(langOf(state.boot));
+    if (notice)
+      window.studio.notify(n.task, notice.about, `${t(notice.what)} · ${after.title}`, notice.says ? t(notice.says) : notice.detail);
+    // Its first message is in, so it is saved.
+    if (after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) {
+      // Known at once: should the process die now, the conversation can still be opened.
+      const known = after.state?.session ? Promise.resolve() : refresh(n.task);
+      void known.then(() => christen(n.task));
+    }
+    if (before.thread.running && !after.thread.running) {
+      const told = tell(n.task);
+      if (after.live) {
+        void refresh(n.task).then(() => {
+          void told.then(() => suggest(n.task));
+          void christen(n.task).then(() => list(n.task, after.project));
+          settle();
+        });
+      }
+    }
+  }
+}
+
+/** Say at the end of a turn what it changed. */
+async function tell(id: string): Promise<void> {
+  const task = taskOf(id);
+  const mine = marks.get(id);
+  if (!task || !mine) return;
+  const [first, latest] = await Promise.all([mine.first, mine.latest]);
+  if (!first || !latest) return;
+  const end = task.thread.items.findLast((i) => i.kind === "end");
+  let [last, files]: FileChange[][] = [[], []];
+  try {
+    last = await window.studio.changes(task.project, latest);
+    files = first === latest ? last : await window.studio.changes(task.project, first);
+  } catch {
+    return; // the folder is gone, or git gave up on it: the turn ends without a list
+  }
+  change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
+  if (state.review && state.open === id) await load(task, wanted);
+}

@@ -5,7 +5,7 @@ import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Seg } from "./seg.tsx";
-import { configure, loadModels } from "./store.ts";
+import { configure, loadModels } from "./state/settings.ts";
 import type { Word } from "./words.ts";
 
 const MODES: [Mode, Word, Word, IconName][] = [

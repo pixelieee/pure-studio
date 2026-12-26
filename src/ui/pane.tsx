@@ -4,7 +4,8 @@ import { useWords } from "./context.ts";
 import { Crew } from "./crew.tsx";
 import { Files } from "./files.tsx";
 import { Review } from "./review.tsx";
-import { busy, openCrew, openTab, type State, type Tab, type Task } from "./store.ts";
+import type { State, Tab, Task } from "./state/state.ts";
+import { busy, openCrew, openTab } from "./state/view.ts";
 import { Terminal } from "./terminal.tsx";
 import type { Word } from "./words.ts";
 

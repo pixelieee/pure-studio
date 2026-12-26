@@ -1,7 +1,10 @@
 // What the user does with the changes in the pane.
 import type { AboutCommit, Committed, FileChange, Shown, Undone } from "../shared/bridge.ts";
 import { inOrder, type Line, messageOf, type Note } from "./notes.ts";
-import { type After, busy, change, firstMark, front, now, type Pane, reason, reread, say, set, type Task } from "./store.ts";
+import { firstMark } from "./state/marks.ts";
+import { say } from "./state/messages.ts";
+import { type After, change, front, now, type Pane, reason, set, type Task } from "./state/state.ts";
+import { busy, reread } from "./state/view.ts";
 import type { Word } from "./words.ts";
 
 let count = 0;

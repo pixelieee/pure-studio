@@ -2,7 +2,8 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { useWords } from "./context.ts";
 import { IconButton } from "./icons.tsx";
-import { archive, front, newTask, noHints, suggest, useStore } from "./store.ts";
+import { front, useStore } from "./state/state.ts";
+import { archive, newTask, noHints, suggest } from "./state/tasks.ts";
 
 export function HintLine(): ReactNode {
   const { t } = useWords();

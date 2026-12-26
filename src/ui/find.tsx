@@ -4,7 +4,10 @@ import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { pagesFor } from "./settings/pages.ts";
 import { baseName } from "./sidebar.tsx";
-import { addProject, closeFind, front, newTask, openSaved, openSettings, review, type State, save, show } from "./store.ts";
+import { save } from "./state/settings.ts";
+import { front, type State } from "./state/state.ts";
+import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
+import { closeFind, openSettings, review } from "./state/view.ts";
 import { age, type T } from "./words.ts";
 
 interface Hit {

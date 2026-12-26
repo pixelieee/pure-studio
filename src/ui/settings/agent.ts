@@ -1,6 +1,7 @@
 // What the pages about the agent's extensions ask it. The answers live as long as the page.
 import { useCallback, useEffect, useState } from "react";
-import { askAgent, reason } from "../store.ts";
+import { askAgent } from "../state/processes.ts";
+import { reason } from "../state/state.ts";
 
 export interface Answer<T> {
   /** Null until the first answer. */

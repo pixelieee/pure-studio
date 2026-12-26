@@ -1,0 +1,165 @@
+// The settings of the window and of the agent, and the models it can use.
+import { type Settings, SIZES } from "../../shared/bridge.ts";
+import type { Config, ConfigPatch } from "../../shared/config.ts";
+import type { AgentState, Effort, Mode, ModelEntry, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
+import { ask, askAgent, atHand, awake, measure, outdated, rest, sized, spare, stateOf, warm } from "./processes.ts";
+import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
+
+/** Draw everything one size larger or smaller. */
+export function resize(by: 1 | -1): void {
+  const size = SIZES[SIZES.indexOf(state.boot?.settings.size ?? 1) + by];
+  if (size) save({ size });
+}
+
+/** What new tasks may do unasked; the one that is being written follows. */
+export function setDefaultMode(mode: Mode): void {
+  save({ mode });
+  if (spare)
+    void ask(spare.id, { type: "set", mode }).then(
+      (fresh) => set({ fresh }),
+      () => {},
+    );
+}
+
+/** Summarize the conversation of a task, to make room in its context. */
+export async function compact(id: string): Promise<void> {
+  const task = taskOf(id);
+  if (!task || !restful(task)) return;
+  change(id, (t) => ({ ...t, packing: true }));
+  set({ trouble: "" });
+  try {
+    await awake(task);
+    const { after, state: s } = (await window.studio.ask(id, { type: "compact" })) as unknown as { after: number; state: AgentState };
+    change(id, (t) => ({
+      ...t,
+      state: sized(t.state, s),
+      ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }),
+      mended: true,
+    }));
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
+  change(id, (t) => ({ ...t, packing: false }));
+}
+
+export function save(patch: Partial<Settings>): void {
+  if (!state.boot) return;
+  const settings = { ...state.boot.settings, ...patch };
+  set({ boot: { ...state.boot, settings } });
+  void window.studio.save(settings);
+}
+
+/** Change how the task in front works, or the next one when none is. */
+export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode; swarm?: boolean }): Promise<void> {
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
+  if (!id) return;
+  set({ trouble: "" });
+  try {
+    if (task) await awake(task);
+    const next = await ask(id, { type: "set", ...patch });
+    if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next), mended: t.mended || !!patch.model }));
+    else set({ fresh: next });
+    if (next.contextWindow === null) void measure(id);
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
+}
+
+export async function loadModels(): Promise<void> {
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
+  if (!id) return;
+  try {
+    if (task) await awake(task);
+    const { models } = await window.studio.ask(id, { type: "models" });
+    if (Array.isArray(models)) set({ models: models as ModelEntry[] });
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
+}
+
+/** What the message box writes to: a task, or a project for the next one. */
+export const placeOf = (s: State): string => s.open ?? s.project ?? "";
+
+/** Read the skills of the process that the message box writes to. A pure that has no such request has none. */
+export async function loadSkills(): Promise<void> {
+  const of = placeOf(state);
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
+  if (!id) return;
+  try {
+    if (task) await awake(task);
+    const { skills } = await window.studio.ask(id, { type: "skills" });
+    if (!Array.isArray(skills)) return;
+    const list = (skills as SkillEntry[]).filter((k) => typeof k?.name === "string" && typeof k.description === "string");
+    set({ skills: { of, list } });
+  } catch {}
+}
+
+/** The project that the settings speak about, and where the next task starts. */
+export function aim(project: string): void {
+  set({ project });
+  void warm(project);
+}
+
+export async function loadConfig(): Promise<void> {
+  try {
+    const { settings, file } = await askAgent({ type: "settings" });
+    set({ config: settings as Config, configFile: typeof file === "string" ? file : "" });
+  } catch {
+    set({ config: null, configFile: "" });
+  }
+}
+
+/** Change the agent's own settings. It checks them, and says why when it refuses. */
+export async function saveConfig(settings: ConfigPatch): Promise<void> {
+  set({ trouble: "" });
+  try {
+    set({ config: (await askAgent({ type: "save_settings", settings })).settings as Config });
+  } catch (e) {
+    set({ trouble: reason(e) });
+    return;
+  }
+  // The process that waits for the next task began with the old ones.
+  if (typeof settings.effort === "string") await askAgent({ type: "set", effort: settings.effort }).then(fresh, () => {});
+}
+
+const fresh = (state: unknown): void => set({ fresh: state as AgentState });
+
+/** The model that new tasks start with. */
+export async function setNextModel({ provider, id }: ModelEntry): Promise<void> {
+  await saveConfig({ provider, model: id });
+  await askAgent({ type: "set", model: `${provider}/${id}` }).then(fresh, () => {});
+}
+
+export async function loadProviders(): Promise<void> {
+  try {
+    const { providers } = await window.studio.ask(await atHand(), { type: "providers" });
+    if (Array.isArray(providers)) set({ providers: providers as ProviderEntry[] });
+  } catch {}
+}
+
+export async function modelsOf(provider: string): Promise<ModelEntry[]> {
+  const { models } = await window.studio.ask(await atHand(), { type: "models" });
+  return Array.isArray(models) ? (models as ModelEntry[]).filter((m) => m.provider === provider) : [];
+}
+
+/** Set a service up and use it from now on. False: it is set up, but a model has to be chosen first. */
+export async function setUp(service: { provider: string; key?: string; api?: string; baseURL?: string; model?: string }): Promise<boolean> {
+  const id = await atHand();
+  const fresh = await ask(id, { type: "setup", ...service, save: true }).catch(async (e) => {
+    // It may have come half way, such as in use but not saved: show what is.
+    set({ fresh: await stateOf(id).catch(() => state.fresh), models: null });
+    await loadProviders();
+    throw e;
+  });
+  set({ fresh, models: null });
+  await loadProviders();
+  // The other processes still have the old key; they read the new one when they start again.
+  for (const t of state.tasks)
+    if (t.live && restful(t)) rest(t);
+    else if (t.live) outdated.add(t.id);
+  set({ tasks: state.tasks.map((t) => ({ ...t, mended: true })) });
+  return fresh.provider === service.provider;
+}

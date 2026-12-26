@@ -17,27 +17,11 @@ import { Welcome } from "./services.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
 import { Settings } from "./settings/settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
-import {
-  addProject,
-  archive,
-  begin,
-  canGo,
-  doneNaming,
-  find,
-  front,
-  go,
-  newTask,
-  now,
-  rename,
-  restful,
-  type State,
-  startNaming,
-  type Task,
-  togglePane,
-  toggleSide,
-  type,
-  useStore,
-} from "./store.ts";
+import { type } from "./state/messages.ts";
+import { begin } from "./state/news.ts";
+import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
+import { addProject, archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
+import { canGo, find, go, togglePane, toggleSide } from "./state/view.ts";
 import { Talk } from "./talk.tsx";
 import { Sea } from "./word.tsx";
 import { langOf, translator, type Word } from "./words.ts";

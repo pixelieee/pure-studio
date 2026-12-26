@@ -6,7 +6,11 @@ import { Icon } from "./icons.tsx";
 import { Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import { Models } from "./pickers.tsx";
-import { compact, front, goOn, loadModels, newTask, openSettings, restful, type State, type Task, useStore } from "./store.ts";
+import { goOn } from "./state/messages.ts";
+import { compact, loadModels } from "./state/settings.ts";
+import { front, restful, type State, type Task, useStore } from "./state/state.ts";
+import { newTask } from "./state/tasks.ts";
+import { openSettings } from "./state/view.ts";
 import type { Item } from "./thread.ts";
 
 type Note = Extract<Item, { kind: "note" }>;

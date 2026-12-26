@@ -10,21 +10,9 @@ import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { usePeek } from "./peek.tsx";
 import { projectActions, savedActions, taskActions } from "./side-actions.ts";
 import { type Order, order, type Row } from "./side-order.ts";
-import {
-  addProject,
-  archive,
-  bringBack,
-  idle,
-  newTask,
-  openCrew,
-  openSaved,
-  openSettings,
-  removeProject,
-  restful,
-  type State,
-  show,
-  type Task,
-} from "./store.ts";
+import { restful, type State, type Task } from "./state/state.ts";
+import { addProject, archive, bringBack, idle, newTask, openSaved, removeProject, show } from "./state/tasks.ts";
+import { openCrew, openSettings } from "./state/view.ts";
 import { age } from "./words.ts";
 
 export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;

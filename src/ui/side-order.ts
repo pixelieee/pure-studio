@@ -3,7 +3,7 @@
 // under the user's hand: the task in front keeps its place until they leave it, and all keep theirs while the pointer
 // is on the list.
 import type { SessionMeta } from "../shared/protocol.ts";
-import type { State, Task } from "./store.ts";
+import type { State, Task } from "./state/state.ts";
 
 /** Tasks shown under a project before the older ones are asked for. */
 export const RECENT = 5;

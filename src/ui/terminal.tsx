@@ -1,7 +1,7 @@
 // The terminal beside a task. What draws it is loaded when the first one opens.
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "./context.ts";
-import type { Task } from "./store.ts";
+import type { Task } from "./state/state.ts";
 
 export function Terminal({ task: { id, project } }: { task: Task }): ReactNode {
   const { t } = useWords();

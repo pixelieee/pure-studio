@@ -11,7 +11,8 @@ import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import type { Note } from "./notes.ts";
 import { askCommit, calm, commitFiles, keepMessage, messageFor, sendNotes, takeBack, undoFiles } from "./review-actions.ts";
-import { type After, type Pane, review, type Task } from "./store.ts";
+import type { After, Pane, Task } from "./state/state.ts";
+import { review } from "./state/view.ts";
 import { Sure } from "./sure.tsx";
 import type { Word } from "./words.ts";
 

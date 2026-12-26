@@ -1,0 +1,214 @@
+// The tasks and projects of the sidebar: open, name, pin, put away and bring back.
+import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
+import { allCommitted, hintFor } from "../hints.ts";
+import { ALONE } from "../swarm.ts";
+import { apply, EMPTY } from "../thread.ts";
+import { fullness } from "../tokens.ts";
+import { UNOPENED } from "../tree.ts";
+import { marks } from "./marks.ts";
+import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
+import { save } from "./settings.ts";
+import { CLOSED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+
+/** New tasks that still go by their first message, with the times a name may yet be asked for. */
+export const nameless = new Map<string, number>();
+
+/** Ask the agent for a short name: once when the task is saved, and again after its first turn if that failed. The user's own name stays. */
+export async function christen(id: string): Promise<void> {
+  const tries = nameless.get(id);
+  const session = taskOf(id)?.state?.session;
+  if (!tries || !session) return;
+  nameless.set(id, 0); // not twice at a time
+  try {
+    const { title } = (await window.studio.ask(id, { type: "name" })) as { title?: unknown };
+    if (nameless.has(id) && typeof title === "string" && title) change(id, (t) => ({ ...t, title }));
+    nameless.delete(id);
+  } catch {
+    // An older pure, or a model that gave none: the first message stays.
+    if (!nameless.has(id)) return;
+    nameless.set(id, tries - 1);
+    if (!taskOf(id)?.thread.running) await christen(id); // its first turn is over already
+  }
+}
+
+/** Propose to put a task away or to go on in a new one, when there is a reason and it was not proposed before. */
+export async function suggest(id: string): Promise<void> {
+  const allowed = (task = taskOf(id)): task is Task => {
+    const { hints = false, hinted = [] } = state.boot?.settings ?? {};
+    return !!task?.state?.session && hints && !task.hint && !hinted.includes(task.state.session) && restful(task);
+  };
+  const before = taskOf(id);
+  if (!allowed(before)) return;
+  // Nothing is asked of git for a task that changed nothing.
+  const open = before.files?.length ? await window.studio.changes(before.project).catch(() => null) : null;
+  const task = taskOf(id); // it may have gone on meanwhile
+  if (!allowed(task)) return;
+  const committed = !!open && allCommitted(task.files, open);
+  const hint = hintFor(task.thread, { committed, percent: fullness(task.state, task.packed)?.percent ?? 0 });
+  if (!hint) return;
+  change(id, (t) => ({ ...t, hint }));
+  save({ hinted: [...state.boot!.settings.hinted, task.state!.session!] });
+}
+
+export function noHints(): void {
+  save({ hints: false });
+  set({ tasks: state.tasks.map(({ hint: _, ...t }) => t) });
+}
+
+export async function addProject(): Promise<void> {
+  const dir = await window.studio.pickProject();
+  if (!dir || !state.boot) return;
+  const projects = [...new Set([dir, ...state.boot.settings.projects])];
+  set({ boot: { ...state.boot, settings: { ...state.boot.settings, projects } } });
+  newTask(dir);
+}
+
+export function newTask(project = state.project): void {
+  set({ open: null, opening: "", project, settings: null, ...CLOSED });
+  if (project && !state.boot?.problem) void warm(project);
+}
+
+export function show(id: string): void {
+  bringUp(id);
+  change(id, (t) => ({ ...t, unread: false }));
+}
+
+/** Give a task another name, in the agent's own list too. */
+export async function rename(id: string, name: string): Promise<void> {
+  const task = taskOf(id);
+  const title = name.replace(/\s+/g, " ").trim();
+  if (!task || !title || title === task.title) return;
+  nameless.delete(id);
+  change(id, (t) => ({ ...t, title }));
+  set({ trouble: "" });
+  try {
+    await awake(task);
+    const s = await ask(id, { type: "rename", title });
+    change(id, (t) => ({ ...t, state: s, title: s.title || title }));
+    void list(id, task.project);
+  } catch (e) {
+    change(id, (t) => ({ ...t, title: task.title }));
+    set({ trouble: reason(e) });
+  }
+}
+
+const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state.boot?.settings.archived ?? []) });
+
+/** End what a task of this window has going, before it leaves the window. */
+function end(task: Task): void {
+  if (task.live) void window.studio.stop(task.id);
+  window.studio.closeShell(task.id);
+  marks.delete(task.id);
+}
+
+/** Put a session out of sight. The search still finds it, and opening it brings it back. */
+export function archive(session: string, title: string): void {
+  const task = state.tasks.find((t) => t.state?.session === session);
+  if (task && !restful(task)) return;
+  setArchived((ids) => [...ids.filter((i) => i !== session), session]);
+  const gone = { session, title };
+  set({ gone });
+  setTimeout(() => state.gone === gone && set({ gone: null }), 8000);
+  if (!task) return;
+  end(task);
+  closedHere.add(session);
+  // Its last list may be older than its last message.
+  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated: Date.now() };
+  const others = (state.saved[task.project] ?? []).filter((s) => s.id !== session);
+  set({ tasks: state.tasks.filter((t) => t !== task), saved: { ...state.saved, [task.project]: [meta, ...others] } });
+  if (state.open === task.id) newTask(task.project);
+}
+
+/** Stand a session above the projects, or put it back among them. */
+export function pin(session: string, on: boolean): void {
+  const others = (state.boot?.settings.pinned ?? []).filter((i) => i !== session);
+  save({ pinned: on ? [session, ...others] : others });
+}
+
+/** Whether a project can be removed: nothing runs in it. */
+export const idle = (s: State, project: string): boolean => !s.tasks.some((t) => t.project === project && t.thread.running);
+
+/** Take a project off the list, and its tasks out of the window. Its files and its saved tasks stay as they are. */
+export function removeProject(path: string): void {
+  if (!state.boot || !idle(state, path)) return;
+  const mine = state.tasks.filter((t) => t.project === path);
+  mine.forEach(end);
+  const projects = state.boot.settings.projects.filter((p) => p !== path);
+  const { [path]: _, ...saved } = state.saved;
+  const next = state.project === path ? (projects[0] ?? null) : state.project;
+  const inFront = mine.some((t) => t.id === state.open);
+  set({ tasks: state.tasks.filter((t) => t.project !== path), saved, project: next });
+  save({ projects });
+  if (inFront) newTask(next);
+  else if (spare?.project === path) void warm(next ?? "");
+}
+
+export const unread = (id: string): void => change(id, (t) => ({ ...t, unread: true }));
+
+/** Let the user give a task another name, in the title bar; without an id, the one in front. */
+export function startNaming(id?: string): void {
+  if (id && state.open !== id) show(id);
+  if (state.open) set({ naming: state.open });
+}
+
+export const doneNaming = (): void => set({ naming: "" });
+
+export function bringBack(session: string): void {
+  setArchived((ids) => ids.filter((i) => i !== session));
+  set({ gone: null });
+}
+
+/** Go on with a saved session: a process of its own, and the conversation it saved. */
+export async function openSaved(meta: SessionMeta, project: string): Promise<void> {
+  const known = state.tasks.find((t) => t.state?.session === meta.id);
+  if (known) return show(known.id);
+  if (state.opening === meta.id) return;
+  if (state.boot?.settings.archived.includes(meta.id)) bringBack(meta.id);
+  const id = nextId();
+  // A long one takes a moment: show at once that it comes.
+  set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLOSED });
+  try {
+    await window.studio.start(id, project);
+    const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
+      events: AgentEvent[];
+      state: AgentState;
+    };
+    // It goes on with the model it had, where that still works.
+    const same = meta.model === `${opened.provider}/${opened.model}`;
+    const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
+    const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
+    const thread = { ...apply(EMPTY, lines), running: false };
+    // The user went elsewhere, and may have come back this way meanwhile.
+    const wanted = state.opening === meta.id;
+    if (state.tasks.some((t) => t.state?.session === meta.id)) return void window.studio.stop(id);
+    set({
+      tasks: [
+        ...state.tasks,
+        {
+          id,
+          project,
+          title: meta.title,
+          thread,
+          swarm: ALONE,
+          state: s,
+          live: true,
+          unread: false,
+          draft: "",
+          quotes: [],
+          pictures: [],
+          files: null,
+          tree: UNOPENED,
+        },
+      ],
+    });
+    void measure(id);
+    if (wanted) return show(id);
+    recent.push(id);
+    settle();
+  } catch (e) {
+    void window.studio.stop(id);
+    if (state.opening !== meta.id) return;
+    newTask(project);
+    set({ trouble: reason(e) });
+  }
+}

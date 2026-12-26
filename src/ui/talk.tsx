@@ -13,7 +13,7 @@ import { QuoteButton, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides, Mine, Reply } from "./reply.tsx";
 import { Count, total } from "./review.tsx";
-import { review } from "./store.ts";
+import { review } from "./state/view.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 import { clock, duration, tally, type Word } from "./words.ts";

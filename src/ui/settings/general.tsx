@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 import type { Lang, Notice, Settings, Size, Theme } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
-import { type State, save } from "../store.ts";
+import { save } from "../state/settings.ts";
+import type { State } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
 

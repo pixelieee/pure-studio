@@ -1,5 +1,5 @@
 // Where the user has been in this window, for going back and forward. Nothing of the window or the agent is in here.
-import type { Page } from "./store.ts";
+import type { Page } from "./state/state.ts";
 
 /** What fills the window: a task, else the settings, else the page for a new task in a project. */
 export interface Place {
