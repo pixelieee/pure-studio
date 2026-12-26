@@ -95,6 +95,11 @@ export interface After {
   trouble?: { word: Word; detail?: string; output?: string } | undefined;
 }
 
+/** What was put away a moment ago. `at`: where the project stood; `saved`: its tasks, as last read. */
+export type Gone =
+  | { kind: "tasks"; tasks: { session: string; title: string }[] }
+  | { kind: "project"; path: string; at: number; folded: boolean; saved: SessionMeta[] | undefined };
+
 export interface State {
   boot: Boot | null;
   tasks: Task[];
@@ -140,8 +145,8 @@ export interface State {
   spot: { session: string; words: string[] } | null;
   /** Where the user has been, for going back and forward. */
   trail: Trail;
-  /** The session archived a moment ago, while that can be taken back at once. */
-  gone: { session: string; title: string } | null;
+  /** While that can be taken back at once. */
+  gone: Gone | null;
   /** The skills of one place (see `placeOf`), as last read. */
   skills: { of: string; list: SkillEntry[] } | null;
   /** This pure can summarize a conversation when it is asked to. */

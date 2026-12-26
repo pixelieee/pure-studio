@@ -11,6 +11,7 @@ import { marks } from "./marks.ts";
 import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+import { forget, offerProject, offerTask } from "./undo.ts";
 
 /** New tasks that still go by their first message, with the times a name may yet be asked for. */
 export const nameless = new Map<string, number>();
@@ -118,9 +119,7 @@ export function archive(session: string, title: string): void {
   const task = state.tasks.find((t) => t.state?.session === session);
   if (task && !restful(task)) return;
   setArchived((ids) => [...ids.filter((i) => i !== session), session]);
-  const gone = { session, title };
-  set({ gone });
-  setTimeout(() => state.gone === gone && set({ gone: null }), 8000);
+  offerTask(session, title);
   if (!task) return;
   end(task);
   closedHere.add(session);
@@ -151,12 +150,14 @@ export function removeProject(path: string): void {
   if (!state.boot || !idle(state, path)) return;
   const mine = state.tasks.filter((t) => t.project === path);
   mine.forEach(end);
-  const projects = state.boot.settings.projects.filter((p) => p !== path);
-  const { [path]: _, ...saved } = state.saved;
+  const { projects: before, folded } = state.boot.settings;
+  const projects = before.filter((p) => p !== path);
+  const { [path]: read, ...saved } = state.saved;
   const next = state.project === path ? (projects[0] ?? null) : state.project;
   const inFront = mine.some((t) => t.id === state.open);
   set({ tasks: state.tasks.filter((t) => t.project !== path), saved, project: next });
-  save({ projects, folded: state.boot.settings.folded.filter((p) => p !== path) });
+  save({ projects, folded: folded.filter((p) => p !== path) });
+  offerProject({ path, at: before.indexOf(path), folded: folded.includes(path), saved: read });
   if (inFront) newTask(next);
   else if (spare?.project === path) void warm(next ?? "");
 }
@@ -173,7 +174,7 @@ export const doneNaming = (): void => set({ naming: "" });
 
 export function bringBack(session: string): void {
   setArchived((ids) => ids.filter((i) => i !== session));
-  set({ gone: null });
+  forget(session);
 }
 
 /** Go on with a saved session: a process of its own, and the conversation it saved. */

@@ -2,8 +2,8 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
+import { baseName } from "./parts/path.ts";
 import { pagesFor } from "./settings/pages.ts";
-import { baseName } from "./side/sidebar.tsx";
 import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";

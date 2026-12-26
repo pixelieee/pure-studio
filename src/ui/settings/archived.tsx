@@ -1,7 +1,7 @@
 // The tasks that were put out of sight, by project, each with the way back.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
-import { baseName } from "../side/sidebar.tsx";
+import { baseName } from "../parts/path.ts";
 import type { State } from "../state/state.ts";
 import { bringBack, openSaved } from "../state/tasks.ts";
 import { age } from "../words.ts";

@@ -1,0 +1,26 @@
+// What was put away a moment ago, with the way back: in the sidebar, or over the page while that is closed.
+import type { ReactNode } from "react";
+import { useWords } from "../context.ts";
+import { Motion } from "../parts/motion.tsx";
+import { baseName } from "../parts/path.ts";
+import type { Gone } from "../state/state.ts";
+import { takeBack } from "../state/undo.ts";
+
+export function GoneNote({ gone, kind }: { gone: Gone | null; kind: "grow" | "float" }): ReactNode {
+  const { t, lang } = useWords();
+  const said = (gone: Gone): string => {
+    if (gone.kind === "project") return `${t("已移除")} · ${baseName(gone.path)}`;
+    const [first, ...more] = gone.tasks;
+    return `${t("已归档")}${more.length ? ` ${more.length + 1}${lang === "zh" ? " 个" : ""}` : ` · ${first?.title}`}`;
+  };
+  return (
+    <Motion on={!!gone} kind={kind}>
+      <div className="gone" role="status">
+        <span className="cut">{gone && said(gone)}</span>
+        <button type="button" title={t("撤销（Ctrl+Z）")} onClick={takeBack}>
+          {t("撤销")}
+        </button>
+      </div>
+    </Motion>
+  );
+}

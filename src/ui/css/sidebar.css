@@ -151,6 +151,10 @@ nav section {
 .line:has(.small:focus-visible) .tail {
   visibility: hidden;
 }
+nav .gone,
+.float > .gone {
+  height: 38px;
+}
 .gone {
   display: flex;
   align-items: center;
@@ -169,6 +173,19 @@ nav section {
 }
 .gone button:hover {
   background: var(--hov);
+}
+/* With the sidebar closed it lies over the top of the page, away from the message box. */
+main > .float:has(> .gone) {
+  position: fixed;
+  inset: 56px 0 auto;
+  z-index: 1;
+  width: max-content;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--shade);
 }
 .row {
   width: 100%;

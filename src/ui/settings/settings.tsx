@@ -4,7 +4,7 @@ import { ModeMenu } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
 import { ANYWHERE, inTask, type Shortcut } from "../keys.ts";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { baseName } from "../side/sidebar.tsx";
+import { baseName } from "../parts/path.ts";
 import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";

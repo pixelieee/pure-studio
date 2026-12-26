@@ -364,7 +364,11 @@ input.on("line", (line) => {
         problems: [],
       });
     case "sessions":
-      return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });
+      return reply({
+        type: "sessions",
+        cwd: m.cwd ?? process.cwd(),
+        sessions: m.cwd ? [...sessions.filter((s) => s.cwd === m.cwd), ...elsewhere] : sessions,
+      });
     case "search": {
       // As pure does: in one message, the newest one, with the words marked.
       const words = m.text.toLowerCase().split(/\s+/);

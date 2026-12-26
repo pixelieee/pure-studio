@@ -3,6 +3,7 @@ import type { Settings } from "../shared/bridge.ts";
 import { resize } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { newTask } from "./state/tasks.ts";
+import { takeBack } from "./state/undo.ts";
 import {
   closePane,
   closeTab,
@@ -30,7 +31,15 @@ export interface Shortcut {
   everywhere?: true;
   /** What it does anywhere in the window. Without it, the place where it works handles the key itself. */
   run?: (s: State) => void;
+  /** Whether there is something to do. If not, the key stays with what has the focus. */
+  when?: (s: State) => boolean;
 }
+
+/** Whether the keys belong to a field: one with words in it can undo them itself. */
+const writing = (): boolean => {
+  const at = document.activeElement;
+  return at?.id === "message" ? !!(at as HTMLTextAreaElement).value : !!at?.matches("input, textarea");
+};
 
 export const ANYWHERE: Shortcut[] = [
   { name: "新任务", keys: ["Ctrl", "N"], run: () => newTask() },
@@ -60,6 +69,7 @@ export const ANYWHERE: Shortcut[] = [
   { name: "下一个标签", keys: ["Ctrl", "Tab"], everywhere: true, run: () => stepTab(1) },
   { name: "上一个标签", keys: ["Ctrl", "Shift", "Tab"], everywhere: true, run: () => stepTab(-1) },
   { name: "关闭标签", keys: ["Ctrl", "W"], run: () => closeTab() },
+  { name: "撤销", keys: ["Ctrl", "Z"], run: takeBack, when: (s) => !!s.gone && !writing() },
   { name: "放大", keys: ["Ctrl", "+"], run: () => resize(1) },
   { name: "缩小", keys: ["Ctrl", "−"], run: () => resize(-1) },
   { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
@@ -118,7 +128,7 @@ export function press(e: KeyboardEvent, s: State): void {
   const holds =
     e.key === "Escape" ? ":popover-open:not(.offers), dialog[open]" : ":popover-open:not([popover=hint], .offers), dialog[open]";
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
-  const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys));
+  const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys) && (k.when?.(s) ?? true));
   if (!hit) return;
   e.preventDefault();
   hit.run!(s);

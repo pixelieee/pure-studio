@@ -15,11 +15,13 @@ import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Entry, Menu } from "./parts/menu.tsx";
 import { Motion } from "./parts/motion.tsx";
+import { baseName } from "./parts/path.ts";
 import { Count, total } from "./review/review.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
 import { Settings } from "./settings/settings.tsx";
 import { Welcome } from "./settings/welcome.tsx";
-import { baseName, Sidebar } from "./side/sidebar.tsx";
+import { GoneNote } from "./side/gone.tsx";
+import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
@@ -271,6 +273,7 @@ function App(): ReactNode {
         )}
         <main ref={watch} className={[side ? "" : "full", lies].join(" ").trim()}>
           <Stage state={state} narrow={narrow} />
+          {!side && <GoneNote gone={state.gone} kind="float" />}
         </main>
       </div>
       {state.finding && <Find state={state} />}

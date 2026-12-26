@@ -7,16 +7,16 @@ import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { baseName } from "../parts/path.ts";
 import { restful, type State, type Task } from "../state/state.ts";
-import { addProject, archive, bringBack, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
+import { addProject, archive, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
 import { openSettings, openWorker } from "../state/view.ts";
 import { age, showMore } from "../words.ts";
 import { useGlide } from "./glide.ts";
+import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
 import { projectActions, savedActions, taskActions } from "./side-actions.ts";
 import { type Order, order, type Row } from "./side-order.ts";
-
-export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
 function Line({
@@ -229,20 +229,13 @@ export function Sidebar({ state }: { state: State }): ReactNode {
           <Project key={p} state={state} path={p} rows={projects[p]!} now={now} />
         ))}
       </div>
-      {state.gone && (
-        <div className="gone" role="status">
-          <span className="cut">
-            {t("已归档")} · {state.gone.title}
-          </span>
-          <button type="button" onClick={() => bringBack(state.gone!.session)}>
-            {t("撤销")}
-          </button>
-        </div>
-      )}
-      <button type="button" className="row strong" onClick={() => openSettings()}>
-        <Icon name="gear" />
-        {t("设置")}
-      </button>
+      <div>
+        <GoneNote gone={state.gone} kind="grow" />
+        <button type="button" className="row strong" onClick={() => openSettings()}>
+          <Icon name="gear" />
+          {t("设置")}
+        </button>
+      </div>
     </nav>
   );
 }

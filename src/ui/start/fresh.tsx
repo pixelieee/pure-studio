@@ -4,7 +4,7 @@ import { Composer } from "../compose/composer.tsx";
 import { useWords } from "../context.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { baseName } from "../side/sidebar.tsx";
+import { baseName } from "../parts/path.ts";
 import { type } from "../state/messages.ts";
 import type { State } from "../state/state.ts";
 import { addProject, newTask } from "../state/tasks.ts";
