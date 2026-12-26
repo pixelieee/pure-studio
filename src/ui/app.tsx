@@ -6,13 +6,13 @@ import { Checklist } from "./checklist.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { ContextMenu } from "./context-menu.tsx";
-import { Crew } from "./crew.tsx";
 import { Find } from "./find.tsx";
 import { Icon, IconButton, type IconName } from "./icons.tsx";
 import { press } from "./keys.ts";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
-import { Count, Review, total } from "./review.tsx";
+import { SidePane } from "./pane.tsx";
+import { Count, total } from "./review.tsx";
 import { Welcome } from "./services.tsx";
 import { Settings, SettingsNav } from "./settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
@@ -24,13 +24,12 @@ import {
   front,
   newTask,
   now,
-  openCrew,
   rename,
   restful,
-  review,
   type State,
   startNaming,
   type Task,
+  togglePane,
   toggleSide,
   type,
   useStore,
@@ -92,7 +91,7 @@ function Header({ state }: { state: State }): ReactNode {
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
         {(state.side || state.settings) && (
           <div className="brand">
-            <img src="icon.svg" alt="" width="22" height="22" />
+            <img src="icon.svg" alt="" width="32" height="32" />
             <span className="cut">Pure Studio</span>
           </div>
         )}
@@ -106,17 +105,17 @@ function Header({ state }: { state: State }): ReactNode {
           <span className="crumb thin">/</span>
           <Title key={task.id} task={task} naming={state.naming === task.id} />
           <span className="fill" />
-          {state.crew === null && !state.review && task.swarm.workers.length > 0 && (
-            <button type="button" className="round changes" aria-label={t("协作")} title={t("协作")} onClick={() => openCrew(task.id)}>
-              <Icon name="crew" />
-            </button>
-          )}
-          {state.crew === null && !state.review && (
-            <button type="button" className="round changes" aria-label={t("查看改动")} title={t("查看改动")} onClick={() => void review()}>
-              {!!task.files?.length && <Count {...total(task.files)} />}
-              <Icon name="right" />
-            </button>
-          )}
+          <button
+            type="button"
+            className="round changes"
+            aria-label={t("右侧栏")}
+            title={t("右侧栏")}
+            aria-pressed={!!state.tab}
+            onClick={togglePane}
+          >
+            {!!task.files?.length && <Count {...total(task.files)} />}
+            <Icon name="right" />
+          </button>
         </>
       )}
     </header>
@@ -151,6 +150,7 @@ function Fresh({ state }: { state: State }): ReactNode {
     );
   return (
     <div className="fresh begin">
+      <img src="icon.svg" alt="" width="104" height="104" />
       <h1>{t("接下来做什么")}</h1>
       <div className="frame">
         <div className="where">
@@ -224,12 +224,8 @@ function Stage({ state }: { state: State }): ReactNode {
           <Composer state={state} />
         </div>
       </section>
-      <Motion on={!!state.review || state.crew !== null} kind="slide">
-        {state.crew !== null ? (
-          <Crew key={task.id} task={task} picked={state.crew} />
-        ) : (
-          state.review && <Review pane={state.review} both={!!task.files} task={task} />
-        )}
+      <Motion on={!!state.tab} kind="slide">
+        {state.tab && <SidePane state={state} tab={state.tab} task={task} />}
       </Motion>
     </>
   );

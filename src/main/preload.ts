@@ -12,7 +12,9 @@ const bridge: Bridge = {
   stop: (task) => ipcRenderer.invoke("stop", task),
   mark: (project) => ipcRenderer.invoke("mark", project),
   changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
-  reveal: (project) => ipcRenderer.invoke("reveal", project),
+  list: (project, folder) => ipcRenderer.invoke("list", project, folder),
+  read: (project, file) => ipcRenderer.invoke("read", project, file),
+  reveal: (project, file) => ipcRenderer.invoke("reveal", project, ...(file ? [file] : [])),
   notify: (task, title, body) => ipcRenderer.send("notify", task, title, body),
   onCalled: (listener) => {
     const on = (_: unknown, task: string) => listener(task);

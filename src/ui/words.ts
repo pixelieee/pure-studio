@@ -16,7 +16,6 @@ const EN = {
   待确认: "Needs you",
   运行中: "Running",
   在想: "Thinking",
-  想了: "Thought for",
   思考: "Thought",
   过程: "Work",
   你说过的话: "What you said",
@@ -33,6 +32,12 @@ const EN = {
   查看改动: "Review changes",
   改动: "Changes",
   关闭: "Close",
+  文件: "Files",
+  右侧栏: "Side pane",
+  在文件夹中显示: "Show in folder",
+  "文件太大，不在这里显示": "Too big to show here",
+  文件已经不在了: "This file is gone",
+  打不开这个文件: "This file can't be opened",
   搜索: "Search",
   搜索任务和命令: "Search tasks and commands",
   命令: "Commands",
@@ -110,7 +115,7 @@ const EN = {
   深色: "Dark",
   读取: "Read",
   修改: "Edit",
-  新建: "Write",
+  写入: "Write",
   运行: "Run",
   查找: "Search",
   使用: "Use",
@@ -122,7 +127,7 @@ const EN = {
   只做计划: "Plan only",
   "只读，不动任何东西": "Reads, changes nothing",
   全自动: "Full auto",
-  "改文件、运行命令都不问，受保护的文件除外": "Edits and runs commands unasked, except protected files",
+  "都不问，受保护的文件除外": "Edits and runs commands unasked, except protected files",
   模型: "Model",
   任务结束后才能换模型: "The model can change when the task has ended",
   正在读取模型列表: "Reading the model list",
@@ -203,19 +208,23 @@ export function age(then: number, now: number, lang: "zh" | "en"): string {
   return n === 0 ? (lang === "zh" ? zh : en) : lang === "zh" ? `${n} ${zh}` : `${n}${en}`;
 }
 
-/** What a fold says: how many files were read, changed, and how many commands ran. */
-export function tally(steps: readonly { tool: string }[], lang: "zh" | "en"): string {
-  const n = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool)).length;
+/** What a fold says: which files were read and changed, and how many commands ran. */
+export function tally(steps: readonly { tool: string; what: string }[], lang: "zh" | "en"): string {
+  const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
+  const files = (...tools: string[]) => new Set(of(...tools).map((s) => s.what)).size;
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob"];
+  const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const [read, looked, edited, ran] = [files("read"), of("ls", "grep", "glob").length, files("edit", "write"), of("shell").length];
+  const other = steps.filter((s) => !known.includes(s.tool)).length;
   const parts: [number, string, string][] = [
-    [n("read", "ls"), "读了 # 次", "# read"],
-    [n("grep", "glob"), "查找 # 次", "# searched"],
-    [n("edit", "write"), "改了 # 处", "# edited"],
-    [n("shell"), "跑了 # 条命令", "# run"],
-    [steps.filter((s) => !known.includes(s.tool)).length, "用了 # 次工具", "# other"],
+    [read, `读取 ${read} 个文件`, `Read ${many(read, "file")}`],
+    [looked, `查找 ${looked} 次`, `Searched ${many(looked, "time")}`],
+    [edited, `编辑 ${edited} 个文件`, `Edited ${many(edited, "file")}`],
+    [ran, `运行 ${ran} 条命令`, `Ran ${many(ran, "command")}`],
+    [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
   ];
   return parts
-    .filter(([k]) => k)
-    .map(([k, zh, en]) => (lang === "zh" ? zh : en).replace("#", String(k)))
-    .join(lang === "zh" ? "，" : ", ");
+    .filter(([n]) => n)
+    .map(([, zh, en]) => (lang === "zh" ? zh : en))
+    .join(" · ");
 }

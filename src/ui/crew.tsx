@@ -6,7 +6,6 @@ import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { Prose } from "./prose.tsx";
 import { openCrew, stopWorker, type Task, tellWorker } from "./store.ts";
 import { at, busy, CARD, type Message, plan, type Swarm, type Worker, type WorkerState } from "./swarm.ts";
-import { Top } from "./tabs.tsx";
 import { verbOf } from "./talk.tsx";
 import { duration, type T } from "./words.ts";
 
@@ -291,8 +290,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
   const messages = worker ? shown.messages.filter((m) => m.worker === picked) : shown.messages;
   const began = swarm.frames[0]?.time ?? 0;
   return (
-    <aside className="review crew" aria-label={t("协作")}>
-      <Top task={task} on="crew" />
+    <>
       <div className="map">
         <Graph shown={shown} picked={worker ? picked : ""} pick={(name) => openCrew(task.id, name)} />
         {!live && last > 1 && <Replay swarm={swarm} frame={frame} go={setThen} />}
@@ -317,6 +315,6 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
           </>
         )}
       </div>
-    </aside>
+    </>
   );
 }

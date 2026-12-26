@@ -33,6 +33,19 @@ export interface FileChange {
   removed: number;
 }
 
+/** One folder of a project: folders first. `more`: how many did not fit. */
+export interface Folder {
+  entries: { name: string; folder: boolean }[];
+  more: number;
+}
+
+/** A file as it can be shown; the size of what can't be is in bytes. */
+export type FileContent =
+  | { kind: "text"; text: string }
+  | { kind: "picture"; url: string }
+  | { kind: "big" | "binary"; size: number }
+  | { kind: "gone" };
+
 /** Lines of one task's process, in order. `ended` is the last thing said about a task. */
 export interface TaskNews {
   task: string;
@@ -56,8 +69,12 @@ export interface Bridge {
   mark(project: string): Promise<string>;
   /** What changed since a mark of this run, or without one since the last commit. */
   changes(project: string, since?: string): Promise<FileChange[]>;
-  /** Show a project's folder in the system's file manager. */
-  reveal(project: string): Promise<void>;
+  /** What is in a folder of a project, by its path there; "" is the project itself. Git's ignored files are left out. */
+  list(project: string, folder: string): Promise<Folder>;
+  /** A file of a project, by its path there. Rejects for what lies outside, also behind a link. */
+  read(project: string, file: string): Promise<FileContent>;
+  /** Show a project's folder in the system's file manager, or a file of it in its folder. */
+  reveal(project: string, file?: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front. */
   notify(task: string, title: string, body: string): void;
   /** The user clicked what was told about a task. */

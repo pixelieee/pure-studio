@@ -34,9 +34,11 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,mark,notify,onCalled,onNews,pickProject,reveal,save,send,start,stop",
+    "ask,boot,changes,list,mark,notify,onCalled,onNews,pickProject,read,reveal,save,send,start,stop",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
+  assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
+  assert.match(await app.run(`window.studio.read(${JSON.stringify(project)}, "../x").catch(e => e.message)`), /not in this project/);
   assert.equal(await app.run("window.open('file:///C:/') === null"), true);
   await app.run("location.href = 'https://example.com/'; new Promise(r => requestAnimationFrame(r))");
   assert.match(await app.run("location.href"), /index\.html$/);
@@ -275,8 +277,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.click("dialog.whole[open] button");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .fold");
-  await app.click(".item:last-child .work .fold");
-  await app.click(".item:last-child .step");
+  await app.click(".item:last-child .step .over");
   await app.see(".steps .thumb");
 });
 
@@ -329,7 +330,7 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.gone(".graph");
   await app.click(".tabs button", "协作");
   await app.see(".hand.is-failed", "docs");
-  await app.click(".review [aria-label=关闭]");
+  await app.click("header .changes");
   await app.gone(".review");
 });
 
@@ -361,7 +362,7 @@ test("the user steps in with one worker: a message to it, what went wrong, and i
   await app.click(".halt");
   await app.see(".near.is-stopped", "已停止");
   await app.gone(".halt");
-  await app.click(".review [aria-label=关闭]");
+  await app.click("header .changes");
   await app.click(".send");
   await app.see(".note", "已停止");
 });
@@ -382,6 +383,83 @@ test("a message that the stopped task never got says so, for good", async () => 
     "late: 再写一个命令行版本",
     "which now",
   ]);
+});
+
+test("the pane is closed at first, and opens with the tab used last in the task", async () => {
+  await start("which pane");
+  await app.see(".end");
+  await app.gone(".review");
+  await app.click("header .changes[aria-pressed=false]");
+  await app.see(".tabs [aria-pressed=true]", "改动");
+  assert.equal(await app.run("[...document.querySelectorAll('.tabs button')].map(b => b.textContent).join()"), "改动,文件");
+  await app.click(".tabs button", "文件");
+  await app.see(".leaf");
+  await app.click("header .changes[aria-pressed=true]");
+  await app.gone(".review");
+  await app.click("header .changes");
+  await app.see(".tabs [aria-pressed=true]", "文件");
+  await app.key("D", 2 + 8);
+  await app.see(".tabs [aria-pressed=true]", "改动");
+  await app.key("D", 2 + 8);
+  await app.gone(".review");
+});
+
+test("a file named in a step opens in the pane, and the way back leads to its place in the tree", async () => {
+  const put = (name, content) => {
+    fs.mkdirSync(path.dirname(path.join(project, name)), { recursive: true });
+    fs.writeFileSync(path.join(project, name), content);
+  };
+  put("src/config.ts", "export const a = 1;\nexport const b = 2;\n");
+  put("src/deep/x.ts", "x");
+  put("read.md", "# 标题\n\n<b onclick='top.hurt = 1'>一</b> **重点**");
+  put(
+    "dot.svg",
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>top.hurt = 1</script><circle cx="5" cy="5" r="4"/></svg>',
+  );
+  put("data.bin", Buffer.from([0, 1, 2]));
+  await start("读一下");
+  await app.click(".ask .main");
+  await app.see(".end");
+  await app.click(".item:last-child .fold");
+  await app.click(".work .fold", "读取");
+  await app.click(".step .link", "src/config.ts");
+  await app.see(".source pre", "export const b = 2;");
+  assert.equal(await app.run("document.querySelector('.source pre').textContent"), "1\n2");
+  assert.equal(await app.run("document.querySelectorAll('.step .over[aria-expanded=true]').length"), 0, "the step stays folded");
+  // What the user changed elsewhere is there when they come back.
+  put("src/config.ts", "export const c = 3;\n");
+  await app.run("dispatchEvent(new Event('focus'))");
+  await app.see(".source pre", "export const c = 3;");
+  const back = () => app.click(".review [aria-label=返回]");
+  await back();
+  await app.see(".leaf[aria-current=true]", "config.ts");
+  assert.equal(await app.run("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('x.ts'))"), false);
+  await app.click(".leaf[aria-expanded=false]", "deep");
+  await app.see(".leaf", "x.ts");
+  await app.click(".leaf", "read.md");
+  await app.see(".paper h3", "标题");
+  await app.see(".paper strong", "重点");
+  assert.equal(await app.run("document.querySelectorAll('.paper b').length"), 0);
+  await back();
+  await app.click(".leaf", "dot.svg");
+  await app.until("the picture", () => app.run("document.querySelector('.image img')?.naturalWidth > 0"));
+  await back();
+  await app.click(".leaf", "data.bin");
+  await app.see(".shut", "二进制文件3 B");
+  fs.rmSync(path.join(project, "data.bin"));
+  await app.run("dispatchEvent(new Event('focus'))");
+  await app.see(".shut", "文件已经不在了");
+  assert.equal(await app.run("typeof top.hurt"), "undefined");
+  await back();
+  await app.see(".leaf", "read.md");
+  assert.equal(await app.run("[...document.querySelectorAll('.leaf')].some(e => e.textContent.includes('data.bin'))"), false);
+  await app.run(`[...document.querySelectorAll(".leaf")].find(e => e.textContent.includes("read.md"))
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 900, clientY: 200 }))`);
+  await app.see(".context .entry", "复制路径");
+  await app.see(".context .entry", "在文件夹中显示");
+  await app.key("Escape");
+  await app.click("header .changes");
+  await app.gone(".review");
 });
 
 test("a task can be renamed, archived, found again and brought back", async () => {

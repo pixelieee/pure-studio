@@ -5,6 +5,7 @@ import { noticeOf } from "../src/ui/notices.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 import { gist } from "../src/ui/todos.ts";
+import { tally } from "../src/ui/words.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
 const run = (...events) =>
@@ -259,4 +260,23 @@ test("a message that no task takes in any more stays above what is said next, ma
   const died = ended(asked(run(user("go")), 1, "and tests"), "crash");
   assert.deepEqual([kinds(died), died.items[2].reply], [["user", "note", true], undefined]);
   assert.equal(unanswered(died, 1).items[2].missed, true);
+});
+
+test("the line for the steps counts files once, and commands each time", () => {
+  const steps = [
+    ["read", "a.ts"],
+    ["read", "a.ts"],
+    ["grep", "x"],
+    ["edit", "a.ts"],
+    ["write", "a.ts"],
+    ["shell", "npm test"],
+    ["shell", "npm test"],
+  ];
+  const of = (lang) =>
+    tally(
+      steps.map(([tool, what]) => ({ tool, what })),
+      lang,
+    );
+  assert.equal(of("zh"), "读取 1 个文件 · 查找 1 次 · 编辑 1 个文件 · 运行 2 条命令");
+  assert.equal(of("en"), "Read 1 file · Searched 1 time · Edited 1 file · Ran 2 commands");
 });

@@ -5,6 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, nat
 import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
+import { listFolder, placeIn, readFile } from "./files.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
@@ -128,8 +129,11 @@ handle("pickProject", async () => {
 handle("start", (task, dir) => running().start(text(task), dir === "" ? app.getPath("userData") : project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));
-handle("reveal", async (dir) => {
-  await shell.openPath(project(dir));
+handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
+handle("read", (dir, name) => readFile(project(dir), text(name)));
+handle("reveal", async (dir, name) => {
+  if (name === undefined) await shell.openPath(project(dir));
+  else shell.showItemInFolder(await placeIn(project(dir), text(name)));
 });
 handle("mark", (dir) => snapshots.take(project(dir)));
 handle("changes", (dir, since) => {

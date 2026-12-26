@@ -3,58 +3,29 @@ import { memo, type ReactNode, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { rows } from "./diff.ts";
+import { FileName } from "./file-name.tsx";
 import { Icon } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
-import { type Pane, review, type Task } from "./store.ts";
-import { Top } from "./tabs.tsx";
+import { type Pane, review } from "./store.ts";
 import type { Word } from "./words.ts";
 
 /** Files past this many changed lines start folded. */
 const LONG = 400;
-const KINDS: Record<string, [string, string]> = {
-  ts: ["TS", "blue"],
-  tsx: ["TS", "blue"],
-  js: ["JS", "gold"],
-  jsx: ["JS", "gold"],
-  mjs: ["JS", "gold"],
-  cjs: ["JS", "gold"],
-  css: ["CSS", "blue"],
-  html: ["HTM", "gold"],
-  json: ["{}", "gold"],
-  py: ["PY", "blue"],
-  go: ["GO", "blue"],
-  rs: ["RS", "gold"],
-  java: ["JV", "gold"],
-  md: ["MD", ""],
-};
 const SIGN = { add: "+", del: "−", same: "" } as const;
-
-/** A file by its name, with its kind before it and its folder after it. */
-export function FileName({ path }: { path: string }): ReactNode {
-  const cut = path.lastIndexOf("/") + 1;
-  const [kind, tint] = KINDS[path.slice(path.lastIndexOf(".") + 1).toLowerCase()] ?? ["", ""];
-  return (
-    <>
-      <span className={`kind ${tint}`} aria-hidden="true">
-        {kind}
-      </span>
-      <span className="base">{path.slice(cut)}</span>
-      <span className="dir cut">{path.slice(0, cut).replace(/\/$/, "")}</span>
-    </>
-  );
-}
 
 const File = memo(function File({ file }: { file: FileChange }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(file.added + file.removed <= LONG);
   return (
     <section className="file">
-      <button type="button" className="head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Icon name="next" size={14} />
-        <FileName path={file.path} />
+      <div className="head">
+        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={file.path}>
+          <Icon name="next" size={14} />
+        </button>
+        <FileName path={file.path} link />
         {file.diff && <Count added={file.added} removed={file.removed} />}
-      </button>
+      </div>
       <Motion on={open} kind="grow">
         <div className="lines scroll">
           {!file.diff && <p>{t("二进制文件")}</p>}
@@ -96,13 +67,14 @@ const SCOPES: [Pane["of"], Word][] = [
   ["all", "全部未提交的改动"],
 ];
 
-/** `both`: the task's own changes are known, so there is something to choose. */
-export function Review({ pane, both, task }: { pane: Pane; both: boolean; task: Task }): ReactNode {
+/** `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered. */
+export function Review({ pane, both }: { pane: Pane | null; both: boolean }): ReactNode {
   const { t } = useWords();
+  if (!pane) return null;
   const title = t(SCOPES.find(([of]) => of === pane.of)![1]);
   return (
-    <aside className="review" aria-label={t("改动")}>
-      <Top task={task} on="changes">
+    <>
+      <div className="sub">
         {both ? (
           <Menu label={t("改动")} text={title} className="name">
             {(close) =>
@@ -123,10 +95,10 @@ export function Review({ pane, both, task }: { pane: Pane; both: boolean; task: 
           <span className="name">{title}</span>
         )}
         {pane.files.length > 0 && <Count {...total(pane.files)} />}
-      </Top>
+      </div>
       <div className="files scroll">
         {pane.files.length ? pane.files.map((f) => <File key={f.path} file={f} />) : <p className="none">{t("没有改动")}</p>}
       </div>
-    </aside>
+    </>
   );
 }

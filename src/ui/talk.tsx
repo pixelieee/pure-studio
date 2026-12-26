@@ -2,6 +2,7 @@
 import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
+import { FileLink, FileName } from "./file-name.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
@@ -9,7 +10,7 @@ import { QuoteButton, Said } from "./quote.tsx";
 import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
 import { Asides, Reply } from "./reply.tsx";
-import { Count, FileName, total } from "./review.tsx";
+import { Count, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -19,12 +20,15 @@ const VERBS: Record<string, Word> = {
   read: "读取",
   ls: "读取",
   edit: "修改",
-  write: "新建",
+  write: "写入",
   shell: "运行",
   grep: "查找",
   glob: "查找",
 };
 export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
+
+/** Tools whose step is about one file. */
+const ON_FILES = ["read", "edit", "write"];
 
 const NOTES: Record<Note, Word> = {
   failed: "失败了",
@@ -40,13 +44,25 @@ function StepRow({ step }: { step: Step }): ReactNode {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <div className="step">
         <span>{t(verbOf(step.tool))}</span>
-        <span className="mono cut">{step.what || step.tool}</span>
+        {ON_FILES.includes(step.tool) ? (
+          <FileLink path={step.what} text={step.what || step.tool} className="mono cut" />
+        ) : (
+          <span className="mono cut">{step.what || step.tool}</span>
+        )}
         {step.state === "running" && <Spinner label={t("运行中")} />}
         {step.state === "failed" && <span className="bad">{t(step.refused ? "没有允许" : "失败了")}</span>}
-        <Icon name="next" size={14} />
-      </button>
+        <button
+          type="button"
+          className="over"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={`${t(verbOf(step.tool))} ${step.what || step.tool}`}
+        >
+          <Icon name="next" size={14} />
+        </button>
+      </div>
       <Motion on={open} kind="grow">
         <pre className="output">
           {step.tool === "shell" && <b>{step.what}</b>}
@@ -58,45 +74,76 @@ function StepRow({ step }: { step: Step }): ReactNode {
   );
 }
 
-function Steps({ steps }: { steps: Step[] }): ReactNode {
-  const { lang } = useWords();
+type Quiet = Extract<Item, { kind: "thought" | "steps" }>;
+
+/** Thoughts and steps with no words between them: one line that says what they were, and all of them on a click. */
+function Run({ items, live, bare }: { items: Quiet[]; live: boolean; bare: boolean }): ReactNode {
+  const { t, lang } = useWords();
   const [open, setOpen] = useState(false);
-  const over = steps.filter((s) => s.state !== "running");
-  if (!over.length) return null; // the line at the end, or the question, tells what is under way
+  const last = items.at(-1);
+  // A thought shows while it goes on, and joins the line afterwards.
+  const thinking = live && last?.kind === "thought" ? last : undefined;
+  const past = items.filter((i) => i !== thinking);
+  // What is under way is told by the line at the end, or by the question.
+  const over = past.flatMap((i) => (i.kind === "steps" ? i.steps.filter((s) => s.state !== "running") : []));
+  const thoughts = past.filter((i) => i.kind === "thought");
+  const took = thoughts.reduce((sum, i) => sum + i.took, 0);
+  const thought = took >= 1000 ? `${t("思考")} ${duration(took, lang)}` : thoughts.length && !over.length ? t("思考") : "";
+  const text = [thought, tally(over, lang)].filter(Boolean).join(" · ");
   return (
-    <div>
-      <Fold text={tally(over, lang)} open={open} toggle={() => setOpen(!open)} />
-      <Motion on={open} kind="grow">
-        <div className="steps">
-          {steps.map((s) => (
-            <StepRow key={s.id} step={s} />
-          ))}
+    <>
+      {text && (
+        <div>
+          {!bare && <Fold text={text} open={open} toggle={() => setOpen(!open)} />}
+          <Motion on={bare || open} kind="grow">
+            <div className="steps">
+              {past.map((i) =>
+                i.kind === "steps" ? (
+                  i.steps.map((s) => <StepRow key={s.id} step={s} />)
+                ) : (
+                  <div key={i.id} className="thought">
+                    <Prose text={i.text} />
+                  </div>
+                ),
+              )}
+            </div>
+          </Motion>
         </div>
-      </Motion>
-    </div>
+      )}
+      {thinking && (
+        <div className="thought live">
+          <Prose text={thinking.text} live />
+        </div>
+      )}
+    </>
   );
 }
 
-/** A thought: its last lines while it goes on, one line afterwards. */
-function Thought({ text, took, live }: { text: string; took: number; live: boolean }): ReactNode {
-  const { t, lang } = useWords();
-  const [open, setOpen] = useState(false);
-  if (live)
-    return (
-      <div className="thought live">
-        <Prose text={text} live />
-      </div>
+const quiet = (i: Item): i is Quiet => i.kind === "thought" || i.kind === "steps";
+
+/** The work of a turn, with its thoughts and steps gathered between the words. */
+function gathered(items: readonly Item[]): (Quiet[] | Item)[] {
+  const out: (Quiet[] | Item)[] = [];
+  for (const i of items) {
+    const end = out.at(-1);
+    if (!quiet(i)) out.push(i);
+    else if (Array.isArray(end)) end.push(i);
+    else out.push([i]);
+  }
+  return out;
+}
+
+/** `bare`: opened by the turn's own line, so a lone run needs no second one. */
+function Rows({ items, live, bare = false }: { items: readonly Item[]; live: boolean; bare?: boolean }): ReactNode {
+  const parts = gathered(items);
+  return parts.map((p, n) => {
+    const now = live && n === parts.length - 1;
+    return Array.isArray(p) ? (
+      <Run key={p[0]!.id} items={p} live={now} bare={bare && parts.length === 1} />
+    ) : (
+      <Row key={p.id} item={p} live={now} />
     );
-  return (
-    <div>
-      <Fold text={took > 1 ? `${t("想了")} ${duration(took, lang)}` : t("思考")} open={open} toggle={() => setOpen(!open)} />
-      <Motion on={open} kind="grow">
-        <div className="thought">
-          <Prose text={text} />
-        </div>
-      </Motion>
-    </div>
-  );
+  });
 }
 
 const Fold = ({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }): ReactNode => (
@@ -111,10 +158,6 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
   switch (item.kind) {
     case "text":
       return <Prose text={item.text} live={live} />;
-    case "thought":
-      return <Thought text={item.text} took={item.took} live={live} />;
-    case "steps":
-      return <Steps steps={item.steps} />;
     case "note":
       return (
         <p className={item.tone === "bad" ? "note bad" : "note"} role={item.tone === "bad" ? "alert" : undefined}>
@@ -123,7 +166,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
         </p>
       );
     default:
-      return null; // what the user said and the end are drawn by the turn
+      return null; // the turn draws what the user said and the end, a run the thoughts and steps
   }
 });
 
@@ -138,7 +181,7 @@ function Changed({ files }: { files: FileChange[] }): ReactNode {
   return (
     <section className="changed" aria-label={t("改动")}>
       <div className="sum">
-        <span>{lang === "zh" ? `改了 ${files.length} 个文件` : `${files.length} ${files.length === 1 ? "file" : "files"} changed`}</span>
+        <span>{lang === "zh" ? `${files.length} 个文件有改动` : `${files.length} ${files.length === 1 ? "file" : "files"} changed`}</span>
         <Count {...total(files)} />
         <span className="fill" />
         <button type="button" className="plain" onClick={open}>
@@ -187,14 +230,10 @@ const TurnView = memo(
         )}
         <Motion on={live || open} kind="grow">
           <div className="work">
-            {work.map((i) => (
-              <Row key={i.id} item={i} live={live && !last && i === work.at(-1)} />
-            ))}
+            <Rows items={work} live={live && !last} bare={!live} />
           </div>
         </Motion>
-        {answer.map((i) => (
-          <Row key={i.id} item={i} live={live && i === last} />
-        ))}
+        <Rows items={answer} live={live} />
         {notes.map((i) => (
           <Row key={i.id} item={i} live={false} />
         ))}

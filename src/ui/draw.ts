@@ -17,6 +17,7 @@ export async function draw(text: string, dark: boolean): Promise<string> {
     theme: "base",
     // The fonts of the system: an image can't use the window's own.
     fontFamily: '"Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif',
+    flowchart: { nodeSpacing: 36, rankSpacing: 36, padding: 10, wrappingWidth: 260 },
     themeVariables: {
       darkMode: dark,
       background: c.ground,
