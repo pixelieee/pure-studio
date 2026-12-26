@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Seg } from "../parts/seg.tsx";
+import { Sure } from "../parts/sure.tsx";
 import { configure, loadModels } from "../state/settings.ts";
 import type { Word } from "../words.ts";
 
@@ -21,38 +22,7 @@ const MANY = 8;
 /** A model without the name of who made it. */
 export const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 
-/** The modes. Full auto is asked about once more: nothing that lets it do everything happens with one click. */
-function Modes({ now, scope, pick }: { now: Mode; scope: Word; pick: (mode: Mode) => void }): ReactNode {
-  const { t } = useWords();
-  const [sure, setSure] = useState(false);
-  if (sure)
-    return (
-      <div className="auto-ask">
-        <b>{t("开启全自动？")}</b>
-        <p>{t("它会直接运行命令，不再问你。改受保护的文件时仍会问。")}</p>
-        <p>{t(scope)}</p>
-        <div className="buttons">
-          <button type="button" className="plain" onClick={() => setSure(false)}>
-            {t("取消")}
-          </button>
-          <button type="button" className="main" onClick={() => pick("auto")}>
-            {t("开启")}
-          </button>
-        </div>
-      </div>
-    );
-  return MODES.map(([mode, name, note]) => (
-    <Entry
-      key={mode}
-      name={t(name)}
-      note={t(note)}
-      on={mode === now}
-      pick={() => (mode === "auto" && now !== "auto" ? setSure(true) : pick(mode))}
-    />
-  ));
-}
-
-/** What the agent may do unasked. `scope`: for which tasks the choice counts. */
+/** What the agent may do unasked. `scope` says what full auto means and for which tasks the choice counts. */
 export function ModeMenu({
   now,
   scope,
@@ -67,30 +37,45 @@ export function ModeMenu({
   icon?: boolean;
 }): ReactNode {
   const { t } = useWords();
+  // Full auto is asked about once more: nothing that lets it do everything happens with one click.
+  const [sure, setSure] = useState(false);
   const [, name, , sign] = MODES.find(([m]) => m === now) ?? MODES[0]!;
   return (
-    <Menu
-      label={t("它能自己做什么")}
-      text={t(name)}
-      className={`${className} ${now === "auto" ? "hot" : ""}`}
-      {...(icon ? { icon: sign } : {})}
-    >
-      {(close) => (
-        <Modes
-          now={now}
-          scope={scope}
-          pick={(mode) => {
-            close();
-            pick(mode);
-          }}
-        />
-      )}
-    </Menu>
+    <>
+      <Menu
+        label={t("它能自己做什么")}
+        text={t(name)}
+        className={`${className} ${now === "auto" ? "hot" : ""}`}
+        {...(icon ? { icon: sign } : {})}
+      >
+        {(close) =>
+          MODES.map(([mode, title, note]) => (
+            <Entry
+              key={mode}
+              name={t(title)}
+              note={t(note)}
+              on={mode === now}
+              pick={() => {
+                close();
+                if (mode === "auto" && now !== "auto") setSure(true);
+                else pick(mode);
+              }}
+            />
+          ))
+        }
+      </Menu>
+      {sure && <Sure title={t("开启全自动？")} text={t(scope)} yes={t("开启")} act={() => pick("auto")} close={() => setSure(false)} />}
+    </>
   );
 }
 
 export const ModePicker = ({ agent }: { agent: AgentState }): ReactNode => (
-  <ModeMenu icon now={agent.mode} scope="只对这个任务生效。" pick={(mode) => void configure({ mode })} />
+  <ModeMenu
+    icon
+    now={agent.mode}
+    scope="它会直接运行命令，不再询问你。只对这个任务生效；改受保护的文件时仍会问。"
+    pick={(mode) => void configure({ mode })}
+  />
 );
 
 /** Stands in the message box while the work may be shared among agents; a click ends that. It is turned on in the menu of the plus. */

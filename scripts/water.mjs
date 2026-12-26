@@ -9,7 +9,7 @@ const PARTS = { surface: [488, 52, "c"], water: [540, 391, "b"] };
 const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 const mix = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
-const NIGHT = rgb("#131519");
+const NIGHT = rgb("#131315");
 const DEEP = rgb("#2f7cc6");
 
 /** The bluer by day, the brighter at night; where the water by day is white, there is none to see. */

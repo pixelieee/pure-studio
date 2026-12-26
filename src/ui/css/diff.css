@@ -76,5 +76,5 @@
   text-align: left;
   color: var(--ink3);
   border: 0;
-  font-family: Geist, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  font-family: var(--text);
 }

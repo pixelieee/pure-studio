@@ -41,12 +41,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ink2);
-  font:
-    400 12.5px / 20px "Geist Mono",
-    "Cascadia Mono",
-    Consolas,
-    "Microsoft YaHei UI",
-    monospace;
+  font: 400 12.5px / 20px var(--mono);
 }
 .deal .doing {
   display: flex;

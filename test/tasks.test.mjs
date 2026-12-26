@@ -38,20 +38,23 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
   await app.click(".pick", "只做计划");
   await app.click(".entry", "全自动");
-  await app.see(".auto-ask");
-  // The question stays in the menu, with nothing of it cut off or covered.
+  // The menu makes room for the question, which stands in the middle of the window over the shaded page.
+  await app.see(".sure p", "只对这个任务生效");
+  await app.gone(".menu:popover-open");
   await app.is(
     `(() => {
-    const box = document.querySelector(".menu:popover-open").getBoundingClientRect();
-    const ask = document.querySelector(".auto-ask");
-    const inside = (e, b, r = e.getBoundingClientRect()) => r.width > 0 && r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom;
-    const buttons = [...ask.querySelectorAll("button")];
-    return box.width < 320 && box.height < 300 && inside(ask, box) && [...ask.querySelectorAll("p")].every((p) => inside(p, box)) &&
-      buttons.length === 2 && buttons.every((b) => { const r = b.getBoundingClientRect(); return inside(b, box) && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    const box = document.querySelector(".sure > div").getBoundingClientRect();
+    const reach = [...document.querySelectorAll(".sure button")].every((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    return reach && box.height < 260 && Math.abs(box.x + box.width / 2 - innerWidth / 2) < 2 && Math.abs(box.y + box.height / 2 - innerHeight / 2) < 2;
   })()`,
     true,
   );
-  await app.click(".auto-ask button", "开启");
+  await app.click(".sure .plain", "取消");
+  await app.gone(".sure");
+  await app.see(".pick", "只做计划");
+  await app.click(".pick", "只做计划");
+  await app.click(".entry", "全自动");
+  await app.click(".sure .main", "开启");
   await app.see(".pick.hot", "全自动");
   await app.click(".send");
   await app.see(".note", "已停止");

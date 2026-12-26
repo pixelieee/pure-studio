@@ -92,9 +92,10 @@ const EN = {
   权限: "Permissions",
   "读文件从不询问。每个任务还可以在输入框里单独改。": "Reading files never asks. Each task can be changed beside its message box.",
   "开启全自动？": "Turn on full auto?",
-  "它会直接运行命令，不再问你。改受保护的文件时仍会问。": "It runs commands without asking. Changing protected files still asks.",
-  "只对这个任务生效。": "Only for this task.",
-  "以后的新任务都会这样。": "Every new task will start this way.",
+  "它会直接运行命令，不再询问你。只对这个任务生效；改受保护的文件时仍会问。":
+    "It runs commands without asking you. This applies to this task only; it still asks before changing protected files.",
+  "它会直接运行命令，不再询问你。以后的新任务都会这样；改受保护的文件时仍会问。":
+    "It runs commands without asking you. Every new task will start this way; it still asks before changing protected files.",
   开启: "Turn on",
   扩展: "Extensions",
   指令文件: "Instruction files",

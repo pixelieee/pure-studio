@@ -12,23 +12,26 @@
 
 :root {
   color-scheme: light;
-  --shell: #f5f7fa;
+  /* The Chinese is what the design was drawn with: Windows has it, and it goes with Geist. */
+  --text: Geist, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --mono: "Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
+  --shell: #f7f7f8;
   --bg: #fff;
-  --up: #f5f7fa;
+  --up: #f7f7f8;
   --raise: #fff;
-  --hov: rgba(24, 40, 72, 0.06);
-  --here: rgba(24, 40, 72, 0.085);
-  --pass: rgba(24, 40, 72, 0.045);
-  --line: rgba(24, 40, 72, 0.12);
-  --soft: rgba(24, 40, 72, 0.06);
-  --ink: #15181e;
-  --ink2: #434a56;
-  --ink3: #626a78;
+  --hov: rgba(0, 0, 0, 0.045);
+  --here: rgba(0, 0, 0, 0.065);
+  --pass: rgba(0, 0, 0, 0.035);
+  --line: rgba(0, 0, 0, 0.1);
+  --soft: rgba(0, 0, 0, 0.055);
+  --ink: #17171a;
+  --ink2: #47474c;
+  --ink3: #67676d;
   --read: var(--ink);
   /* The water of the logo, dark enough to read. */
   --acc: #0a70b8;
-  --chip: #2b313b;
-  --chipbg: rgba(24, 40, 72, 0.065);
+  --chip: #0a5a96;
+  --chipbg: rgba(10, 112, 184, 0.085);
   --hot: #935600;
   --hotbg: rgba(255, 170, 30, 0.2);
   --ok: #0f7a42;
@@ -37,17 +40,20 @@
   --del: rgba(220, 60, 50, 0.09);
   --addbar: #4bb07a;
   --delbar: #dd7a72;
-  --solid: #15181e;
+  --solid: #17171a;
   --on: #fff;
   --lift: 0 1px 2px rgba(20, 22, 26, 0.07);
   --float: 0 4px 18px rgba(20, 22, 26, 0.06);
   /* What is typed in rises a little; it gets no frame. */
   --near: 0 8px 32px rgba(20, 22, 26, 0.12);
+  --shade: 0 0 0 1px rgba(20, 22, 26, 0.08), 0 18px 48px rgba(20, 22, 26, 0.16), 0 3px 10px rgba(20, 22, 26, 0.07);
+  /* Over the page, while a dialog asks. */
+  --veil: rgba(30, 32, 36, 0.28);
   --under: drop-shadow(0 7px 8px rgba(20, 22, 26, 0.18)) drop-shadow(0 1px 2px rgba(20, 22, 26, 0.1));
   /* The word and the water of the logo. */
   --above: #0c101b;
   --below: #ffffff;
-  --air: #f9fafe;
+  --air: var(--bg);
   --water: url(water.svg);
   --glassline: url(surface.svg);
   --glass: rgba(255, 255, 255, 0.45);
@@ -56,17 +62,17 @@
   --code-string: #0b6670;
   --code-number: #8a4f0a;
   --code-name: #2358a5;
-  --code-note: #626a78;
+  --code-note: #67676d;
   /* What programs in the terminal may colour with. */
-  --sh-black: #15181e;
+  --sh-black: #17171a;
   --sh-red: #c42f25;
   --sh-green: #0f7a42;
   --sh-yellow: #935600;
   --sh-blue: #0a62b0;
   --sh-magenta: #8a3aa8;
   --sh-cyan: #0b7285;
-  --sh-white: #5a6270;
-  --sh-picked: rgba(24, 40, 72, 0.16);
+  --sh-white: #606066;
+  --sh-picked: rgba(0, 0, 0, 0.14);
   --weight: 400;
   --mid: 500;
   --big: 600;
@@ -82,22 +88,22 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --shell: #1c1e23;
-    --bg: #131519;
-    --up: #1f2228;
-    --raise: #292d35;
-    --hov: rgba(214, 226, 255, 0.085);
-    --here: rgba(214, 226, 255, 0.11);
-    --pass: rgba(214, 226, 255, 0.055);
-    --line: rgba(214, 226, 255, 0.125);
-    --soft: rgba(214, 226, 255, 0.07);
-    --ink: #f1f3f6;
-    --ink2: #c3c8d1;
-    --ink3: #979eaa;
-    --read: #dfe2e8;
+    --shell: #1c1c1f;
+    --bg: #131315;
+    --up: #1f1f22;
+    --raise: #29292d;
+    --hov: rgba(255, 255, 255, 0.085);
+    --here: rgba(255, 255, 255, 0.11);
+    --pass: rgba(255, 255, 255, 0.055);
+    --line: rgba(255, 255, 255, 0.125);
+    --soft: rgba(255, 255, 255, 0.07);
+    --ink: #f3f3f4;
+    --ink2: #c8c8cc;
+    --ink3: #9b9ba2;
+    --read: #e2e2e5;
     --acc: #6dbdf5;
-    --chip: #e3e7ed;
-    --chipbg: rgba(214, 226, 255, 0.1);
+    --chip: #a9d6f7;
+    --chipbg: rgba(109, 189, 245, 0.14);
     --hot: #ffbf5e;
     --hotbg: rgba(255, 191, 94, 0.16);
     --ok: #6edb9f;
@@ -106,14 +112,15 @@
     --del: rgba(255, 95, 90, 0.15);
     --addbar: #46b878;
     --delbar: #dc5b55;
-    --solid: #f7f8fa;
-    --on: #131417;
+    --solid: #f7f7f8;
+    --on: #131316;
     --lift: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --float: 0 6px 24px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shade: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 18px 50px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --veil: rgba(5, 6, 7, 0.6);
     --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --above: #f7f8fa;
     --below: #0f1a27;
-    --air: var(--bg);
     --water: url(water-night.svg);
     --glassline: url(surface-night.svg);
     --glass: rgba(255, 255, 255, 0.1);
@@ -121,16 +128,16 @@
     --code-string: #86cdd6;
     --code-number: #e6bd7f;
     --code-name: #93c0f2;
-    --code-note: #979eaa;
-    --sh-black: #3a404b;
+    --code-note: #9b9ba2;
+    --sh-black: #404047;
     --sh-red: #ff8d84;
     --sh-green: #7fdca8;
     --sh-yellow: #f2c572;
     --sh-blue: #7fbdf8;
     --sh-magenta: #d7a3f0;
     --sh-cyan: #7ad3e2;
-    --sh-white: #dfe2e8;
-    --sh-picked: rgba(214, 226, 255, 0.24);
+    --sh-white: #e2e2e5;
+    --sh-picked: rgba(255, 255, 255, 0.24);
     /* On a dark ground the logo stands in its own light. */
     --under: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 6px 22px rgba(255, 255, 255, 0.3));
     --weight: 350;

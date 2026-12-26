@@ -23,8 +23,8 @@ test("our own type and colours are in place", async () => {
   await app.see("textarea");
   const style = (selector, name) => app.run(`getComputedStyle(document.querySelector("${selector}")).${name}`);
   for (const selector of ["body", "nav button", "textarea"]) assert.match(await style(selector, "fontFamily"), /^Geist/, selector);
-  assert.equal(await style("body", "backgroundColor"), "rgb(28, 30, 35)");
-  assert.equal(await style("body", "color"), "rgb(241, 243, 246)");
+  assert.equal(await style("body", "backgroundColor"), "rgb(28, 28, 31)");
+  assert.equal(await style("body", "color"), "rgb(243, 243, 244)");
   await app.is("document.fonts.ready.then(f => [...f].filter(x => x.status === 'loaded').length > 0)", true);
 });
 

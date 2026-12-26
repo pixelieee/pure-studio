@@ -22,11 +22,7 @@ body,
 button,
 input,
 textarea {
-  font:
-    var(--weight) 14px / 22px Geist,
-    "PingFang SC",
-    "Microsoft YaHei UI",
-    sans-serif;
+  font: var(--weight) 14px / 22px var(--text);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -90,12 +86,7 @@ pre,
 .count,
 .tally,
 .lines {
-  font:
-    400 12.5px / 20px "Geist Mono",
-    "Cascadia Mono",
-    Consolas,
-    "Microsoft YaHei UI",
-    monospace;
+  font: 400 12.5px / 20px var(--mono);
 }
 :focus-visible {
   outline: none;

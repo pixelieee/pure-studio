@@ -24,7 +24,12 @@ function Access({ state }: { state: State }): ReactNode {
       <Group title={t("新任务")} foot={t("读文件从不询问。每个任务还可以在输入框里单独改。")}>
         <div className="setting">
           <span>{t("它能自己做什么")}</span>
-          <ModeMenu className="plain" now={state.boot!.settings.mode} scope="以后的新任务都会这样。" pick={setDefaultMode} />
+          <ModeMenu
+            className="plain"
+            now={state.boot!.settings.mode}
+            scope="它会直接运行命令，不再询问你。以后的新任务都会这样；改受保护的文件时仍会问。"
+            pick={setDefaultMode}
+          />
         </div>
       </Group>
       {state.config && <Guarded config={state.config} />}

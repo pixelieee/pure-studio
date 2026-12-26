@@ -151,9 +151,7 @@
   border-radius: 5px;
   background: var(--hov);
   color: var(--ink3);
-  font:
-    600 8.5px / 1 "Geist Mono",
-    monospace;
+  font: 600 8.5px / 1 var(--mono);
 }
 .kind:empty {
   visibility: hidden;

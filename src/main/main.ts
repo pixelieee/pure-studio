@@ -60,7 +60,7 @@ function keepAwake(on: boolean): void {
 }
 
 const colours = () =>
-  nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
+  nativeTheme.shouldUseDarkColors ? { color: "#1c1c1f", symbolColor: "#c8c8cc" } : { color: "#f7f7f8", symbolColor: "#47474c" };
 
 /** The system draws the window's buttons over the page. Clear behind them, so a dialog's shade covers that corner too. */
 const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor, height: Math.round(BAR * settings.size) });

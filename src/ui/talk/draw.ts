@@ -2,8 +2,8 @@
 import mermaid from "mermaid";
 
 const LOOK = {
-  light: { ground: "#ffffff", box: "#f1f5fc", edge: "#b9c4d6", ink: "#15181e", line: "#626a78", group: "#f8fafd" },
-  dark: { ground: "#131519", box: "#262b35", edge: "#4b5566", ink: "#f1f3f6", line: "#979eaa", group: "#1b1e24" },
+  light: { ground: "#ffffff", box: "#f4f4f5", edge: "#c3c3c8", ink: "#17171a", line: "#67676d", group: "#fafafa" },
+  dark: { ground: "#131315", box: "#29292d", edge: "#4f4f57", ink: "#f3f3f4", line: "#9b9ba2", group: "#1c1c1f" },
 };
 let count = 0;
 
@@ -16,7 +16,7 @@ export async function draw(text: string, dark: boolean): Promise<string> {
     suppressErrorRendering: true,
     theme: "base",
     // The fonts of the system: an image can't use the window's own.
-    fontFamily: '"Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif',
+    fontFamily: '"Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif',
     flowchart: { nodeSpacing: 36, rankSpacing: 36, padding: 10, wrappingWidth: 260 },
     themeVariables: {
       darkMode: dark,

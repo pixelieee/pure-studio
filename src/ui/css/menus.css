@@ -75,10 +75,7 @@
   border-radius: 14px;
   background: var(--raise);
   color: var(--ink);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 18px 50px rgba(0, 0, 0, 0.28),
-    0 4px 12px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shade);
   position-area: top span-right;
   position-try-fallbacks:
     bottom span-right,
@@ -146,22 +143,4 @@ input.name {
   border-radius: 8px;
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--line);
-}
-/* A choice that is asked about once more. */
-.auto-ask {
-  padding: 10px 10px 6px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink2);
-  white-space: normal;
-}
-.auto-ask b {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 14px;
-  font-weight: var(--mid);
-  color: var(--ink);
-}
-.auto-ask .buttons {
-  margin-top: 12px;
 }

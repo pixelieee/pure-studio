@@ -68,7 +68,7 @@ async function start(task: string, project: string, s: Screen): Promise<void> {
 
 function make(task: string, project: string, bye: () => string): Screen {
   const terminal = new Terminal({
-    fontFamily: '"Geist Mono", "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace',
+    fontFamily: '"Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace',
     fontSize: 12.5,
     lineHeight: 1.3,
     scrollback: LINES_KEPT,

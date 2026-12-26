@@ -141,8 +141,11 @@ nav section {
   color: var(--ink);
 }
 .row[aria-current="true"] {
-  background: var(--here);
+  background: var(--raise);
   color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
 }
 .row.strong {
   flex: none;
@@ -190,9 +193,7 @@ kbd {
   border-radius: 6px;
   background: var(--hov);
   color: var(--ink2);
-  font:
-    500 11.5px / 20px Geist,
-    sans-serif;
+  font: 500 11.5px / 20px var(--text);
 }
 .keys {
   display: flex;
