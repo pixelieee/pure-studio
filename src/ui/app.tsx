@@ -240,8 +240,14 @@ function App(): ReactNode {
   }, [lang]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => press(e, now());
+    // As everywhere in the system, a menu closes when another window comes to the front.
+    const leave = () => document.querySelector<HTMLElement>(".menu:popover-open")?.hidePopover();
     addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
+    addEventListener("blur", leave);
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("blur", leave);
+    };
   }, []);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.

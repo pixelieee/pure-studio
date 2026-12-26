@@ -365,6 +365,16 @@ header button {
 header .cut {
   flex: 0 1 auto;
 }
+/* A menu of the title bar would take "drag" from it, and so would its backdrop, which is as large as the window: no
+   click would reach the page any more. While something is open over the page, a click on the title bar closes it. */
+.menu,
+.menu::backdrop,
+dialog::backdrop {
+  -webkit-app-region: no-drag;
+}
+header .cut {
+  flex: 0 1 auto;
+}
 /* Its icons stand above those of the sidebar. */
 .corner {
   flex: none;

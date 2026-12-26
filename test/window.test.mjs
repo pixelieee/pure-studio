@@ -533,6 +533,16 @@ test("on the new-task page the message box stands below the word, in the smalles
   }
 });
 
+test("a menu of the title bar leaves the page its clicks: nothing that is open drags the window", async () => {
+  await start("which menu");
+  await app.click("header .title");
+  await app.see(".menu:popover-open");
+  const drag = (part) => app.run(`getComputedStyle(document.querySelector(".menu:popover-open"), ${part}).webkitAppRegion`);
+  assert.deepEqual([await drag("null"), await drag("'::backdrop'")], ["no-drag", "no-drag"]);
+  await app.key("Escape");
+  await app.gone(".menu:popover-open");
+});
+
 test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
   await start("which time");
   await app.see(".end");
