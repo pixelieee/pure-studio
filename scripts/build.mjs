@@ -1,6 +1,7 @@
 // Builds the app into dist/: the main process, the preload bridge (sandboxed, so CommonJS) and the window.
 import fs from "node:fs";
 import { build } from "esbuild";
+import { writeWater } from "./water.mjs";
 
 fs.rmSync("dist", { recursive: true, force: true });
 const common = { bundle: true, sourcemap: true, logLevel: "warning", target: "es2023" };
@@ -38,5 +39,6 @@ await Promise.all([
 for (const file of ["index.html", "app.css"]) fs.copyFileSync(`src/ui/${file}`, `dist/${file}`);
 fs.copyFileSync("node_modules/@xterm/xterm/css/xterm.css", "dist/xterm.css");
 for (const file of ["icon.svg", "icon.png"]) fs.copyFileSync(`assets/${file}`, `dist/${file}`);
+writeWater("dist");
 for (const face of ["geist", "geist-mono"])
   fs.copyFileSync(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`, `dist/${face}.woff2`);

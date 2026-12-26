@@ -35,6 +35,7 @@ import {
   useStore,
 } from "./store.ts";
 import { Talk } from "./talk.tsx";
+import { Word as Mark } from "./word.tsx";
 import { langOf, translator, type Word } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */
@@ -91,7 +92,6 @@ function Header({ state }: { state: State }): ReactNode {
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
         {(state.side || state.settings) && (
           <div className="brand">
-            <img src="icon.svg" alt="" width="32" height="32" />
             <span className="cut">Pure Studio</span>
           </div>
         )}
@@ -150,8 +150,23 @@ function Fresh({ state }: { state: State }): ReactNode {
     );
   return (
     <div className="fresh begin">
-      <img src="icon.svg" alt="" width="104" height="104" />
-      <h1>{t("接下来做什么")}</h1>
+      <h1 className="unseen">{t("接下来做什么")}</h1>
+      <Mark />
+      <div className="ideas">
+        {IDEAS.map(([idea, icon]) => (
+          <button
+            key={idea}
+            type="button"
+            onClick={() => {
+              type(t(idea));
+              document.getElementById("message")?.focus();
+            }}
+          >
+            <Icon name={icon} />
+            {t(idea)}
+          </button>
+        ))}
+      </div>
       <div className="frame">
         <div className="where">
           <Menu label={t("项目")} text={baseName(state.project ?? "")} icon="folder">
@@ -182,21 +197,6 @@ function Fresh({ state }: { state: State }): ReactNode {
           </Menu>
         </div>
         <Composer state={state} />
-      </div>
-      <div className="ideas">
-        {IDEAS.map(([idea, icon]) => (
-          <button
-            key={idea}
-            type="button"
-            onClick={() => {
-              type(t(idea));
-              document.getElementById("message")?.focus();
-            }}
-          >
-            <Icon name={icon} />
-            {t(idea)}
-          </button>
-        ))}
       </div>
     </div>
   );

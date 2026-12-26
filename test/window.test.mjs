@@ -515,6 +515,23 @@ test("a task can be renamed, archived, found again and brought back", async () =
   assert.deepEqual(app.settings().archived, []);
 });
 
+test("on the new-task page the message box stands below the word, in the smallest window too", async () => {
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  const gap = () =>
+    app.run(
+      "document.querySelector('.ideas').getBoundingClientRect().top - document.querySelector('.word path').getBoundingClientRect().bottom",
+    );
+  assert.ok((await gap()) > 0);
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 480, deviceScaleFactor: 1, mobile: false });
+  try {
+    await app.until("the small page", () => app.run("innerHeight === 480"));
+    assert.ok((await gap()) > 0);
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});
+
 test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
   await start("which time");
   await app.see(".end");
