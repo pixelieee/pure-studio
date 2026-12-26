@@ -1,7 +1,7 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 import type { FileChange } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
-import { type Aside, takenIn, wordsOf } from "./asides.ts";
+import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
 import { picturesIn } from "./pictures.ts";
 import { type Todo, todosOf } from "./todos.ts";
 
@@ -193,7 +193,7 @@ function stop(t: Thread): Thread {
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "failed" as const } : s)) }
       : i,
   );
-  return { ...t, items, asks: [], running: false };
+  return putDown({ ...t, items, asks: [], running: false });
 }
 
 /** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */
@@ -208,10 +208,10 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
 }
 
 /** The thread once its process is gone. `why` is empty when it was asked to stop. */
-export const ended = (t: Thread, why: string): Thread =>
-  why
-    ? stop(add({ ...t, queued: [], asides: [] }, { kind: "note", tone: "bad", note: "ended", detail: why }))
-    : stop({ ...t, queued: [], asides: [] });
+export function ended(t: Thread, why: string): Thread {
+  const rest = { ...t, queued: [], asides: t.asides.map((a) => ({ ...a, missed: true as const })) };
+  return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest);
+}
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: text ? [...t.queued, text] : t.queued, running: true });

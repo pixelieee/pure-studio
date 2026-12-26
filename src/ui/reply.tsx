@@ -31,6 +31,6 @@ export const Asides = ({ asides }: { asides: readonly Aside[] }): ReactNode =>
       <p className="mine">
         <Said message={a.text} />
       </p>
-      <Reply text={a.reply} />
+      <Reply text={a.reply} missed={a.missed} />
     </div>
   ));

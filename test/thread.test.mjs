@@ -249,6 +249,14 @@ test("a message that no task takes in any more stays above what is said next, ma
     const t = leftOver(waiting, 1, reply);
     assert.deepEqual([t.asides, t.items.map((i) => [i.text, i.reply, i.missed])], [[], [["and tests", kept, true]]]);
   }
-  const over = ended(asked({ ...EMPTY, running: true }, 1, "and tests"));
-  assert.equal(leftOver(over, 1, "On it.").items, over.items);
+  const kinds = (t) => t.items.map((i) => i.missed ?? i.kind);
+  // The answer may outrun the end of the task.
+  const early = leftOver(asked(run(user("go")), 1, "and tests"), 1, "On it.");
+  assert.deepEqual([early.asides.length, kinds(early)], [1, ["user"]]);
+  const stopped = apply(early, [ev({ type: "done", stopReason: "interrupted", usage: {} })]);
+  assert.deepEqual([stopped.asides, kinds(stopped)], [[], ["user", "note", "end", true]]);
+  // A process that dies does not take the message with it, whether its answer was there or not.
+  const died = ended(asked(run(user("go")), 1, "and tests"), "crash");
+  assert.deepEqual([kinds(died), died.items[2].reply], [["user", "note", true], undefined]);
+  assert.equal(unanswered(died, 1).items[2].missed, true);
 });

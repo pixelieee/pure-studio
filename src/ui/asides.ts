@@ -7,6 +7,8 @@ export interface Aside {
   text: string;
   /** The answer; null while it is on its way. */
   reply: string | null;
+  /** The task stopped without it. */
+  missed?: true;
 }
 
 const NOTICE = /^<notice[ >][\s\S]*<\/notice>\s*$/;
@@ -37,19 +39,28 @@ export const replied = (t: Thread, id: number, reply: string): Thread => change(
 export const unanswered = (t: Thread, id: number): Thread => change(t, id, undefined);
 
 /**
- * The task stopped before it took the message in, whatever the answer promises: the message stays where it is, marked
- * as not done, and what comes next stands below it.
+ * The task stopped before it took the message in, whatever the answer promises: it stays, marked as not done. The
+ * answer may be here before the last lines of the task, or after a new one began; the message goes below either.
  */
 export function leftOver(t: Thread, id: number, reply: string): Thread {
-  const aside = t.asides.find((a) => a.id === id);
-  if (!aside) return replied(t, id, reply);
-  const said: Item = { kind: "user", id: t.next, text: aside.text, aside: id, reply: reply || undefined, missed: true };
-  return { ...t, asides: t.asides.filter((a) => a !== aside), items: [...t.items, said], next: t.next + 1 };
+  if (!t.asides.some((a) => a.id === id)) return replied(t, id, reply);
+  const marked = { ...t, asides: t.asides.map((a) => (a.id === id ? { ...a, reply, missed: true as const } : a)) };
+  return t.running ? marked : putDown(marked);
+}
+
+/** Nothing runs any more: messages that were not taken in become part of the conversation. */
+export function putDown(t: Thread): Thread {
+  const missed = t.asides.filter((a) => a.missed);
+  if (!missed.length) return t;
+  const said = missed.map(
+    (a, i): Item => ({ kind: "user", id: t.next + i, text: a.text, aside: a.id, reply: a.reply || undefined, missed: true }),
+  );
+  return { ...t, asides: t.asides.filter((a) => !a.missed), items: [...t.items, ...said], next: t.next + said.length };
 }
 
 /** The task takes in a message: what stays with it, and the thread without it at the end. */
 export function takenIn(t: Thread, text: string): [Thread, Pick<Said, "aside" | "reply">] {
-  const aside = t.asides.find((a) => a.text === text);
+  const aside = t.asides.find((a) => a.text === text && !a.missed);
   if (!aside) return [t, {}];
   return [
     { ...t, asides: t.asides.filter((a) => a !== aside) },
