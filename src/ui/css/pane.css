@@ -1,6 +1,6 @@
 /* The pane at the right: its tabs, the terminal and the files. */
 .review {
-  width: max(340px, 38vw);
+  width: max(340px, 50%);
   flex: none;
   display: flex;
   flex-direction: column;

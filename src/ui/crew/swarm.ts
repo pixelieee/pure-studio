@@ -1,7 +1,7 @@
 // The workers of a task, built from the agent's lines: sub-agents, and the workers of a swarm. Pure functions: no
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
 import type { AgentLine } from "../../shared/protocol.ts";
-import { type Step, whatOf } from "../talk/thread.ts";
+import { endOf, type Step, whatOf } from "../talk/thread.ts";
 
 export type WorkerState = "working" | "waiting" | "done" | "failed" | "stopped";
 
@@ -186,8 +186,7 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         break;
       case "subagent_end": {
         if (!own || e.path !== l.agent) break;
-        // Anything but its own end cut it short.
-        const state = e.stopReason === "end_turn" ? "done" : e.stopReason === "error" ? "failed" : "stopped";
+        const state = endOf(e.stopReason);
         s = mend(s, name, (x) => ({ ...closed(x, state, time), error: e.error ?? "" }));
         s = keep(tell(s, name, "from", state === "failed" ? e.error || w.said : w.said, time), time);
         break;

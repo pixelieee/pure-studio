@@ -10,7 +10,10 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
   await app.see(".mates .row", "parser");
   await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败了,待确认");
   await app.is('document.querySelectorAll(".mates .spin").length', 1);
-  await app.click(".mates .row", "docs");
+  // The same in the conversation, where a row opens the worker beside it.
+  await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
+  await app.see(".team .is-waiting", "等你决定");
+  await app.click(".team button", "docs");
   await app.see(".near.is-failed", "503");
   await app.see(".hand", "review");
   await app.is('document.querySelectorAll(".graph .hand").length', 5);
@@ -68,6 +71,7 @@ test("the user steps in with one worker: a message to it, what went wrong, and i
   await app.see(".near.is-done", "parser");
   await app.is("document.querySelectorAll('.tell, .halt').length", 0);
   await app.click(".hand", "review");
+  await app.see(".hand.is-working .mark.busy");
   await app.see(".near.is-working .halt");
   const tell = async (text) => {
     await app.run("document.querySelector('.tell input').focus()");

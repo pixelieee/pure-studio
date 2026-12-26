@@ -327,3 +327,30 @@ test("the line for the steps counts files once, and commands each time", () => {
   assert.equal(tally(refused, "zh"), "读取 1 个文件 · 没有允许 1 次");
   assert.equal(tally(refused, "en"), "Read 1 file · 1 not allowed");
 });
+
+test("the workers a message was shared among stay with it: how long each took and how it ended", () => {
+  const start = (name, time) => ev({ type: "subagent_start", path: `agent/${name}` }, `agent/${name}`, time);
+  const end = (name, stopReason, time) => ev({ type: "subagent_end", path: `agent/${name}`, stopReason }, `agent/${name}`, time);
+  const t = run(
+    user("split it"),
+    call("1", "agent", { name: "a" }),
+    start("a", 10),
+    start("b", 20),
+    start("a/explore#1", 25),
+    call("2", "agent", { name: "c" }),
+    start("c", 30),
+    end("a/explore#1", "error", 35),
+    end("a", "end_turn", 40),
+    end("b", "error", 50),
+    ev({ type: "done", stopReason: "interrupted", usage: { inputTokens: 1, outputTokens: 1 } }, "agent", 60),
+    user("go on"),
+  );
+  const [first, second] = turns(t.items);
+  assert.deepEqual(first.user.team, [
+    { name: "a", state: "done", began: 10, ended: 40 },
+    { name: "b", state: "failed", began: 20, ended: 50 },
+    { name: "c", state: "stopped", began: 30, ended: 60 },
+  ]);
+  assert.equal(first.work.length, 1); // the calls that start them stay in one fold
+  assert.equal(second.user.team, undefined);
+});

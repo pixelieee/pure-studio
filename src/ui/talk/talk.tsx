@@ -2,6 +2,7 @@
 import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
+import { Team } from "../crew/team.tsx";
 import { FileLink, FileName } from "../pane/file-name.tsx";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -17,17 +18,7 @@ import { Rail } from "./rail.tsx";
 import { Asides, Mine, Reply } from "./reply.tsx";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
-
-const VERBS: Record<string, Word> = {
-  read: "读取",
-  ls: "读取",
-  edit: "修改",
-  write: "写入",
-  shell: "运行",
-  grep: "查找",
-  glob: "查找",
-};
-export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
+import { verbOf } from "./verbs.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
@@ -204,6 +195,10 @@ function Changed({ files }: { files: FileChange[] }): ReactNode {
   );
 }
 
+/** A turn whose work was shared is named after that. */
+const shared = (count: number, lang: "zh" | "en") =>
+  lang === "zh" ? `分给了 ${count} 个 agent` : `Shared among ${count} ${count === 1 ? "agent" : "agents"}`;
+
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** One thing asked and what came of it. While it runs all of it shows; then the work folds and the answer stays. */
@@ -223,12 +218,19 @@ const TurnView = memo(
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
-        {!live && work.length > 0 && <Fold text={took || tally(steps, lang) || t("过程")} open={open} toggle={() => setOpen(!open)} />}
+        {!live && work.length > 0 && (
+          <Fold
+            text={(user?.team && shared(user.team.length, lang)) || took || tally(steps, lang) || t("过程")}
+            open={open}
+            toggle={() => setOpen(!open)}
+          />
+        )}
         <Motion on={live || open} kind="grow">
           <div className="work">
             <Rows items={work} live={live && !last} bare={!live} />
           </div>
         </Motion>
+        {user?.team && <Team mates={user.team} />}
         <Rows items={answer} live={live} />
         {notes.map((i) => (
           <Row key={i.id} item={i} live={false} />

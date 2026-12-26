@@ -3,7 +3,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { SessionMeta } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
-import { Sign } from "../crew/crew.tsx";
+import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { restful, type State, type Task } from "../state/state.ts";

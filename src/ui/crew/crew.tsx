@@ -6,34 +6,9 @@ import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import type { Task } from "../state/state.ts";
 import { openCrew, stopWorker, tellWorker } from "../state/view.ts";
 import { Prose } from "../talk/prose.tsx";
-import { verbOf } from "../talk/talk.tsx";
-import { duration, type T } from "../words.ts";
+import { verbOf } from "../talk/verbs.ts";
 import { at, busy, CARD, type Message, plan, type Swarm, type Worker, type WorkerState } from "./swarm.ts";
-
-/** The state of a worker as a sign. Each has a shape of its own, so none depends on its colour. */
-export function Sign({ state }: { state: WorkerState }): ReactNode {
-  const { t } = useWords();
-  if (state === "working") return <Spinner label={t("运行中")} />;
-  const label = t(state === "waiting" ? "待确认" : state === "failed" ? "失败了" : state === "done" ? "完成" : "已停止");
-  return (
-    <span className={`sign is-${state}`} role="img" aria-label={label} title={label}>
-      {state === "done" && <Icon name="ok" size={14} />}
-      {state === "failed" && <Icon name="x" size={14} />}
-    </span>
-  );
-}
-
-const fileOf = (what: string) => (/^[^\s]+[\\/][^\\/\s]+$/.test(what) ? what.split(/[\\/]/).at(-1)! : what);
-
-/** What a worker does at this moment, or how it ended. */
-function doing(w: Worker, t: T, lang: "zh" | "en"): string {
-  if (w.state === "waiting") return t("等你决定");
-  if (w.state === "failed") return w.error || t("失败了");
-  if (w.state === "stopped") return t("已停止");
-  if (w.state === "done") return (lang === "zh" ? "用时 " : "Took ") + duration(w.ended - w.began, lang);
-  const step = w.steps.findLast((s) => s.state === "running");
-  return step ? `${t(verbOf(step.tool))} ${fileOf(step.what) || step.tool}` : t(w.said ? "在写" : "在想");
-}
+import { clock, doing, Mark } from "./worker.tsx";
 
 const ORDER: WorkerState[] = ["stopped", "done", "working", "waiting", "failed"];
 
@@ -77,7 +52,7 @@ function Graph({ shown, picked, pick }: { shown: Pick<Swarm, "workers" | "messag
             style={{ left: p.lead.x, top: p.lead.y, width: p.lead.w, height: CARD }}
             onClick={() => pick("")}
           >
-            <img src="icon.svg" alt="" width="24" height="24" />
+            <Mark of={-1} size={32} />
             <span>
               <b className="cut">{t("主 agent")}</b>
               <small className="cut">{lang === "zh" ? `${workers.length} 个里完成 ${over} 个` : `${over} of ${workers.length} done`}</small>
@@ -93,7 +68,7 @@ function Graph({ shown, picked, pick }: { shown: Pick<Swarm, "workers" | "messag
               style={{ left: p.cards[i]!.x, top: p.cards[i]!.y, width: p.cards[i]!.w, height: CARD }}
               onClick={() => pick(picked === w.name ? "" : w.name)}
             >
-              <Sign state={w.state} />
+              <Mark of={i} size={32} busy={w.state === "working"} />
               <span>
                 <b className="cut">{w.name}</b>
                 <small className="cut">{doing(w, t, lang)}</small>
@@ -106,15 +81,14 @@ function Graph({ shown, picked, pick }: { shown: Pick<Swarm, "workers" | "messag
   );
 }
 
-/** The time since the first worker began, as a clock shows it. */
-const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-
-function Said({ m, began }: { m: Message; began: number }): ReactNode {
+/** `from`: the place of the worker who said it, -1 for the main agent and the user. */
+function Said({ m, began, from }: { m: Message; began: number; from: number }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const lead = t(m.mine ? "你" : "主 agent");
   return (
     <li>
+      <Mark of={from} size={28} />
       <div className="who">
         <b>{m.way === "to" ? lead : m.worker}</b>
         <span>→ {m.way === "to" ? m.worker : lead}</span>
@@ -135,7 +109,7 @@ function Said({ m, began }: { m: Message; began: number }): ReactNode {
 /**
  * One worker: how it stands and the steps it took. With `task`, the user can step in: stop it, or send it a message.
  */
-function Close({ worker, task, close }: { worker: Worker; task?: string | undefined; close: () => void }): ReactNode {
+function Close({ worker, place, task, close }: { worker: Worker; place: number; task?: string | undefined; close: () => void }): ReactNode {
   const { t, lang } = useWords();
   const [text, setText] = useState("");
   const [asked, setAsked] = useState<"" | "stop" | "tell">("");
@@ -175,7 +149,7 @@ function Close({ worker, task, close }: { worker: Worker; task?: string | undefi
   return (
     <section className={`near is-${worker.state}`} aria-label={worker.name}>
       <div className="title">
-        <Sign state={worker.state} />
+        <Mark of={place} size={26} busy={worker.state === "working"} />
         <b className="cut">{worker.name}</b>
         {worker.role && worker.role !== worker.name.replace(/#\d+$/, "") && <span className="role">{worker.role}</span>}
         <span className="fill" />
@@ -301,6 +275,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
           <Close
             key={worker.name}
             worker={worker}
+            place={swarm.workers.findIndex((w) => w.name === picked)}
             task={task.state?.swarm && frame === last ? task.id : undefined}
             close={() => openCrew(task.id)}
           />
@@ -310,7 +285,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
             <h2>{t("往来的消息")}</h2>
             <ol className="passed">
               {messages.toReversed().map((m) => (
-                <Said key={m.id} m={m} began={began} />
+                <Said key={m.id} m={m} began={began} from={m.way === "to" ? -1 : swarm.workers.findIndex((w) => w.name === m.worker)} />
               ))}
             </ol>
           </>

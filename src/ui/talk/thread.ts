@@ -36,6 +36,8 @@ export type Item =
       missed?: true;
       side?: true;
       unsent?: true;
+      /** The workers its work was shared among. */
+      team?: Mate[];
     }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
@@ -44,6 +46,14 @@ export type Item =
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
   /** `at`: when, in ms; a conversation opened again does not say. */
   | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[] };
+
+/** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
+export interface Mate {
+  name: string;
+  state: "working" | "done" | "failed" | "stopped";
+  began: number;
+  ended: number;
+}
 
 /** What was said, the work that followed, and how it came out. */
 export interface Turn {
@@ -130,6 +140,17 @@ function step(t: Thread, id: string, change: (s: Step) => Step): Thread {
   return { ...t, items };
 }
 
+/** How a worker ended: anything but its own end cut it short. */
+export const endOf = (stopReason: string): "done" | "failed" | "stopped" =>
+  stopReason === "end_turn" ? "done" : stopReason === "error" ? "failed" : "stopped";
+
+/** The thread with other workers under the last thing the user said. */
+function team(t: Thread, f: (mates: Mate[]) => Mate[]): Thread {
+  const at = t.items.findLastIndex((i) => i.kind === "user");
+  const item = t.items[at];
+  return item?.kind === "user" ? { ...t, items: t.items.with(at, { ...item, team: f(item.team ?? []) }) } : t;
+}
+
 /** The words for how a task stopped, when it did not simply finish. */
 const STOPS: Record<string, Note> = {
   interrupted: "interrupted",
@@ -171,6 +192,15 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
   if (e.type === "approval") {
     const asks = t.asks.filter((a) => a.id !== e.id);
     return e.allow ? { ...t, asks } : { ...step(t, e.id, (s) => ({ ...s, refused: true })), asks };
+  }
+  // Only the workers of the main agent itself; theirs are part of what they do.
+  if (e.type === "subagent_start" && e.path === agent && agent.split("/").length === 2) {
+    const mate: Mate = { name: agent.slice(LEAD.length + 1), state: "working", began: time, ended: 0 };
+    return team(t, (mates) => [...mates.filter((m) => m.name !== mate.name), mate]);
+  }
+  if (e.type === "subagent_end" && e.path === agent) {
+    const state = endOf(e.stopReason);
+    return team(t, (mates) => mates.map((m) => (`${LEAD}/${m.name}` === agent && !m.ended ? { ...m, state, ended: time } : m)));
   }
   if (agent !== LEAD) return t;
   const end = last(t);
@@ -217,11 +247,11 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
     case "retry":
       return end?.kind === "note" && end.note === "retry" ? t : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });
     case "failure":
-      return stop(add(t, { kind: "note", tone: "bad", note: "failed", detail: e.message }));
+      return stop(add(t, { kind: "note", tone: "bad", note: "failed", detail: e.message }), time);
     case "done": {
       const why = STOPS[e.stopReason];
       const noted = why ? add(t, { kind: "note", tone: "plain", note: why, detail: "" }) : t;
-      return stop(add(noted, { kind: "end", at: time, took: t.began && time ? Math.max(1, time - t.began) : 0, edited: t.edited }));
+      return stop(add(noted, { kind: "end", at: time, took: t.began && time ? Math.max(1, time - t.began) : 0, edited: t.edited }), time);
     }
     default:
       return t; // types newer than this window
@@ -229,12 +259,14 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
 }
 
 /** Nothing runs any more: open steps ended with it, and nobody waits for an answer. */
-function stop(t: Thread): Thread {
-  const items = t.items.map((i) =>
-    i.kind === "steps" && i.steps.some((s) => s.state === "running")
+function stop(t: Thread, time: number): Thread {
+  const items = t.items.map((i) => {
+    if (i.kind === "user" && i.team?.some((m) => !m.ended))
+      return { ...i, team: i.team.map((m) => (m.ended ? m : { ...m, state: "stopped" as const, ended: time || m.began })) };
+    return i.kind === "steps" && i.steps.some((s) => s.state === "running")
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "failed" as const } : s)) }
-      : i,
-  );
+      : i;
+  });
   return putDown({ ...t, items, asks: [], running: false });
 }
 
@@ -244,7 +276,7 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
   for (const l of lines) {
     if (l.kind === "event") next = onEvent(next, l.event, l.agent, l.time);
     else if (l.type === "error" && next.running && last(next)?.kind !== "note")
-      next = stop(add(next, { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }));
+      next = stop(add(next, { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }), 0);
   }
   return next;
 }
@@ -255,7 +287,7 @@ export function ended(t: Thread, why: string): Thread {
   const items = (thread: Thread, { text, pictures }: Waiting) =>
     add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true });
   const rest = t.queued.reduce(items, { ...t, queued: [], asides });
-  return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest);
+  return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest, 0);
 }
 
 /** The message goes out: it shows as waiting until the agent takes it in. */

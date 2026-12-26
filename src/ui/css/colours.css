@@ -76,6 +76,11 @@
   --weight: 400;
   --mid: 500;
   --big: 600;
+  /* The marks of the workers. */
+  --w1: #7450d8;
+  --w2: #1f7ac2;
+  --w3: #c63f70;
+  --w4: #c4532b;
   /* Paces, after what other agent apps ship: what goes is quicker than what comes. */
   --quick: 0.1s;
   --open: 0.2s;
@@ -140,6 +145,10 @@
     --sh-picked: rgba(255, 255, 255, 0.24);
     /* On a dark ground the logo stands in its own light. */
     --under: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 6px 22px rgba(255, 255, 255, 0.3));
+    --w1: #b69cff;
+    --w2: #5fc3ff;
+    --w3: #ff92ba;
+    --w4: #ff9a6b;
     --weight: 350;
     --mid: 480;
     --big: 580;

@@ -48,10 +48,6 @@
 .hand:hover {
   background: linear-gradient(var(--hov), var(--hov)), var(--raise);
 }
-/* A white tile on white: a hair of shadow holds it. */
-.hand img {
-  filter: drop-shadow(0 1px 1.5px rgba(20, 22, 26, 0.22));
-}
 .hand > span:last-child {
   flex: 1;
   min-width: 0;
@@ -68,21 +64,23 @@
   line-height: 17px;
   color: var(--ink3);
 }
-.hand:is(.is-done, .is-stopped) b {
-  color: var(--ink2);
+.hand:is(.is-done, .is-stopped) > * {
+  opacity: 0.72;
 }
 .hand.is-working {
   box-shadow:
     0 0 0 1px var(--acc),
-    var(--lift);
+    0 0 26px -4px var(--acc);
 }
 .hand.is-waiting {
-  background: linear-gradient(var(--hotbg), var(--hotbg)), var(--raise);
-  box-shadow: 0 0 0 1.5px var(--hot);
+  box-shadow:
+    0 0 0 1px var(--hot),
+    0 0 26px -6px var(--hot);
 }
 .hand.is-failed {
-  background: linear-gradient(var(--del), var(--del)), var(--raise);
-  box-shadow: 0 0 0 1.5px var(--bad);
+  box-shadow:
+    0 0 0 1px var(--bad),
+    0 0 26px -8px var(--bad);
 }
 .hand.is-waiting small {
   color: var(--hot);
@@ -93,6 +91,91 @@
 .hand[aria-pressed="true"]:not(.lead) {
   outline: 2px solid var(--ink2);
   outline-offset: 3px;
+}
+/* The mark of a worker: its shape on a ground of its colour. */
+.mark {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.13;
+}
+.mark svg {
+  width: 62%;
+}
+.mark.busy::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--acc);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  animation: spin 1.3s linear infinite;
+}
+.passed .mark {
+  position: absolute;
+  left: 0;
+}
+/* The workers in the conversation. */
+.team {
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.team button {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+}
+.team button:not(:disabled):hover {
+  background: var(--hov);
+}
+.team button:disabled {
+  cursor: default;
+}
+.team button:disabled > .icon {
+  visibility: hidden;
+}
+.team b {
+  flex: 0 1 auto;
+  font-weight: var(--mid);
+}
+.team .cut:not(b) {
+  flex: 1;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink3);
+}
+.team .is-waiting .cut:not(b) {
+  color: var(--hot);
+}
+.team .is-failed .cut:not(b) {
+  color: var(--bad);
+}
+.team time {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+}
+.team > button > .icon {
+  color: var(--ink3);
 }
 /* A message on its way, once. */
 .bead {
@@ -237,7 +320,8 @@
   list-style: none;
 }
 .passed > li {
-  padding: 11px 0 12px;
+  position: relative;
+  padding: 11px 0 12px 40px;
   border-bottom: 1px solid var(--soft);
 }
 .passed > li:last-child {
