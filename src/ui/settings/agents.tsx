@@ -96,7 +96,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
   // A pure whose agents have no model of their own does not know the question.
   const { data, error, busy, send } = useAgent<{ agents: SubAgent[]; problems?: string[] }>({ type: "agents" }, project);
   const [writing, setWriting] = useState<string | null>(null);
-  const [going, setGoing] = useState("");
+  const [going, setGoing] = useState<SubAgent | null>(null);
   useEffect(() => void loadModels(), []);
   const { provider, model, effort, "swarm.workers": workers } = config;
   const models = state.models ?? [];
@@ -118,7 +118,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
       taken={agents.map((a) => a.name)}
       error={error}
       close={() => setWriting(null)}
-      save={(agent) => send({ type: "save_agent", agent, ...(was && { name: was.name }) })}
+      save={(agent) => send({ type: "save_agent", agent, ...(was && { name: was.name, version: was.version }) })}
     />
   );
   return (
@@ -156,12 +156,13 @@ export function Agents({ state, config, project }: { state: State; config: Confi
           add={writing === "" ? undefined : () => setWriting("")}
           form={writing === "" && form(null)}
           row={(a) =>
-            writing === a.name && a.source === "user" ? (
+            writing === a.name && a.version ? (
               form(a)
             ) : (
               <Row key={a.name} name={a.name} note={a.description} brief>
-                {modelOf(a, a.name)}
-                {a.source === "user" && (
+                {/* A project's agent runs on the model of the main agent. */}
+                {a.source === "user" && modelOf(a, a.name)}
+                {a.version && (
                   <Menu label={t("更多")} icon="more" bare>
                     {(close) => (
                       <>
@@ -178,7 +179,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
                           on={false}
                           pick={() => {
                             close();
-                            setGoing(a.name);
+                            setGoing(a);
                           }}
                         />
                       </>
@@ -208,8 +209,8 @@ export function Agents({ state, config, project }: { state: State; config: Confi
           title={t("移除这个 agent？")}
           text={t("它的说明会从你的配置里删掉。")}
           yes={t("移除")}
-          act={() => void (busy || send({ type: "remove_agent", name: going }))}
-          close={() => setGoing("")}
+          act={() => void (busy || send({ type: "remove_agent", name: going.name, version: going.version }))}
+          close={() => setGoing(null)}
         />
       )}
     </>

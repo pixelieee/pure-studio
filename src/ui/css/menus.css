@@ -101,6 +101,10 @@
     transform: scale(0.98);
   }
 }
+/* Behind three dots stand a few short words. */
+.round:not(.adds, .kinds) + .menu {
+  width: 176px;
+}
 /* The task's name in the title bar. */
 .pick.title {
   min-width: 0;

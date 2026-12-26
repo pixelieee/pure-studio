@@ -49,6 +49,8 @@ export interface SubAgent {
   effort?: string;
   /** What it is told; only of the user's own. */
   prompt?: string;
+  /** Stands for its file as it was read. Only one that has it can be changed: the others are not pure's to write. */
+  version?: string;
 }
 
 /** The user's own instructions for every project. */

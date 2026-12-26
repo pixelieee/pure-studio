@@ -97,7 +97,7 @@ export function SidePane({ state, task }: { state: State; task: Task }): ReactNo
         {row.length > 0 && (
           <>
             <Strip key={task.id} task={task} />
-            <Menu label={t("打开")} icon="plus" bare>
+            <Menu label={t("打开")} icon="plus" bare className="kinds">
               {(close) => <Openers task={task} close={close} />}
             </Menu>
           </>
