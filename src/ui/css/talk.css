@@ -12,27 +12,48 @@
   display: flex;
   container-type: inline-size;
 }
+/* Words that go under the message box fade out above it. */
+.view::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 24px;
+  background: linear-gradient(transparent, var(--bg));
+  pointer-events: none;
+}
 /* Back to the end, for who scrolled away from it. */
-.newest {
+.view > .float {
   position: absolute;
   z-index: 1;
-  left: 50%;
-  bottom: 10px;
-  width: 34px;
-  height: 34px;
+  left: calc(50% - 16px);
+  bottom: 14px;
+}
+.newest {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   background: var(--raise);
-  color: var(--ink);
+  color: var(--ink2);
   box-shadow:
     0 0 0 1px var(--line),
     var(--near);
-  transform: translateX(-50%);
-  transition: opacity var(--shut) var(--ease);
 }
-@starting-style {
-  .newest {
-    opacity: 0;
-  }
+.newest:hover {
+  color: var(--ink);
+}
+.newest > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--shut) var(--state),
+    transform var(--shut) var(--state);
+}
+/* While the task goes on it says so, and is an arrow for who points at it. */
+.newest.busy:not(:hover, :focus-visible) > .icon,
+.newest:is(:hover, :focus-visible) > .beat {
+  opacity: 0;
+  transform: scale(0.7);
 }
 /* One tick for each message, in the margin; the words come out beside it. */
 .rail {
@@ -78,20 +99,13 @@
   position: absolute;
   left: 30px;
   top: 50%;
-  width: max-content;
-  max-width: 320px;
-  padding: 7px 12px;
-  border-radius: 10px;
+  width: 300px;
+  padding: 10px 14px 11px;
+  border-radius: 12px;
   background: var(--raise);
   box-shadow:
     0 0 0 1px var(--line),
     var(--near);
-  font-size: 13px;
-  line-height: 20px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   opacity: 0;
   visibility: hidden;
   transform: translate(-4px, -50%);
@@ -100,6 +114,26 @@
     transform var(--menu),
     visibility var(--menu);
   pointer-events: none;
+}
+.rail b,
+.rail small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rail b {
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: var(--mid);
+}
+.rail small {
+  margin-top: 3px;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--ink3);
 }
 .rail button:hover span,
 .rail button:focus-visible span {
@@ -116,32 +150,21 @@
   }
 }
 .thought {
-  padding: 4px 0;
+  padding: 3px 0;
 }
-.thought .prose {
-  font-size: 14px;
-  line-height: 23px;
-  gap: 8px;
+.thought .prose,
+.glimpse .prose {
+  font-size: 13.5px;
+  line-height: 22px;
+  gap: 6px;
   color: var(--ink3);
 }
-.thought .chip {
+:is(.thought, .glimpse) .chip {
   background: var(--soft);
   color: inherit;
 }
 .rail button:focus-visible {
   outline: none;
-}
-/* While it goes on: the last lines, and what is older fades out above them. */
-.thought.live {
-  max-height: 140px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 48px);
-}
-.thought.live .prose {
-  flex: none;
 }
 .talk {
   position: relative;
@@ -241,7 +264,7 @@
 .item > .thumbs {
   justify-content: flex-end;
 }
-.steps .thumbs {
+.hang .thumbs {
   padding: 4px 0 10px;
 }
 .say .thumbs {

@@ -193,6 +193,35 @@ test("a thought ends with the next word, and folds with the work", () => {
   assert.deepEqual([turn.work.length, turn.answer[0].text], [1, "done"]);
 });
 
+test("the work of a turn folds, and never an answer with it", () => {
+  const parts = (...events) => {
+    const [turn] = turns(
+      apply(
+        EMPTY,
+        [user("go"), ...events].map((e) => ev(e)),
+      ).items,
+    );
+    return [turn.work, turn.answer].map((l) => l.map((i) => i.text ?? i.kind));
+  };
+  const said = (delta) => ({ type: "text", delta });
+  const thought = { type: "thinking", delta: "hm" };
+  const step = call("1", "read", { path: "a.ts" });
+  const long = "x".repeat(300);
+  assert.deepEqual(parts(said("first"), step, said("done")), [["first", "steps"], ["done"]]);
+  assert.deepEqual(parts(step, said("done"), thought), [["steps"], ["done", "hm"]], "a thought after the last words");
+  assert.deepEqual(parts(said("first"), step), [["first", "steps"], []]);
+  assert.deepEqual(parts(step, said(long), call("2", "read", { path: "b.ts" }), said("ok")), [["steps"], [long, "steps", "ok"]]);
+});
+
+test("a step of an edit counts its lines", () => {
+  const edits = [{ old_text: "a\nb\nc", new_text: "a\nB\nB2\nc" }];
+  const t = apply(EMPTY, [ev(user("go")), ev(call("1", "edit", { path: "a.ts", edits })), ev(call("2", "read", { path: "a.ts" }))]);
+  assert.deepEqual(
+    t.items[1].steps.map((s) => s.lines),
+    [{ added: 2, removed: 1 }, undefined],
+  );
+});
+
 test("each quote goes out with its comment, and is found with it again", () => {
   const quotes = [
     { text: "one\n\ntwo lines", words: "why?" },

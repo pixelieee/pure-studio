@@ -160,7 +160,8 @@ test("a running task can be stopped", async () => {
 test("the steps of a task lie on the message box, and what was not finished stays so", async () => {
   await start("steps");
   await app.see(".gist", "1/4坏文件用默认值 · 补一个测试");
-  await app.is("document.querySelectorAll('.step, .todos li').length", 0);
+  // The one step is the file that was read: the checklist is none.
+  await app.is("[...document.querySelectorAll('.step, .todos li')].map(e => e.textContent).join()", "读取config.ts");
   await app.click(".gist");
   await app.see(".todos li.done", "找到读配置的地方");
   await app.see(".todos li.active", "补一个测试");

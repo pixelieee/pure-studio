@@ -68,3 +68,35 @@ test("a row that goes home fades in there, and the rows it leaves glide", async 
     async () => (await app.run("document.querySelector('.projects').getAnimations({ subtree: true }).length")) === 0,
   );
 });
+
+test("the way back to the end is a glide, and the reader can stop it", async () => {
+  await app.type("long");
+  await app.key("Enter");
+  await app.see(".end");
+  // The places it passes, until it has stood still for a while.
+  const go = (stop) =>
+    app.run(`new Promise((done) => {
+      const box = document.querySelector(".talk");
+      box.scrollTop = 0;
+      const seen = [];
+      let still = 0;
+      requestAnimationFrame(function begin() {
+        const button = document.querySelector(".newest");
+        if (!button) return requestAnimationFrame(begin);
+        button.click();
+        requestAnimationFrame(function look() {
+          const at = Math.round(box.scrollTop);
+          still = seen.at(-1) === at ? still + 1 : 0;
+          if (!still) seen.push(at);
+          if (${stop} && seen.length === 3) box.dispatchEvent(new WheelEvent("wheel"));
+          if (still > 12) done({ places: seen.length, left: Math.round(box.scrollHeight - box.scrollTop - box.clientHeight) });
+          else requestAnimationFrame(look);
+        });
+      });
+    })`);
+  const whole = await go(false);
+  assert.ok(whole.places > 4, `it was there after ${whole.places} steps`);
+  assert.ok(whole.left <= 1, `${whole.left} px short of the end`);
+  const stopped = await go(true);
+  assert.ok(stopped.left > 1, "it went on");
+});

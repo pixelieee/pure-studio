@@ -1,7 +1,7 @@
 // The answer the agent gives at once to a message sent while it works. It is set apart from the words of the task.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
-import { Icon } from "../parts/icons.tsx";
+import { Beat, Icon } from "../parts/icons.tsx";
 import type { Aside } from "./asides.ts";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
@@ -14,7 +14,7 @@ export function Reply({ text, missed = false, side = false }: { text: string | n
     <div className="reply" role="note" aria-label={t(side ? "顺便问" : "即时回复")} title={title}>
       <Icon name="reply" size={15} />
       {text === null ? (
-        <span className="beat" role="img" aria-label={t("思考中")} />
+        <Beat label={t("思考中")} />
       ) : (
         <div>
           {text && <Prose text={text} />}

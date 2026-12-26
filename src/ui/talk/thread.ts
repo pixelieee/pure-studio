@@ -17,6 +17,8 @@ export interface Step {
   output: string;
   /** What it gave back to look at: a screenshot. */
   pictures?: string[];
+  /** The lines that an edit adds and takes away. */
+  lines?: { added: number; removed: number };
   /** The user, or the mode, did not let it run. */
   refused?: boolean;
 }
@@ -226,7 +228,10 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       const todos = e.name === "checklist" ? todosOf(e.input) : null;
       // Not a step of the work; words after it begin a new paragraph.
       if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
-      const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "" };
+      const rows = changeOf(e.name, e.input);
+      const count = (kind: Row["kind"]) => rows.filter((r) => r.kind === kind).length;
+      const lines = rows.length ? { added: count("add"), removed: count("del") } : undefined;
+      const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "", ...(lines && { lines }) };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
     case "tool_output":
@@ -319,6 +324,18 @@ export const changed = (t: Thread, end: number, files: FileChange[]): Thread => 
   items: t.items.map((i) => (i.id === end && i.kind === "end" ? { ...i, files } : i)),
 });
 
+/** Words of this length are an answer wherever they stand; shorter ones between two steps only tell how it goes. */
+const AT_LENGTH = 300;
+
+/** Where the answer begins among the thoughts, steps and words of a turn: with its last words, or with the first long ones. */
+function answerFrom(items: readonly Item[]): number {
+  const long = items.findIndex((i) => i.kind === "text" && i.text.length >= AT_LENGTH);
+  if (long >= 0) return long;
+  const last = items.findLastIndex((i) => i.kind === "text");
+  if (last < 0 || items.slice(last).some((i) => i.kind === "steps")) return items.length;
+  return items.slice(0, last).findLastIndex((i) => i.kind !== "text") + 1;
+}
+
 /** The conversation by turns: each begins with something the user said. */
 export function turns(items: readonly Item[]): Turn[] {
   const out: Turn[] = [];
@@ -327,12 +344,9 @@ export function turns(items: readonly Item[]): Turn[] {
     const turn = out.at(-1)!;
     if (item.kind === "user") turn.user = item;
     else if (item.kind === "end") turn.end = item;
-    else if (item.kind === "text" || (item.kind === "thought" && turn.answer.length)) turn.answer.push(item);
     else if (item.kind === "note" && item.note !== "retry") turn.notes.push(item);
-    else {
-      turn.work.push(...turn.answer, item);
-      turn.answer = [];
-    }
+    else turn.work.push(item);
   }
+  for (const turn of out) turn.answer = turn.work.splice(answerFrom(turn.work));
   return out;
 }

@@ -1,24 +1,55 @@
 // A rail beside a long conversation: one tick for each thing the user said, to see where one is and to go back there.
-import { memo, type ReactNode } from "react";
+// Beside the tick under the pointer: what was said, and how the answer begins.
+import { memo, type ReactNode, useMemo } from "react";
 import { useWords } from "../context.ts";
+import { wordsOf } from "../review/notes.ts";
+import type { Turn } from "./thread.ts";
 
 /** Fewer than this need no rail. */
 const FEW = 3;
+const MOST = 200;
 
-/** `here`: the one whose turn is at the top of the view. */
+/** Markdown as one plain line. */
+const plain = (text: string) =>
+  text
+    .slice(0, 3 * MOST)
+    .replace(/^```.*$/gm, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*(#+|[-*+>]|\d+\.|\|)\s+/gm, "")
+    .replace(/[*`|]|__/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MOST);
+
+const said = (turn: Turn) => (turn.user ? wordsOf(turn.user.text).slice(0, MOST) : "");
+
+/** `here`: the place of the turn that is at the top of the view. */
 export const Rail = memo(
-  function Rail({ said, here, go }: { said: string[]; here: number; go: (i: number) => void }): ReactNode {
+  function Rail({ turns, here, go }: { turns: Turn[]; here: number; go: (i: number) => void }): ReactNode {
     const { t } = useWords();
-    if (said.length < FEW) return null;
+    if (turns.length < FEW) return null;
     return (
       <nav className="rail" aria-label={t("你说过的话")}>
-        {said.map((text, i) => (
-          <button key={i} type="button" aria-current={i === here} aria-label={text.slice(0, 200)} onClick={() => go(i)}>
-            <span>{text.slice(0, 200)}</span>
+        {turns.map((turn, i) => (
+          <button key={turn.id} type="button" aria-current={i === here} aria-label={said(turn)} onClick={() => go(i)}>
+            <Card turn={turn} />
           </button>
         ))}
       </nav>
     );
   },
-  (a, b) => a.here === b.here && a.go === b.go && a.said.length === b.said.length,
+  (a, b) => a.here === b.here && a.go === b.go && a.turns.length === b.turns.length && a.turns.at(-1)?.end === b.turns.at(-1)?.end,
+);
+
+const Card = memo(
+  function Card({ turn }: { turn: Turn }): ReactNode {
+    const answer = useMemo(() => plain(turn.answer.map((i) => (i.kind === "text" ? i.text : "")).join(" ")), [turn]);
+    return (
+      <span>
+        <b>{said(turn)}</b>
+        {answer && <small>{answer}</small>}
+      </span>
+    );
+  },
+  (a, b) => a.turn.user === b.turn.user && a.turn.end === b.turn.end,
 );

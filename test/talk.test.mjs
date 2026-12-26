@@ -101,7 +101,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .fold");
   await app.click(".item:last-child .step .over");
-  await app.see(".steps .thumb");
+  await app.see(".hang .thumb");
 });
 
 test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
@@ -185,6 +185,8 @@ test("the rail leads back to what was said, in a conversation of any length", as
     );
   }
   await app.see(".rail [aria-current=true]", "which");
+  await app.see(".rail b", "which three");
+  await app.is("document.querySelectorAll('.rail small')[1].textContent.startsWith('第 0 段：一行 重点 和 code。')", true);
   const landed = (i) =>
     app.run(`new Promise(r => { let last = null, same = 0; const look = () => {
       const top = Math.round(document.querySelectorAll('.column > .item')[${i}].getBoundingClientRect().top - document.querySelector('.talk').getBoundingClientRect().top);
