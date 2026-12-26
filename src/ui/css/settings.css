@@ -51,6 +51,9 @@
 .extension > .setting {
   border-top: 0;
 }
+.extension .under {
+  padding-bottom: 4px;
+}
 .setting .said.link {
   text-align: left;
 }
@@ -74,6 +77,13 @@
 /* Writing one: the form stands where its row is, or will be. */
 .writing {
   padding: 16px 0;
+}
+.writing .seg {
+  align-self: flex-start;
+}
+.pairs button[aria-disabled],
+.pairs button:disabled {
+  visibility: hidden;
 }
 .writing > .hint {
   margin: 0;

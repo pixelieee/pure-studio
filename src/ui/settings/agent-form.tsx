@@ -3,7 +3,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import type { SubAgent } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
 import { Seg } from "../parts/seg.tsx";
-import { Trouble } from "./extensions/parts.tsx";
+import { intoView, Trouble } from "./extensions/parts.tsx";
 
 const READING = ["read", "ls", "glob", "grep"];
 const onlyReads = (tools: readonly string[]) => tools.every((t) => READING.includes(t));
@@ -51,6 +51,7 @@ export function AgentForm({
   };
   return (
     <form
+      ref={intoView}
       className="form writing"
       aria-label={was?.name ?? t("添加 agent")}
       onSubmit={(e) => void submit(e)}

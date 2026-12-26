@@ -7,7 +7,7 @@ import { Entry, Menu } from "../../parts/menu.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
 import { useAgent } from "../agent.ts";
-import { inWords, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
+import { intoView, inWords, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
 
 const EVENTS: Record<string, Word> = {
   SessionStart: "对话开始时",
@@ -63,6 +63,7 @@ function HookForm({
   };
   return (
     <form
+      ref={intoView}
       className="form writing"
       aria-label={t("添加钩子")}
       onSubmit={(e) => void submit(e)}

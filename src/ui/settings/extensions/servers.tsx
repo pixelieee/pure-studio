@@ -171,7 +171,9 @@ export function Servers({ project }: { project: string }): ReactNode {
           )}
         </Row>
         <Motion on={open === s.name} kind="grow">
-          <Details list={about(s)} />
+          <div className="under">
+            <Details list={about(s)} />
+          </div>
         </Motion>
       </div>
     );

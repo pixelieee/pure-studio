@@ -32,6 +32,7 @@ test("a conversation is found by what was said in it, and opens there with the w
   await find("parser json");
   await app.is("[...document.querySelectorAll('.hit.two mark')].map((m) => m.textContent)", ["JSON", "parser"]);
   await app.click(".hit.two", "一段很长的对话");
+  await app.see(".prose", "The JSON parser stops");
   await app.is(inView, true);
   await app.is("[...CSS.highlights.get('found')].map(String).sort()", ["JSON", "parser"]);
 });

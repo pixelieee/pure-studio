@@ -4,7 +4,7 @@ import { useWords } from "../../context.ts";
 import { IconButton } from "../../parts/icons.tsx";
 import { Seg } from "../../parts/seg.tsx";
 import type { Word } from "../../words.ts";
-import { Trouble } from "./parts.tsx";
+import { intoView, Trouble } from "./parts.tsx";
 import { type Draft, EMPTY, type Pair, readConfig, splitCommand } from "./server-text.ts";
 
 /** Names with values, a row each; there is always one empty row to type in. */
@@ -86,6 +86,7 @@ export function ServerForm({
   };
   return (
     <form
+      ref={intoView}
       className="form writing"
       aria-label={was?.name ?? t("添加 MCP 服务器")}
       onSubmit={(e) => void submit(e)}

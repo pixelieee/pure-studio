@@ -101,6 +101,9 @@ export function Row({
   );
 }
 
+/** For a form that opens: all of it can be seen, with its buttons. */
+export const intoView = (form: HTMLElement | null): void => form?.scrollIntoView({ block: "nearest" });
+
 /** On or off, for a row that says itself what. */
 export const Toggle = ({ name, on, busy, set }: { name: string; on: boolean; busy: boolean; set: (on: boolean) => void }): ReactNode => (
   <button type="button" role="switch" className="switch" aria-label={name} aria-checked={on} disabled={busy} onClick={() => set(!on)} />
