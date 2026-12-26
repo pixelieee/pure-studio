@@ -35,10 +35,6 @@ const start = async (text) => {
   await app.type(text);
   await app.key("Enter");
 };
-const open = async () => {
-  await app.key("D", 2 + 8);
-  await app.see(".file");
-};
 /** Put the pointer on a line of the changes. */
 const point = async (text) => {
   await app.see(".lines tr", text);
@@ -58,7 +54,10 @@ test("comments stay with their lines and go out together, also while the task ru
   put("new.txt", "a\nb\n");
   await start("which first");
   await app.see(".end");
-  await open();
+  await app.key("D", 2 + 8);
+  await app.click(".sub button.name"); // there once it is known what the task changed: nothing
+  await app.click(".menu .entry", "全部未提交的改动");
+  await app.see(".file");
   await app.gone(".deal");
   await app.is("document.querySelector('.mark-line.seen')", null);
   await point("items.reduce");
@@ -83,7 +82,8 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，写评论");
   await app.is("document.querySelectorAll('.comment').length", 1);
 
-  // Half written, it is still there after another tab; and the line has moved meanwhile.
+  // Half written, it is still there after another tab; and the line has moved meanwhile. The pane shows the changes of
+  // the task now, in which the line is not a new one.
   await app.click(".comment .words");
   await app.see(".comment textarea:focus");
   await write("要返回 0");
