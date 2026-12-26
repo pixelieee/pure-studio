@@ -10,7 +10,7 @@ import type { T } from "../words.ts";
 import { fileActions, Kind } from "./file-name.tsx";
 import { KindIcon, NAMES } from "./openers.tsx";
 import { useRowDrag } from "./row-drag.ts";
-import { baseOf, foldersOf, idOf, type Tab } from "./tabs.ts";
+import { baseOf, foldersOf, idOf, isShort, partsOf, type Tab } from "./tabs.ts";
 
 /** The name of a tab in the page, and that of what it shows. */
 export const domIdOf = (id: string): string => `tab-${encodeURIComponent(id)}`;
@@ -40,6 +40,17 @@ function Sign({ tab }: { tab: Tab }): ReactNode {
   if (tab.kind === "file") return <Kind path={tab.path} />;
   if (tab.kind === "web" && tab.now.loading) return <Spinner />;
   return <KindIcon kind={tab.kind} size={15} />;
+}
+
+function FileTab({ name, folder }: { name: string; folder: string | false | undefined }): ReactNode {
+  const [stem, ending] = partsOf(name);
+  return (
+    <span className="cut ended">
+      <span>{stem}</span>
+      {ending}
+      {folder && <small>{folder}</small>}
+    </span>
+  );
 }
 
 const focusTab = (id: string) => document.getElementById(domIdOf(id))?.focus();
@@ -110,7 +121,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
           // biome-ignore lint/a11y/noStaticElementInteractions: what the mouse does here, the keys do on the button inside
           <div
             key={id}
-            className={`tab is-${tab.kind}${held?.id === id ? " lifted" : ""}`}
+            className={`tab is-${tab.kind}${isShort(name) ? " short" : ""}${held?.id === id ? " lifted" : ""}`}
             data-on={on || undefined}
             style={by ? { transform: `translateX(${by}px)` } : undefined}
             title={hintFor(tab)}
@@ -134,10 +145,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
               onKeyDown={(e) => key(e, id)}
             >
               <Sign tab={tab} />
-              <span className="cut">
-                {name}
-                {folder && <small>{folder}</small>}
-              </span>
+              {tab.kind === "file" ? <FileTab name={name} folder={folder} /> : <span className="cut">{name}</span>}
             </button>
             <button
               type="button"

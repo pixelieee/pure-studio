@@ -78,6 +78,15 @@ export function beside(tabs: Tabs, by: number): string {
 
 export const baseOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
+/** The name of a file and its ending apart: where there is little room the name gives way, and the ending stays. */
+export function partsOf(name: string): [string, string] {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && name.length - dot <= 6 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+}
+
+/** Whether a name is always there in full: cut to so little it would tell nothing. Chinese letters take the room of two. */
+export const isShort = (name: string): boolean => [...name].reduce((n, c) => n + (c > "\u2e7f" ? 2 : 1), 0) <= 16;
+
 /** For each file that shares its name with another one in the row: the folder that tells them apart. */
 export function foldersOf(tabs: Tabs): Map<string, string> {
   const files = tabs.row.flatMap((t) => (t.kind === "file" ? [t.path] : []));

@@ -85,10 +85,14 @@
 .tab [role="tab"]:active {
   transform: none;
 }
-/* These have short names, which are always there in full. */
-.tab:is(.is-changes, .is-files, .is-crew) {
+/* What is short is always there in full. */
+.tab.short {
   flex: none;
   min-width: 0;
+}
+/* An address of this computer keeps its port. */
+.tab.is-web:not(.short) {
+  min-width: 170px;
 }
 /* The end of a name that is too long fades, and gives way to the × where there is one. A short one has room for both. */
 .tab .cut {
@@ -100,6 +104,48 @@
 .tab:hover .cut,
 .tab[data-on] .cut {
   --till: 22px;
+}
+/* A file keeps its ending: what stands before it fades instead where it is cut, which is where it could be scrolled. */
+@property --cut {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cut {
+  from,
+  to {
+    --cut: 10px;
+  }
+}
+.tab .cut.ended {
+  flex: 1;
+  display: flex;
+  padding: 0;
+  mask: none;
+}
+.ended > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask: linear-gradient(90deg, #000 calc(100% - var(--cut)), transparent);
+  animation: cut linear both;
+  animation-timeline: scroll(self inline);
+}
+.ended > small {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The room for the ×: it goes first, unless the × is there. */
+.ended::after {
+  content: "";
+  flex: 0 100000 32px;
+}
+.tab:hover .ended::after,
+.tab[data-on] .ended::after {
+  flex-shrink: 0;
+  flex-basis: 26px;
 }
 .tab small {
   margin-left: 6px;

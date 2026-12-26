@@ -57,6 +57,20 @@ test("what the task made comes first, five of it, and opens as a tab; its change
   await app.see(".sub .name", "这个任务的改动");
 });
 
+test("a picture that the task made is its own sign", async () => {
+  await start("which picture");
+  await app.see(".end");
+  const dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  fs.writeFileSync(path.join(project, "dot.png"), Buffer.from(dot, "base64"));
+  put("beside.txt", "x\n");
+  await app.type("which more");
+  await app.key("Enter");
+  await app.see("header .changes .ok");
+  await app.click("header .glance");
+  await app.see(`${card} .fact:has(.tiny)`, "dot.png");
+  await app.key("Escape");
+});
+
 test("what runs is there with its time and an end of its own, and Escape closes the card but stops nothing", async () => {
   await start("swarm it");
   await app.see(".ask");

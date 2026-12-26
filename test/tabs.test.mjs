@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { beside, drop, foldersOf, frontTab, idOf, lastOf, move, NO_TABS, put, runsIn } from "../src/ui/pane/tabs.ts";
+import { beside, drop, foldersOf, frontTab, idOf, isShort, lastOf, move, NO_TABS, partsOf, put, runsIn } from "../src/ui/pane/tabs.ts";
 import { agent, app, openShared, project, start } from "./shared.mjs";
 import { openApp } from "./window.mjs";
 
@@ -140,6 +140,28 @@ test("files open by a search, change their places under the mouse, and close by 
   await app.see(".begins");
   await app.key("w", 2);
   await app.gone(".review");
+});
+
+test("a name that has too little room keeps its ending", async () => {
+  assert.deepEqual(partsOf("package.json"), ["package", ".json"]);
+  assert.deepEqual(partsOf(".gitignore"), [".gitignore", ""]);
+  for (const name of ["tsconfig.json", "localhost:4999", "改动", "一二三四五六七八"]) assert.ok(isShort(name), name);
+  for (const name of ["localhost:5173/slow", "一二三四五六七八九"]) assert.ok(!isShort(name), name);
+  assert.deepEqual(partsOf("a.b.test.mjs"), ["a.b.test", ".mjs"]);
+  const names = ["a-name-that-is-long.json", "another-name-that-is.toml", "one-more-long-name.yaml", "the-last-long-name.html"];
+  for (const name of names) put_(name, "x");
+  for (const name of names) await open(name);
+  const ends = `[...document.querySelectorAll('.tab .ended')].map(e => {
+    const range = document.createRange();
+    range.selectNode(e.childNodes[1]);
+    const [ending, all, stem] = [range, e, e.firstChild].map(x => x.getBoundingClientRect());
+    return ending.right <= all.right + 1 && stem.width > 20 && e.firstChild.scrollWidth > stem.width;
+  })`;
+  await app.is(ends, [true, true, true, true]);
+  for (const name of names) {
+    await app.click(`.tab .shutter[aria-label*='${name}']`);
+    await app.gone(".tab", name);
+  }
 });
 
 test("the keys walk along the row, move a tab and close it", async () => {

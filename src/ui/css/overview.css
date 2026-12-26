@@ -44,6 +44,14 @@
 .fact .kind {
   margin: 0 -2px;
 }
+.tiny {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0 -2px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--soft);
+}
 .fact .icon {
   color: var(--ink2);
 }

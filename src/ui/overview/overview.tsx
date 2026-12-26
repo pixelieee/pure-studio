@@ -16,6 +16,7 @@ import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
+import { isPicture, Thumbnail } from "./thumb.tsx";
 
 /** Files shown before the user asks for the rest. */
 const MOST = 5;
@@ -106,7 +107,7 @@ function Place({ task, about, leave }: { task: Task; about: About; leave: (then:
   );
 }
 
-function Made({ files, leave }: { files: FileChange[]; leave: (then: () => void) => () => void }): ReactNode {
+function Made({ project, files, leave }: { project: string; files: FileChange[]; leave: (then: () => void) => () => void }): ReactNode {
   const { t, lang } = useWords();
   const [whole, setWhole] = useState(false);
   // What is new comes before what was there already.
@@ -115,10 +116,10 @@ function Made({ files, leave }: { files: FileChange[]; leave: (then: () => void)
   if (!here.length) return null;
   return (
     <Part name={t("产出")}>
-      {(whole ? here : here.slice(0, MOST)).map(({ path }) => (
+      {(whole ? here : here.slice(0, MOST)).map(({ path, id }) => (
         <Row
           key={path}
-          icon={<Kind path={path} />}
+          icon={isPicture(path) ? <Thumbnail project={project} path={path} id={id} /> : <Kind path={path} />}
           name={baseName(path)}
           note={path.includes("/") && path.slice(0, path.lastIndexOf("/"))}
           hint={path}
@@ -203,7 +204,7 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
   return (
     <>
       <Place task={task} about={about} leave={leave} />
-      <Made files={files} leave={leave} />
+      <Made project={task.project} files={files} leave={leave} />
       {files.length > 0 && (
         <Part name={t("改动")}>
           <Row
