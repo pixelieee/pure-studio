@@ -120,6 +120,8 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       unfold: false,
       awake: false,
       shell: "",
+      hints: true,
+      hinted: [],
     },
   );
   writeSettings(file, checkSettings({ theme: "dark" }));

@@ -33,6 +33,10 @@ export interface Settings {
   awake: boolean;
   /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
   shell: string;
+  /** Say at the end of a task that it can be put away, or that its conversation is long. */
+  hints: boolean;
+  /** Sessions that had such a line: none gets a second one. */
+  hinted: string[];
 }
 
 export interface Boot {

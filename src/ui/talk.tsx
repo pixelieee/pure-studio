@@ -4,6 +4,7 @@ import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { Failure } from "./failure.tsx";
 import { FileLink, FileName } from "./file-name.tsx";
+import { HintLine } from "./hint.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { wordsOf } from "./notes.ts";
@@ -353,6 +354,7 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
             </div>
           ))}
           {running && !asks.length && <Now thread={thread} />}
+          <HintLine />
           <Asides asides={asides} />
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">

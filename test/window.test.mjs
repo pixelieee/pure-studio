@@ -878,6 +878,8 @@ test("the language and the look change at once and are kept", async () => {
       unfold: false,
       awake: false,
       shell: "",
+      hints: true,
+      hinted: [],
     },
   );
   await app.key("-", 2);

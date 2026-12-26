@@ -14,13 +14,14 @@ import type {
   SkillEntry,
 } from "../shared/protocol.ts";
 import { asked, leftOver, replied, unanswered } from "./asides.ts";
+import { allCommitted, type Hint, hintFor } from "./hints.ts";
 import type { Note } from "./notes.ts";
 import { noticeOf } from "./notices.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
-import type { Packed } from "./tokens.ts";
+import { fullness, type Packed } from "./tokens.ts";
 import { follow as followed, type Place, step, type Trail } from "./trail.ts";
 import { fold, look, type Tree, UNOPENED } from "./tree.ts";
 import { langOf, translator, type Word } from "./words.ts";
@@ -62,6 +63,8 @@ export interface Task {
   mended?: boolean;
   /** Comments on lines of its changes, until they are sent. */
   notes?: Note[];
+  /** What to propose at its end; once in its life. */
+  hint?: Hint;
 }
 
 /** What the pane beside a task can show. */
@@ -308,9 +311,10 @@ function onNews(news: TaskNews[]): void {
       void known.then(() => christen(n.task));
     }
     if (before.thread.running && !after.thread.running) {
-      void tell(n.task);
+      const told = tell(n.task);
       if (after.live) {
         void refresh(n.task).then(() => {
+          void told.then(() => suggest(n.task));
           void christen(n.task).then(() => list(n.task, after.project));
           settle();
         });
@@ -388,6 +392,30 @@ async function tell(id: string): Promise<void> {
   }
   change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
   if (state.review && state.open === id) await load(task, wanted);
+}
+
+/** Propose to put a task away or to go on in a new one, when there is a reason and it was not proposed before. */
+export async function suggest(id: string): Promise<void> {
+  const allowed = (task = taskOf(id)): task is Task => {
+    const { hints = false, hinted = [] } = state.boot?.settings ?? {};
+    return !!task?.state?.session && hints && !task.hint && !hinted.includes(task.state.session) && restful(task);
+  };
+  const before = taskOf(id);
+  if (!allowed(before)) return;
+  // Nothing is asked of git for a task that changed nothing.
+  const open = before.files?.length ? await window.studio.changes(before.project).catch(() => null) : null;
+  const task = taskOf(id); // it may have gone on meanwhile
+  if (!allowed(task)) return;
+  const committed = !!open && allCommitted(task.files, open);
+  const hint = hintFor(task.thread, { committed, percent: fullness(task.state, task.packed)?.percent ?? 0 });
+  if (!hint) return;
+  change(id, (t) => ({ ...t, hint }));
+  save({ hinted: [...state.boot!.settings.hinted, task.state!.session!] });
+}
+
+export function noHints(): void {
+  save({ hints: false });
+  set({ tasks: state.tasks.map(({ hint: _, ...t }) => t) });
 }
 
 /** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
@@ -995,6 +1023,7 @@ async function load({ id, project }: Task, of: Pane["of"]): Promise<void> {
   } catch (e) {
     if (mine === loads && state.open === id) set({ review: { of, files: [] }, trouble: reason(e) });
   }
+  void suggest(id); // a commit in the pane reads the changes again
 }
 
 function turnTo(task: Task, tab: Tab, crew: string | null = null): void {

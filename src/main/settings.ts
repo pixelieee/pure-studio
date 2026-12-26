@@ -17,7 +17,11 @@ const DEFAULTS: Settings = {
   unfold: false,
   awake: false,
   shell: "",
+  hints: true,
+  hinted: [],
 };
+/** Of the sessions that had a hint, the latest are remembered. */
+const HINTED = 500;
 
 const wants = (notify: unknown, about: string): boolean =>
   typeof notify === "object" && notify !== null ? (notify as Record<string, unknown>)[about] !== false : notify !== false;
@@ -44,6 +48,8 @@ export function checkSettings(v: unknown): Settings {
     unfold: o.unfold === true,
     awake: o.awake === true,
     shell: typeof o.shell === "string" ? o.shell : DEFAULTS.shell,
+    hints: o.hints !== false,
+    hinted: ids(o.hinted).slice(-HINTED),
   };
 }
 

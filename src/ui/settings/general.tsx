@@ -33,7 +33,7 @@ const NOTICES: [Notice, Word][] = [
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
-  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell } = settings;
+  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
   // A language is named in itself, so whoever needs it can find it.
   const langs: [Lang, string][] = [
     ["system", t("跟随系统")],
@@ -58,6 +58,7 @@ export function General({ state }: { state: State }): ReactNode {
           pick={(v) => save({ meanwhile: v })}
         />
         <Switch name={t("做完后收起过程")} on={!unfold} set={(on) => save({ unfold: !on })} />
+        <Switch name={t("任务结束后建议归档或新开")} on={hints} set={(on) => save({ hints: on })} />
       </Group>
       <Group title={t("桌面通知")} foot={t("只在窗口不在前台时通知")}>
         {NOTICES.map(([about, name]) => (
