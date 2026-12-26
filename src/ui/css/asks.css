@@ -9,13 +9,39 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* What is long scrolls inside, so that the conversation, the buttons and the message box stay in sight. */
+  max-height: min(60vh, 480px);
   user-select: text;
 }
 .title {
+  flex: none;
+  min-height: 28px;
   display: flex;
   align-items: center;
   gap: 10px;
   font-weight: var(--mid);
+}
+.title h2 {
+  margin: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.told,
+.choices {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.told {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.told > * {
+  flex: none;
+}
+.ask > .buttons {
+  flex: none;
 }
 .badge {
   width: 28px;
@@ -33,11 +59,9 @@
   color: var(--ink3);
 }
 .what {
-  max-height: 200px;
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--soft);
-  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -84,8 +108,8 @@
 
 /* What an edit would change. */
 .change {
+  border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--line);
   overflow: hidden;
 }
 .file-row {
@@ -97,9 +121,30 @@
   border-bottom: 1px solid var(--soft);
 }
 .change .lines {
-  max-height: min(260px, 32vh);
   padding: 6px 0;
-  overflow: auto;
+  overflow-x: auto;
+}
+/* What else a call is given. */
+.rest {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.rest div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+}
+.rest dt {
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.rest dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .change td:first-child {
   width: 10px;
@@ -121,9 +166,10 @@
   justify-content: center;
   border-radius: 0 8px 8px 0;
 }
-.split .pick.more,
-.split .pick.more .icon {
+.split .pick.more {
   background: var(--solid);
+}
+.split .pick.more .icon {
   color: var(--on);
 }
 /* The rule is shown whole, on more lines if need be: it says what will not be asked again. */
@@ -147,26 +193,73 @@
   min-width: 0;
   height: 32px;
 }
-.option {
-  width: 100%;
-  margin-top: 6px;
-  padding: 8px 12px;
+/* The choices are rows with the number of their key, and the last row takes an answer of one's own. */
+.choices {
+  margin: 0 -8px;
+  padding: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+}
+.option,
+.own {
+  flex: none;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--soft);
+  text-align: left;
+  transition: background var(--quick);
 }
 .option:hover,
-.option[aria-pressed="true"] {
+.option:focus,
+.own:hover,
+.own:focus-within {
   background: var(--hov);
-}
-.option[aria-pressed="true"] {
-  box-shadow: 0 0 0 1px var(--acc);
 }
 .option small {
   display: block;
   font-size: 13px;
   line-height: 20px;
   color: var(--ink3);
+}
+.nth {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--ink2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.option[aria-pressed="true"] .nth {
+  background: var(--solid);
+  color: var(--on);
+}
+.option[aria-pressed="true"] .nth .icon {
+  color: inherit;
+}
+.own input {
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.pages {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink3);
+  font-size: 13px;
+  font-weight: var(--weight);
+  font-variant-numeric: tabular-nums;
 }

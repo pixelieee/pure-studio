@@ -156,6 +156,24 @@ function prompt(content, images = []) {
     };
     return;
   }
+  if (content.includes("choose")) {
+    const first = {
+      question: "配置坏了怎么办？",
+      header: "配置",
+      options: [{ label: "用默认值", description: "照常启动，提示一次" }, { label: "停下来" }],
+    };
+    const second = {
+      question: "要补哪些测试？",
+      header: "测试",
+      options: [{ label: "单元测试" }, { label: "窗口测试" }],
+      multiSelect: true,
+    };
+    after = (_, message) => {
+      text(`答案：${JSON.stringify(message.answers ?? null)}`);
+      done();
+    };
+    return say({ type: "question_request", id: "q", questions: content.includes("two") ? [first, second] : [first] });
+  }
   const asks = (name, input, permission, always) => {
     say({ type: "tool_call", id: "9", name, input });
     say({ type: "approval_request", id: "9", name, input, permission, always });
@@ -165,6 +183,10 @@ function prompt(content, images = []) {
       done();
     };
   };
+  if (content.includes("issue")) {
+    const input = { owner: "me", title: "总价不对", labels: ["bug"], body: "数量没有乘进去。\n两件商品按一件算。" };
+    return asks("mcp__github__create_issue", input, "mcp", "mcp__github__create_issue");
+  }
   // After the test there is a space that shows nothing, and a sign that turns the direction of the text.
   if (content.includes("unseen")) return asks("shell", { command: "npm test\u3164\u202e; rm x\nls" }, "exec", "");
   if (content.includes("chain")) {
@@ -235,6 +257,7 @@ input.on("line", (line) => {
       else say({ type: "subagent_end", path: by, stopReason: "interrupted", usage }, by);
       return reply({ type: "worker", name: m.name, role: "general", state: m.type === "stop_worker" ? "stopped" : "working" });
     }
+    case "answer":
     case "approve":
       return after?.(m.allow, m);
     case "interrupt":

@@ -83,6 +83,8 @@ export type Ask =
       reason: string;
       always: string;
       change: Row[];
+      /** What else the call is given, by name: nothing of it is kept from the user. */
+      rest: [name: string, value: string][];
     }
   | { kind: "question"; id: string; agent: string; questions: Question[] };
 
@@ -125,6 +127,21 @@ export function whatOf(input: Record<string, unknown>): string {
     if (typeof input[k] === "string" && input[k]) return input[k];
   return "";
 }
+
+/** The input fields that neither `whatOf` nor the lines of a change show. A tool of an MCP server shows all of them. */
+export function restOf(tool: string, input: Record<string, unknown>): [string, string][] {
+  if (changeOf(tool, input).length) return [];
+  const what = tool.startsWith("mcp__") ? "" : whatOf(input);
+  return Object.entries(input)
+    .filter(([, v]) => v !== undefined && !(what && v === what))
+    .map(([k, v]) => [k, typeof v === "string" ? v : inJson(v)]);
+}
+
+/** A short value on one line, a long one spread out. */
+const inJson = (v: unknown): string => {
+  const line = JSON.stringify(v) ?? "";
+  return line.length > 60 ? JSON.stringify(v, null, 2) : line;
+};
 
 /** An item before it has its number. A plain Omit would lose the union. */
 type NewItem = Item extends infer I ? (I extends Item ? Omit<I, "id"> : never) : never;
@@ -187,6 +204,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
           reason: e.reason ?? "",
           always: e.always ?? "",
           change: changeOf(e.name, e.input),
+          rest: restOf(e.name, e.input),
         },
       ],
     };

@@ -1,5 +1,8 @@
 /* The foot of a task: the message box and the checklist on it. */
 .foot {
+  /* Above the fade at the end of the conversation, which would wash out the edge of the box. */
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 100%;
   max-width: 796px;

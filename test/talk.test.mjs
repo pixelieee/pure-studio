@@ -222,3 +222,66 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   await app.click(".whole[open] button");
   await app.gone(".whole[open]");
 });
+
+test("one choice is the answer; several questions come one by one, and there is always room for one's own words", async () => {
+  await start("choose");
+  await app.see(".ask .option:focus", "用默认值");
+  // A key that comes with the card was meant for something else.
+  await app.key("2");
+  await app.is("document.querySelectorAll('.ask').length", 1);
+  await app.click(".ask .option", "停下来");
+  await app.see(".prose", '答案：[["停下来"]]');
+  await app.is("document.activeElement.id", "message");
+
+  await start("choose two");
+  await app.see(".ask h2", "配置坏了怎么办？");
+  await app.see(".ask .pages", "1 / 2");
+  await app.run("document.querySelector('.own input').focus()");
+  await app.call("Input.insertText", { text: "先问我" });
+  await app.key("Enter");
+  await app.see(".ask h2", "要补哪些测试？");
+  await app.is("document.querySelector('.ask .main').disabled", true);
+  await app.click(".ask .option", "单元测试");
+  await app.click(".ask .option", "窗口测试");
+  await app.click(".ask .main", "回答");
+  await app.see(".prose", '答案：[["先问我"],["单元测试","窗口测试"]]');
+
+  await start("choose nothing");
+  await app.click(".ask .plain", "跳过");
+  await app.see(".prose", "答案：null");
+});
+
+test("a card stays inside a small window, with its buttons and the message box in sight", async () => {
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 480, deviceScaleFactor: 1, mobile: false });
+  try {
+    for (const words of ["choose", "chain", "change it"]) {
+      await start(words);
+      await app.see(".ask .buttons");
+      await app.run("Promise.allSettled(document.getAnimations().map(a => a.finished))");
+      const [card, buttons, box, head] = await app.run(
+        "['.ask', '.ask .buttons', '#message', 'header'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => ({ top: r.top, bottom: r.bottom }))",
+      );
+      assert.ok(card.top >= head.bottom, `${words}: the card begins at ${card.top}`);
+      assert.ok(buttons.bottom <= card.bottom && box.bottom <= 480, words);
+      await app.click(".ask .buttons button");
+      if (words !== "choose") await app.key("Enter");
+      await app.gone(".ask");
+    }
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});
+
+test("a call of an MCP server shows all that it is given", async () => {
+  await start("issue");
+  await app.see(".ask h2", "允许 github 使用 create_issue 吗？");
+  assert.deepEqual(await app.run("[...document.querySelectorAll('.rest dt')].map(e => e.textContent)"), [
+    "owner",
+    "title",
+    "labels",
+    "body",
+  ]);
+  await app.see(".rest dd", "两件商品按一件算。");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+});
