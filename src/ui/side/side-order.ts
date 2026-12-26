@@ -22,6 +22,9 @@ export interface Row {
   old: boolean;
 }
 
+/** What a row stands for, and where it is. */
+export type Spot = Pick<Row, "project" | "task" | "meta">;
+
 export interface Order {
   active: Row[];
   projects: Record<string, Row[]>;
@@ -44,6 +47,18 @@ function settle(rows: Row[], before: readonly Row[], was: (r: Row) => Row | unde
     above = row;
   }
   return placed;
+}
+
+/** The tasks that the user wants at hand, whatever their project. */
+export function pinnedOf(state: Pick<State, "boot" | "tasks" | "saved">): Spot[] {
+  const { pinned, archived, projects } = state.boot!.settings;
+  return pinned.flatMap((id): Spot[] => {
+    const project = projects.find((p) => state.saved[p]?.some((s) => s.id === id));
+    const meta = project && state.saved[project]!.find((s) => s.id === id);
+    const task = state.tasks.find((k) => k.state?.session === id);
+    if (task) return [{ project: task.project, task, ...(meta && { meta }) }];
+    return meta && !archived.includes(id) ? [{ project, meta }] : [];
+  });
 }
 
 /** `before` is the order on screen, and `held` whether the pointer is on it. */
@@ -70,7 +85,7 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
     if (held && old && (!isFront(r) || before!.front === front)) return Math.min(old.crew, workers.length);
     return !over && (r.task.thread.running || isFront(r)) ? workers.length : 0;
   };
-  const row = (r: Pick<Row, "project" | "task" | "meta">): Row => {
+  const row = (r: Spot): Row => {
     const made: Row = { ...r, key: r.task?.state?.session ?? r.task?.id ?? r.meta!.id, crew: 0, old: false };
     return { ...made, crew: crewOf(made) };
   };
@@ -102,4 +117,20 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
   const at = (r: Row) => state.tasks.indexOf(r.task!);
   up.sort((a, b) => Number(waits(b)) - Number(waits(a)) || at(b) - at(a));
   return { active: settle(up, before?.active ?? [], was, fixed), projects: under, front };
+}
+
+/** The order on screen: what comes next starts from it. */
+let screen: Order | null = null;
+
+export function arrange(state: State, held: boolean): Order {
+  screen = order(state, screen, held);
+  return screen;
+}
+
+/** All rows that stand in the sidebar, from top to bottom, without what is folded away. */
+export function shown(state: State): Spot[] {
+  const { active, projects } = order(state, screen, true);
+  const { folded } = state.boot!.settings;
+  const under = Object.entries(projects).flatMap(([path, rows]) => (folded.includes(path) ? [] : rows.filter((r) => !r.old)));
+  return [...pinnedOf(state), ...active, ...under];
 }

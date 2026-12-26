@@ -1,6 +1,7 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
 import type { Settings } from "../shared/bridge.ts";
 import { pressed } from "./parts/press.ts";
+import { openAt, stepTask } from "./side/step.ts";
 import { resize } from "./state/settings.ts";
 import { front, isPinned, restful, type State } from "./state/state.ts";
 import { archive, newTask, pin, setUnread, startNaming } from "./state/tasks.ts";
@@ -31,7 +32,7 @@ export interface Shortcut {
   /** A shell keeps the keys it may have a use for; this one works in a terminal too. */
   everywhere?: true;
   /** What it does anywhere in the window. Without it, the place where it works handles the key itself. */
-  run?: (s: State) => void;
+  run?: (s: State, e: KeyboardEvent) => void;
   /** Whether there is something to do. If not, the key stays with what has the focus. */
   when?: (s: State) => boolean;
 }
@@ -47,6 +48,10 @@ export const ANYWHERE: Shortcut[] = [
   { name: "搜索", keys: ["Ctrl", "K"], run: () => find() },
   { name: "后退", keys: ["Alt", "←"], run: () => go("back") },
   { name: "前进", keys: ["Alt", "→"], run: () => go("forward") },
+  { name: "上一个任务", keys: ["Alt", "↑"], run: () => stepTask(-1) },
+  { name: "下一个任务", keys: ["Alt", "↓"], run: () => stepTask(1) },
+  { name: "第 1–9 个任务", keys: ["Ctrl", "1–9"], run: (_, e) => openAt(Number(e.key) - 1) },
+  { name: "回到输入框", keys: ["Ctrl", "L"], run: () => document.getElementById("message")?.focus() },
   { name: "收起或展开侧栏", keys: ["Ctrl", "B"], run: (s) => !s.settings && toggleSide() },
   {
     name: "查看改动",
@@ -139,5 +144,5 @@ export function press(e: KeyboardEvent, s: State): void {
   const hit = [...ANYWHERE, ...ON_TASK, ...IN_TASK].find((k) => k.run && pressed(e, k.keys) && (k.when?.(s) ?? true));
   if (!hit) return;
   e.preventDefault();
-  hit.run!(s);
+  hit.run!(s, e);
 }

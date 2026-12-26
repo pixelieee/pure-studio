@@ -16,7 +16,8 @@ import { useGlide } from "./glide.ts";
 import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
 import { projectActions, taskActions } from "./side-actions.ts";
-import { type Order, order, type Row } from "./side-order.ts";
+import { arrange, pinnedOf, type Row } from "./side-order.ts";
+import { useOneStop, walk } from "./walk.ts";
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
 function Line({
@@ -109,15 +110,13 @@ function Saved({
 /** Tasks of any project that the user wants at hand. */
 function Pinned({ state, now }: { state: State; now: number }): ReactNode {
   const { t, lang } = useWords();
-  const { pinned, archived, projects } = state.boot!.settings;
-  const rows = pinned.flatMap((id) => {
-    const project = projects.find((p) => state.saved[p]?.some((s) => s.id === id));
-    const meta = project && state.saved[project]!.find((s) => s.id === id);
-    const task = state.tasks.find((k) => k.state?.session === id);
-    if (task)
-      return [<Open key={id} task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />];
-    return meta && !archived.includes(id) ? [<Saved key={id} meta={meta} project={project} now={now} on={state.opening === id} />] : [];
-  });
+  const rows = pinnedOf(state).map(({ project, task, meta }) =>
+    task ? (
+      <Open key={task.state!.session} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} />
+    ) : (
+      <Saved key={meta!.id} meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
+    ),
+  );
   return rows.length ? (
     <section>
       <div className="group">{t("已置顶")}</div>
@@ -191,12 +190,11 @@ export function Sidebar({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const now = Date.now();
   const [held, setHeld] = useState(false);
-  const last = useRef<Order | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  last.current = order(state, last.current, held);
-  const { active, projects } = last.current;
+  const { active, projects } = arrange(state, held);
   const places = [active, ...Object.values(projects)].map((rows) => rows.flatMap((r) => (r.old ? [] : [r.key, r.crew])).join());
   useGlide(box, places.join("|"));
+  useOneStop(box);
   return (
     <nav aria-label={t("任务")}>
       <div>
@@ -206,7 +204,14 @@ export function Sidebar({ state }: { state: State }): ReactNode {
           <kbd>Ctrl N</kbd>
         </button>
       </div>
-      <div ref={box} className="projects scroll" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the arrow keys walk between the buttons in it */}
+      <div
+        ref={box}
+        className="projects scroll"
+        onKeyDown={walk}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+      >
         <Pinned state={state} now={now} />
         {active.length > 0 && (
           <section>
