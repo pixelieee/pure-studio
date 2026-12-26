@@ -23,6 +23,9 @@ export type AgentEvent =
   | { type: "approval_request"; id: string; name: string; input: Record<string, unknown>; permission: string; reason?: string }
   | { type: "approval"; id: string; allow: boolean }
   | { type: "question_request"; id: string; questions: Question[] }
+  /** A sub-agent or a worker of a swarm; its own events come with `agent` set to its path. */
+  | { type: "subagent_start"; path: string }
+  | { type: "subagent_end"; path: string; stopReason: string; error?: string }
   | { type: "retry"; reason: string }
   | { type: "failure"; message: string }
   | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };
