@@ -74,7 +74,7 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 function Header({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const task = front(state);
-  const tools = !!state.boot && state.asked && !needsKey(state);
+  const tools = furnished(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
@@ -125,6 +125,8 @@ function Header({ state }: { state: State }): ReactNode {
 
 /** Nothing can be asked before there is a service to ask. */
 const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
+/** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
+const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
 
 function Stage({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -204,7 +206,7 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const side = !!state.settings || (state.side && state.asked && !needsKey(state));
+  const side = !!state.settings || (state.side && furnished(state));
   return (
     <WordsContext value={words}>
       <ContextMenu />

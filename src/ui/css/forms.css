@@ -99,12 +99,22 @@
   position-area: bottom span-left;
 }
 /* The address of a service of one's own takes two rows of two, so that the button stays in view. */
-.form.own {
+.form.two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(12, 1fr);
 }
-.form.own > :is(.go, .refused, .buttons) {
+.form.two > * {
   grid-column: 1 / -1;
+}
+.form.two > .field {
+  grid-column: span 5;
+}
+.form.two > .field:nth-child(2),
+.form.two > .field:nth-child(3) {
+  grid-column: span 7;
+}
+.form.two .seg {
+  height: 42px;
 }
 .go {
   display: flex;
@@ -121,6 +131,7 @@
 }
 .field a {
   color: var(--ink2);
+  text-decoration: none;
 }
 .field a:hover {
   color: var(--ink);

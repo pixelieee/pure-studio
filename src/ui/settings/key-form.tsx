@@ -176,7 +176,7 @@ export function KeyForm({
   return (
     <form
       ref={box}
-      className={id ? "form" : "form own"}
+      className={id ? "form" : "form two"}
       noValidate
       onSubmit={submit}
       onInput={(e) => setReady(e.currentTarget.checkValidity())}

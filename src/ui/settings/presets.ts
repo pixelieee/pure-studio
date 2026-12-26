@@ -23,4 +23,4 @@ export const SERVICES: readonly Service[] = [
 ];
 
 /** How a service of the user's own may be spoken to. */
-export const APIS = { chat: "OpenAI Chat", responses: "OpenAI Responses", anthropic: "Anthropic" } as const;
+export const APIS = { chat: "OpenAI Chat", responses: "Responses", anthropic: "Anthropic" } as const;
