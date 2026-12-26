@@ -48,6 +48,18 @@
   gap: 6px;
   padding: 4px 9px 9px;
 }
+/* Where it gets narrow, the name of the model gives way, not the button. */
+.bar > * {
+  flex-shrink: 0;
+}
+.bar > .gives,
+.bar > .trouble {
+  flex-shrink: 1;
+  min-width: 64px;
+}
+.bar > .fill {
+  flex-shrink: 1;
+}
 .send {
   width: 34px;
   height: 34px;

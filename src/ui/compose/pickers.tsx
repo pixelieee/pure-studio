@@ -197,10 +197,11 @@ export function ModelPicker({ agent, models, running }: { agent: AgentState; mod
       label={t(running ? "任务结束后才能换模型" : "模型")}
       text={
         <>
-          {short(agent.model ?? "")}
+          <span className="cut">{short(agent.model ?? "")}</span>
           {agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
         </>
       }
+      className="gives"
       disabled={running}
       onOpen={() => void loadModels()}
     >

@@ -109,6 +109,17 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.gone(".review");
 });
 
+test("beside the open pane the message box keeps all of its row inside", async () => {
+  const sizes = "[document.querySelector('.say'), document.querySelector('.send')].map(e => Math.round(e.getBoundingClientRect().right))";
+  for (const width of [1280, 1040]) {
+    await app.call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+    await app.is(`innerWidth`, width);
+    const [box, button] = await app.run(sizes);
+    assert.equal(box - button, 9, `at ${width}`);
+  }
+  await app.call("Emulation.clearDeviceMetricsOverride");
+});
+
 test("code has its colours: in an answer, in a change and in a file, however long", async () => {
   const colour = (selector, text) =>
     app.run(
