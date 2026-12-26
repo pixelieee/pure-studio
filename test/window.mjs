@@ -58,6 +58,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
       waiting.set(++id, r);
       ws.send(JSON.stringify({ id, method, params }));
     });
+  // The page keeps the keyboard, whichever window of the machine is in front.
+  await call("Emulation.setFocusEmulationEnabled", { enabled: true });
   const run = async (expression) => {
     const { result } = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? "failed in the page");

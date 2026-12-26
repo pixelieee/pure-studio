@@ -5,6 +5,7 @@ import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, Provi
 import { asked, replied, unanswered } from "./asides.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
+import { ALONE, follow, halted, type Swarm } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
@@ -19,6 +20,7 @@ export interface Task {
   /** The first message, until the session has a name. */
   title: string;
   thread: Thread;
+  swarm: Swarm;
   state: AgentState | null;
   /** Its process runs. */
   live: boolean;
@@ -68,6 +70,8 @@ export interface State {
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
   review: Pane | null;
+  /** The workers of the task in front are shown beside it; "" shows them all, a name one of them. */
+  crew: string | null;
   /** The search box is open. */
   finding: boolean;
   /** The session archived a moment ago, while that can be taken back at once. */
@@ -91,6 +95,7 @@ let state: State = {
   side: true,
   settings: null,
   review: null,
+  crew: null,
   finding: false,
   gone: null,
 };
@@ -172,6 +177,7 @@ function onNews(news: TaskNews[]): void {
       return {
         ...t,
         thread: ending === undefined ? thread : ended(thread, ending),
+        swarm: ending === undefined ? follow(t.swarm, n.lines) : halted(follow(t.swarm, n.lines), Date.now()),
         live: ending === undefined && t.live,
         unread: t.unread || (finished && state.open !== t.id),
       };
@@ -236,7 +242,7 @@ function rest({ id }: Task): void {
 
 function bringUp(id: string): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, settings: null, review: null });
+  set({ open: id, settings: null, review: null, crew: null });
   settle();
 }
 
@@ -266,7 +272,7 @@ export function save(patch: Partial<Settings>): void {
 }
 
 export function newTask(project = state.project): void {
-  set({ open: null, project, settings: null, review: null });
+  set({ open: null, project, settings: null, review: null, crew: null });
   if (project && !state.boot?.problem) void warm(project);
 }
 
@@ -359,7 +365,20 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     set({
       tasks: [
         ...state.tasks,
-        { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", quotes: [], pictures: [], files: null },
+        {
+          id,
+          project,
+          title: meta.title,
+          thread,
+          swarm: ALONE,
+          state: s,
+          live: true,
+          unread: false,
+          draft: "",
+          quotes: [],
+          pictures: [],
+          files: null,
+        },
       ],
     });
     show(id);
@@ -433,6 +452,7 @@ export async function submit(): Promise<void> {
         project,
         title,
         thread: sent(EMPTY, text),
+        swarm: ALONE,
         state: fresh,
         live: true,
         unread: false,
@@ -577,12 +597,17 @@ export async function review(of: Pane["of"] = front(state)?.files ? "task" : "al
   if (!task) return;
   const since = of === "task" ? await marks.get(task.id)?.first : undefined;
   const files = await window.studio.changes(task.project, since);
-  if (state.open === task.id && !state.settings) set({ review: { of, files } });
+  if (state.open === task.id && !state.settings) set({ review: { of, files }, crew: null });
 }
 
 export const find = (): void => set({ finding: true });
 export const closeFind = (): void => set({ finding: false });
-export const closeReview = (): void => set({ review: null });
+export const closeReview = (): void => set({ review: null, crew: null });
+/** Show the workers of a task beside it, or one of them by its name. */
+export function openCrew(task: string, worker = ""): void {
+  if (state.open !== task || state.settings) show(task);
+  set({ crew: worker, review: null });
+}
 export const toggleSide = (): void => set({ side: !state.side });
-export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null });
+export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null, crew: null });
 export const leaveSettings = (): void => set({ settings: null });

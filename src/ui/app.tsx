@@ -6,6 +6,7 @@ import { Checklist } from "./checklist.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { ContextMenu } from "./context-menu.tsx";
+import { Crew } from "./crew.tsx";
 import { Find } from "./find.tsx";
 import { Icon, IconButton, type IconName } from "./icons.tsx";
 import { press } from "./keys.ts";
@@ -23,6 +24,7 @@ import {
   front,
   newTask,
   now,
+  openCrew,
   rename,
   restful,
   review,
@@ -104,7 +106,12 @@ function Header({ state }: { state: State }): ReactNode {
           <span className="crumb thin">/</span>
           <Title key={task.id} task={task} naming={state.naming === task.id} />
           <span className="fill" />
-          {!state.review && (
+          {state.crew === null && !state.review && task.swarm.workers.length > 0 && (
+            <button type="button" className="round changes" aria-label={t("协作")} title={t("协作")} onClick={() => openCrew(task.id)}>
+              <Icon name="crew" />
+            </button>
+          )}
+          {state.crew === null && !state.review && (
             <button type="button" className="round changes" aria-label={t("查看改动")} title={t("查看改动")} onClick={() => void review()}>
               {!!task.files?.length && <Count {...total(task.files)} />}
               <Icon name="right" />
@@ -217,8 +224,12 @@ function Stage({ state }: { state: State }): ReactNode {
           <Composer state={state} />
         </div>
       </section>
-      <Motion on={!!state.review} kind="slide">
-        {state.review && <Review pane={state.review} both={!!task.files} />}
+      <Motion on={!!state.review || state.crew !== null} kind="slide">
+        {state.crew !== null ? (
+          <Crew key={task.id} task={task} picked={state.crew} />
+        ) : (
+          state.review && <Review pane={state.review} both={!!task.files} task={task} />
+        )}
       </Motion>
     </>
   );

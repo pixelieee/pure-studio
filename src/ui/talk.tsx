@@ -24,7 +24,7 @@ const VERBS: Record<string, Word> = {
   grep: "查找",
   glob: "查找",
 };
-const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
+export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 
 const NOTES: Record<Note, Word> = {
   failed: "失败了",

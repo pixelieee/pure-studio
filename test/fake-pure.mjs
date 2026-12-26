@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { swarm } from "./fake-swarm.mjs";
 
 // With FAKE_OLD it is a pure from before the checklist and `aside`.
 const old = !!process.env.FAKE_OLD;
@@ -110,6 +111,15 @@ function prompt(content, images = []) {
     text("在 `src/config.ts`，现在补默认值。");
     list("l2", ["找到读配置的地方", "done"], ["坏文件用默认值", "active"], ["补一个测试", "active"], ["跑全部测试", "pending"]);
     return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
+  }
+  if (content.includes("swarm") || content.includes("dozen")) {
+    const goOn = swarm(out, content.includes("dozen"));
+    after = (allow) => {
+      goOn(allow);
+      text("解析和测试改好了，`docs` 没有做完：它连不上模型。");
+      done();
+    };
+    return;
   }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
