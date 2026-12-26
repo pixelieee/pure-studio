@@ -1,19 +1,14 @@
 // What changed in a project, from git: against the last commit, or since a snapshot taken before a task.
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { FileChange } from "../shared/bridge.ts";
+import { type Git, gitIn } from "./git.ts";
 
-const run = promisify(execFile);
-const MAX = 20 * 1024 * 1024;
 /** New files shown at most, so a folder that is missing from .gitignore can't stall the pane. */
 const MAX_NEW = 200;
 /** New files larger than this stay out of a snapshot; they are data, not work. */
 const MAX_SIZE = 1024 * 1024;
-// The repository's own config may name programs to run on a diff or a status: turn those off.
-const SAFE = ["-c", "core.fsmonitor=false", "-c", "core.quotePath=false"];
 const DIFF = ["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
 
 /** Split `git diff` output into files. */
@@ -30,20 +25,6 @@ export function splitDiff(text: string): FileChange[] {
       return { path: name.replace(/\t$/, ""), diff, added: count("+"), removed: count("-") };
     });
 }
-
-type Git = (args: string[], options?: { okay?: number; env?: Record<string, string> }) => Promise<string>;
-/** Runs git in a folder. `okay`: an exit code that is an answer, not a failure. */
-const gitIn =
-  (cwd: string): Git =>
-  async (args, { okay, env } = {}) => {
-    try {
-      return (await run("git", [...SAFE, ...args], { cwd, env: { ...process.env, ...env }, maxBuffer: MAX, windowsHide: true })).stdout;
-    } catch (e) {
-      const { code, stdout } = e as { code?: number; stdout?: string };
-      if (code !== undefined && code === okay) return stdout ?? "";
-      throw e;
-    }
-  };
 
 const newFiles = async (git: Git) =>
   (await git(["ls-files", "--others", "--exclude-standard", "-z"])).split("\0").filter(Boolean).slice(0, MAX_NEW);
