@@ -24,7 +24,8 @@ export function Composer({ state }: { state: State }): ReactNode {
   const empty = !draft.trim() && !quotes.length && !pictures.length;
   const files = useRef<HTMLInputElement>(null);
   const stop = running && empty;
-  const offers = useOffers(box, task?.project ?? state.project ?? "", commandsFor(state, t), () => void submit());
+  const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
+  const offers = useOffers(box, place, commandsFor(state, t), () => void submit());
   /** As if "@" was typed: at the caret, as a word of its own. */
   const nameFile = () => {
     const { value, selectionStart: at, selectionEnd: end } = box.current!;

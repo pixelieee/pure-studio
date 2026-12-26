@@ -1,6 +1,6 @@
 // The list over the message box: files after "@", commands after "/" at the start. The box keeps the focus and the keys,
 // and the list opens only by typing.
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { type Command, type CommandGroup, fitting } from "./commands.ts";
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
@@ -84,10 +84,13 @@ const CommandRow = ({ name, note = "", id }: Command): ReactNode => (
   </>
 );
 
-/** `send`: what Enter does where there turns out to be nothing to choose. */
+/**
+ * `text` is what stands in the box, for the task `task` or a new one. `send`: what Enter does where there turns out to be
+ * nothing to choose.
+ */
 export function useOffers(
   field: RefObject<HTMLTextAreaElement | null>,
-  project: string,
+  { project, task, text }: { project: string; task: string | null; text: string },
   commands: readonly CommandGroup[],
   send: () => void,
 ): Offers {
@@ -105,6 +108,16 @@ export function useOffers(
     setToken(null);
     setFound(null);
   };
+  // Another text, or none any more: nothing of the last one counts, also when nobody typed.
+  const empty = !text;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the box shows the text of another place
+  useEffect(() => {
+    shut.current = -1;
+    close();
+  }, [task, project]);
+  useEffect(() => {
+    if (empty) shut.current = -1;
+  }, [empty]);
   const look = () => {
     const { value, selectionStart } = field.current!;
     const now = tokenAt(value, selectionStart);

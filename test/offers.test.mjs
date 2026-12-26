@@ -16,7 +16,7 @@ const put = (name) => {
 let app;
 
 before(async () => {
-  for (const f of ["src/store.ts", "src/ui/store-view.tsx", "docs/my notes.md", "README.md"]) put(f);
+  for (const f of ["src/store.ts", "src/ui/store-view.tsx", "docs/my notes.md", "docs/which.md", "README.md"]) put(f);
   for (let i = 0; i < 40; i++) put(`many/entry-${i}.ts`);
   const git = (...args) => execFileSync("git", ["-c", "user.name=a", "-c", "user.email=a@b", ...args], { cwd: project, stdio: "pipe" });
   git("init", "-q");
@@ -95,6 +95,25 @@ test("Esc closes the list, keeps the text and stops nothing; the next word opens
   await app.gone(".offers");
   await app.key("Escape");
   await app.see(".note", "已停止");
+});
+
+test("a list closed with Esc is closed for that text only, and none stays open over another one", async () => {
+  await fresh();
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".end");
+  await app.type("@which");
+  await app.see(".offers", "which.md");
+  await app.key("Escape");
+  await app.key("Enter");
+  await app.is("document.querySelectorAll('.end').length", 2);
+  await app.type("@");
+  await app.see(".offers");
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.gone(".offers");
+  await app.type("@");
+  await app.see(".offers");
 });
 
 test("a click chooses, a click elsewhere closes, and the button offers files too", async () => {
