@@ -1845,6 +1845,34 @@ kbd {
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
+.near > p.bad[role] {
+  margin: 6px 2px 8px;
+  font-size: 13px;
+  color: var(--bad);
+}
+.tell {
+  height: 38px;
+  margin-top: 8px;
+  padding: 0 5px 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tell input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+}
+.tell .send {
+  width: 28px;
+  height: 28px;
+}
 .near.is-failed > p {
   color: var(--bad);
 }

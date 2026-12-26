@@ -161,6 +161,18 @@ input.on("line", (line) => {
       else reply({ type: "error", message: "no route" });
       return say({ type: "user", content: [...(text ? [notice] : []), { type: "text", text: m.content }], steer: true });
     }
+    case "steer_worker":
+    case "stop_worker": {
+      if (old) break;
+      const error = (message) => reply({ type: "error", message });
+      if (!state.swarm) return error("swarm mode is off");
+      if (!["review", "test-fixes"].includes(m.name) || m.content?.includes("late"))
+        return error(`${m.name} is not working. Ask the agent to go on with it.`);
+      const by = `agent/${m.name}`;
+      if (m.type === "steer_worker") say({ type: "user", content: m.content, steer: true }, by);
+      else say({ type: "subagent_end", path: by, stopReason: "interrupted", usage }, by);
+      return reply({ type: "worker", name: m.name, role: "general", state: m.type === "stop_worker" ? "stopped" : "working" });
+    }
     case "approve":
       return after?.(m.allow);
     case "interrupt":

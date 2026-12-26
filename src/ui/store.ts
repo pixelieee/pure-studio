@@ -5,7 +5,7 @@ import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, Provi
 import { asked, replied, unanswered } from "./asides.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
-import { ALONE, follow, halted, type Swarm } from "./swarm.ts";
+import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
@@ -609,6 +609,22 @@ export const closeReview = (): void => set({ review: null, crew: null });
 export function openCrew(task: string, worker = ""): void {
   if (state.open !== task || state.settings) show(task);
   set({ crew: worker, review: null });
+}
+/** Send a worker a message while it works. Throws with the agent's words. */
+export async function tellWorker(task: string, name: string, content: string): Promise<void> {
+  change(task, (t) => ({ ...t, swarm: sending(t.swarm, name, content) }));
+  try {
+    await ask(task, { type: "steer_worker", name, content });
+  } catch (e) {
+    change(task, (t) => ({ ...t, swarm: received(t.swarm, name, content) }));
+    throw new Error(reason(e));
+  }
+}
+/** Stop a worker; done once its process has ended. Throws with the agent's words. */
+export async function stopWorker(task: string, name: string): Promise<void> {
+  await ask(task, { type: "stop_worker", name }).catch((e) => {
+    throw new Error(reason(e));
+  });
 }
 export const toggleSide = (): void => set({ side: !state.side });
 export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null, crew: null });

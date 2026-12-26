@@ -24,11 +24,13 @@ export interface Worker {
   ended: number;
 }
 
-/** What went from the main agent to a worker, or back. */
+/** What went from the main agent or the user to a worker, or back. */
 export interface Message {
   id: number;
   worker: string;
   way: "to" | "from";
+  /** The user wrote it, not the main agent. */
+  mine?: boolean;
   text: string;
   time: number;
 }
@@ -49,9 +51,11 @@ export interface Swarm {
   over: boolean;
   /** What kind of agent each worker was started as, from the calls that start them. */
   roles: Record<string, string>;
+  /** What the user sent to workers that have not read it yet. */
+  mine: { worker: string; text: string }[];
 }
 
-export const ALONE: Swarm = { workers: [], messages: [], frames: [], over: false, roles: {} };
+export const ALONE: Swarm = { workers: [], messages: [], frames: [], over: false, roles: {}, mine: [] };
 
 const STEPS = 200;
 const FRAMES = 600;
@@ -66,8 +70,22 @@ const mend = (s: Swarm, name: string, f: (w: Worker) => Worker): Swarm => ({
   ...s,
   workers: s.workers.map((w) => (w.name === name ? f(w) : w)),
 });
-const tell = (s: Swarm, worker: string, way: Message["way"], text: string, time: number): Swarm =>
-  text.trim() ? { ...s, messages: [...s.messages, { id: (s.messages.at(-1)?.id ?? 0) + 1, worker, way, text: text.trim(), time }] } : s;
+const tell = (s: Swarm, worker: string, way: Message["way"], text: string, time: number, mine = false): Swarm =>
+  text.trim()
+    ? {
+        ...s,
+        messages: [...s.messages, { id: (s.messages.at(-1)?.id ?? 0) + 1, worker, way, ...(mine && { mine }), text: text.trim(), time }],
+      }
+    : s;
+
+/** The user sends a worker a message: it is theirs when the worker reads it. */
+export const sending = (s: Swarm, worker: string, text: string): Swarm => ({ ...s, mine: [...s.mine, { worker, text }] });
+
+/** It read one of them, or did not get it. */
+export function received(s: Swarm, worker: string, text: string): Swarm {
+  const i = s.mine.findIndex((m) => m.worker === worker && m.text === text);
+  return i < 0 ? s : { ...s, mine: s.mine.toSpliced(i, 1) };
+}
 const keep = (s: Swarm, time: number): Swarm => ({
   ...s,
   frames: [...s.frames, { time, workers: s.workers, messages: s.messages.length }].slice(-FRAMES),
@@ -122,7 +140,20 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
       case "user": {
         if (!own) break;
         const text = typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? "");
-        s = keep(tell(e.steer ? s : mend(s, name, (x) => ({ ...x, task: text })), name, "to", text, time), time);
+        if (e.steer) {
+          const rest = received(s, name, text.trim());
+          s = keep(tell(rest, name, "to", text, time, rest !== s), time);
+        } else
+          s = keep(
+            tell(
+              mend(s, name, (x) => ({ ...x, task: text })),
+              name,
+              "to",
+              text,
+              time,
+            ),
+            time,
+          );
         break;
       }
       case "text":

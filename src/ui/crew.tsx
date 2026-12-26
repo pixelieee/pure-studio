@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { useWords } from "./context.ts";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { Prose } from "./prose.tsx";
-import { openCrew, type Task } from "./store.ts";
+import { openCrew, stopWorker, type Task, tellWorker } from "./store.ts";
 import { at, busy, CARD, type Message, plan, type Swarm, type Worker, type WorkerState } from "./swarm.ts";
 import { Top } from "./tabs.tsx";
 import { verbOf } from "./talk.tsx";
@@ -67,7 +67,7 @@ function Graph({ shown, picked, pick }: { shown: Pick<Swarm, "workers" | "messag
                 <path key={w.name} d={w.d} className={`is-${w.state}`} />
               ))}
           </svg>
-          {last && last.id !== old && to >= 0 && (
+          {last && last.id !== old && to >= 0 && !last.mine && (
             <span key={last.id} className={`bead ${last.way}`} style={{ offsetPath: `path("${p.wires[to]}")` }} />
           )}
           <button
@@ -112,7 +112,7 @@ const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms
 function Said({ m, began }: { m: Message; began: number }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
-  const lead = t("主 agent");
+  const lead = t(m.mine ? "你" : "主 agent");
   return (
     <li>
       <div className="who">
@@ -132,9 +132,39 @@ function Said({ m, began }: { m: Message; began: number }): ReactNode {
   );
 }
 
-/** One worker: how it stands and the steps it took. */
-function Close({ worker, close }: { worker: Worker; close: () => void }): ReactNode {
+/**
+ * One worker: how it stands and the steps it took. With `task`, the user can step in: stop it, or send it a message.
+ */
+function Close({ worker, task, close }: { worker: Worker; task?: string | undefined; close: () => void }): ReactNode {
   const { t, lang } = useWords();
+  const [text, setText] = useState("");
+  const [asked, setAsked] = useState<"" | "stop" | "tell">("");
+  const [trouble, setTrouble] = useState({ at: "", why: "" });
+  const step = async (at: "stop" | "tell", f: () => Promise<void>) => {
+    if (asked) return;
+    setAsked(at);
+    setTrouble({ at: "", why: "" });
+    try {
+      await f();
+    } catch (e) {
+      setTrouble({ at, why: (e as Error).message });
+    }
+    setAsked("");
+  };
+  const send = () => {
+    const words = text.trim();
+    if (task && words)
+      void step("tell", async () => {
+        await tellWorker(task, worker.name, words);
+        setText("");
+      });
+  };
+  const told = (at: string) =>
+    trouble.at === at && (
+      <p className="bad" role="alert">
+        {trouble.why}
+      </p>
+    );
   const end = useRef<HTMLDivElement>(null);
   const count = worker.steps.length;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a step was added
@@ -149,8 +179,21 @@ function Close({ worker, close }: { worker: Worker; close: () => void }): ReactN
         <b className="cut">{worker.name}</b>
         {worker.role && worker.role !== worker.name.replace(/#\d+$/, "") && <span className="role">{worker.role}</span>}
         <span className="fill" />
+        {task && busy(worker) && (
+          <button
+            type="button"
+            className="round halt"
+            aria-label={t("让它停下")}
+            title={t("让它停下")}
+            disabled={asked === "stop"}
+            onClick={() => void step("stop", () => stopWorker(task, worker.name))}
+          >
+            <span className="square" />
+          </button>
+        )}
         <IconButton name="x" size={14} label={t("看全部")} onClick={close} />
       </div>
+      {told("stop")}
       <p>{doing(worker, t, lang)}</p>
       {count > 0 && (
         <div className="did scroll">
@@ -167,6 +210,30 @@ function Close({ worker, close }: { worker: Worker; close: () => void }): ReactN
           <div ref={end} />
         </div>
       )}
+      {/* What was typed stays when the worker ends first; the agent then says what to do. */}
+      {task && (busy(worker) || text) && (
+        <div className="tell">
+          <input
+            type="text"
+            aria-label={t("给它发消息")}
+            title={t("给它发消息")}
+            value={text}
+            readOnly={asked === "tell"}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter") send();
+              // Not the shortcut, which stops the whole task.
+              if (e.key === "Escape") e.currentTarget.blur();
+              if (e.key === "Enter" || e.key === "Escape") e.preventDefault();
+            }}
+          />
+          <button type="button" className="send" aria-label={t("发送")} title={t("发送")} disabled={!text.trim() || !!asked} onClick={send}>
+            <Icon name="up" size={14} />
+          </button>
+        </div>
+      )}
+      {told("tell")}
     </section>
   );
 }
@@ -231,7 +298,14 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
         {!live && last > 1 && <Replay swarm={swarm} frame={frame} go={setThen} />}
       </div>
       <div className="files scroll">
-        {worker && <Close worker={worker} close={() => openCrew(task.id)} />}
+        {worker && (
+          <Close
+            key={worker.name}
+            worker={worker}
+            task={task.state?.swarm && frame === last ? task.id : undefined}
+            close={() => openCrew(task.id)}
+          />
+        )}
         {messages.length > 0 && (
           <>
             <h2>{t("往来的消息")}</h2>

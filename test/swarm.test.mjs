@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALONE, at, CARD, follow, halted, plan } from "../src/ui/swarm.ts";
+import { ALONE, at, CARD, follow, halted, plan, received, sending } from "../src/ui/swarm.ts";
 
 let clock = 0;
 const ev = (agent, event) => ({ kind: "event", agent, time: ++clock, event });
@@ -95,4 +95,14 @@ test("one to twelve workers fit any width without touching", () => {
         for (const d of p.cards.slice(i + 1)) assert.ok(d.x >= c.x + c.w || c.x >= d.x + d.w || d.y >= c.y + CARD, `${n} in ${width}`);
       });
     }
+});
+
+test("a message is the user's when they sent it, and the main agent's when the same words come again", () => {
+  const steer = { kind: "event", agent: "agent/a", time: 9, event: { type: "user", content: "only the parser", steer: true } };
+  const s = follow(sending(follow(ALONE, [start("a")]), "a", "only the parser"), [steer, steer]);
+  assert.deepEqual(
+    s.messages.map((m) => !!m.mine),
+    [true, false],
+  );
+  assert.deepEqual(received(sending(ALONE, "a", "x"), "a", "x").mine, []);
 });

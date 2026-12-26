@@ -319,6 +319,39 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.gone(".review");
 });
 
+test("the user steps in with one worker: a message to it, what went wrong, and its end", async () => {
+  await app.key("n", 2);
+  await app.click(".swarm[aria-pressed=false]");
+  await app.see(".swarm[aria-pressed=true]");
+  await app.type("swarm it");
+  await app.key("Enter");
+  await app.click(".mates .row", "parser");
+  await app.see(".near.is-done", "parser");
+  assert.equal(await app.run("document.querySelectorAll('.tell, .halt').length"), 0);
+  await app.click(".hand", "review");
+  await app.see(".near.is-working .halt");
+  const tell = async (text) => {
+    await app.run("document.querySelector('.tell input').focus()");
+    await app.call("Input.insertText", { text });
+    await app.key("Enter");
+  };
+  await tell("只看 parser.ts");
+  await app.see(".passed li", "你→ review");
+  await app.see(".passed li", "只看 parser.ts");
+  assert.equal(await app.run("document.querySelector('.tell input').value"), "");
+  await tell("too late");
+  await app.see(".near .bad", "review is not working");
+  assert.equal(await app.run("document.querySelector('.tell input').value"), "too late");
+  await app.key("Escape");
+  await app.see(".near.is-working");
+  await app.click(".halt");
+  await app.see(".near.is-stopped", "已停止");
+  await app.gone(".halt");
+  await app.click(".review [aria-label=关闭]");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");
