@@ -15,7 +15,7 @@ const EN = {
   待确认: "Needs you",
   运行中: "Running",
   在想: "Thinking",
-  想了: "Thought for ",
+  想了: "Thought for",
   思考: "Thought",
   过程: "Work",
   你说过的话: "What you said",

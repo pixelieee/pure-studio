@@ -89,7 +89,7 @@ function Thought({ text, took, live }: { text: string; took: number; live: boole
     );
   return (
     <div>
-      <Fold text={took > 1 ? t("想了") + duration(took, lang) : t("思考")} open={open} toggle={() => setOpen(!open)} />
+      <Fold text={took > 1 ? `${t("想了")} ${duration(took, lang)}` : t("思考")} open={open} toggle={() => setOpen(!open)} />
       <Motion on={open} kind="grow">
         <div className="thought">
           <Prose text={text} />

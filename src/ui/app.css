@@ -1062,7 +1062,7 @@ kbd {
 }
 .picture img {
   max-width: 100%;
-  max-height: 480px;
+  max-height: 960px;
 }
 /* A drawing or a page of someone's own is made for a white ground more often than not. */
 .svg .picture,
