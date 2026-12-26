@@ -297,11 +297,15 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
 });
 
 test("in a narrow window the pane leaves what waits for the user in view", async () => {
-  const sizes = () => app.run('[".ask", ".graph", ".say"].map(s => document.querySelector(s).getBoundingClientRect().height > 0)');
+  // The page takes a new size in with its next frame.
+  const shown = (...on) =>
+    app.until(`${on} of ask, graph and message box in view`, () =>
+      app.run(`[".ask", ".graph", ".say"].map(s => document.querySelector(s).getBoundingClientRect().height > 0).join() === "${on}"`),
+    );
   await app.call("Emulation.setDeviceMetricsOverride", { width: 800, height: 700, deviceScaleFactor: 1, mobile: false });
-  assert.deepEqual(await sizes(), [true, true, false]);
+  await shown(true, true, false);
   await app.call("Emulation.clearDeviceMetricsOverride");
-  assert.deepEqual(await sizes(), [true, true, true]);
+  await shown(true, true, true);
 });
 
 test("the replay ends as the swarm did: the failure stays one", async () => {

@@ -73,6 +73,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
     run,
     call,
     pid: child.pid,
+    until,
     see: (selector, text) => until(`${selector} "${text ?? ""}"`, () => has(selector, text)),
     gone: (selector, text) => until(`no ${selector}`, async () => !(await has(selector, text))),
     click: async (selector, text = "") => {
