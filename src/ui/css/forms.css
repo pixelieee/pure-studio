@@ -116,6 +116,12 @@
 .form.two .seg {
   height: 42px;
 }
+.form.two .seg button {
+  height: 100%;
+  flex: auto;
+  padding: 0 8px;
+  white-space: nowrap;
+}
 .go {
   display: flex;
   flex-direction: column;
