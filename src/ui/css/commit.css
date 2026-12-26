@@ -1,0 +1,57 @@
+/* The message of a commit, below the changes. */
+.committing {
+  padding: 14px 14px 2px 24px;
+  border-top: 1px solid var(--line);
+}
+/* It is one part with the buttons below. */
+.grow:has(> .committing) + .deal {
+  border-top-color: transparent;
+}
+.committing .to {
+  margin-bottom: 8px;
+  font-weight: var(--mid);
+}
+.committing textarea {
+  display: block;
+  width: calc(100% + 10px);
+  max-height: 160px;
+  margin-left: -10px;
+  padding: 9px 14px;
+  field-sizing: content;
+  resize: none;
+  border-radius: 12px;
+  outline: none;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+}
+.committing p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.committing p.trouble {
+  color: var(--bad);
+}
+.committing pre {
+  max-height: 140px;
+  margin: 6px 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink2);
+  font:
+    400 12.5px / 20px "Geist Mono",
+    "Cascadia Mono",
+    Consolas,
+    "Microsoft YaHei UI",
+    monospace;
+}
+.deal .doing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2);
+}

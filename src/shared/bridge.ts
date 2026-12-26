@@ -37,6 +37,8 @@ export interface FileChange {
   binary?: true;
   /** Not a file but a repository of its own. */
   repository?: true;
+  /** It is a change of the task, but the last commit has it already. */
+  committed?: true;
   /** Unified diff text of this file, without the header; empty for a binary file, and where no line changed. */
   diff: string;
   added: number;
@@ -57,6 +59,26 @@ export type Undone =
   | { kind: "stale" | "merging" | "uncommitted" }
   | { kind: "blocked"; path: string }
   | { kind: "failed"; why: string; copies?: string };
+
+/** What the user should know before a commit. */
+export interface AboutCommit {
+  /** The branch it goes to; with `loose` there is none, and this is the commit it follows. */
+  branch: string;
+  loose?: true;
+  /** How many of the files hold changes from before the task too, which go along. */
+  mixed: number;
+}
+
+/**
+ * What came of a commit. Only "done" made one: `stale`: the files are not as they were shown; `merging`: a merge waits
+ * for the user; `busy`: another git is at work; `nobody`: git has no name and address for the user; `hook`: a hook
+ * of the repository said no; `why`: what it or git said.
+ */
+export type Committed =
+  | { kind: "done"; branch: string; loose?: true }
+  | { kind: "stale" | "merging" | "busy" | "nobody" }
+  | { kind: "blocked"; path: string }
+  | { kind: "hook" | "failed"; why: string };
 
 /** One folder of a project: folders first. `more`: how many did not fit. */
 export interface Folder {
@@ -105,6 +127,10 @@ export interface Bridge {
   undo(project: string, shown: Shown[], since?: string): Promise<Undone>;
   /** Take the last undo back, by its name; once, and only while its files are as it left them. */
   takeBack(project: string, back: string): Promise<Undone>;
+  /** What to know before a commit of these files, of the changes since a mark or since the last commit. */
+  aboutCommit(project: string, files: string[], since?: string): Promise<AboutCommit>;
+  /** Commit exactly the changes that were shown. The repository's hooks run, which may take its time. */
+  commit(project: string, shown: Shown[], message: string, since?: string): Promise<Committed>;
   /** What is in a folder of a project, by its path there; "" is the project itself. Git's ignored files are left out. */
   list(project: string, folder: string): Promise<Folder>;
   /** A file of a project, by its path there. Rejects for what lies outside, also behind a link. */

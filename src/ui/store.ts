@@ -58,11 +58,14 @@ export interface Pane {
 /** What came of the last thing the user did with the changes of a project. */
 export interface After {
   project: string;
-  /** It is still being done. */
-  working?: true;
+  /** What is still being done. */
+  working?: Word;
+  /** The branch of a commit, or with `loose` the commit itself. */
+  committed?: { branch: string; loose?: true };
   /** An undo that can still be taken back, and how many files it was. */
   undone?: { back: string; count: number };
-  trouble?: { word: Word; detail?: string | undefined } | undefined;
+  /** `output`: what git or a hook said, line by line. */
+  trouble?: { word: Word; detail?: string; output?: string } | undefined;
 }
 
 export type Page = "general" | "keys" | "models";
@@ -272,7 +275,7 @@ const marks = new Map<string, { first: Promise<string>; latest: Promise<string> 
 
 /** Remember the project before a message goes out. It does not wait: the model needs longer than git. */
 function mark({ id, project }: { id: string; project: string }): void {
-  if (state.after?.project === project) set({ after: null });
+  if (state.after?.project === project && !state.after.working) set({ after: null });
   const latest = window.studio.mark(project).catch(() => "");
   marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
 }
