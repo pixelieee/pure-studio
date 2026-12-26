@@ -26,11 +26,13 @@ import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
+import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 import { Undo } from "./undo.ts";
+import { Visits } from "./visits.ts";
 
 const PAGE = path.join(import.meta.dirname, "index.html");
 const BAR = 44;
@@ -56,10 +58,12 @@ const shells = new Shells(
   (news) => window?.webContents.send("shellNews", news),
   () => settings.shell,
 );
+const visits = new Visits(path.join(app.getPath("userData"), "visits.json"));
 const pages = new Pages({
   window: () => window,
   tell: (news) => window?.webContents.send("pageNews", news),
   dress: withMenu,
+  visits,
   // Tests do not wait for minutes.
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
@@ -322,7 +326,12 @@ handle("placePage", (page, at) => pages.place(text(page), at === null ? null : p
 handle("picturePage", async (page) => (await pages.picture(text(page)))?.toPNG() ?? null);
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
-handle("clearPages", () => pages.clear());
+handle("lastPages", () => visits.list());
+handle("localServers", localServers);
+handle("clearPages", () => {
+  visits.clear();
+  return pages.clear();
+});
 handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];

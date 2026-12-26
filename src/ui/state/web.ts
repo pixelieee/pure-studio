@@ -34,9 +34,26 @@ export function openWeb(url: string): void {
 /** Pages that the main process has heard of. */
 const begun = new Set<string>();
 
+/** Whether a page waits for its first address. */
+export const isNew = (id: string): boolean => !begun.has(id);
+
+/** What was said last about a page, beside the message box. */
+let said = "";
+function say(trouble: string): void {
+  said = trouble;
+  set({ trouble });
+}
+
+/** It was about the page that was in front then. */
+export function unsay(): void {
+  if (said && state.trouble === said) set({ trouble: "" });
+  said = "";
+}
+
 /** Go to an address in a page. `take`: the page gets the keyboard. */
 export function visit(id: string, url: string, take: boolean): void {
   begun.add(id);
+  unsay();
   void window.studio.goPage(id, url, take).catch((e) => set({ trouble: reason(e) }));
 }
 
@@ -53,8 +70,7 @@ export function onPage(news: PageNews): void {
     if (task) setPane(task.id, (p) => ({ ...p, row: p.row.map((t) => (t.kind === "web" && t.id === page ? { ...t, now } : t)) }));
   } else if (news.kind === "open") opened(news);
   else if (news.kind === "closed") closed(news);
-  else if (news.kind === "download")
-    set({ trouble: `${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}` });
+  else if (news.kind === "download") say(`${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}`);
   else pressInPage(news.key, state);
 }
 
@@ -87,8 +103,9 @@ function opened({ address, from, behind, page }: PageNews & { kind: "open" }): v
 
 /** Put a picture of what can be seen of a page into the next message. */
 export async function sendPicture(id: string): Promise<void> {
+  unsay();
   const png = await window.studio.picturePage(id).catch(() => null);
-  if (!png) return set({ trouble: translator(langOf(state.boot))("无法截取这个页面") });
+  if (!png) return say(translator(langOf(state.boot))("无法截取这个页面"));
   await addPictures([new File([png as BlobPart], "page.png", { type: "image/png" })]);
   // It is to be seen there.
   if (inView()?.pane?.wide) toggleWide();

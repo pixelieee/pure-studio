@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { failureOf, keyOf } from "../src/main/page-names.ts";
-import { addressOf, isLocal, isSurely, isWeb, shortOf } from "../src/shared/address.ts";
+import { addressOf, faultOf, isLocal, isSurely, isWeb, shortOf } from "../src/shared/address.ts";
 import { addressesIn } from "../src/ui/pane/links.ts";
 
 test("what is typed becomes an address: this computer without a certificate, the web with one", () => {
@@ -29,6 +29,24 @@ test("what is no address of the web is none, whatever it looks like", () => {
   ])
     assert.equal(addressOf(typed), null, typed);
   for (const address of ["file:///c:/x", "javascript:1", "blob:http://a.b/1", "", "x"]) assert.equal(isWeb(address), false, address);
+});
+
+test("what is wrong with an address is told", () => {
+  for (const [typed, fault] of [
+    ["two words", "space"],
+    ["http://a b", "space"],
+    ["file:///c:/windows", "scheme"],
+    ["javascript:alert(1)", "scheme"],
+    ["about:blank", "scheme"],
+    ["localhost:99999", "port"],
+    ["http://localhost:99999/a", "port"],
+    [":99999", "port"],
+    ["hello", "short"],
+    ["https://", "short"],
+    ["不是地址", "short"],
+    ["user@example.com", "short"],
+  ])
+    assert.equal(faultOf(typed), fault, typed);
 });
 
 test("only this computer is local, and only what can be no file is an address in the search", () => {

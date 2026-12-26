@@ -14,6 +14,7 @@ import {
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
 import { failureOf, keyOf } from "./page-names.ts";
+import type { Visits } from "./visits.ts";
 
 /** After so long out of sight, in ms, a page is given up. It comes back at its address, as it was scrolled and filled in. */
 const UNSEEN = 5 * 60_000;
@@ -52,6 +53,9 @@ interface Page {
   history?: History | undefined;
   /** Runs while it is out of sight. */
   timer?: ReturnType<typeof setTimeout> | undefined;
+  /** The address it was sent to, until it opens; and after that, while it still shows what is there. */
+  sent?: string | undefined;
+  visit?: string | undefined;
   /** The page that opened it and is told how it went, as for a sign-in. While one of the two is seen, both stay. */
   opener?: Page | undefined;
   /** When it was last seen, and last clicked or typed in. */
@@ -66,6 +70,7 @@ export class Pages {
   private readonly window: () => BrowserWindow | null;
   private readonly tell: (news: PageNews) => void;
   private readonly dress: (page: WebContents) => void;
+  private readonly visits: Visits;
   private readonly unseen: number;
   private popups = 0;
   /** While what the pages kept is being cleared, none has a process. */
@@ -79,11 +84,13 @@ export class Pages {
     window: () => BrowserWindow | null;
     tell: (news: PageNews) => void;
     dress: (page: WebContents) => void;
+    visits: Visits;
     unseen?: number;
   }) {
     this.window = p.window;
     this.tell = p.tell;
     this.dress = p.dress;
+    this.visits = p.visits;
     this.unseen = p.unseen || UNSEEN;
   }
 
@@ -93,6 +100,7 @@ export class Pages {
     const page = this.all.get(id) ?? { id, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0 };
     this.all.set(id, page);
     page.history = undefined;
+    page.sent = address;
     this.say(page, { url: address, loading: true, failed: undefined });
     page.take = take;
     if (this.clearing) return;
@@ -338,8 +346,11 @@ export class Pages {
       "did-stop-loading",
       on(() => this.say(page, { loading: false, ...steps() })),
     );
-    contents.on("did-navigate", (_, url) =>
+    contents.on("did-navigate", (_, url, status) =>
       on(() => {
+        page.visit = isWeb(url) && status < 400 ? page.sent : undefined;
+        page.sent = undefined;
+        if (page.visit) this.visits.add(page.visit);
         if (!isWeb(url)) {
           // What stands in for a page that did not open is told as a failure. Any other may be written by the page that
           // opened this one, and must not be seen under the address that was here before.
@@ -356,8 +367,24 @@ export class Pages {
         this.show(page);
       })(),
     );
-    contents.on("did-navigate-in-page", (_, url, main) => main && isWeb(url) && on(() => this.say(page, { url, ...steps() }))());
-    contents.on("page-title-updated", (_, title) => on(() => this.say(page, { title: title.slice(0, 200) }))());
+    contents.on(
+      "did-navigate-in-page",
+      (_, url, main) =>
+        main &&
+        isWeb(url) &&
+        on(() => {
+          // Once it has its title, another place of it has another one.
+          if (page.now.title) page.visit = undefined;
+          this.say(page, { url, ...steps() });
+        })(),
+    );
+    contents.on("page-title-updated", (_, title, own) =>
+      on(() => {
+        this.say(page, { title: title.slice(0, 200) });
+        // Without one of its own Chromium takes the address.
+        if (page.visit && own) this.visits.name(page.visit, page.now.title);
+      })(),
+    );
     contents.on("did-fail-load", (_, code, _words, url, main) => {
       const failed = main && failureOf(code);
       if (failed) on(() => this.say(page, { url: isWeb(url) ? url : page.now.url, title: "", failed, ...steps() }))();

@@ -40,6 +40,17 @@ export function addressOf(typed: string): string | null {
   return url.href;
 }
 
+export type AddressFault = "space" | "scheme" | "port" | "short";
+
+/** What is wrong with what `addressOf` takes for none. */
+export function faultOf(typed: string): AddressFault {
+  const text = typed.trim();
+  if (/\s/.test(text)) return "space";
+  if (/^(?!https?:)[a-z][a-z\d+.-]*:(?!\d+([/?#]|$))/i.test(text)) return "scheme";
+  const port = /^(?:https?:\/\/)?(?:\[[^\]]*\]|[^/?#:@]*):(\d+)(?:[/?#]|$)/i.exec(text)?.[1];
+  return port && Number(port) > 65_535 ? "port" : "short";
+}
+
 /** Typed where files are searched too: only what can be no file. */
 export const isSurely = (typed: string): boolean =>
   /^(https?:\/\/|:\d+|localhost(:\d+)?([/?#]|$)|127\.0\.0\.1)/i.test(typed.trim()) && !!addressOf(typed);

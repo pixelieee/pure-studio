@@ -62,6 +62,9 @@ test("an address opens in a tab that goes by the title of the page, and the page
   await app.is("document.activeElement.className", "address");
   await go("no address");
   await app.is("document.querySelector('.address').ariaInvalid", "true");
+  await app.see(".wrong-address", "网址不能包含空格");
+  await go("example");
+  await app.see(".wrong-address", "网址不完整");
   await go(`:${port}/one`);
   await app.see(front, "Page /one");
   await app.is(address, `localhost:${port}/one`);
@@ -267,6 +270,66 @@ test("what the pages kept is cleared after a question, and the page begins anew"
   const who = await inSight("/who");
   assert.equal(await who.run("localStorage.length + document.cookie"), "0");
   await app.see(front, "Page /who");
+});
+
+/** The rows of a new page: "Page /one|localhost:1/one". */
+const offers =
+  "[...document.querySelectorAll('.sheet:not([hidden]) .offered .hit')].map(e => [...e.querySelectorAll('.cut')].map(c => c.textContent).join('|'))";
+
+test("a new page offers what was opened last and what runs here, and nothing once that is forgotten", async (t) => {
+  // Clearing forgot what was opened before; the page that came back was not opened by anybody.
+  await go(at("/first"));
+  await app.see(front, "Page /first");
+  await go(at("/second"));
+  await app.see(front, "Page /second");
+  const second = await inSight("/second");
+  await clickIn(second, "#next");
+  await app.see(front, "Page /next");
+  await app.key("t", 2);
+  // Where the page led by itself is not among them.
+  await app.is(`${offers}.filter(o => o.startsWith("Page"))`, [
+    `Page /second|localhost:${port}/second`,
+    `Page /first|localhost:${port}/first`,
+  ]);
+  await app.call("Input.insertText", { text: "FIRST" });
+  await app.is(offers, [`Page /first|localhost:${port}/first`]);
+  await app.key("Enter");
+  await app.see(front, "Page /first");
+  await app.key("w", 2);
+
+  // A server with a low port stands first, however many run on this machine.
+  const own = http.createServer((_, a) => a.end("<title>Own</title>"));
+  t.after(() => own.close());
+  let low = 1100;
+  while (!(await new Promise((r) => own.once("error", () => r(false)).listen(low, "127.0.0.1", () => r(true))))) low++;
+  await app.key("t", 2);
+  await app.see(".offered .hit", `localhost:${low}`);
+  await app.key("ArrowDown");
+  await app.is("document.querySelector('.offered [aria-selected=true]').title", at("/first"));
+  await app.click(".offered .hit", `localhost:${low}`);
+  await app.see(front, "Own");
+  await app.key("w", 2);
+
+  await app.key(",", 2);
+  await app.click(".setting:has(.said) button", "清除");
+  await app.click("dialog.sure .main", "清除");
+  await app.see(".setting [role=status]", "已清除");
+  await app.key("Escape");
+  await app.key("t", 2);
+  await app.see(".offered .hit", `localhost:${low}`);
+  await app.is(`${offers}.filter(o => o.includes("Page"))`, []);
+  await app.key("w", 2);
+});
+
+test("what was said about a page goes with it", async () => {
+  await go(at("/one"));
+  await app.see(front, "Page /one");
+  const page = await inSight("/one");
+  await clickIn(page, "#file");
+  await app.see(".trouble", "这里不能下载");
+  await go(at("/two"));
+  await app.see(front, "Page /two");
+  await app.gone(".trouble");
 });
 
 test("a picture of the page goes into the message", async () => {

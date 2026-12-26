@@ -159,6 +159,18 @@ export interface ShellNews {
 /** Why a page did not open: nobody answers there, no such name, no network, no answer in time, no valid certificate. */
 export type PageFailure = "refused" | "unknown" | "offline" | "slow" | "unsafe" | "crashed" | "other";
 
+/** An address that was opened, and the title its page had; "" when it told none. */
+export interface Visit {
+  url: string;
+  title: string;
+}
+
+/** A server on this computer, and the program that it is. */
+export interface LocalServer {
+  url: string;
+  program: string;
+}
+
 /** How a web page in a tab stands. */
 export interface PageNow {
   /** Where it is; "" before the first address. */
@@ -250,7 +262,11 @@ export interface Bridge {
   /** The keys that stay the window's while a page has the keyboard, such as "Ctrl+W". */
   keepKeys(keys: string[]): void;
   onPage(listener: (news: PageNews) => void): () => void;
-  /** Forget what the web pages kept, and begin anew with those that are open. */
+  /** The addresses that were opened last, the last one first. */
+  lastPages(): Promise<Visit[]>;
+  /** The servers on this computer that may have a page to show. The system is asked each time. */
+  localServers(): Promise<LocalServer[]>;
+  /** Forget which web pages were opened and what they kept, and begin anew with those that are open. */
   clearPages(): Promise<void>;
   /** Open an address of the web in the user's own browser. */
   openOutside(address: string): Promise<void>;

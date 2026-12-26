@@ -12,16 +12,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { addressOf, hostOf, shortOf } from "../../shared/address.ts";
+import { type AddressFault, addressOf, faultOf, hostOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure, PageNow } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
 import { Icon } from "../parts/icons.tsx";
 import { usePart } from "../state/state.ts";
 import { tabInFront } from "../state/view.ts";
-import { begin, sendPicture, visit } from "../state/web.ts";
+import { begin, isNew, sendPicture, unsay, visit } from "../state/web.ts";
 import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
+import { useOffers, WebStart } from "./web-start.tsx";
 
 const WHY: Record<PageFailure, Word> = {
   refused: "没有服务在这个地址运行",
@@ -31,6 +32,13 @@ const WHY: Record<PageFailure, Word> = {
   unsafe: "证书无效，连接不安全",
   crashed: "网页已崩溃",
   other: "无法打开这个网页",
+};
+
+const WRONG: Record<AddressFault, Word> = {
+  space: "网址不能包含空格",
+  scheme: "只能打开 http 或 https 网址",
+  port: "端口不能大于 65535",
+  short: "网址不完整，例如 example.com",
 };
 
 export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
@@ -45,10 +53,40 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
   useLayoutEffect(() => {
     if (front && url) begin(id, url);
   }, [front, id, url]);
+  // What was said about a page goes with it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when another page is seen
+  useEffect(() => unsay, [front, url]);
+  /** Null until something is written: until then the address goes with the page. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<AddressFault | null>(null);
+  const offers = useOffers(front && !url && isNew(id), typed ?? "");
+  const rows = offers.flatMap((o) => o.rows);
+  const [at, setAt] = useState(-1);
+  const write = (text: string | null) => {
+    setTyped(text);
+    setWrong(null);
+    setAt(-1);
+  };
+  const enter = (text: string) => {
+    // Words are no address, but may be in the title of one.
+    const address = rows[at]?.url ?? addressOf(text) ?? (text && rows[0]?.url);
+    if (address) visit(id, address, true);
+    else if (text.trim()) setWrong(faultOf(text));
+    return !!address;
+  };
+  const step = (by: number) => rows.length > 0 && setAt((at + by + (at < 0 && by < 0 ? 1 : 0) + rows.length) % rows.length);
   const { still, drawn } = usePlace(box, id, front && !!url && !failed);
   return (
     <>
-      <Steers id={id} now={now} />
+      <Steers id={id} now={now}>
+        <Address id={id} url={url} typed={typed} write={write} enter={enter} step={step} wrong={!!wrong} offers={rows.length} at={at} />
+      </Steers>
+      {wrong && (
+        <p id="wrong-address" className="wrong-address" role="alert">
+          {t(WRONG[wrong])}
+        </p>
+      )}
+      {rows.length > 0 && <WebStart offers={offers} at={at} point={setAt} open={(address) => visit(id, address, true)} />}
       <div ref={box} className={`webpage${url ? " framed" : ""}`}>
         {still && <img src={still} alt="" onLoad={drawn} />}
         {failed && (
@@ -65,7 +103,8 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
   );
 }
 
-function Steers({ id, now }: { id: string; now: PageNow }): ReactNode {
+/** `children`: the address, between the buttons. */
+function Steers({ id, now, children }: { id: string; now: PageNow; children: ReactNode }): ReactNode {
   const { t, lang } = useWords();
   const { url, loading, back, forward, failed } = now;
   const act = (what: "back" | "forward" | "reload" | "stop") => () => window.studio.actPage(id, what);
@@ -82,7 +121,7 @@ function Steers({ id, now }: { id: string; now: PageNow }): ReactNode {
       {loading
         ? button(t("停止加载"), <Icon name="x" />, act("stop"))
         : button(t("重新加载"), <PaneIcon name="reload" />, act("reload"), !!url, hintOf(t("重新加载"), "重新加载网页", lang))}
-      <Address id={id} url={url} />
+      {children}
       {button(t("截图到消息"), <PaneIcon name="camera" />, () => void sendPicture(id), shown && !loading)}
       {button(t("在浏览器中打开"), <PaneIcon name="outside" />, () => void window.studio.openOutside(url).catch(() => {}), !!url)}
     </div>
@@ -90,14 +129,35 @@ function Steers({ id, now }: { id: string; now: PageNow }): ReactNode {
 }
 
 /** Shows the address in short; in full, and all of it chosen, once one goes there to write another. */
-function Address({ id, url }: { id: string; url: string }): ReactNode {
+function Address({
+  id,
+  url,
+  typed,
+  write,
+  enter,
+  step,
+  wrong,
+  offers,
+  at,
+}: {
+  id: string;
+  url: string;
+  /** Null while nothing is written. */
+  typed: string | null;
+  write: (text: string | null) => void;
+  /** Go there, if it is an address. */
+  enter: (text: string) => boolean;
+  /** To the next offer, or the one before. */
+  step: (by: number) => void;
+  wrong: boolean;
+  /** How many there are below it, and which one is chosen. */
+  offers: number;
+  at: number;
+}): ReactNode {
   const { t } = useWords();
   const field = useRef<HTMLInputElement>(null);
   const [here, setHere] = useState(false);
-  /** Null until something is written: until then the field goes with the page. */
-  const [typed, setTyped] = useState<string | null>(null);
   const waits = useRef(false);
-  const [wrong, setWrong] = useState(false);
   // A tab without an address waits for one, unless its page gets there by itself.
   useEffect(() => {
     if (!url) field.current?.focus();
@@ -107,14 +167,14 @@ function Address({ id, url }: { id: string; url: string }): ReactNode {
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
     const text = typed ?? url;
-    if (e.key === "Enter" && text) {
-      const address = addressOf(text);
-      if (!address) return setWrong(true);
-      e.currentTarget.blur();
-      visit(id, address, true);
+    if (e.key === "Enter") {
+      if (enter(text)) e.currentTarget.blur();
+    } else if (offers && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      step(e.key === "ArrowDown" ? 1 : -1);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      if (text !== url && url) return setTyped(null);
+      if (text !== url) return write(null);
       if (url) window.studio.actPage(id, "focus");
       else document.getElementById("message")?.focus();
     }
@@ -127,6 +187,13 @@ function Address({ id, url }: { id: string; url: string }): ReactNode {
       placeholder={t("输入网址")}
       spellCheck={false}
       aria-invalid={wrong || undefined}
+      aria-describedby={wrong ? "wrong-address" : undefined}
+      {...(offers > 0 && {
+        role: "combobox",
+        "aria-expanded": true,
+        "aria-controls": "offered",
+        "aria-activedescendant": at < 0 ? undefined : `offered${at}`,
+      })}
       value={typed ?? (here ? url : shortOf(url))}
       onFocus={(e: FocusEvent<HTMLInputElement>) => {
         const { target } = e;
@@ -136,13 +203,9 @@ function Address({ id, url }: { id: string; url: string }): ReactNode {
       }}
       onBlur={() => {
         setHere(false);
-        setTyped(null);
-        setWrong(false);
+        write(null);
       }}
-      onChange={(e) => {
-        setTyped(e.target.value);
-        setWrong(false);
-      }}
+      onChange={(e) => write(e.target.value)}
       onKeyDown={key}
     />
   );

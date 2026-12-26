@@ -53,7 +53,7 @@ function PageData(): ReactNode {
     <div className="setting">
       <span className="said">
         {t("网页数据")}
-        <small>{t("登录状态、网站数据和缓存")}</small>
+        <small>{t("登录状态、打开过的网址、网站数据和缓存")}</small>
       </span>
       {is === "gone" ? (
         <span className="hint" role="status">
