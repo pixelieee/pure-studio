@@ -20,7 +20,7 @@ async function using(env, f) {
     await app.key("Enter");
   };
   const ring = (label) => app.is("document.querySelector('.usage')?.ariaLabel ?? null", label);
-  const card = (text) => app.is("document.querySelector('.used:popover-open dl')?.innerText.replace(/\\s+/g, ' ') ?? null", text);
+  const card = (text) => app.is("document.querySelector('.used:popover-open .figures')?.innerText.replace(/\\s+/g, ' ') ?? null", text);
   const point = async (selector) => {
     const [x, y] = await app.run(
       `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
@@ -55,20 +55,20 @@ test("the ring says how full the context is: after each step, for the task in fr
     await app.click(".pick", "fake-1");
     await app.see(".menu:popover-open .entry", "Fake 2");
     await point(".usage");
-    await card("上下文 114k / 200k 57% 输入 114k 其中来自缓存 80% 输出 950");
+    await card("上下文 57% 114k / 200k 输入 114k · 缓存 80% · 输出 950");
     await app.see(".menu:popover-open .entry", "Fake 2");
     await app.click(".entry", "Fake 2");
     await app.see(".pick", "fake-2");
     await ring("上下文已用 57%");
-    await point(".used dl");
+    await point(".used .figures");
 
-    await app.click(".used .plain", "压缩对话");
+    await app.click(".used .entry", "压缩对话");
     await ring("正在压缩对话");
-    await app.is("document.querySelector('.used .plain').disabled", true);
+    await app.is("document.querySelector('.used .entry').disabled", true);
     pack();
     await ring("上下文已用 11%");
     // It was open all this time: the pointer lies on it.
-    await card("上下文 21k / 200k 11% 输入 114k 其中来自缓存 80% 输出 950");
+    await card("上下文 11% 21k / 200k 输入 114k · 缓存 80% · 输出 950");
     await point(".mine");
     await card(null);
     // The agent goes on naming the last request; the number that was won does not go away with the next state.
@@ -80,7 +80,7 @@ test("the ring says how full the context is: after each step, for the task in fr
     await app.key("Enter");
     await ring("上下文已用 20%");
     await point(".usage");
-    await card("上下文 40k / 200k 20% 输入 154k 其中来自缓存 80% 输出 1.9k");
+    await card("上下文 20% 40k / 200k 输入 154k · 缓存 80% · 输出 1.9k");
   });
 });
 
@@ -89,7 +89,7 @@ test("the card holds no shortcut, and Esc closes it before it stops the task", a
     await start("fill 30 wait");
     await ring("上下文已用 30%");
     await point(".usage");
-    const text = "上下文 60k / 200k 30% 输入 60k 其中来自缓存 80% 输出 950";
+    const text = "上下文 30% 60k / 200k 输入 60k · 缓存 80% · 输出 950";
     await card(text);
     await app.key("Escape");
     await card(null);
@@ -112,8 +112,8 @@ test("the card opens for the keyboard, and an older pure offers no summary", asy
     await app.is("document.querySelector('.usage').classList.contains('high')", true);
     await app.run("document.querySelector('.usage').focus()");
     await app.key("Enter");
-    await card("上下文 160k / 200k 80% 输入 160k 其中来自缓存 80% 输出 950");
-    await app.is("document.querySelectorAll('.used .plain').length", 0);
+    await card("上下文 80% 160k / 200k 输入 160k · 缓存 80% · 输出 950");
+    await app.is("document.querySelectorAll('.used .entry').length", 0);
     await app.key("Escape");
     await card(null);
     assert.equal(await app.run("document.activeElement.className"), "round usage high");

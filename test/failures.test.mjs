@@ -78,12 +78,12 @@ test("a task that failed goes on from where it was, and the key or the model can
     const busy = "fail: openai: 503 <b>Service Unavailable</b>";
     await start(busy);
     await app.see(".note.bad", "模型服务现在太忙");
-    await offers(["继续", "换其他模型"]);
+    await offers(["继续", "换个模型"]);
     await app.is("document.querySelectorAll('.original').length", 0);
     await app.click(".words");
     await app.see(".original", "openai: 503 <b>Service Unavailable</b>");
     await app.type("还没写完");
-    await app.click(".remedies .plain", "继续");
+    await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
     await mine([busy, "继续"]);
     await offers([]);
@@ -94,24 +94,24 @@ test("a task that failed goes on from where it was, and the key or the model can
     // The model can't be used: with another one it can go on.
     await start("fail: openai: 404 The model gpt-x does not exist");
     await app.see(".note.bad", "用不了这个模型");
-    await offers(["换其他模型"]);
+    await offers(["换个模型"]);
     await app.click(".remedies .pick");
     await app.click(".remedies .entry", "Fake 2");
     await app.see(".bar .pick", "fake-2");
-    await offers(["继续", "换其他模型"]);
+    await offers(["继续", "换个模型"]);
 
     // The key was refused: its page opens.
     await start("fail: openai: 401 Incorrect API key");
     await app.see(".note.bad", "模型服务没有接受密钥");
-    await offers(["更换密钥", "换其他模型"]);
-    await app.click(".remedies .plain", "更换密钥");
+    await offers(["更换密钥", "换个模型"]);
+    await app.click(".remedies button", "更换密钥");
     await app.see("h1", "模型");
 
     // The agent's process is gone; it is started again with the conversation.
     await start("crash");
     await app.see(".note.bad", "pure 意外退出");
     await offers(["继续"]);
-    await app.click(".remedies .plain", "继续");
+    await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
     await mine(["crash", "继续"]);
   } finally {
@@ -141,7 +141,7 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     await start("wait for me");
     await app.see(".now", "npm test");
     await start("fail: openai: 401 no");
-    await app.click(".remedies .plain", "更换密钥");
+    await app.click(".remedies button", "更换密钥");
     await app.click(".service .plain", "更换密钥");
     await app.see("input[name=key]");
     await app.run("document.querySelector('input[name=key]').select()");
@@ -149,8 +149,8 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     await app.click(".form .main");
     await app.gone(".form");
     await app.click("nav .row", "返回");
-    await app.is("[...document.querySelectorAll('.remedies > button')].map(e => e.innerText.trim())", ["继续", "更换密钥", "换其他模型"]);
-    await app.click(".remedies .plain", "继续");
+    await app.is("[...document.querySelectorAll('.remedies > button')].map(e => e.innerText.trim())", ["继续", "更换密钥", "换个模型"]);
+    await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
 
     await app.click("nav .row", "wait for me");

@@ -150,7 +150,18 @@ export function ModelList({
 }
 
 /** The models to choose from, and how hard the chosen one thinks. */
-export function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+export function Models({
+  agent,
+  models,
+  close,
+  only = false,
+}: {
+  agent: AgentState;
+  models: ModelEntry[] | null;
+  close: () => void;
+  /** Only the models, not how hard they think. */
+  only?: boolean;
+}): ReactNode {
   const { t } = useWords();
   if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
   const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);
@@ -164,7 +175,7 @@ export function Models({ agent, models, close }: { agent: AgentState; models: Mo
           void configure({ model: `${m.provider}/${m.id}` });
         }}
       />
-      {!!now?.efforts?.length && (
+      {!only && !!now?.efforts?.length && (
         <div className="effort">
           <span>{t("思考强度")}</span>
           <Seg

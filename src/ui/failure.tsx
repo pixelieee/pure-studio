@@ -2,6 +2,7 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "./context.ts";
 import { causeOf, type Remedy, remediesFor } from "./failures.ts";
+import { Icon } from "./icons.tsx";
 import { Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import { Models } from "./pickers.tsx";
@@ -17,20 +18,22 @@ export function Failure({ note }: { note: Note }): ReactNode {
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
   return (
     <div className="failure">
-      <p className="note bad" role="alert">
-        {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败了"))}
-        {cause ? (
+      <div className="wrong">
+        <p className="note bad" role="alert">
+          <Icon name="alert" size={15} />
+          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败了"))}
+        </p>
+        <Remedies note={note} />
+        {cause && (
           <button type="button" className="words" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t("原文")}
+            {t("详情")}
           </button>
-        ) : (
-          note.detail && <span>{note.detail}</span>
         )}
-      </p>
+      </div>
+      {!cause && note.detail && <p className="original">{note.detail}</p>}
       <Motion on={open} kind="grow">
         <p className="original mono">{note.detail}</p>
       </Motion>
-      <Remedies note={note} />
     </div>
   );
 }
@@ -55,7 +58,7 @@ function Remedies({ note }: { note: Note }): ReactNode {
 function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: State }): ReactNode {
   const { t } = useWords();
   const button = (text: string, onClick: () => void) => (
-    <button type="button" className="plain" disabled={!!task.packing} onClick={onClick}>
+    <button type="button" disabled={!!task.packing} onClick={onClick}>
       {text}
     </button>
   );
@@ -71,8 +74,8 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
     case "model":
       return (
         task.state && (
-          <Menu label={t("换其他模型")} text={t("换其他模型")} className="other" disabled={!!task.packing} onOpen={() => void loadModels()}>
-            {(close) => <Models agent={task.state!} models={state.models} close={close} />}
+          <Menu label={t("换个模型")} text={t("换个模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
+            {(close) => <Models agent={task.state!} models={state.models} close={close} only />}
           </Menu>
         )
       );

@@ -1,31 +1,52 @@
-/* A task that went wrong: the sentence, the original words under it, and what can be done. */
-.words {
-  margin-left: 8px;
-  padding: 0 4px;
-  color: var(--ink3);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 3px;
+/* A task that went wrong: one line with what happened and what can be done, and the service's own words under it. */
+.wrong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  font-size: 13.5px;
+  line-height: 28px;
 }
-.words:hover,
-.words[aria-expanded="true"] {
+.wrong .note {
+  margin: 0 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+.wrong .note .icon {
+  color: var(--bad);
+}
+.remedies {
+  display: contents;
+}
+.wrong button:not(.entry) {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
   color: var(--ink);
 }
+.wrong .pick .icon {
+  margin-left: -2px;
+}
+.wrong button.words {
+  color: var(--ink3);
+}
+.wrong button:not(.entry, :disabled):hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.wrong button:disabled {
+  color: var(--ink3);
+  cursor: default;
+}
 .original {
-  margin: 6px 0 0;
+  margin: 4px 0 0 23px;
   max-height: 160px;
   overflow: auto;
   font-size: 12.5px;
   line-height: 19px;
-  color: var(--ink2);
+  color: var(--ink3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.remedies {
-  margin: 9px -1px 0;
-  padding: 1px 1px 3px; /* a turn cuts off what lies outside it, such as the frame of a button */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }

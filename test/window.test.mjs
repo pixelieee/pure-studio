@@ -247,13 +247,13 @@ test("an older pure still works: no checklist, and a message waits its turn", as
 
 test("a failure is told once, in the agent's words", async () => {
   await start("fail");
-  await app.see(".note.bad", "no such model");
+  await app.see(".original", "no such model");
   await app.is("document.querySelectorAll('.note').length", 1);
 });
 
 test("one task's process dies: it says so, the others stay, and the next message starts it again", async () => {
   await start("crash");
-  await app.see(".note.bad", "out of luck");
+  await app.see(".original", "out of luck");
   assert.ok((await app.run("document.querySelectorAll('nav .row').length")) > 4);
   await app.type("wait");
   await app.key("Enter");

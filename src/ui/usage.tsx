@@ -25,6 +25,12 @@ export function Usage({ task, packs }: { task: Task; packs: boolean }): ReactNod
   if (!full || !task.state) return null;
   const { stats } = task.state;
   const hit = cached(stats);
+  /** What the task has used so far. */
+  const all = [
+    stats.input !== undefined && `${t("输入")} ${short(stats.input)}`,
+    hit !== null && `${t("缓存")} ${hit}%`,
+    stats.output !== undefined && `${t("输出")} ${short(stats.output)}`,
+  ].filter(Boolean);
   const turn = (on: boolean, wait = 0) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => card.current?.togglePopover(on), wait);
@@ -69,39 +75,30 @@ export function Usage({ task, packs }: { task: Task; packs: boolean }): ReactNod
         popover="hint"
         role="dialog"
         aria-label={t("上下文")}
-        className="menu used"
+        className={`menu used ${level}`}
         style={{ positionAnchor: anchor }}
         onToggle={(e) => setOpen(e.newState === "open")}
         {...both}
       >
-        <dl>
-          <dt>{t("上下文")}</dt>
-          <dd>
-            {short(full.used)} / {short(full.window)} <b>{full.percent}%</b>
-          </dd>
-          {stats.input !== undefined && (
-            <>
-              <dt>{t("输入")}</dt>
-              <dd>{short(stats.input)}</dd>
-            </>
-          )}
-          {hit !== null && (
-            <>
-              <dt>{t("其中来自缓存")}</dt>
-              <dd>{hit}%</dd>
-            </>
-          )}
-          {stats.output !== undefined && (
-            <>
-              <dt>{t("输出")}</dt>
-              <dd>{short(stats.output)}</dd>
-            </>
-          )}
-        </dl>
+        <div className="figures">
+          <p>
+            {t("上下文")} <b>{full.percent}%</b>
+            <span>
+              {short(full.used)} / {short(full.window)}
+            </span>
+          </p>
+          <div className="level-bar">
+            <i style={{ width: `${Math.min(full.percent, 100)}%` }} />
+          </div>
+          {all.length > 0 && <small>{all.join(" · ")}</small>}
+        </div>
         {packs && (
-          <button type="button" className="plain" disabled={task.packing || task.thread.running} onClick={() => void compact(task.id)}>
-            {t(task.packing ? "正在压缩对话" : "压缩对话")}
-          </button>
+          <>
+            <hr />
+            <button type="button" className="entry" disabled={task.packing || task.thread.running} onClick={() => void compact(task.id)}>
+              {t(task.packing ? "正在压缩对话" : "压缩对话")}
+            </button>
+          </>
         )}
       </div>
     </>
