@@ -102,7 +102,7 @@
   }
 }
 /* Behind three dots stand a few short words. */
-.round:not(.adds, .kinds) + .menu {
+.dots + .menu {
   width: 176px;
 }
 /* The task's name in the title bar. */

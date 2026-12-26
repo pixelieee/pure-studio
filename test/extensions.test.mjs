@@ -120,25 +120,25 @@ test("a skill is switched off by its name, and a new one is asked of the agent",
 
 test("the user's instructions are written in the window, and stay", async () => {
   await app.click("nav .row", "指令文件");
-  await app.see(".own");
-  await app.is("document.querySelector('.own').value", "");
-  await app.run("document.querySelector('.own').focus()");
+  await app.see(".wording");
+  await app.is("document.querySelector('.wording').value", "");
+  await app.run("document.querySelector('.wording').focus()");
   await app.call("Input.insertText", { text: "用中文回答。" });
-  await app.click(".own-foot .main", "保存");
-  await app.gone(".own-foot .main");
+  await app.click(".wording-foot .main", "保存");
+  await app.gone(".wording-foot .main");
   await app.click("nav .row", "技能");
   await app.click("nav .row", "指令文件");
-  await app.is("document.querySelector('.own')?.value", "用中文回答。");
+  await app.is("document.querySelector('.wording')?.value", "用中文回答。");
 });
 
 test("when the file was changed elsewhere, what was typed stays and can be saved again", async () => {
-  await app.run("document.querySelector('.own').focus(); document.querySelector('.own').select()");
+  await app.run("document.querySelector('.wording').focus(); document.querySelector('.wording').select()");
   await app.call("Input.insertText", { text: "别处改过也不丢。" });
-  await app.click(".own-foot .main", "保存");
+  await app.click(".wording-foot .main", "保存");
   await app.see(".trouble", "请再保存一次");
-  await app.is("document.querySelector('.own').value", "别处改过也不丢。");
-  await app.click(".own-foot .main", "保存");
-  await app.gone(".own-foot .main");
+  await app.is("document.querySelector('.wording').value", "别处改过也不丢。");
+  await app.click(".wording-foot .main", "保存");
+  await app.gone(".wording-foot .main");
   await app.gone(".trouble");
 });
 

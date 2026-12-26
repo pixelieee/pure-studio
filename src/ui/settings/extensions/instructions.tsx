@@ -32,14 +32,14 @@ function Own({ data, error, busy, send }: ReturnType<typeof useAgent<OwnInstruct
     <section>
       <h2>{t("对所有项目")}</h2>
       <textarea
-        className="own scroll"
+        className="wording scroll"
         aria-label={t("对所有项目")}
         placeholder={t("比如：用中文回答；提交前先跑测试。")}
         value={text}
         spellCheck={false}
         onChange={(e) => setText(e.target.value)}
       />
-      <div className="own-foot">
+      <div className="wording-foot">
         <span className="hint mono cut" title={data.file}>
           {data.file}
         </span>

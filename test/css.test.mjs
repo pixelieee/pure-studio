@@ -8,10 +8,12 @@ test("a class has its rule in one style sheet only, so that no part of the windo
   const where = new Map();
   for (const file of fs.readdirSync(dir)) {
     const text = fs.readFileSync(new URL(file, dir), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    // Not those in a media query, which change what stands elsewhere, nor what several classes share.
-    for (const [, name] of text.matchAll(/(?<!,\n)^\.([\w-]+) \{/gm)) where.set(name, new Set(where.get(name)).add(file));
+    // Not those in a media query, which change what stands elsewhere.
+    for (const [, name] of text.matchAll(/^\.([\w-]+)(?: \{|,$)/gm)) where.set(name, new Set(where.get(name)).add(file));
   }
   assert.ok(where.size > 50);
+  // Named beside others for what they all share.
+  for (const name of ["count", "head", "lines", "menu", "tally"]) where.delete(name);
   assert.deepEqual(
     [...where].filter(([, files]) => files.size > 1).map(([name, files]) => `.${name} in ${[...files].join(", ")}`),
     [],

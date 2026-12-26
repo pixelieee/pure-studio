@@ -40,7 +40,7 @@ export function Menu({
     <>
       <button
         type="button"
-        className={`${bare ? "round" : "pick"} ${className}`}
+        className={`${bare ? "round" : "pick"} ${icon === "more" ? "dots" : ""} ${className}`}
         aria-label={label}
         title={label}
         disabled={disabled}

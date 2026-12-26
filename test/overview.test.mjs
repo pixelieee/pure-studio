@@ -17,6 +17,7 @@ test("outside of a repository there is only the place, with what the agent reads
   await app.see(".end");
   await app.click("header .glance");
   await app.see(`${card} .fact`, path.basename(project));
+  await app.is(`document.querySelector('${card}').offsetWidth`, 320);
   await app.see(`${card} .fact`, "指令文件");
   await app.see(`${card} .fact`, "MCP 服务器已连接");
   await app.is(parts, "环境");

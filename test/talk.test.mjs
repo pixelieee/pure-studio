@@ -273,6 +273,8 @@ test("one choice is the answer; several questions come one by one, and there is 
   await start("choose two");
   await app.see(".ask h2", "配置坏了怎么办？");
   await app.see(".ask .pages", "1 / 2");
+  // One's own words have a line like the others.
+  await app.is("document.querySelector('.own').offsetHeight === document.querySelector('.option:not(:has(small))').offsetHeight", true);
   await app.run("document.querySelector('.own input').focus()");
   await app.call("Input.insertText", { text: "先问我" });
   await app.key("Enter");

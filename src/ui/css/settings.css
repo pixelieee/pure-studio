@@ -121,7 +121,7 @@
   min-width: 0;
 }
 /* What is said about every project: a page to write on. */
-.own {
+.wording {
   display: block;
   width: 100%;
   min-height: 150px;
@@ -138,19 +138,19 @@
   line-height: 22px;
   transition: box-shadow var(--quick);
 }
-.own:focus {
+.wording:focus {
   box-shadow:
     0 0 0 1px var(--line),
     var(--lift);
 }
-.own-foot {
+.wording-foot {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 34px;
   margin-top: 8px;
 }
-.own-foot > .hint {
+.wording-foot > .hint {
   flex: 1;
   margin: 0;
   padding: 0 2px;
