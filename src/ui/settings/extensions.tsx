@@ -2,6 +2,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Hook, Instructions, Server, Skill } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
+import { exactLine } from "../parts/exact.ts";
 import { Motion } from "../parts/motion.tsx";
 import type { Word } from "../words.ts";
 import { useAgent } from "./agent.ts";
@@ -182,7 +183,12 @@ function Pending({
   );
 }
 
-const inWords = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(v) ? v.map(inWords).join(" ") : JSON.stringify(v));
+/** A value as one reads it, on one line. In a list, what has blanks in it is in quotes, so that it stays one. */
+const inWords = (v: unknown): string => {
+  if (Array.isArray(v))
+    return v.map((x) => (typeof x === "string" && x && !/[\s"]/.test(x) ? exactLine(x) : exactLine(JSON.stringify(x)))).join(" ");
+  return exactLine(typeof v === "string" ? v : JSON.stringify(v));
+};
 
 /** What a server's declaration calls its parts. Anything else is shown under its own name: nothing is left out. */
 const PARTS: Record<string, Word> = {
@@ -196,7 +202,7 @@ const PARTS: Record<string, Word> = {
 /** Names with their values, a line each; pure sends null for a value that looks like a secret. */
 const pairs = (v: Record<string, unknown>, hidden: string): string =>
   Object.entries(v)
-    .map(([name, value]) => `${name}=${value === null ? hidden : inWords(value)}`)
+    .map(([name, value]) => `${exactLine(name)}=${value === null ? hidden : inWords(value)}`)
     .join("\n");
 
 const STATES: Record<Server["state"], Word> = {
@@ -222,7 +228,7 @@ export function Servers({ project }: { project: string }): ReactNode {
   if (!data) return <Trouble>{error}</Trouble>;
   const declared = (s: Server): [string, string][] =>
     Object.entries(s.declaration ?? {}).map(([part, v]) => {
-      const name = PARTS[part] ? t(PARTS[part]) : part;
+      const name = PARTS[part] ? t(PARTS[part]) : exactLine(part);
       if (part === "autoApprove" && v === "all") return [name, t("全部工具")];
       return [name, typeof v === "object" && v && !Array.isArray(v) ? pairs(v as Record<string, unknown>, t("（不显示）")) : inWords(v)];
     });
@@ -238,7 +244,7 @@ export function Servers({ project }: { project: string }): ReactNode {
           s.state === "pending" && s.id ? (
             <Pending
               key={s.name}
-              name={s.name}
+              name={exactLine(s.name)}
               note={t("批准后才会启动")}
               details={declared(s)}
               busy={busy}
@@ -285,7 +291,7 @@ export function Hooks({ project }: { project: string }): ReactNode {
   if (!data) return <Trouble>{error}</Trouble>;
   const when = (h: Hook) => {
     const event = EVENTS[h.event];
-    return `${event ? t(event) : h.event}${h.matcher ? ` · ${h.matcher}` : ""}`;
+    return `${event ? t(event) : h.event}${h.matcher ? ` · ${exactLine(h.matcher)}` : ""}`;
   };
   // Those of another agent are listed by pure, which never runs them.
   const hooks = data.hooks.filter((h) => h.status !== "listed");
@@ -301,8 +307,8 @@ export function Hooks({ project }: { project: string }): ReactNode {
           const details: [string, string][] = [
             [t("命令"), command],
             [t("时机"), when(h)],
-            ...(h.shell ? ([["shell", h.shell]] as [string, string][]) : []),
-            ...(h.scripts?.length ? ([[t("会运行的文件"), h.scripts.join("\n")]] as [string, string][]) : []),
+            ...(h.shell ? ([["shell", exactLine(h.shell)]] as [string, string][]) : []),
+            ...(h.scripts?.length ? ([[t("会运行的文件"), h.scripts.map(exactLine).join("\n")]] as [string, string][]) : []),
           ];
           return h.status === "pending" && h.id ? (
             <Pending

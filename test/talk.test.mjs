@@ -113,6 +113,14 @@ test("the card shows what an edit would change, and a long command stays in it",
   }
 });
 
+test("what shows nothing in a command is written out before it is allowed", async () => {
+  await start("unseen");
+  await app.see(".ask .what");
+  await app.is("document.querySelector('.ask .what').textContent", "npm test\\u{3164}\\u{202e}; rm x\nls");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+});
+
 test("the rail leads back to what was said, in a conversation of any length", async () => {
   await app.click("nav .row", "新任务");
   for (const [i, words] of ["which one", "long", "which two", "which three"].entries()) {

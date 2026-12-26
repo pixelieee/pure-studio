@@ -1,7 +1,8 @@
 // The card for what only the user can decide. One at a time: the first that came.
-import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
+import { exact, exactLine } from "../parts/exact.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Lines } from "../review/lines.tsx";
@@ -24,6 +25,11 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
   const card = useRef<HTMLElement>(null);
   const [born] = useState(() => performance.now());
   const [no, setNo] = useState(false);
+  // A line of a file with Windows line ends keeps its \r, which is no secret.
+  const change = useMemo(
+    () => ask.change.map((r) => (r.kind === "gap" ? r : { ...r, text: exactLine(r.text.replace(/\r$/, "")) })),
+    [ask.change],
+  );
   const title =
     ask.tool === "shell" ? "允许运行这条命令吗？" : ask.permission === "write" ? "允许修改这个文件吗？" : "允许使用这个工具吗？";
   const done = (...what: [allow: boolean, more?: { always?: true; reason?: string }]) => {
@@ -41,7 +47,7 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
                 key: "always",
                 ...(ask.always === ask.what && CHAINED.test(ask.what)
                   ? { text: t("本任务里都允许这条命令") }
-                  : { text: t("本任务里都允许"), rule: ask.always }),
+                  : { text: t("本任务里都允许"), rule: exactLine(ask.always) }),
                 run: () => done(true, { always: true }),
               },
         ]
@@ -82,21 +88,21 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
           <Icon name={ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"} />
         </span>
         {t(title)}
-        {from(ask.agent) && <span className="who">{from(ask.agent)}</span>}
+        {from(ask.agent) && <span className="who">{exactLine(from(ask.agent))}</span>}
       </div>
-      {ask.change.length ? (
+      {change.length ? (
         <div className="change">
           <div className="file-row">
             <FileName path={ask.what} link />
           </div>
           <div className="lines scroll">
-            <Lines rows={ask.change} path={ask.what} />
+            <Lines rows={change} path={ask.what} />
           </div>
         </div>
       ) : (
-        <pre className="what">{ask.what || ask.tool}</pre>
+        <pre className="what">{exact(ask.what || ask.tool)}</pre>
       )}
-      {ask.reason && <p className="why">{ask.reason}</p>}
+      {ask.reason && <p className="why">{exact(ask.reason)}</p>}
       <div className="ways">
         {ways.map(({ key, text, run, ...way }, i) =>
           key === "no" && no ? (
