@@ -23,7 +23,7 @@ function project(t) {
   return { outer, dir, put, git };
 }
 
-test("a name comes before a path, and letters as typed before letters in between", () => {
+test("a name comes before a path, and letters in between count only where nothing has them as typed", () => {
   const files = [
     "src/restore.ts",
     "src/ui/store.ts",
@@ -33,14 +33,8 @@ test("a name comes before a path, and letters as typed before letters in between
     "src/stairs-to-core.ts",
     "README.md",
   ];
-  assert.deepEqual(matching(files, "store"), [
-    "src/ui/store.ts",
-    "src/task-store.ts",
-    "src/restore.ts",
-    "store/a.ts",
-    "src/stairs-to-core.ts",
-    "s/t/o/r/e.md",
-  ]);
+  assert.deepEqual(matching(files, "store"), ["src/ui/store.ts", "src/task-store.ts", "src/restore.ts", "store/a.ts"]);
+  assert.deepEqual(matching(files, "stco"), ["src/stairs-to-core.ts"]);
   assert.deepEqual(matching(files, "UI\\st"), ["src/ui/store.ts"]);
   assert.deepEqual(matching(files, "readme"), ["README.md"]);
   assert.deepEqual(matching(files, "nothing"), []);

@@ -105,7 +105,9 @@ export function matching(files: readonly string[], text: string): string[] {
     if (n >= 0 && found[n]!.length < MOST) found[n]!.push(f);
     if (found[0]!.length === MOST) break;
   }
-  return found.flat().slice(0, MOST);
+  // Letters in between are a guess: only where nothing has them as typed.
+  const sure = found.slice(0, 4).flat();
+  return (sure.length ? sure : found.flat()).slice(0, MOST);
 }
 
 export class Finder {

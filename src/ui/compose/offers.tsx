@@ -62,6 +62,8 @@ function List({ groups, typed, at, point }: { groups: Group[]; typed: string; at
   );
 }
 
+const placeOf = (t: Token): string => `${t.sign}${t.start}`;
+
 export interface Offers {
   /** The list, while there is something to choose. */
   list: ReactNode;
@@ -101,8 +103,8 @@ export function useOffers(
   const [found, setFound] = useState<{ text: string; files: string[] } | null>(null);
   const [at, setAt] = useState(0);
   const asked = useRef<Promise<string[]> | null>(null);
-  /** Where a list was closed with Esc: it stays closed while that word is typed. */
-  const shut = useRef(-1);
+  /** Sign and place of a list that was closed with Esc: it stays closed while that word is typed. */
+  const shut = useRef("");
 
   const close = () => {
     asked.current = null;
@@ -113,17 +115,17 @@ export function useOffers(
   const empty = !text;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the box shows the text of another place
   useEffect(() => {
-    shut.current = -1;
+    shut.current = "";
     close();
   }, [task, project]);
   useEffect(() => {
-    if (empty) shut.current = -1;
+    if (empty) shut.current = "";
   }, [empty]);
   const look = () => {
     const { value, selectionStart } = field.current!;
     const now = tokenAt(value, selectionStart);
-    if (now?.start !== shut.current) shut.current = -1;
-    if (!now || now.start === shut.current) return close();
+    if (!now || placeOf(now) !== shut.current) shut.current = "";
+    if (!now || shut.current) return close();
     if (now.start !== token?.start) setFound(null);
     setToken(now);
     setAt(0);
@@ -175,7 +177,7 @@ export function useOffers(
       setAt(next);
       document.getElementById(`offer${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Escape") {
-      shut.current = token.start;
+      shut.current = placeOf(token);
       close();
     } else if (e.key === "Enter" || e.key === "Tab") {
       if (known) all[here]!.pick();

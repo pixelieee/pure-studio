@@ -42,6 +42,18 @@ const fresh = async () => {
   await app.is(text, "");
 };
 
+test("a list closed with Esc does not keep the other one shut in the same place", async () => {
+  await fresh();
+  await app.type("/");
+  await app.see(".offers .hit");
+  await app.key("Escape");
+  await app.gone(".offers .hit");
+  await app.run("document.querySelector('#message').select()");
+  await app.type("@store");
+  await app.is(names, ["store.ts", "store-view.tsx"]);
+  await app.key("Escape");
+});
+
 test("a file is found by its name and put into the text, by the keys", async () => {
   await fresh();
   await app.type("看看 @");
