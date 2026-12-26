@@ -169,7 +169,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
   return (
     <nav aria-label={t("任务")}>
       <div>
-        <button type="button" className="row strong" aria-current={!state.open} onClick={() => newTask()}>
+        <button type="button" className="row strong" onClick={() => newTask()}>
           <Icon name="plus" />
           <span className="cut">{t("新任务")}</span>
           <kbd>Ctrl N</kbd>
