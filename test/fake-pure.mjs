@@ -74,7 +74,12 @@ const list = (id, ...steps) => {
 
 function save() {
   const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
-  if (store) fs.writeFileSync(path.join(store, `${meta.id}.json`), JSON.stringify(meta));
+  if (!store) return;
+  // It appears whole: another one that starts now reads every file of the folder.
+  const place = path.join(store, `${meta.id}.json`);
+  const draft = `${place}.${process.pid}`;
+  fs.writeFileSync(draft, JSON.stringify(meta));
+  fs.renameSync(draft, place);
 }
 
 function prompt(content, images = []) {
