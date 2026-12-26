@@ -59,11 +59,16 @@ export class Tasks {
     if (line) n.lines.push(line);
     if (ended !== undefined) n.ended = ended;
     this.news.set(task, n);
-    this.timer ??= setTimeout(() => {
-      this.timer = undefined;
-      const batch = [...this.news.values()];
-      this.news = new Map();
-      this.publish(batch);
-    }, FRAME);
+    // Told late, an end could be taken for that of the process which the task has been given since.
+    if (ended !== undefined) this.handOn();
+    else this.timer ??= setTimeout(() => this.handOn(), FRAME);
+  }
+
+  private handOn(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const batch = [...this.news.values()];
+    this.news = new Map();
+    this.publish(batch);
   }
 }
