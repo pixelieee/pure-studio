@@ -15,7 +15,7 @@ export interface Follow {
   toEnd: (move: boolean) => void;
   /** Leaves the end, for a move that somebody else makes. */
   leave: () => void;
-  /** The box was scrolled; how far its end is away. */
+  /** The box was scrolled; how far its end is away. Only a way back up leaves the end: what is said may have grown since. */
   scrolled: () => number;
 }
 
@@ -23,6 +23,10 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
   const pinned = useRef(true);
   /** The frame that moves on; 0 while nothing moves. */
   const frame = useRef(0);
+  /** Where the box was brought to last, by us or by the reader. */
+  const stood = useRef(0);
+  /** The reader pressed something in the conversation: what opens there grows below their pointer, and nothing moves. */
+  const pressed = useRef(false);
   const halt = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
@@ -31,14 +35,20 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
     const b = box.current;
     return b ? b.scrollHeight - b.scrollTop - b.clientHeight : 0;
   }, [box]);
+  /** Its scroll is told a little later, and the reader may have moved by then: so the place is noted at once. */
+  const bring = useCallback((b: HTMLDivElement, to: number) => {
+    b.scrollTop = to;
+    stood.current = b.scrollTop;
+  }, []);
   const toEnd = useCallback(
     (move: boolean) => {
       const b = box.current;
       if (!b) return;
       pinned.current = true;
+      pressed.current = false;
       if (!move || calm() || document.hidden) {
         halt();
-        b.scrollTop = b.scrollHeight;
+        bring(b, b.scrollHeight);
         return;
       }
       if (frame.current) return; // the one under way goes to wherever the end is by then
@@ -49,12 +59,12 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
         at += (end - at) * (1 - Math.exp((last - now) / PACE));
         last = now;
         const there = end - at < 1;
-        b.scrollTop = there ? end : at;
+        bring(b, there ? end : at);
         frame.current = there ? 0 : requestAnimationFrame(go);
       };
       frame.current = requestAnimationFrame(go);
     },
-    [box, halt],
+    [box, halt, bring],
   );
   useEffect(() => {
     const b = box.current;
@@ -67,17 +77,22 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
     const over = new AbortController();
     for (const kind of ["wheel", "pointerdown", "keydown", "touchmove"])
       b.addEventListener(kind, taken, { signal: over.signal, passive: true });
-    // What opens above the message box takes its room from here.
-    const watch = new ResizeObserver(() => {
-      if (pinned.current && !frame.current) b.scrollTop = b.scrollHeight;
+    for (const kind of ["pointerdown", "keydown"])
+      b.addEventListener(kind, () => (pressed.current = true), { signal: over.signal, passive: true });
+    // What opens above the message box takes its room from here; what is said gets its real height when it comes into
+    // view, and pictures when they are there.
+    const watch = new ResizeObserver((sizes) => {
+      if (pressed.current && sizes.every((s) => s.target !== b)) return;
+      if (pinned.current && !frame.current) bring(b, b.scrollHeight);
     });
     watch.observe(b);
+    if (b.firstElementChild) watch.observe(b.firstElementChild);
     return () => {
       over.abort();
       watch.disconnect();
       halt();
     };
-  }, [box, halt, left]);
+  }, [box, halt, left, bring]);
   return useMemo(
     () => ({
       pinned: () => pinned.current,
@@ -87,12 +102,17 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
         pinned.current = false;
       },
       scrolled: () => {
+        const b = box.current;
+        const top = b ? b.scrollTop : 0;
+        const back = top < stood.current;
+        stood.current = top;
         if (frame.current) return 0;
         const far = left();
+        if (far >= NEAR && pinned.current && !back && !pressed.current) return 0; // it grew; the watch goes on to its end
         pinned.current = far < NEAR;
         return far;
       },
     }),
-    [toEnd, halt, left],
+    [box, toEnd, halt, left],
   );
 }

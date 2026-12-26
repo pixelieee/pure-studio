@@ -58,6 +58,30 @@ test("who scrolled away finds back to the end, and is taken there by a message o
   await app.is(end, true);
 });
 
+test("what gets its height late does not leave the reader short of the end, and what they open does not move the page", async () => {
+  await start("which end");
+  await app.see(".end");
+  const end = "(b => b.scrollHeight - b.scrollTop - b.clientHeight < 2)(document.querySelector('.talk'))";
+  const grow = (px) => `document.querySelector('.item:last-of-type').style.paddingBottom = '${px}px'`;
+  await app.run(grow(1500));
+  await app.is(end, true);
+  // A scroll that is told only after the page has grown is not one of the reader's.
+  await app.run(`${grow(3000)}; document.querySelector('.talk').dispatchEvent(new Event('scroll'))`);
+  await app.is(end, true);
+  await app.run("document.querySelector('.talk').scrollTop -= 400");
+  await app.see(".newest");
+  await app.run(grow(4000));
+  await app.see(".newest");
+  await app.is(end, false);
+  await app.click(".newest");
+  await app.is(end, true);
+  const top = await app.run(
+    `document.querySelector('.item').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); ${grow(5000)}; document.querySelector('.talk').scrollTop`,
+  );
+  await app.run("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+  await app.is("document.querySelector('.talk').scrollTop", top);
+});
+
 test("a half-written comment waits with its task", async () => {
   await start("which to go on with");
   await app.see(".end");
