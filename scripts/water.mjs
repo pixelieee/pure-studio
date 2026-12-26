@@ -1,5 +1,5 @@
-// The water of the new-task page, taken from the logo: its body, and the glass line of its surface. By day the colours
-// are the logo's; at night they are turned dark, and only the light on the glass stays bright.
+// The water of the new-task page at night, taken from the logo: its body, and the glass line of its surface. The colours
+// are turned dark, and only the light on the glass stays bright. By day the page is white, with water in the word alone.
 import fs from "node:fs";
 
 /** Left edge, width, and the heights where the surface and the body stand in assets/icon.svg. */
@@ -27,7 +27,7 @@ function night(gradient, part) {
   });
 }
 
-/** The pictures `water` and `surface`, and the two for the night, as SVG. */
+/** The pictures `water` and `surface`, as SVG. */
 export function waterOf() {
   const made = {};
   const logo = fs.readFileSync("assets/icon.svg", "utf8");
@@ -39,8 +39,7 @@ export function waterOf() {
     if (!colours.length || layers.length !== colours.length) throw new Error(`no ${part} in the logo`);
     const picture = (g) =>
       `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="${X} ${top} ${W} ${height}" preserveAspectRatio="none"><defs>${[...g, ...fades].join("")}</defs>${layers.join("")}</svg>`;
-    made[part] = picture(colours);
-    made[`${part}-night`] = picture(colours.map((g) => night(g, part)));
+    made[part] = picture(colours.map((g) => night(g, part)));
   }
   return made;
 }

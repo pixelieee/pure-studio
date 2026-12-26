@@ -1,10 +1,10 @@
 // Draws the water of the new-task page as it moves, on the graphics card. At rest the picture is the one that css/fresh.css
-// shows without this: the same two pieces of the logo, and the word, which changes its colour at the surface.
+// shows without this. By day the word holds the water; at night the page does, and the word changes its colour in it.
 import { PLACES, Slosh } from "./slosh.ts";
 import { SHAPE, VIEW } from "./word.tsx";
 
-/** The two pieces of the logo, by day and at night, as SVG (scripts/build.mjs puts them here). */
-declare const LOGO_WATER: Record<"water" | "surface" | "water-night" | "surface-night", string>;
+/** The two pieces of the logo as they are at night, as SVG (scripts/build.mjs puts them here). */
+declare const LOGO_WATER: Record<"water" | "surface", string>;
 
 /** The glass line: its height in px of the page and its ends, as in css/fresh.css, and the same in its picture. */
 const LINE = { height: 26, end: 45 };
@@ -28,8 +28,9 @@ uniform float ratio;   // pixels of the screen for one px
 uniform float level;   // where the surface is at rest, from the top
 uniform vec4 place;    // of the word: left, top, width, height
 uniform float time, wind;
+uniform float full;    // 1 where the page holds the water, 0 where only the word does
 uniform vec2 high[${PLACES}];
-uniform vec3 air, above, below;
+uniform vec3 air, above, glint, below, deep;
 uniform sampler2D body, line, word;
 out vec4 colour;
 
@@ -56,8 +57,8 @@ void main() {
   float light = 9.0 * sin(p.x / 210.0 + time * 0.55 + depth / 160.0) + 5.0 * sin(p.x / 118.0 - time * 0.8 + depth / 90.0);
   // Deeper down the water moves less.
   float start = mix(surface, level, smoothstep(0.0, 220.0, depth)) + 13.75;
-  float deep = (p.y - start + wind * light * smoothstep(10.0, 120.0, depth)) / (size.y - start);
-  vec3 water = texture(body, vec2(p.x / size.x, clamp(deep, 0.002, 0.998))).rgb;
+  float down = (p.y - start + wind * light * smoothstep(10.0, 120.0, depth)) / (size.y - start);
+  vec3 water = texture(body, vec2(p.x / size.x, clamp(down, 0.002, 0.998))).rgb;
   vec3 glass = texture(line, vec2(p.x / size.x, (depth + 12.25) / ${LINE.height}.0)).rgb;
   // Light from the left: a wave is brighter on that side, near the surface.
   water *= 1.0 + 0.16 * clamp(slope, -0.6, 0.6) * exp(-max(depth, 0.0) / 70.0);
@@ -66,9 +67,14 @@ void main() {
   float behind = edges.y - edges.x;
   float seen = smoothstep(0.0, 6.0, behind) * smoothstep(-behind - 0.7, -behind + 0.7, depth) * (1.0 - smoothstep(-1.5, 0.0, depth));
   c = mix(c, mix(air, texture(body, vec2(p.x / size.x, 0.12)).rgb, 0.42), seen);
+  c = mix(air, c, full);
   vec2 w = (p - place.xy) / place.zw;
-  if (all(greaterThan(w, vec2(0.0))) && all(lessThan(w, vec2(1.0))))
-    c = mix(c, mix(above, below, clamp(depth * ratio + 0.5, 0.0, 1.0)), texture(word, w).a);
+  if (all(greaterThan(w, vec2(0.0))) && all(lessThan(w, vec2(1.0)))) {
+    vec3 inside = mix(below, deep, clamp((depth + wind * light * 0.4 * smoothstep(4.0, 30.0, depth)) / (place.w * 0.487), 0.0, 1.0));
+    inside *= 1.0 + 0.3 * clamp(slope, -0.6, 0.6) * exp(-max(depth, 0.0) / 30.0);
+    inside = mix(glint, inside, clamp((depth - 1.5) * ratio + 0.5, 0.0, 1.0));
+    c = mix(c, mix(above, inside, clamp(depth * ratio + 0.5, 0.0, 1.0)), texture(word, w).a);
+  }
   // A little noise, so that the slow change of colour shows no steps.
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
   colour = vec4(c + grain / 255.0, 1.0);
@@ -227,11 +233,7 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
   };
 
   const dress = async () => {
-    const part = night.matches ? "-night" : "";
-    const [body, line] = await Promise.all([
-      picture(LOGO_WATER[`water${part}` as "water"]),
-      picture(LOGO_WATER[`surface${part}` as "surface"]),
-    ]);
+    const [body, line] = await Promise.all([picture(LOGO_WATER.water), picture(LOGO_WATER.surface)]);
     if (over) return;
     glass = line;
     const sheet = paper(body.width, body.height);
@@ -239,11 +241,12 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     paint.show(0, sheet.canvas);
     const css = getComputedStyle(canvas);
     const probe = paper(1, 1);
-    for (const name of ["air", "above", "below"]) {
+    for (const name of ["air", "above", "glint", "below", "deep"]) {
       probe.fillStyle = css.getPropertyValue(`--${name}`).trim();
       probe.fillRect(0, 0, 1, 1);
       paint.set(name, ...[...probe.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255));
     }
+    paint.set("full", night.matches ? 1 : 0);
     measure();
     canvas.hidden = false;
     wake();

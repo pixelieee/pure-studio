@@ -1,4 +1,4 @@
-// The water of the new-task page with the word of the logo at its surface. Its shape is the one in assets/icon.svg.
+// The word of the logo on the new-task page, at the surface of the water. Its shape is the one in assets/icon.svg.
 import { type ReactNode, useEffect, useRef } from "react";
 
 export const SHAPE =
@@ -11,7 +11,10 @@ const Word = (): ReactNode => (
   <svg className="word" viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
     <linearGradient id="surface" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1024">
       <stop offset="0.5" stopColor="var(--above)" />
-      <stop offset="0.5" stopColor="var(--below)" />
+      <stop offset="0.5" stopColor="var(--glint)" />
+      <stop offset="0.503" stopColor="var(--glint)" />
+      <stop offset="0.503" stopColor="var(--below)" />
+      <stop offset="0.617" stopColor="var(--deep)" />
     </linearGradient>
     <path fill="url(#surface)" fillRule="evenodd" d={SHAPE} />
   </svg>

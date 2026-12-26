@@ -3,7 +3,7 @@
   color: var(--ink2);
   font-size: 15px;
 }
-/* The page is the inside of the logo: half air, half water, the word at the surface, the message box in the water. */
+/* The word stands at the surface of the water. By day the page is white and the word itself holds the water. */
 .begin {
   /* The surface goes up in a low window, so that the box never covers the word. */
   --surface: min(50%, 100% - 310px);
@@ -17,26 +17,29 @@
 .begin > * {
   z-index: 1;
 }
-/* Both pictures come from the logo (scripts/water.mjs), at the size at which the word is drawn. */
-.begin::before,
-.begin::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-.begin::before {
-  top: calc(var(--surface) + 12px);
-  bottom: 0;
-  background: var(--water) 0 0 / 100% 100%;
-}
-/* The glass line: its ends, where the water climbs the wall, keep their shape. */
-.begin::after {
-  top: calc(var(--surface) - 12.25px);
-  height: 26px;
-  border: 0 solid transparent;
-  border-width: 0 45px;
-  border-image: var(--glassline) 0 90 fill / 0 45px stretch;
+/* At night the page is the inside of the logo: half air, half water, the message box in the water. Both pictures come
+   from the logo (scripts/water.mjs), at the size at which the word is drawn. */
+@media (prefers-color-scheme: dark) {
+  .begin::before,
+  .begin::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+  .begin::before {
+    top: calc(var(--surface) + 12px);
+    bottom: 0;
+    background: url(water.svg) 0 0 / 100% 100%;
+  }
+  /* The glass line: its ends, where the water climbs the wall, keep their shape. */
+  .begin::after {
+    top: calc(var(--surface) - 12.25px);
+    height: 26px;
+    border: 0 solid transparent;
+    border-width: 0 45px;
+    border-image: url(surface.svg) 0 90 fill / 0 45px stretch;
+  }
 }
 .word {
   position: absolute;
