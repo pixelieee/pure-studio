@@ -58,29 +58,26 @@ test("below an answer stands when it came, and how long it took when nothing abo
   await app.see(".end span", "用时 1 秒");
 });
 
-test("a question is answered by its keys: for good, or no with what to do instead", async () => {
+test("a question is answered with its buttons and their keys: for good, or no with what to do instead", async () => {
   await start("修一下别的");
-  await app.see(".ask .way:focus", "允许一次");
-  assert.deepEqual(await app.run("[...document.querySelectorAll('.way')].map(e => e.textContent)"), [
-    "1允许一次",
-    "2本任务里都允许npm test",
-    "3不允许",
-  ]);
-  await app.until("the card takes keys", async () => {
-    await app.key("2");
-    return app.run("!document.querySelector('.ask:not(.leaving *)')");
-  });
+  await app.see(".ask .once:focus", "允许一次");
+  await app.is("document.querySelector('.ask .no').textContent", "拒绝");
+  await app.key("ArrowRight");
+  await app.see(".ask .more:focus");
+  await app.click(".ask .more");
+  await app.see(".menu:popover-open small", "npm test");
+  await app.click(".menu .entry", "本任务里都允许");
   await app.see(".prose", "以后不再问");
   await app.is("document.activeElement.id", "message");
   await start("再修一下");
   await app.click(".ask .no");
-  await app.see(".way input:focus");
+  await app.see(".ask input:focus");
   await app.call("Input.insertText", { text: "先别跑测试" });
   await app.key("Enter");
   await app.see(".prose", "好，没有运行。先别跑测试");
   // What is being written is not taken for an answer.
   await start("写到一半");
-  await app.see(".ask .way:focus");
+  await app.see(".ask .once:focus");
   await app.key("x");
   await app.is("document.activeElement.id", "message");
   await app.click(".ask .once");
@@ -93,7 +90,9 @@ test("the card shows what an edit would change, and a long command stays in it",
   assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
   await app.see(".ask .add", "items.reduce");
   await app.is("document.querySelectorAll('.ask .same').length", 2);
-  await app.see(".ask .always", "本任务里都允许修改文件");
+  await app.click(".ask .more");
+  await app.see(".menu:popover-open .entry", "本任务里都允许修改文件");
+  await app.key("Escape");
   await app.click(".ask .once");
   await app.gone(".ask");
   for (const [text, always] of [
@@ -101,13 +100,15 @@ test("the card shows what an edit would change, and a long command stays in it",
     ["chain, in parts", "git diff, echo, cat"],
   ]) {
     await start(text);
-    await app.see(".ask .always", always);
+    await app.click(".ask .more");
+    await app.see(".menu:popover-open .entry", always);
     assert.deepEqual(
       await app.run(
-        "[...document.querySelectorAll('.way')].map(e => e.getBoundingClientRect().right <= e.closest('.ask').getBoundingClientRect().right)",
+        "[...document.querySelectorAll('.ask .what, .menu:popover-open .entry, .ask .buttons')].map(e => e.getBoundingClientRect()).map(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth)",
       ),
       [true, true, true],
     );
+    await app.key("Escape");
     await app.click(".ask .once");
     await app.gone(".ask");
   }

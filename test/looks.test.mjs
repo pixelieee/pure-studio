@@ -107,8 +107,12 @@ for (const theme of ["light", "dark"])
       await look("a question");
       await point("nav .row", "整理导入顺序", ["nav .row", "write"]);
       await app.click(".ask .no");
-      await app.see(".way input:focus");
+      await app.see(".ask input:focus");
       await look("no, and what to do instead");
+      await app.key("Escape");
+      await app.click(".ask .more");
+      await app.see(".menu:popover-open");
+      await look("more ways to say yes");
       await app.click(".ask .once");
       await app.gone(".ask");
       await look("a task");

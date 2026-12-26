@@ -107,63 +107,45 @@
   padding: 0 4px 0 0;
 }
 
-/* The answers to choose from, each with its key. */
-.ways {
-  margin: 0 -8px -8px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-.way {
-  width: 100%;
-  height: 36px;
-  padding: 0 8px;
+/* Yes, and beside it the menu of what else yes can mean. */
+.split {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 10px;
-  text-align: left;
+  gap: 1px;
 }
-/* A rule is shown whole, on more lines if need be: it says what will not be asked again. */
-button.way {
-  height: auto;
-  min-height: 36px;
-  padding: 8px;
-  align-items: flex-start;
-  line-height: 20px;
+.split .once:not(:last-child) {
+  border-radius: 8px 0 0 8px;
+}
+.split .pick.more {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 0 8px 8px 0;
+}
+.split .pick.more,
+.split .pick.more .icon {
+  background: var(--solid);
+  color: var(--on);
+}
+/* The rule is shown whole, on more lines if need be: it says what will not be asked again. */
+.split .menu {
+  width: max-content;
+  min-width: 220px;
+  max-width: 440px;
+  position-area: top span-left;
+  transform-origin: bottom right;
+}
+.split .entry,
+.split .entry small {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.way:hover {
-  background: var(--pass);
+.split .entry small {
+  font: 400 12.5px / 20px var(--mono);
 }
-.way:focus,
-form.way {
-  background: var(--hov);
-  outline: none;
-}
-.way kbd {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.way code {
-  margin-left: 8px;
-}
-.way input,
-.way input:focus {
+.ask input {
   flex: 1;
   min-width: 0;
-  height: 100%;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  outline: none;
-}
-.way .plain {
-  height: 28px;
-  margin-right: -4px;
+  height: 32px;
 }
 .option {
   width: 100%;

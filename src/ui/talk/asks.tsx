@@ -4,6 +4,7 @@ import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
 import { exact, exactLine } from "../parts/exact.ts";
 import { Icon } from "../parts/icons.tsx";
+import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Lines } from "../review/lines.tsx";
 import { answer, approve } from "../state/messages.ts";
@@ -36,28 +37,17 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
     if (card.current?.contains(document.activeElement)) message()?.focus();
     approve(task.id, ask, ...what);
   };
-  const ways = [
-    { key: "once", text: t("允许一次"), run: () => done(true) },
-    ...(ask.always
-      ? [
-          // An edit's "always" covers all edits, not a rule one could read.
-          ask.permission === "write"
-            ? { key: "always", text: t("本任务里都允许修改文件"), run: () => done(true, { always: true }) }
-            : {
-                key: "always",
-                ...(ask.always === ask.what && CHAINED.test(ask.what)
-                  ? { text: t("本任务里都允许这条命令") }
-                  : { text: t("本任务里都允许"), rule: exactLine(ask.always) }),
-                run: () => done(true, { always: true }),
-              },
-        ]
-      : []),
-    { key: "no", text: t("不允许"), run: () => setNo(true) },
-  ];
+  // An edit's "always" covers all edits, not a rule one could read.
+  const always =
+    ask.permission === "write"
+      ? { name: t("本任务里都允许修改文件") }
+      : ask.always === ask.what && CHAINED.test(ask.what)
+        ? { name: t("本任务里都允许这条命令") }
+        : { name: t("本任务里都允许"), note: exactLine(ask.always ?? "") };
   // The keys go to the card, unless something is being written.
   useEffect(() => {
     const at = document.activeElement;
-    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector<HTMLElement>(".way")?.focus();
+    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector<HTMLElement>(".once")?.focus();
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -68,17 +58,15 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
   }, [task.id, ask]);
   const keys = (e: KeyDown<HTMLElement>) => {
     if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-    const rows = [...card.current!.querySelectorAll<HTMLElement>(".way")];
-    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    // The menu beside the button moves by its own keys.
+    if ((e.target as HTMLElement).closest(".menu")) return;
+    const rows = [...card.current!.querySelectorAll<HTMLElement>(".buttons > button, .buttons .split > button")];
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (step) {
       e.preventDefault();
       rows.at((rows.indexOf(document.activeElement as HTMLElement) + step) % rows.length)?.focus();
-    } else if (/^[1-9]$/.test(e.key) || e.key === "Enter" || e.key === " ") {
+    } else if (e.key === "Enter" || e.key === " ") {
       if (e.repeat || performance.now() - born < SETTLE_MS) e.preventDefault();
-      else if (e.key !== "Enter" && e.key !== " ") {
-        e.preventDefault();
-        ways[Number(e.key) - 1]?.run();
-      }
     } else if (e.key.length === 1) message()?.focus(); // the user writes a message: the key goes there
   };
   return (
@@ -103,47 +91,58 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
         <pre className="what">{exact(ask.what || ask.tool)}</pre>
       )}
       {ask.reason && <p className="why">{exact(ask.reason)}</p>}
-      <div className="ways">
-        {ways.map(({ key, text, run, ...way }, i) =>
-          key === "no" && no ? (
-            <form
-              key={key}
-              className="way"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const reason = String(new FormData(e.currentTarget).get("reason")).trim();
-                done(false, reason ? { reason } : {});
-              }}
-            >
-              <kbd>{i + 1}</kbd>
-              <input
-                // biome-ignore lint/a11y/noAutofocus: the user has just asked for it
-                autoFocus
-                name="reason"
-                autoComplete="off"
-                aria-label={t("不允许，告诉它怎么做")}
-                placeholder={t("不允许，告诉它怎么做")}
-                onKeyDown={(e) => {
-                  if (e.key !== "Escape") return;
-                  e.stopPropagation();
-                  setNo(false);
-                }}
-              />
-              <button type="submit" className="plain">
-                {t("不允许")}
-              </button>
-            </form>
-          ) : (
-            <button key={key} type="button" className={`way ${key}`} onClick={run}>
-              <kbd>{i + 1}</kbd>
-              <span>
-                {text}
-                {"rule" in way && <code>{way.rule}</code>}
-              </span>
+      {no ? (
+        <form
+          className="buttons"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const reason = String(new FormData(e.currentTarget).get("reason")).trim();
+            done(false, reason ? { reason } : {});
+          }}
+        >
+          <input
+            // biome-ignore lint/a11y/noAutofocus: the user has just asked for it
+            autoFocus
+            name="reason"
+            autoComplete="off"
+            aria-label={t("告诉它换个做法，可以不填")}
+            placeholder={t("告诉它换个做法，可以不填")}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape") return;
+              e.stopPropagation();
+              setNo(false);
+            }}
+          />
+          <button type="submit" className="plain">
+            {t("拒绝")}
+          </button>
+        </form>
+      ) : (
+        <div className="buttons">
+          <button type="button" className="plain no" onClick={() => setNo(true)}>
+            {t("拒绝")}
+          </button>
+          <span className="split">
+            <button type="button" className="main once" title="Ctrl+Enter" onClick={() => done(true)}>
+              {t("允许一次")}
             </button>
-          ),
-        )}
-      </div>
+            {ask.always && (
+              <Menu label={t("更多允许方式")} className="main more">
+                {(close) => (
+                  <Entry
+                    {...always}
+                    on={false}
+                    pick={() => {
+                      close();
+                      done(true, { always: true });
+                    }}
+                  />
+                )}
+              </Menu>
+            )}
+          </span>
+        </div>
+      )}
     </section>
   );
 }
