@@ -1,4 +1,4 @@
-// Where the user types. It holds no hints: the page around it says what is going on. Enter sends, Shift+Enter breaks the line; while a task runs the message queues.
+// Where the user types. It holds no hints: the page around it says what is going on. Which key sends is the user's choice; Shift+Enter always breaks the line.
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "./context.ts";
 import { Icon, IconButton } from "./icons.tsx";
@@ -48,8 +48,11 @@ export function Composer({ state }: { state: State }): ReactNode {
           void addPictures(e.clipboardData.files);
         }}
         onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
+          const ctrl = e.ctrlKey || e.metaKey;
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+          if (ctrl !== (state.boot?.settings.enter === "line") || (ctrl && empty)) return;
           e.preventDefault();
+          e.stopPropagation(); // what is written goes out; it does not answer a question too
           void submit();
         }}
       />

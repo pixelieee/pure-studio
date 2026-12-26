@@ -12,6 +12,11 @@ const DEFAULTS: Settings = {
   size: 1,
   notify: { waiting: true, over: true },
   mode: "ask",
+  enter: "send",
+  meanwhile: "answer",
+  unfold: false,
+  awake: false,
+  shell: "",
 };
 
 const wants = (notify: unknown, about: string): boolean =>
@@ -34,6 +39,11 @@ export function checkSettings(v: unknown): Settings {
     // It was one switch for both.
     notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },
     mode: one(o.mode, ["ask", "accept-edits", "plan", "auto"], DEFAULTS.mode),
+    enter: one(o.enter, ["send", "line"], DEFAULTS.enter),
+    meanwhile: one(o.meanwhile, ["answer", "queue"], DEFAULTS.meanwhile),
+    unfold: o.unfold === true,
+    awake: o.awake === true,
+    shell: typeof o.shell === "string" ? o.shell : DEFAULTS.shell,
   };
 }
 

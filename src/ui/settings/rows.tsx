@@ -1,6 +1,9 @@
 // What the pages of the settings are made of: groups of rows, a choice, a switch.
 import type { ReactNode } from "react";
+import { useWords } from "../context.ts";
+import { IconButton } from "../icons.tsx";
 import { Entry, Menu } from "../menu.tsx";
+import { Seg } from "../seg.tsx";
 
 /** Rows that belong together. `foot`: what to know about all of them, only where the rows do not say it. */
 export function Group({ title, foot, children }: { title?: string; foot?: string; children: ReactNode }): ReactNode {
@@ -21,6 +24,9 @@ const Name = ({ note, children }: { note?: string | undefined; children: ReactNo
   </span>
 );
 
+/** More choices than this are in a menu. */
+const SIDE_BY_SIDE = 3;
+
 export function Choice<V extends string | number>({
   name,
   note,
@@ -34,6 +40,13 @@ export function Choice<V extends string | number>({
   options: [V, string][];
   pick: (v: V) => void;
 }): ReactNode {
+  if (options.length <= SIDE_BY_SIDE)
+    return (
+      <div className="setting">
+        <Name note={note}>{name}</Name>
+        <Seg label={name} value={value} options={options} pick={pick} />
+      </div>
+    );
   return (
     <div className="setting">
       <Name note={note}>{name}</Name>
@@ -62,3 +75,10 @@ export const Switch = ({ name, note, on, set }: { name: string; note?: string; o
     <button type="button" role="switch" className="switch" aria-label={name} aria-checked={on} onClick={() => set(!on)} />
   </div>
 );
+
+/** Show a file where it is: one of a project by its path there, without a project one in the user's own folder. */
+export function Reveal({ path, project }: { path: string; project?: string | undefined }): ReactNode {
+  const { t } = useWords();
+  const show = () => (project ? window.studio.reveal(project, path) : window.studio.revealOwn(path));
+  return <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void show().catch(() => {})} />;
+}

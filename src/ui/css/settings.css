@@ -83,3 +83,44 @@
   align-items: center;
   justify-content: space-between;
 }
+.seek {
+  height: 32px;
+  margin: 8px 0 4px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink3);
+}
+.seek input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+}
+.seek input::-webkit-search-cancel-button {
+  display: none;
+}
+.nothing {
+  padding: 8px 10px;
+  color: var(--ink3);
+}
+.said.link {
+  text-align: left;
+}
+/* The row that was searched for. */
+.sought {
+  animation: sought 1.6s;
+}
+@keyframes sought {
+  0%,
+  60% {
+    background: var(--hov);
+    box-shadow: 0 0 0 8px var(--hov);
+    border-radius: 2px;
+  }
+}

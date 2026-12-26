@@ -27,6 +27,7 @@ const bridge: Bridge = {
     return () => ipcRenderer.off("shellNews", on);
   },
   notify: (task, about, title, body) => ipcRenderer.send("notify", task, about, title, body),
+  keepAwake: (on) => ipcRenderer.send("keepAwake", on),
   onCalled: (listener) => {
     const on = (_: unknown, task: string) => listener(task);
     ipcRenderer.on("called", on);

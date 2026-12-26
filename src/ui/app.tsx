@@ -14,7 +14,8 @@ import { Motion } from "./motion.tsx";
 import { SidePane } from "./pane.tsx";
 import { Count, total } from "./review.tsx";
 import { Welcome } from "./services.tsx";
-import { Settings, SettingsNav } from "./settings/settings.tsx";
+import { SettingsNav } from "./settings/nav.tsx";
+import { Settings } from "./settings/settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
 import {
   addProject,
@@ -229,7 +230,7 @@ function Stage({ state }: { state: State }): ReactNode {
   return (
     <>
       <section className="front" aria-label={task.title}>
-        <Talk key={task.id} thread={task.thread} />
+        <Talk key={task.id} thread={task.thread} unfold={!!state.boot?.settings.unfold} />
         <div className="foot">
           <Asks task={task} />
           <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
@@ -275,6 +276,8 @@ function App(): ReactNode {
       removeEventListener("blur", leave);
     };
   }, []);
+  const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
+  useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const side = !!state.settings || (state.side && state.boot.settings.projects.length > 0 && !needsKey(state));

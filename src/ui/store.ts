@@ -53,7 +53,7 @@ export interface Pane {
   files: FileChange[];
 }
 
-export type Page = "general" | "keys" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
+export type Page = "general" | "keys" | "archived" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
 
 export interface State {
   boot: Boot | null;
@@ -80,11 +80,15 @@ export interface State {
   providers: ProviderEntry[] | null;
   /** The agent's own settings, for the settings page; null with an agent that cannot tell them. */
   config: Config | null;
+  /** The file that they are in; "" while that is not known. */
+  configFile: string;
   /** Why the last thing the user asked for did not happen. */
   trouble: string;
   side: boolean;
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
+  /** The row of that page that was searched for, until it is on screen. */
+  sought: string;
   /** The tab of the pane beside the task in front; null while the pane is closed. */
   tab: Tab | null;
   /** The changes as last read; null before that. */
@@ -114,9 +118,11 @@ let state: State = {
   models: null,
   providers: null,
   config: null,
+  configFile: "",
   trouble: "",
   side: true,
   settings: null,
+  sought: "",
   tab: null,
   review: null,
   crew: null,
@@ -546,7 +552,7 @@ export async function submit(): Promise<void> {
   if (!text && !pictures.length) return;
   const message = { type: "prompt", content: text, ...forAgent(pictures) };
   set({ trouble: "" });
-  if (now?.thread.running && !silent) return interject(now, text, pictures);
+  if (now?.thread.running && !silent && state.boot?.settings.meanwhile !== "queue") return interject(now, text, pictures);
   if (now) {
     if (!now.thread.running) mark(now);
     change(now.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: sent(t.thread, text) }));
@@ -697,9 +703,10 @@ export function aim(project: string): void {
 
 export async function loadConfig(): Promise<void> {
   try {
-    set({ config: (await askAgent({ type: "settings" })).settings as Config });
+    const { settings, file } = await askAgent({ type: "settings" });
+    set({ config: settings as Config, configFile: typeof file === "string" ? file : "" });
   } catch {
-    set({ config: null });
+    set({ config: null, configFile: "" });
   }
 }
 
@@ -852,5 +859,8 @@ export function go(way: "back" | "forward"): void {
   if (open && !settings) show(open);
   else if (!settings) newTask(project);
 }
-export const openSettings = (page: Page = "general"): void => set({ settings: page, opening: "", ...CLOSED });
+/** `row`: the one to lead to. */
+export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row, opening: "", ...CLOSED });
+/** The row that was searched for is on screen. */
+export const sought = (): void => set({ sought: "" });
 export const leaveSettings = (): void => set({ settings: null });

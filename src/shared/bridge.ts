@@ -23,10 +23,24 @@ export interface Settings {
   notify: Record<Notice, boolean>;
   /** What the agent of a new task may do unasked. */
   mode: Mode;
+  /** What Enter does in the message box: send, or break the line, and then Ctrl+Enter sends. */
+  enter: "send" | "line";
+  /** What becomes of a message sent while the task works: an answer at once, or its turn after the task. */
+  meanwhile: "answer" | "queue";
+  /** The work of a turn stays open when it is over. */
+  unfold: boolean;
+  /** The computer does not go to sleep while a task runs. */
+  awake: boolean;
+  /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
+  shell: string;
 }
 
 export interface Boot {
   settings: Settings;
+  /** The version of this app. */
+  version: string;
+  /** The shells found on this computer, the preferred one first. */
+  shells: { id: string; name: string }[];
   locale: string;
   platform: string;
   /** Why no agent can be started, or null. */
@@ -103,6 +117,8 @@ export interface Bridge {
   onShell(listener: (news: ShellNews) => void): () => void;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
   notify(task: string, about: Notice, title: string, body: string): void;
+  /** Whether the computer has to stay awake now. */
+  keepAwake(on: boolean): void;
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;

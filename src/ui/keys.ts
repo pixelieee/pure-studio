@@ -1,4 +1,5 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
+import type { Settings } from "../shared/bridge.ts";
 import {
   closePane,
   find,
@@ -59,6 +60,12 @@ export const IN_TASK: Shortcut[] = [
     run: (s) => (s.settings ? leaveSettings() : front(s)?.thread.running && interrupt()),
   },
 ];
+
+/** The same, with the keys that send and break the line as the user wants them. */
+export const inTask = (enter: Settings["enter"]): Shortcut[] =>
+  enter === "send"
+    ? IN_TASK
+    : IN_TASK.map((k) => (k.name === "发送" ? { ...k, keys: ["Ctrl", "Enter"] } : k.name === "换行" ? { ...k, keys: ["Enter"] } : k));
 
 /** Keys whose name on the keyboard is another one in the event. */
 const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright", "+": "=", "−": "-" };

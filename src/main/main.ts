@@ -2,13 +2,25 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, nativeTheme, session, shell } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Menu,
+  Notification,
+  nativeTheme,
+  powerSaveBlocker,
+  session,
+  shell,
+} from "electron";
 import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
-import { Shells } from "./shells.ts";
+import { Shells, shellsOf } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 
@@ -28,7 +40,18 @@ const launch = agentLaunch(process.resourcesPath, process.env);
 const kept = path.join(app.getPath("userData"), "snapshots");
 const snapshots = new Snapshots(path.join(kept, String(process.pid)));
 const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
-const shells = new Shells((news) => window?.webContents.send("shellNews", news));
+const shells = new Shells(
+  (news) => window?.webContents.send("shellNews", news),
+  () => settings.shell,
+);
+/** Set while the computer is kept awake. */
+let blocker: number | null = null;
+function keepAwake(on: boolean): void {
+  if (on === (blocker !== null)) return;
+  if (blocker !== null) powerSaveBlocker.stop(blocker);
+  // The screen may go dark; only the work goes on.
+  blocker = on ? powerSaveBlocker.start("prevent-app-suspension") : null;
+}
 
 const colours = () =>
   nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
@@ -66,6 +89,7 @@ function open(): void {
   window.on("closed", () => {
     window = null;
     shells.closeAll();
+    keepAwake(false);
   });
   // The window shows one page of ours. Links open in the browser, and only web links.
   window.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -119,7 +143,14 @@ const running = (): Tasks => {
 
 handle(
   "boot",
-  (): Boot => ({ settings, locale: app.getLocale(), platform: process.platform, problem: "problem" in launch ? launch.problem : null }),
+  (): Boot => ({
+    settings,
+    version: app.getVersion(),
+    shells: shellsOf(process.platform, process.env).map(({ id, name }) => ({ id, name })),
+    locale: app.getLocale(),
+    platform: process.platform,
+    problem: "problem" in launch ? launch.problem : null,
+  }),
 );
 handle("save", (v) => {
   // Projects are added by pickProject; from here they can only be removed or reordered.
@@ -174,6 +205,10 @@ ipcMain.on("shell", (e, what, task, ...args) => {
 });
 ipcMain.on("send", (e, task, m) => {
   if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));
+});
+
+ipcMain.on("keepAwake", (e, on) => {
+  if (e.senderFrame === window?.webContents.mainFrame) keepAwake(on === true);
 });
 
 /** What was told about each task and is still there: the next one takes its place. */

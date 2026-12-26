@@ -115,6 +115,11 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       size: 1,
       notify: { waiting: true, over: true },
       mode: "ask",
+      enter: "send",
+      meanwhile: "answer",
+      unfold: false,
+      awake: false,
+      shell: "",
     },
   );
   writeSettings(file, checkSettings({ theme: "dark" }));

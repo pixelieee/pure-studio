@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,closeShell,drawnShell,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,writeShell",
+    "ask,boot,changes,closeShell,drawnShell,keepAwake,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
@@ -778,11 +778,9 @@ test("a row at rest under the pointer shows its whole name and project", async (
 
 test("the language and the look change at once and are kept", async () => {
   await app.click("nav .row", "设置");
-  await app.click(".pick", "中文");
-  await app.click(".menu .entry", "English");
+  await app.click(".seg button", "English");
   await app.see("h1", "General");
-  await app.click(".pick", "Dark");
-  await app.click(".menu .entry", "Light");
+  await app.click(".seg button", "Light");
   assert.equal(
     await app.run(
       "new Promise(r => { const m = matchMedia('(prefers-color-scheme: light)'); if (m.matches) r(true); m.onchange = () => r(m.matches); })",
@@ -808,10 +806,77 @@ test("the language and the look change at once and are kept", async () => {
       size: 1.1,
       notify: { waiting: true, over: false },
       mode: "ask",
+      enter: "send",
+      meanwhile: "answer",
+      unfold: false,
+      awake: false,
+      shell: "",
     },
   );
   await app.key("-", 2);
   await app.is("innerWidth", wide);
+});
+
+test("a setting is found by its name, here and with Ctrl+K, and the page leads to it", async () => {
+  const seek = async (text) => {
+    await app.run("document.querySelector('.seek input').select(); document.querySelector('.seek input').focus()");
+    await app.call("Input.insertText", { text });
+  };
+  await seek("guard");
+  await app.gone("nav .row", "Shortcuts");
+  await seek("going in circles");
+  await app.key("Enter");
+  await app.see("h1", "Conversation");
+  await app.see(".setting.sought", "going in circles");
+  await seek("zzz");
+  await app.see("nav .nothing");
+  await app.key("Escape");
+  await app.see("nav .row", "Shortcuts");
+  await app.key("k", 2);
+  await app.call("Input.insertText", { text: "stay awake" });
+  await app.see(".hit", "Settings · General");
+  await app.key("Enter");
+  await app.see(".setting.sought", "Stay awake");
+});
+
+test("the message box sends with the key of the user's choice, and a message may wait its turn", async () => {
+  await app.click(".seg button", "Ctrl+Enter");
+  await app.click(".seg button", "Queue");
+  await app.click(".switch[aria-label='Fold the work when it is done']");
+  await app.click("nav .row", "Shortcuts");
+  await app.see(".setting", "SendCtrlEnter");
+  await app.click("nav .row", "Back");
+  await app.click("nav .row", "New task");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.type("for it");
+  await app.is("document.querySelector('textarea').value", "wait\nfor it");
+  await app.key("Enter", 2);
+  await app.see(".mine", "wait");
+  await app.see(".now");
+  await app.type("which one");
+  await app.key("Enter", 2);
+  await app.see(".prose", "fake-1");
+  await app.see(".fold[aria-expanded=true]");
+  await app.is("document.querySelectorAll('.reply').length", 0);
+  await app.click("nav .row", "Settings");
+  await app.click(".seg button", "Enter");
+  await app.click(".seg button", "Answer at once");
+  await app.click(".switch[aria-label='Fold the work when it is done']");
+  assert.equal(app.settings().enter, "send");
+});
+
+test("archived tasks have a page, with the way back", async () => {
+  await app.click("nav .row", "Archived");
+  await app.see(".none", "No archived tasks");
+  await app.click("nav .row", "Back");
+  await app.click("[aria-label=Archive]");
+  const name = await app.run("document.querySelector('.gone .cut').textContent.split(' · ')[1]");
+  await app.key(",", 2);
+  await app.click("nav .row", "Archived");
+  await app.see(".setting", name);
+  await app.click(".setting button", "Restore");
+  await app.see(".none", "No archived tasks");
 });
 
 test("what a new task may do is chosen once, and full auto is asked about first", async () => {

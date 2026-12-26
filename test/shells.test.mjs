@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Shells, shellEnv, shellOf } from "../src/main/shells.ts";
+import { Shells, shellEnv, shellsOf } from "../src/main/shells.ts";
 
 test("the shell: the newer PowerShell where there is one, the user's own elsewhere", () => {
-  const Path = "C:\\Windows;C:\\Tools\\7";
-  assert.equal(shellOf("win32", { Path }, () => false).file, "powershell.exe");
-  assert.equal(shellOf("win32", { Path }, (f) => f === "C:\\Tools\\7\\pwsh.exe").file, "C:\\Tools\\7\\pwsh.exe");
-  assert.deepEqual(shellOf("darwin", { SHELL: "/bin/zsh" }), { file: "/bin/zsh", args: ["-l"] });
-  assert.equal(shellOf("linux", {}).file, "/bin/sh");
+  const Path = "C:\\Windows;C:\\Tools\\7;D:\\Git\\cmd";
+  assert.deepEqual(
+    shellsOf("win32", { Path }, () => false).map((s) => s.file),
+    ["powershell.exe", "cmd.exe"],
+  );
+  assert.deepEqual(
+    shellsOf("win32", { Path }, () => true).map((s) => s.file),
+    ["C:\\Windows\\pwsh.exe", "powershell.exe", "D:\\Git\\bin\\bash.exe", "cmd.exe"],
+  );
+  assert.equal(shellsOf("win32", { Path }, (f) => f === "C:\\Tools\\7\\pwsh.exe")[0].file, "C:\\Tools\\7\\pwsh.exe");
+  assert.deepEqual(shellsOf("darwin", { SHELL: "/bin/zsh" }), [{ id: "/bin/zsh", name: "zsh", file: "/bin/zsh", args: ["-l"] }]);
+  assert.equal(shellsOf("linux", {})[0].file, "/bin/sh");
 });
 
 test("a shell gets the user's environment without what is only for the app", () => {
@@ -27,6 +34,7 @@ function fake() {
   const news = [];
   const shells = new Shells(
     (n) => news.push(n),
+    () => "",
     {},
     () => pty,
   );

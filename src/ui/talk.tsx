@@ -205,9 +205,9 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
 
 /** One thing asked and what came of it. While it runs all of it shows; then the work folds and the answer stays. */
 const TurnView = memo(
-  function TurnView({ turn, live }: { turn: Turn; live: boolean }): ReactNode {
+  function TurnView({ turn, live, unfold }: { turn: Turn; live: boolean; unfold: boolean }): ReactNode {
     const { t, lang } = useWords();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(unfold);
     const { user, work, answer, notes, end } = turn;
     const steps = work.flatMap((i) => (i.kind === "steps" ? i.steps : []));
     const said = answer.map((i) => (i.kind === "text" ? i.text : "")).join("\n\n");
@@ -272,7 +272,8 @@ function Now({ thread }: { thread: Thread }): ReactNode {
   );
 }
 
-export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNode {
+/** `unfold`: the work of a turn stays open when it is over. */
+export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unfold: boolean }): ReactNode {
   const { t } = useWords();
   const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -348,7 +349,7 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
         <div className="column" ref={column}>
           {all.map((turn, i) => (
             <div key={turn.id} className={turn.id < seen ? "item" : "item rise"}>
-              <TurnView turn={turn} live={running && i === all.length - 1} />
+              <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
             </div>
           ))}
           {running && !asks.length && <Now thread={thread} />}

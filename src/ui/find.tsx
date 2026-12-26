@@ -2,6 +2,7 @@
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
+import { pagesFor } from "./settings/pages.ts";
 import { baseName } from "./sidebar.tsx";
 import { addProject, closeFind, front, newTask, openSaved, openSettings, review, type State, save, show } from "./store.ts";
 import { age, type T } from "./words.ts";
@@ -38,15 +39,19 @@ function tasks(state: State, t: T, lang: "zh" | "en"): Hit[] {
   ];
 }
 
-function commands(state: State, t: T): Hit[] {
-  const one = (name: string, icon: IconName, run: () => void, note = ""): Hit => ({ key: name, name, icon, note, run });
+function commands(state: State, t: T, text: string): Hit[] {
+  const one = (name: string, icon: IconName, run: () => void, note = ""): Hit => ({ key: `${name} ${note}`, name, icon, note, run });
   return [
     one(t("新任务"), "plus", () => newTask(), "Ctrl N"),
     ...(front(state) ? [one(t("查看改动"), "right", () => void review(), "Ctrl Shift D")] : []),
     one(t("打开文件夹"), "folder", () => void addProject()),
-    one(t("通用"), "sliders", () => openSettings("general"), t("设置")),
-    one(t("模型服务"), "cube", () => openSettings("models"), t("设置")),
-    one(t("快捷键"), "keys", () => openSettings("keys"), t("设置")),
+    // All of them only for who looks for one.
+    ...pagesFor(!!state.config).flatMap(({ pages }) =>
+      pages.flatMap((p) => [
+        ...(text || ["general", "models", "keys"].includes(p.id) ? [one(t(p.name), p.icon, () => openSettings(p.id), t("设置"))] : []),
+        ...(text ? p.rows.map((r) => one(t(r), p.icon, () => openSettings(p.id, r), `${t("设置")} · ${t(p.name)}`)) : []),
+      ]),
+    ),
     one(t("浅色"), "sun", () => save({ theme: "light" }), t("主题")),
     one(t("深色"), "moon", () => save({ theme: "dark" }), t("主题")),
   ];
@@ -75,7 +80,7 @@ export function Find({ state }: { state: State }): ReactNode {
   // Before the first frame: what is typed right after the shortcut must not go astray.
   useLayoutEffect(() => box.current?.showModal(), []);
   const found = matching(tasks(state, t, lang), text).slice(0, text.trim() ? MOST : RECENT);
-  const doing = matching(commands(state, t), text);
+  const doing = matching(commands(state, t, text.trim()), text);
   const all = [...found, ...doing];
   const pick = (hit: Hit | undefined) => {
     if (!hit) return;

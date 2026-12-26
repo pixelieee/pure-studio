@@ -2,6 +2,7 @@
 .page {
   flex: 1;
   padding: 40px 32px 80px;
+  scrollbar-gutter: stable both-edges;
 }
 .page > * {
   max-width: 720px;

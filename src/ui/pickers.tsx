@@ -4,6 +4,7 @@ import type { AgentState, Effort, Mode, ModelEntry } from "../shared/protocol.ts
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
+import { Seg } from "./seg.tsx";
 import { configure, loadModels } from "./store.ts";
 import type { Word } from "./words.ts";
 
@@ -165,13 +166,12 @@ function Models({ agent, models, close }: { agent: AgentState; models: ModelEntr
       {!!now?.efforts?.length && (
         <div className="effort">
           <span>{t("思考强度")}</span>
-          <div className="seg" role="radiogroup" aria-label={t("思考强度")}>
-            {now.efforts.map((e) => (
-              <button key={e} type="button" role="radio" aria-checked={e === agent.effort} onClick={() => void configure({ effort: e })}>
-                {t(EFFORTS[e])}
-              </button>
-            ))}
-          </div>
+          <Seg
+            label={t("思考强度")}
+            value={agent.effort ?? null}
+            options={now.efforts.map((e) => [e, t(EFFORTS[e])])}
+            pick={(effort) => void configure({ effort })}
+          />
         </div>
       )}
     </>

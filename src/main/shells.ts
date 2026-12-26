@@ -6,18 +6,35 @@ import type { ShellNews } from "../shared/bridge.ts";
 
 type Env = Record<string, string | undefined>;
 
-/** The shell to start: the newer PowerShell where there is one on Windows, the user's own elsewhere. */
-export function shellOf(platform: string, env: Env, exists: (file: string) => boolean = fs.existsSync): { file: string; args: string[] } {
-  if (env.PURE_STUDIO_SHELL) return { file: env.PURE_STUDIO_SHELL, args: [] };
-  if (platform !== "win32") return { file: env.SHELL || "/bin/sh", args: ["-l"] };
+export interface ShellKind {
+  id: string;
+  name: string;
+  file: string;
+  args: string[];
+}
+
+/** The shells there are, the preferred one first: the newer PowerShell on Windows, the user's own elsewhere. */
+export function shellsOf(platform: string, env: Env, exists: (file: string) => boolean = fs.existsSync): ShellKind[] {
+  if (env.PURE_STUDIO_SHELL) return [{ id: "test", name: "test", file: env.PURE_STUDIO_SHELL, args: [] }];
+  if (platform !== "win32") {
+    const file = env.SHELL || "/bin/sh";
+    return [{ id: file, name: path.posix.basename(file), file, args: ["-l"] }];
+  }
   // Windows does not care how the name of a variable is written.
-  const dirs = Object.entries(env).find(([k]) => k.toLowerCase() === "path")?.[1] ?? "";
-  const newer = dirs
-    .split(";")
-    .filter(Boolean)
-    .map((d) => path.win32.join(d, "pwsh.exe"))
-    .find(exists);
-  return { file: newer ?? "powershell.exe", args: ["-NoLogo"] };
+  const get = (name: string) => Object.entries(env).find(([k]) => k.toLowerCase() === name)?.[1] ?? "";
+  const dirs = get("path").split(";").filter(Boolean);
+  const newer = dirs.map((d) => path.win32.join(d, "pwsh.exe")).find(exists);
+  // Not any bash.exe: the one of the system starts Linux.
+  const bash = [
+    ...dirs.filter((d) => /\\git\\cmd\\?$/i.test(d)).map((d) => path.win32.join(d, "..", "bin", "bash.exe")),
+    path.win32.join(get("programfiles") || "C:\\Program Files", "Git", "bin", "bash.exe"),
+  ].find(exists);
+  return [
+    ...(newer ? [{ id: "pwsh", name: "PowerShell 7", file: newer, args: ["-NoLogo"] }] : []),
+    { id: "powershell", name: "Windows PowerShell", file: "powershell.exe", args: ["-NoLogo"] },
+    ...(bash ? [{ id: "bash", name: "Git Bash", file: bash, args: ["--login", "-i"] }] : []),
+    { id: "cmd", name: "CMD", file: get("comspec") || "cmd.exe", args: [] },
+  ];
 }
 
 /** The user's environment, without what is only meant for this app. */
@@ -43,11 +60,14 @@ export class Shells {
   readonly #open = new Map<string, Shell>();
 
   readonly #tell: (news: ShellNews) => void;
+  readonly #wanted: () => string;
   readonly #env: Env;
   readonly #start: typeof spawn;
 
-  constructor(tell: (news: ShellNews) => void, env: Env = process.env, start: typeof spawn = spawn) {
+  /** `wanted`: the id of the shell to start; one that is not there gives way to the first. */
+  constructor(tell: (news: ShellNews) => void, wanted: () => string, env: Env = process.env, start: typeof spawn = spawn) {
     this.#tell = tell;
+    this.#wanted = wanted;
     this.#env = env;
     this.#start = start;
   }
@@ -55,7 +75,8 @@ export class Shells {
   /** Start a shell for a task; one that it has goes. Throws when it can't start. */
   open(id: string, cwd: string, cols: number, rows: number): void {
     this.close(id);
-    const { file, args } = shellOf(process.platform, this.#env);
+    const all = shellsOf(process.platform, this.#env);
+    const { file, args } = all.find((s) => s.id === this.#wanted()) ?? all[0]!;
     const pty = this.#start(file, args, {
       name: "xterm-256color",
       cwd,

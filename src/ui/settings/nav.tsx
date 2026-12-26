@@ -1,0 +1,63 @@
+// The sidebar of the settings: a search, and the pages by group.
+import { type ReactNode, useState } from "react";
+import { useWords } from "../context.ts";
+import { Icon } from "../icons.tsx";
+import { leaveSettings, openSettings, type Page } from "../store.ts";
+import { pagesFor, searched } from "./pages.ts";
+
+export function SettingsNav({ page, config }: { page: Page; config: boolean }): ReactNode {
+  const { t } = useWords();
+  const [text, setText] = useState("");
+  const hits = text.trim() ? searched(text, config, t) : null;
+  return (
+    <nav className="rise" aria-label={t("设置")}>
+      <button type="button" className="row strong" onClick={leaveSettings}>
+        <Icon name="back" />
+        {t("返回")}
+      </button>
+      <label className="seek">
+        <Icon name="find" size={14} />
+        <input
+          type="search"
+          aria-label={t("搜索设置")}
+          placeholder={t("搜索设置")}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            const first = hits?.[0];
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && first) openSettings(first.page.id, first.row);
+            if (e.key !== "Escape" || !text) return;
+            e.stopPropagation(); // the first Esc empties it, the next one leaves
+            setText("");
+          }}
+        />
+      </label>
+      {hits ? (
+        <div>
+          {hits.map(({ page: p, row }) => (
+            <button key={`${p.id} ${row}`} type="button" className="row icons" onClick={() => openSettings(p.id, row)}>
+              <Icon name={p.icon} />
+              <span className="cut">{t(row ?? p.name)}</span>
+              {row && <span className="tail age">{t(p.name)}</span>}
+            </button>
+          ))}
+          {!hits.length && <p className="nothing">{t("没有找到")}</p>}
+        </div>
+      ) : (
+        <div>
+          {pagesFor(config).map(({ group, pages }) => (
+            <section key={group}>
+              <h6>{t(group)}</h6>
+              {pages.map(({ id, name, icon }) => (
+                <button key={id} type="button" className="row icons" aria-current={id === page} onClick={() => openSettings(id)}>
+                  <Icon name={icon} />
+                  {t(name)}
+                </button>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}

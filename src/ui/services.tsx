@@ -5,6 +5,7 @@ import { useWords } from "./context.ts";
 import { Icon } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { ModelList } from "./pickers.tsx";
+import { Seg } from "./seg.tsx";
 import { loadProviders, modelsOf, reason, type State, setUp } from "./store.ts";
 import type { Word } from "./words.ts";
 
@@ -15,28 +16,6 @@ const SERVICES: { id: string; name: string; api?: string; baseURL?: string }[] =
   { id: "deepseek", name: "DeepSeek", api: "chat", baseURL: "https://api.deepseek.com" },
 ];
 const APIS = { chat: "OpenAI Chat", responses: "OpenAI Responses", anthropic: "Anthropic" } as const;
-
-function Tabs<V extends string>({
-  label,
-  value,
-  options,
-  pick,
-}: {
-  label: string;
-  value: V;
-  options: [V, string][];
-  pick: (v: V) => void;
-}): ReactNode {
-  return (
-    <div className="seg" role="radiogroup" aria-label={label}>
-      {options.map(([v, name]) => (
-        <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => pick(v)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Field({
   label,
@@ -163,7 +142,7 @@ function KeyForm({
           <Field label="地址" name="baseURL" type="url" required placeholder="https://" />
           <div className="field">
             <span>{t("接口格式")}</span>
-            <Tabs label={t("接口格式")} value={api} options={Object.entries(APIS) as [keyof typeof APIS, string][]} pick={setApi} />
+            <Seg label={t("接口格式")} value={api} options={Object.entries(APIS) as [keyof typeof APIS, string][]} pick={setApi} />
           </div>
         </>
       )}
@@ -214,8 +193,20 @@ export function Welcome(): ReactNode {
   );
 }
 
-function Service({ id, title, known }: { id: string; title: string; known?: ProviderEntry | undefined }): ReactNode {
-  const { t } = useWords();
+function Service({
+  id,
+  title,
+  known,
+  models = 0,
+}: {
+  id: string;
+  title: string;
+  known?: ProviderEntry | undefined;
+  /** How many models it offers, as far as that is known. */
+  models?: number;
+}): ReactNode {
+  const { t, lang } = useWords();
+  const ready = lang === "zh" ? `${models} 个模型` : `${models} ${models === 1 ? "model" : "models"}`;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -224,7 +215,7 @@ function Service({ id, title, known }: { id: string; title: string; known?: Prov
         <span>{title}</span>
         {!open && (
           <span className="right">
-            {id && <span className="hint">{t(known?.configured ? "已设置" : "未设置")}</span>}
+            {id && <span className="hint">{!known?.configured ? t("未设置") : models ? ready : t("已设置")}</span>}
             <button type="button" className="plain" onClick={() => setOpen(true)}>
               {t(known?.configured ? "更换密钥" : "添加")}
             </button>
@@ -260,7 +251,13 @@ export function Services({ state }: { state: State }): ReactNode {
     <section>
       <div className="card">
         {[...SERVICES, ...own.map((p) => ({ id: p.name, name: p.name }))].map((s) => (
-          <Service key={s.id} id={s.id} title={s.name} known={known.find((p) => p.name === s.id)} />
+          <Service
+            key={s.id}
+            id={s.id}
+            title={s.name}
+            known={known.find((p) => p.name === s.id)}
+            models={state.models?.filter((m) => m.provider === s.id).length}
+          />
         ))}
         <Service id="" title={t("其他兼容接口")} />
       </div>

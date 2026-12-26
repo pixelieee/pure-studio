@@ -2,11 +2,10 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Hook, Instructions, Server, Skill } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
-import { IconButton } from "../icons.tsx";
 import { Motion } from "../motion.tsx";
 import type { Word } from "../words.ts";
 import { useAgent } from "./agent.ts";
-import { Group } from "./rows.tsx";
+import { Group, Reveal } from "./rows.tsx";
 
 const folderName = (path: string) => path.split(/[\\/]/).findLast(Boolean) ?? path;
 
@@ -61,13 +60,6 @@ function Row({
   );
 }
 
-/** Show a file of the project, or of the user's own folder, where it is. */
-function Reveal({ project, source, path }: { project: string; source: string; path: string }): ReactNode {
-  const { t } = useWords();
-  const show = () => (source === "project" ? window.studio.reveal(project, path) : window.studio.revealOwn(path));
-  return <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void show().catch(() => {})} />;
-}
-
 const Trouble = ({ children }: { children: ReactNode }): ReactNode =>
   children ? (
     <p className="trouble" role="alert">
@@ -104,7 +96,7 @@ export function InstructionFiles({ project }: { project: string }): ReactNode {
       all={all}
       row={(f) => (
         <Row key={f.path} mono name={short(f.path)} note={f.note}>
-          <Reveal project={project} source={f.source} path={f.path} />
+          <Reveal project={f.source === "project" ? project : undefined} path={f.path} />
         </Row>
       )}
     />
@@ -123,7 +115,7 @@ export function Skills({ project }: { project: string }): ReactNode {
           all={data.skills}
           row={(s) => (
             <Row key={s.path} name={s.name} note={s.description}>
-              <Reveal project={project} source={s.source} path={s.path} />
+              <Reveal project={s.source === "project" ? project : undefined} path={s.path} />
             </Row>
           )}
         />
