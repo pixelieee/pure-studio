@@ -1,5 +1,5 @@
 // Which addresses a new web page offers, by what is written in its address.
-import { shortOf } from "../../shared/address.ts";
+import { addressOf, shortOf } from "../../shared/address.ts";
 import type { LocalServer, Visit } from "../../shared/bridge.ts";
 import type { Word } from "../words.ts";
 
@@ -13,6 +13,14 @@ export interface Offered {
   about: string;
 }
 export type Offers = { title: Word; icon: "term" | "web"; rows: Offered[] }[];
+
+/** Where Enter leads. Words are no address, but may be in the title of one; a number is a port of this computer. */
+export function meantBy(written: string, rows: Offered[]): string | null {
+  const text = written.trim();
+  if (!text) return null;
+  const port = /^\d+$/.test(text) ? addressOf(`:${text}`) : null;
+  return addressOf(text) ?? rows.find((r) => r.url === port)?.url ?? rows[0]?.url ?? port;
+}
 
 /** `written`: only what has these letters. */
 export function offersOf(servers: LocalServer[], visits: Visit[], written: string): Offers {

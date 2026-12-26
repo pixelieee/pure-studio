@@ -33,6 +33,8 @@ export function addressOf(typed: string): string | null {
   // "localhost:3000" looks like a scheme, and so does "javascript:1": only a port may follow the name.
   if (!whole && !/^(\[[\da-f:]+\]|[^\s:/?#@[\]]+)(:\d{1,5})?([/?#]|$)/i.test(named)) return null;
   const url = webOf(whole ? named : `http://${named}`);
+  // "45871" and "1.2" would be read as the number of a computer.
+  if (!whole && /^\d+(\.\d+){3}$/.test(url?.hostname ?? "") && !/^\d+(\.\d+){3}(?![\d.])/.test(named)) return null;
   if (!url || (!whole && !isPlain(url.hostname) && !url.hostname.includes("."))) return null;
   if (!whole && !isPlain(url.hostname)) url.protocol = "https:";
   // Servers say that they listen on every address; that one cannot be gone to everywhere.
@@ -47,7 +49,7 @@ export function faultOf(typed: string): AddressFault {
   const text = typed.trim();
   if (/\s/.test(text)) return "space";
   if (/^(?!https?:)[a-z][a-z\d+.-]*:(?!\d+([/?#]|$))/i.test(text)) return "scheme";
-  const port = /^(?:https?:\/\/)?(?:\[[^\]]*\]|[^/?#:@]*):(\d+)(?:[/?#]|$)/i.exec(text)?.[1];
+  const port = /^\d+$/.test(text) ? text : /^(?:https?:\/\/)?(?:\[[^\]]*\]|[^/?#:@]*):(\d+)(?:[/?#]|$)/i.exec(text)?.[1];
   return port && Number(port) > 65_535 ? "port" : "short";
 }
 

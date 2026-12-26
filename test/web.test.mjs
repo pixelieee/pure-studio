@@ -309,6 +309,13 @@ test("a new page offers what was opened last and what runs here, and nothing onc
   await app.click(".offered .hit", `localhost:${low}`);
   await app.see(front, "Own");
   await app.key("w", 2);
+  // Its port alone is enough.
+  await app.key("t", 2);
+  await app.see(".offered .hit", `localhost:${low}`);
+  await app.call("Input.insertText", { text: String(low) });
+  await app.key("Enter");
+  await app.see(front, "Own");
+  await app.key("w", 2);
 
   await app.key(",", 2);
   await app.click(".setting:has(.said) button", "清除");

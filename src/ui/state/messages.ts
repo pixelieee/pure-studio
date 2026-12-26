@@ -82,11 +82,7 @@ export async function submit(): Promise<void> {
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
   if (now) {
-    const { draft, quotes } = now;
-    return say(now, text, pictures, {
-      gone: { draft: "", quotes: [], pictures: [] },
-      back: { draft, quotes, pictures: now.pictures },
-    });
+    return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });
   }
   set({ trouble: "" });
   // The first message may come before the first folder.
@@ -134,26 +130,15 @@ export async function submit(): Promise<void> {
 }
 
 /**
- * Say something to a task, whether it runs or not. `typed`: the task without what the user wrote for it (`gone`), and
- * with it again when it did not go out (`back`); without this the message stays in the conversation as not sent.
+ * Say something to a task, whether it runs or not. `without`: what the task is left with once the message took in what
+ * the user wrote for it. When it can't go out it stays in the conversation as not sent, and only there.
  */
-export async function say(
-  task: Task,
-  text: string,
-  pictures: readonly string[],
-  typed?: { gone: Partial<Task>; back: Partial<Task> },
-): Promise<void> {
+export async function say(task: Task, text: string, pictures: readonly string[], without: Partial<Task> = {}): Promise<void> {
   set({ trouble: "" });
-  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue")
-    return interject(task, text, pictures, typed?.gone ?? {});
+  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue") return interject(task, text, pictures, without);
   if (!task.thread.running) mark(task);
-  change(task.id, (t) => ({ ...t, ...typed?.gone, thread: sent(t.thread, text, pictures) }));
-  const failed = (why: string) =>
-    change(task.id, (t) => ({
-      ...t,
-      ...typed?.back,
-      thread: ended(typed ? { ...t.thread, queued: [] } : t.thread, why, "unstarted"),
-    }));
+  change(task.id, (t) => ({ ...t, ...without, thread: sent(t.thread, text, pictures) }));
+  const failed = (why: string) => change(task.id, (t) => ({ ...t, thread: ended(t.thread, why, "unstarted") }));
   await deliver(task, () => awake(task), { text, pictures }, failed);
 }
 

@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { type AddressFault, addressOf, faultOf, hostOf, shortOf } from "../../shared/address.ts";
+import { type AddressFault, faultOf, hostOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure, PageNow } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
@@ -22,6 +22,7 @@ import { tabInFront } from "../state/view.ts";
 import { begin, isNew, sendPicture, unsay, visit } from "../state/web.ts";
 import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
+import { meantBy } from "./web-offers.ts";
 import { useOffers, WebStart } from "./web-start.tsx";
 
 const WHY: Record<PageFailure, Word> = {
@@ -68,8 +69,7 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
     setAt(-1);
   };
   const enter = (text: string) => {
-    // Words are no address, but may be in the title of one.
-    const address = rows[at]?.url ?? addressOf(text) ?? (text && rows[0]?.url);
+    const address = rows[at]?.url ?? meantBy(text, rows);
     if (address) visit(id, address, true);
     else if (text.trim()) setWrong(faultOf(text));
     return !!address;

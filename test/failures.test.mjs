@@ -162,6 +162,43 @@ test("a pure that is gone is told once, and the message goes out when it is back
   }
 });
 
+test("a message that could not go out is in one place only, and what is typed meanwhile stays", async () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
+  const agent = path.join(import.meta.dirname, "fake-pure.mjs");
+  const dead = path.join(project, "dead");
+  const store = path.join(project, "store");
+  fs.mkdirSync(store);
+  const app = await openApp({ agent, settings: { projects: [project], lang: "zh" }, env: { FAKE_DEAD: dead, FAKE_STORE: store } });
+  const box = "document.querySelector('#message').value";
+  const mine = "[...document.querySelectorAll('.mine')].map(e => e.innerText.trim())";
+  const drafts = "Object.keys(localStorage).filter(k => k.startsWith('draft ')).map(k => localStorage.getItem(k))";
+  try {
+    await app.see(".pick", "fake-1");
+    await app.type("crash");
+    await app.key("Enter");
+    await app.see(".note.bad", "pure 意外退出");
+    fs.writeFileSync(dead, "");
+    await app.type("which one");
+    await app.key("Enter");
+    await app.see(".remedies button", "重试");
+    await app.is(mine, ["crash", "which one"]);
+    await app.is(box, "");
+    // Should the window close now, the next one has the words.
+    await app.is(drafts, ["which one"]);
+    await app.type("the next");
+    await app.is(drafts, ["which one\n\nthe next"]);
+    fs.rmSync(dead);
+    await app.click(".remedies button", "重试");
+    await app.see(".end");
+    await app.is(mine, ["crash", "which one"]);
+    await app.is(box, "the next");
+    await app.is(drafts, ["the next"]);
+  } finally {
+    await app.close();
+    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
 test("with another key a refused task goes on, and one that ran meanwhile gets that key with its next message", async () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
   const agent = path.join(import.meta.dirname, "fake-pure.mjs");

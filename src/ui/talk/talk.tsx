@@ -34,7 +34,9 @@ export const Talk = memo(function Talk({
   const [away, setAway] = useState(false);
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
-  const { items, queued, asides, running, asks } = thread;
+  const { items, asides, running, asks } = thread;
+  // One of pictures alone is drawn when the agent has it.
+  const queued = thread.queued.filter((q) => q.text);
   const all = useMemo(() => turns(items), [items]);
   const column = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(0);
@@ -85,7 +87,7 @@ export const Talk = memo(function Talk({
     const mine = !first && said > before.current!;
     before.current = said;
     if (mine || follow.pinned()) follow.toEnd(!first && (mine || running));
-  }, [items, queued, asides, asks]);
+  }, [items, thread.queued, asides, asks]);
   useEffect(() => {
     if (!spot) return;
     follow.leave();

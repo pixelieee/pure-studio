@@ -43,7 +43,7 @@ export async function sendNotes(): Promise<void> {
   const notes = task?.notes ?? [];
   const ready = inOrder(notes, state.review?.files ?? []);
   if (!task || !ready.length) return;
-  await say(task, messageOf(ready), [], { gone: { notes: notes.filter((n) => n.open) }, back: { notes } });
+  await say(task, messageOf(ready), [], { notes: notes.filter((n) => n.open) });
 }
 
 /** What the user is told when an undo, or taking it back, did not happen. */

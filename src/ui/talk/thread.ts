@@ -344,7 +344,7 @@ export const takenBack = (t: Thread): Thread => add(ended(t, ""), { kind: "note"
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string, pictures: readonly string[] = []): Thread => ({
   ...t,
-  queued: text ? [...t.queued, { text, pictures }] : t.queued,
+  queued: text || pictures.length ? [...t.queued, { text, pictures }] : t.queued,
   running: true,
 });
 

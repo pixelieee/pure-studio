@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { failureOf, keyOf } from "../src/main/page-names.ts";
 import { addressOf, faultOf, isLocal, isSurely, isWeb, shortOf } from "../src/shared/address.ts";
 import { addressesIn } from "../src/ui/pane/links.ts";
+import { meantBy } from "../src/ui/pane/web-offers.ts";
 
 test("what is typed becomes an address: this computer without a certificate, the web with one", () => {
   for (const [typed, address] of [
@@ -26,6 +27,7 @@ test("what is no address of the web is none, whatever it looks like", () => {
   for (const typed of [
     ...["", "hello", "two words.com", "file:///c:/windows", "file:1", "javascript:alert(1)", "javascript:1", "data:text/html,x"],
     ...["chrome://gpu", "vscode://file/x", "about:blank", "https://", "http://a b", "localhost:99999", "user@example.com", "//example.com"],
+    ...["45871", "3000/a", "1.2", "10.0.1:80"],
   ])
     assert.equal(addressOf(typed), null, typed);
   for (const address of ["file:///c:/x", "javascript:1", "blob:http://a.b/1", "", "x"]) assert.equal(isWeb(address), false, address);
@@ -41,12 +43,28 @@ test("what is wrong with an address is told", () => {
     ["localhost:99999", "port"],
     ["http://localhost:99999/a", "port"],
     [":99999", "port"],
+    ["99999", "port"],
     ["hello", "short"],
     ["https://", "short"],
     ["不是地址", "short"],
     ["user@example.com", "short"],
   ])
     assert.equal(faultOf(typed), fault, typed);
+});
+
+test("Enter leads to the address, else to the first offer; a number is a port of this computer", () => {
+  const rows = ["http://localhost:13000/", "http://localhost:3000/"].map((url) => ({ url, name: "", about: "" }));
+  for (const [typed, offers, address] of [
+    ["example.com", rows, "https://example.com/"],
+    ["shop", rows, "http://localhost:13000/"],
+    ["130", rows, "http://localhost:13000/"],
+    ["3000", rows, "http://localhost:3000/"],
+    ["45871", [], "http://localhost:45871/"],
+    ["99999", [], null],
+    ["shop", [], null],
+    [" ", rows, null],
+  ])
+    assert.equal(meantBy(typed, offers), address, typed);
 });
 
 test("only this computer is local, and only what can be no file is an address in the search", () => {
