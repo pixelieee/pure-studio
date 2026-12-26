@@ -1675,6 +1675,7 @@ kbd {
   color: var(--ink3);
 }
 .near .title b {
+  flex: 0 1 auto;
   font-weight: var(--mid);
 }
 .near > p {
