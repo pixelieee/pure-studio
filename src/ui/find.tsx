@@ -1,5 +1,5 @@
 // Ctrl+K: one box that finds a task in any project, archived ones too, and everything the window can do.
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { baseName } from "./sidebar.tsx";
