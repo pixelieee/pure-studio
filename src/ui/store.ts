@@ -487,11 +487,8 @@ async function interject(task: Task, text: string, pictures: readonly string[]):
     await awake(task);
     const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
     // Stopped before the task got it: said and answered all the same.
-    const over = reply.steered === false;
-    change(task.id, (t) => {
-      const thread = replied(t.thread, mine, String(reply.text ?? ""));
-      return { ...t, thread: over ? leftOver(thread, mine) : thread };
-    });
+    const take = reply.steered === false ? leftOver : replied;
+    change(task.id, (t) => ({ ...t, thread: take(t.thread, mine, String(reply.text ?? "")) }));
   } catch (e) {
     const why = reason(e);
     const old = why.startsWith("unknown type");

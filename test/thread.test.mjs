@@ -240,9 +240,15 @@ test("the user is told when a task needs them, is done or failed, and not when t
   assert.equal(noticeOf(thread(), thread({ running: false, items: [text, note("interrupted", "plain")] })), null);
 });
 
-test("a message that no task takes in any more stays above what is said next", () => {
-  const over = ended(replied(asked({ ...EMPTY, running: true }, 1, "and tests"), 1, "On it."));
-  const t = leftOver(replied(asked(EMPTY, 1, "and tests"), 1, "On it."), 1);
-  assert.deepEqual([t.asides, t.items.map((i) => [i.text, i.reply])], [[], [["and tests", "On it."]]]);
-  assert.equal(leftOver(over, 1), over);
+test("a message that no task takes in any more stays above what is said next, marked as not done", () => {
+  const waiting = asked(EMPTY, 1, "and tests");
+  for (const [reply, kept] of [
+    ["On it.", "On it."],
+    ["", undefined],
+  ]) {
+    const t = leftOver(waiting, 1, reply);
+    assert.deepEqual([t.asides, t.items.map((i) => [i.text, i.reply, i.missed])], [[], [["and tests", kept, true]]]);
+  }
+  const over = ended(asked({ ...EMPTY, running: true }, 1, "and tests"));
+  assert.equal(leftOver(over, 1, "On it.").items, over.items);
 });

@@ -366,6 +366,19 @@ test("the user steps in with one worker: a message to it, what went wrong, and i
   await app.see(".note", "已停止");
 });
 
+test("a message that the stopped task never got says so, for good", async () => {
+  await start("wait for the words");
+  await app.see(".now", "npm test");
+  await app.type("late: 再写一个命令行版本");
+  await app.key("Enter");
+  await app.see(".reply", "我会接着写");
+  await app.see(".missed", "任务已停，这条没有做");
+  await app.type("which now");
+  await app.key("Enter");
+  await app.see(".end");
+  assert.equal(await app.run("document.querySelectorAll('.missed').length"), 1);
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");

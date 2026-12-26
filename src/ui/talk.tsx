@@ -177,7 +177,7 @@ const TurnView = memo(
             <Said message={user.text} />
           </p>
         )}
-        {user?.reply !== undefined && <Reply text={user.reply} />}
+        {(user?.missed || user?.reply !== undefined) && <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} />}
         {!live && work.length > 0 && (
           <Fold
             text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang) || t("过程")}

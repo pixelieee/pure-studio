@@ -6,13 +6,20 @@ import { Icon } from "./icons.tsx";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
 
-/** `text` is null while the answer is on its way. */
-export function Reply({ text }: { text: string | null }): ReactNode {
+/** `text` is null while the answer is on its way. `missed`: the task stopped before it got the message. */
+export function Reply({ text, missed = false }: { text: string | null; missed?: boolean }): ReactNode {
   const { t } = useWords();
   return (
-    <div className="reply" role="note" aria-label={t("先回一句")} title={t("先回一句，任务没有停")}>
+    <div className="reply" role="note" aria-label={t("先回一句")} title={missed ? undefined : t("先回一句，任务没有停")}>
       <Icon name="reply" size={15} />
-      {text === null ? <span className="beat" role="img" aria-label={t("在想")} /> : <Prose text={text} />}
+      {text === null ? (
+        <span className="beat" role="img" aria-label={t("在想")} />
+      ) : (
+        <div>
+          {text && <Prose text={text} />}
+          {missed && <p className="missed">{t("任务已停，这条没有做")}</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -159,6 +159,10 @@ input.on("line", (line) => {
     case "aside": {
       if (old) break;
       if (!running) return reply({ type: "error", message: "nothing is running" });
+      if (m.content.includes("late")) {
+        done("interrupted");
+        return reply({ type: "aside", text: "我会接着写。", tools: [], steered: false });
+      }
       const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";
       const notice = { type: "text", text: `<notice source="reply">\nYou already replied: ${text}\n</notice>` };
       if (text) reply({ type: "aside", text, tools: [] });

@@ -21,7 +21,7 @@ export interface Step {
 
 export type Item =
   /** `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. */
-  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null }
+  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null; missed?: true }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; text: string; began: number; took: number }

@@ -841,6 +841,13 @@ kbd {
   font-size: 14px;
   line-height: 23px;
 }
+.reply > div {
+  min-width: 0;
+}
+.missed {
+  font-size: 13px;
+  line-height: 23px;
+}
 /* Quoted words: small above the message they belong to. */
 .quoted {
   display: -webkit-box;
