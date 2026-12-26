@@ -38,6 +38,7 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
           "桌面通知",
           "任务进行时阻止睡眠",
           "终端",
+          "网页数据",
           "关于",
         ],
       },

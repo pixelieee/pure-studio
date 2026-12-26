@@ -56,7 +56,7 @@ Inside `src/ui`:
 A web page in a tab is a process of its own that the main process holds (`src/main/pages.ts`): sandboxed, without Node
 and without the window's bridge. It gets no permissions and downloads nothing. A page it opens for a sign-in is a tab
 under the same rules, and the two can talk to each other. Cookies are kept apart from the window's, in the app's data
-folder.
+folder, until they are cleared in the settings.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 

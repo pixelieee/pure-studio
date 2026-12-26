@@ -12,8 +12,11 @@ Object.assign(process.env, { PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HIST
 openShared({ inspect: true, args: ["--use-fake-device-for-media-stream"] });
 
 const asked = [];
+/** The cookies that came with the last request for /who. */
+let kept;
 const server = http.createServer((q, a) => {
   asked.push(q.url);
+  if (q.url === "/who") kept = q.headers.cookie ?? "";
   if (q.url === "/file") a.setHeader("content-disposition", "attachment; filename=x.bin");
   a.setHeader("content-type", "text/html; charset=utf-8");
   a.end(`<!doctype html><title>Page ${q.url}</title><h1>${q.url}</h1>
@@ -242,6 +245,28 @@ test("what a page writes into one it opened is never seen under the address of a
   await app.key("w", 2);
   await app.is(names, ["Page /other", "Page /shop*"]);
   assert.equal(await shop.run("w.closed"), true);
+});
+
+test("what the pages kept is cleared after a question, and the page begins anew", async () => {
+  const shop = await inSight("/shop");
+  await shop.run("document.cookie = 'who=me; max-age=9999'; localStorage.who = 'me'; true");
+  await go(at("/who"));
+  await app.see(front, "Page /who");
+  assert.equal(kept, "who=me");
+  await app.key(",", 2);
+  await app.click(".setting:has(.said) button", "清除");
+  await app.see("dialog.sure[open]", "退出登录");
+  await app.click("dialog.sure button", "取消");
+  await app.gone("dialog.sure");
+  await app.click(".setting:has(.said) button", "清除");
+  kept = undefined;
+  await app.click("dialog.sure .main", "清除");
+  await app.see(".setting [role=status]", "已清除");
+  await app.key("Escape");
+  await app.until("the page again", () => kept === "");
+  const who = await inSight("/who");
+  assert.equal(await who.run("localStorage.length + document.cookie"), "0");
+  await app.see(front, "Page /who");
 });
 
 test("a picture of the page goes into the message", async () => {

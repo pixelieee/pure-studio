@@ -68,6 +68,8 @@ export class Pages {
   private readonly dress: (page: WebContents) => void;
   private readonly unseen: number;
   private popups = 0;
+  /** While what the pages kept is being cleared, none has a process. */
+  private clearing = false;
   private kept: Session | undefined;
   /** The keys that stay the window's while a page has the keyboard, by the names of `keyOf`. */
   keys: ReadonlySet<string> = new Set();
@@ -93,6 +95,7 @@ export class Pages {
     page.history = undefined;
     this.say(page, { url: address, loading: true, failed: undefined });
     page.take = take;
+    if (this.clearing) return;
     page.view ??= this.make(page);
     const { webContents } = page.view;
     // How it ends is told by the events below.
@@ -139,7 +142,7 @@ export class Pages {
     clearTimeout(page.timer);
     page.timer = undefined;
     page.at = at;
-    if (!page.view) this.bringBack(page);
+    if (!page.view && !this.clearing) this.bringBack(page);
     this.show(page);
   }
 
@@ -162,6 +165,29 @@ export class Pages {
 
   closeAll(): void {
     for (const page of [...this.all.values()]) this.close(page);
+  }
+
+  /** Forget what the pages kept: who is signed in, their storage, the cache. Those that are open begin anew. */
+  async clear(): Promise<void> {
+    if (this.clearing) return;
+    this.clearing = true;
+    try {
+      // First, or they would write it again.
+      for (const page of this.all.values()) {
+        this.giveUp(page);
+        // What was typed in them and where they were scrolled to is of the same kind.
+        if (page.history) page.history.entries = page.history.entries.map(({ url, title }) => ({ url, title }));
+      }
+      const kept = this.storage();
+      await Promise.all([kept.clearData(), kept.clearAuthCache()]);
+    } finally {
+      this.clearing = false;
+      for (const page of this.all.values())
+        if (page.at && !page.view) {
+          this.bringBack(page);
+          this.show(page);
+        }
+    }
   }
 
   private close(page: Page): void {

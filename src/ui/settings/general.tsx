@@ -1,10 +1,11 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { codeFonts } from "../parts/code-font.ts";
+import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
-import type { State } from "../state/state.ts";
+import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
@@ -32,6 +33,49 @@ const PROPOSALS: [Proposal, Word][] = [
   ["tidy", "改动提交后归档"],
   ["long", "对话变长时新开任务"],
 ];
+
+/** What the web pages have kept, and a way to be rid of it. */
+function PageData(): ReactNode {
+  const { t } = useWords();
+  const [asks, setAsks] = useState(false);
+  const [is, setIs] = useState<"there" | "going" | "gone">("there");
+  const clear = () => {
+    setIs("going");
+    window.studio.clearPages().then(
+      () => setIs("gone"),
+      (e) => {
+        setIs("there");
+        set({ trouble: reason(e) });
+      },
+    );
+  };
+  return (
+    <div className="setting">
+      <span className="said">
+        {t("网页数据")}
+        <small>{t("登录状态、网站数据和缓存")}</small>
+      </span>
+      {is === "gone" ? (
+        <span className="hint" role="status">
+          {t("已清除")}
+        </span>
+      ) : (
+        <button type="button" className="plain" disabled={is === "going"} onClick={() => setAsks(true)}>
+          {t("清除")}
+        </button>
+      )}
+      {asks && (
+        <Sure
+          title={t("清除网页数据？")}
+          text={t("你会在所有网站上退出登录，打开的网页会重新加载。")}
+          yes={t("清除")}
+          act={clear}
+          close={() => setAsks(false)}
+        />
+      )}
+    </div>
+  );
+}
 
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -87,6 +131,9 @@ export function General({ state }: { state: State }): ReactNode {
             pick={(v) => save({ shell: v })}
           />
         )}
+      </Group>
+      <Group title={t("浏览器")}>
+        <PageData />
       </Group>
       <Group title={t("关于")}>
         <div className="setting">

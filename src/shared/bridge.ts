@@ -250,6 +250,8 @@ export interface Bridge {
   /** The keys that stay the window's while a page has the keyboard, such as "Ctrl+W". */
   keepKeys(keys: string[]): void;
   onPage(listener: (news: PageNews) => void): () => void;
+  /** Forget what the web pages kept, and begin anew with those that are open. */
+  clearPages(): Promise<void>;
   /** Open an address of the web in the user's own browser. */
   openOutside(address: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */

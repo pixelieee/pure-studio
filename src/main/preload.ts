@@ -43,6 +43,7 @@ const bridge: Bridge = {
     ipcRenderer.on("pageNews", on);
     return () => ipcRenderer.off("pageNews", on);
   },
+  clearPages: () => ipcRenderer.invoke("clearPages"),
   openOutside: (address) => ipcRenderer.invoke("openOutside", address),
   notify: (task, about, title, body) => ipcRenderer.send("notify", task, about, title, body),
   keepAwake: (on) => ipcRenderer.send("keepAwake", on),

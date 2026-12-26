@@ -322,6 +322,7 @@ handle("placePage", (page, at) => pages.place(text(page), at === null ? null : p
 handle("picturePage", async (page) => (await pages.picture(text(page)))?.toPNG() ?? null);
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
+handle("clearPages", () => pages.clear());
 handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
