@@ -154,7 +154,11 @@ function Stage({ state }: { state: State }): ReactNode {
       <section className="front" aria-label={state.worker || task.title}>
         {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
         <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
-          <Talk thread={task.thread} unfold={!!state.boot?.settings.unfold} />
+          <Talk
+            thread={task.thread}
+            unfold={!!state.boot?.settings.unfold}
+            spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
+          />
         </Activity>
         {state.worker ? (
           <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />

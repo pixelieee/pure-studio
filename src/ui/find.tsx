@@ -1,9 +1,10 @@
-// Ctrl+K: one box that finds a task in any project, archived ones too, and everything the window can do.
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+// Ctrl+K: one box that finds a task in any project, archived ones too, what was said in it, and everything the window can do.
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
 import { pagesFor } from "./settings/pages.ts";
 import { baseName } from "./side/sidebar.tsx";
+import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
@@ -16,6 +17,8 @@ interface Hit {
   /** Said in grey behind the name, and searched too. */
   note: string;
   icon?: IconName;
+  /** The words that were found, with what stands around them. */
+  line?: ReactNode;
   run: () => void;
 }
 
@@ -69,6 +72,39 @@ function matching(hits: Hit[], text: string): Hit[] {
   return [...found.filter(first), ...found.filter((h) => !first(h))];
 }
 
+/** Typing pauses this long before the conversations are searched, in ms, and one letter finds too much. */
+const PAUSE = 180;
+const FEW = 2;
+
+/** What was said that has the words, of the text last searched for. */
+function useTalks(text: string): TalkHit[] {
+  const [found, setFound] = useState<TalkHit[]>([]);
+  useEffect(() => {
+    if (text.length < FEW) return setFound([]);
+    let over = false;
+    const timer = setTimeout(async () => {
+      const hits = await searchTalks(text);
+      if (!over) setFound(hits ?? []);
+    }, PAUSE);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
+  }, [text]);
+  return found;
+}
+
+/** The line with the words that were searched for marked in it. */
+function Marked({ line, marks }: Pick<TalkHit, "line" | "marks">): ReactNode {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [from, to] of marks) {
+    parts.push(line.slice(at, from), <mark key={from}>{line.slice(from, to)}</mark>);
+    at = to;
+  }
+  return [...parts, line.slice(at)];
+}
+
 /** Closed without a choice: on with the message. */
 const leave = () => {
   closeFind();
@@ -84,7 +120,17 @@ export function Find({ state }: { state: State }): ReactNode {
   useLayoutEffect(() => box.current?.showModal(), []);
   const found = matching(tasks(state, t, lang), text).slice(0, text.trim() ? MOST : RECENT);
   const doing = matching(commands(state, t, text.trim()), text);
-  const all = [...found, ...doing];
+  // Last, as they come a moment later and must not move what the keys are on.
+  const said = useTalks(text.trim()).map(
+    (h): Hit => ({
+      key: `said ${h.id}`,
+      name: h.title,
+      note: `${baseName(h.cwd)} · ${age(h.updated, Date.now(), lang)}`,
+      line: <Marked line={h.line} marks={h.marks} />,
+      run: () => void openAt(h, text),
+    }),
+  );
+  const all = [...found, ...doing, ...said];
   const pick = (hit: Hit | undefined) => {
     if (!hit) return;
     closeFind();
@@ -111,7 +157,7 @@ export function Find({ state }: { state: State }): ReactNode {
         key={h.key}
         id={`hit${from + i}`}
         role="option"
-        className="hit"
+        className={h.line ? "hit two" : "hit"}
         aria-selected={from + i === at}
         onMouseMove={() => setAt(from + i)}
         onClick={() => pick(h)}
@@ -119,6 +165,7 @@ export function Find({ state }: { state: State }): ReactNode {
         {h.icon && <Icon name={h.icon} />}
         <span className="cut">{h.name}</span>
         <small>{h.note}</small>
+        {h.line && <span className="line cut">{h.line}</span>}
       </div>
     ));
   return (
@@ -133,7 +180,7 @@ export function Find({ state }: { state: State }): ReactNode {
             aria-expanded="true"
             aria-controls="hits"
             aria-activedescendant={all.length ? `hit${at}` : undefined}
-            placeholder={t("搜索任务和命令")}
+            placeholder={t("搜索任务、对话内容和命令")}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -147,6 +194,8 @@ export function Find({ state }: { state: State }): ReactNode {
           {rows(found, 0)}
           {!!doing.length && <h6>{t("命令")}</h6>}
           {rows(doing, found.length)}
+          {!!said.length && <h6>{t("对话内容")}</h6>}
+          {rows(said, found.length + doing.length)}
           {!all.length && <p>{t("没有结果")}</p>}
         </div>
       </div>

@@ -81,6 +81,25 @@ input.name:focus {
   font-size: 13px;
   color: var(--ink3);
 }
+.hit.two {
+  height: 56px;
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 1px;
+}
+.hit .line {
+  flex: 0 0 100%;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.hit mark {
+  background: none;
+  color: var(--ink);
+  font-weight: var(--mid);
+}
+::highlight(found) {
+  background: color-mix(in srgb, var(--acc) 26%, transparent);
+}
 .hit[aria-selected="true"] {
   background: var(--hov);
 }

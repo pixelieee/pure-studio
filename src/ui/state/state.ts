@@ -141,6 +141,8 @@ export interface State {
   crew: string | null;
   /** The search box is open. */
   finding: boolean;
+  /** Words that a search found in a conversation, until it is in front and shows them. */
+  spot: { session: string; words: string[] } | null;
   /** Where the user has been, for going back and forward. */
   trail: Trail;
   /** The session archived a moment ago, while that can be taken back at once. */
@@ -177,6 +179,7 @@ export let state: State = {
   review: null,
   crew: null,
   finding: false,
+  spot: null,
   trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
   gone: null,
   skills: null,

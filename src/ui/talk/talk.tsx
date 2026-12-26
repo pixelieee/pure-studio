@@ -1,22 +1,32 @@
 // The conversation: its turns one below the other, what goes on at the end, and where the reader is in it.
-import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { spotted } from "../state/search.ts";
 import { useFollow } from "./follow.ts";
 import { HintLine } from "./hint.tsx";
 import { Now } from "./now.tsx";
 import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides } from "./reply.tsx";
+import { leadTo } from "./spot.ts";
 import { type Thread, turns } from "./thread.ts";
 import { TurnView } from "./turn.tsx";
 
 /** Farther from the end than this, in px, there is a button that leads back. */
 const AWAY = 160;
 
-/** `unfold`: the work of a turn stays open when it is over. */
-export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unfold: boolean }): ReactNode {
+/** `unfold`: the work of a turn stays open when it is over. `spot`: words that a search leads to. */
+export const Talk = memo(function Talk({
+  thread,
+  unfold,
+  spot = null,
+}: {
+  thread: Thread;
+  unfold: boolean;
+  spot?: readonly string[] | null;
+}): ReactNode {
   const { t } = useWords();
   const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -76,6 +86,12 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
     before.current = said;
     if (mine || follow.pinned()) follow.toEnd(!first && (mine || running));
   }, [items, queued, asides, asks]);
+  useEffect(() => {
+    if (!spot) return;
+    follow.leave();
+    if (!leadTo(column.current!, spot)) follow.toEnd(false);
+    spotted();
+  }, [spot, follow]);
   return (
     <div className="view" ref={view}>
       <Quoting within={view} />

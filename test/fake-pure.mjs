@@ -32,6 +32,17 @@ const state = {
   ...(!old && { swarm: false }),
 };
 const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", model: "fake-1", updated: Date.now() - 7_200_000 }];
+/** A long conversation, for the tests that need one. */
+if (process.env.FAKE_LONG)
+  sessions.push({ id: "s2", cwd: process.cwd(), title: "一段很长的对话", model: "fake-1", updated: Date.now() - 9_000_000 });
+/** What was asked and answered in a saved conversation, turn by turn. */
+const saidIn = ({ id, title }) =>
+  id !== "s2"
+    ? [[title, "整理好了。"]]
+    : Array.from({ length: 40 }, (_, i) => [
+        `问题 ${i}`,
+        `${"说明一下。\n\n".repeat(6)}${i === 7 ? "The JSON **parser** stops at the first comma." : "好了。"}`,
+      ]);
 // Where "saved" tasks go: a folder that the test names, one file each.
 const store = process.argv.includes("--save") && process.env.FAKE_STORE;
 if (store)
@@ -335,6 +346,18 @@ input.on("line", (line) => {
       });
     case "sessions":
       return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });
+    case "search": {
+      // As pure does: in one message, the newest one, with the words marked.
+      const words = m.text.toLowerCase().split(/\s+/);
+      const hits = sessions.flatMap(({ id, cwd, title, updated }) => {
+        const lines = saidIn({ id, title }).flatMap(([, said]) => said.split("\n"));
+        const line = lines.findLast((l) => words.every((w) => l.toLowerCase().includes(w)));
+        if (!line) return [];
+        const marks = words.map((w) => [line.toLowerCase().indexOf(w), line.toLowerCase().indexOf(w) + w.length]);
+        return [{ id, cwd, title, updated, role: "assistant", event: 0, line, marks: marks.sort(([a], [b]) => a - b) }];
+      });
+      return reply({ type: "search", text: m.text, hits, more: false, cut: 0 });
+    }
     case "name": {
       // Only the prompts that are about names get one, some at the second time.
       const at = /name me (\w+)/.exec(state.title)?.[1];
@@ -363,11 +386,11 @@ input.on("line", (line) => {
       return reply({
         type: "opened",
         state,
-        events: [
-          { type: "user", content: meta.title },
-          { type: "text", delta: "整理好了。" },
+        events: saidIn(meta).flatMap(([asked, answered]) => [
+          { type: "user", content: asked },
+          { type: "text", delta: answered },
           { type: "done", stopReason: "end_turn", usage },
-        ],
+        ]),
       });
     }
   }
