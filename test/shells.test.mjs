@@ -28,16 +28,18 @@ test("a shell gets the user's environment without what is only for the app", () 
 });
 
 /** A shell that does what the test says. */
-function fake() {
+function fake(platform = "win32") {
   const did = [];
   const pty = { onData: (f) => (pty.data = f), onExit: (f) => (pty.exit = f) };
   for (const name of ["write", "resize", "pause", "resume", "kill"]) pty[name] = (...args) => did.push([name, ...args].join(" "));
+  pty.process = "-zsh";
   const news = [];
   const shells = new Shells(
     (n) => news.push(n),
     () => "",
     {},
     () => pty,
+    platform,
   );
   return { pty, did, news, shells };
 }
@@ -50,7 +52,7 @@ test("a flood is gathered, and waits until the window has drawn it", (t) => {
   pty.data("b");
   assert.deepEqual(news, []);
   t.mock.timers.tick(10);
-  assert.deepEqual(news, [{ task: "t1", text: "ab" }]);
+  assert.deepEqual(news, [{ shell: "t1", text: "ab" }]);
   pty.data("x".repeat(250_000));
   t.mock.timers.tick(10);
   assert.deepEqual(did, ["pause"]);
@@ -67,8 +69,8 @@ test("the last words come before the end, and nothing after it", (t) => {
   pty.data("bye");
   pty.exit({ exitCode: 0 });
   assert.deepEqual(news, [
-    { task: "t1", text: "bye" },
-    { task: "t1", ended: true },
+    { shell: "t1", text: "bye" },
+    { shell: "t1", ended: "itself" },
   ]);
   shells.write("t1", "too late");
   shells.open("t1", ".", 80, 24);
@@ -77,5 +79,23 @@ test("the last words come before the end, and nothing after it", (t) => {
   pty.exit({ exitCode: 1 });
   t.mock.timers.tick(10);
   assert.deepEqual(did, ["kill"]);
-  assert.equal(news.length, 3);
+  assert.deepEqual(news.slice(2), [{ shell: "t1", ended: "closed" }]);
+});
+
+test("where the system can tell, the window hears what runs in a shell, when it is another program", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { pty, news, shells } = fake("linux");
+  shells.open("t1", ".", 80, 24);
+  const write = (text) => {
+    pty.data(text);
+    t.mock.timers.tick(10);
+  };
+  write("$ ");
+  write("x");
+  pty.process = "/usr/bin/vim";
+  write("y");
+  assert.deepEqual(
+    news.map((n) => n.runs),
+    ["zsh", undefined, "vim"],
+  );
 });

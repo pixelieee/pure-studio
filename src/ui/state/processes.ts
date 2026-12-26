@@ -1,6 +1,6 @@
 // The processes of the agent: one for each task in use, one kept ready for the next, and rest for those not in front. Also what they answer when asked: their state, their numbers, the saved conversations.
 import type { AgentState, SessionMeta } from "../../shared/protocol.ts";
-import { CLOSED, change, reason, restful, set, state, type Task, taskOf } from "./state.ts";
+import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 
 /**
  * A process with no conversation yet, kept so the first message does not wait for a start, and to list sessions.
@@ -97,7 +97,7 @@ export function renew(): void {
 
 export function bringUp(id: string, worker = ""): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, worker, opening: "", settings: null, ...CLOSED });
+  set({ open: id, worker, opening: "", settings: null, ...CLEARED });
   settle();
 }
 

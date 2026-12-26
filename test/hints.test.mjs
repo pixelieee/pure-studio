@@ -60,7 +60,7 @@ test("in the window: after the commit, once for a task, and never again when it 
     // Its change is not committed: nothing. Committed elsewhere, it is seen when the user comes back.
     await start("change one");
     await app.click(".ask .once");
-    await app.click("header .changes");
+    await app.key("D", 2 + 8);
     await app.click(".review .sub .pick"); // there is a choice once the project before the task is known
     await app.click(".review .entry", "这个任务的改动");
     await app.see(".review .sub .pick", "这个任务的改动");

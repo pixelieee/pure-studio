@@ -1,4 +1,4 @@
-/* Pages of settings: cards and their rows; then narrow windows and reduced motion. */
+/* Pages of settings: cards and their rows; then reduced motion. */
 .page {
   flex: 1;
   padding: 40px 32px 80px;
@@ -49,34 +49,6 @@
     var(--lift);
 }
 
-@media (max-width: 1000px) {
-  .slide:has(> .review) {
-    width: 100%;
-  }
-  .review {
-    width: 100%;
-    border: 0;
-  }
-  .front:has(+ .slide > .review) {
-    display: none;
-  }
-  /* What waits for the user stays in view, below the pane. */
-  main:has(.review):has(.ask) {
-    flex-direction: column-reverse;
-  }
-  main:has(.review):has(.ask) > .slide {
-    flex: 1;
-    min-height: 0;
-  }
-  main:has(.review):has(.ask) > .front {
-    display: flex;
-    flex: none;
-    max-height: 60%;
-  }
-  main:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   /* Nothing moves; short fades stay, so a change does not jump. */
   :root {

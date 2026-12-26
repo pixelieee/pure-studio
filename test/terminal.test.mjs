@@ -48,9 +48,9 @@ test("a terminal runs in the project, keeps its keys, and stays while another ta
   await shows("42");
   assert.equal(await app.run("!!document.querySelector('.now')"), true);
 
-  await app.click(".tabs button", "文件");
+  await app.tab("文件");
   await app.gone(".shell");
-  await app.click(".tabs button", "终端");
+  await app.click(".tab.is-terminal [role=tab]");
   await shows("42");
   await toggle();
   await app.gone(".shell");

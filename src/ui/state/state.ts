@@ -7,6 +7,7 @@ import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillE
 import type { Packed } from "../compose/tokens.ts";
 import type { Swarm } from "../crew/swarm.ts";
 import type { Talks } from "../crew/talks.ts";
+import type { Tabs } from "../pane/tabs.ts";
 import type { Tree } from "../pane/tree.ts";
 import type { Note } from "../review/notes.ts";
 import type { Hint } from "../talk/hints.ts";
@@ -46,9 +47,9 @@ export interface Task {
   pictures: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
-  /** The tab of the pane that was used last with it. */
-  tab?: Tab;
-  /** What the pane shows of the project's files. */
+  /** The pane beside it, with its tabs; absent until it is opened the first time. */
+  pane?: Tabs;
+  /** The project's files as the pane shows them. */
   tree: Tree;
   /** Its conversation is being summarized, to make room. */
   packing?: boolean;
@@ -61,9 +62,6 @@ export interface Task {
   /** What to propose at its end; once in its life. */
   hint?: Hint;
 }
-
-/** What the pane beside a task can show. */
-export type Tab = "changes" | "files" | "terminal" | "crew";
 
 /** The changes in the pane: what this task changed, or everything that is not committed. */
 export interface Pane {
@@ -133,12 +131,10 @@ export interface State {
   settings: Page | null;
   /** The row of that page that was searched for, until it is on screen. */
   sought: string;
-  /** The tab of the pane beside the task in front; null while the pane is closed. */
-  tab: Tab | null;
-  /** The changes as last read; null before that. */
+  /** The changes as last read, for the task in front; null before that. */
   review: Pane | null;
-  /** The workers of the task in front are shown beside it; "" shows them all, a name one of them. */
-  crew: string | null;
+  /** The search in the pane is to take the keyboard. */
+  seek: boolean;
   /** The search box is open. */
   finding: boolean;
   /** Words that a search found in a conversation, until it is in front and shows them. */
@@ -175,9 +171,8 @@ export let state: State = {
   side: true,
   settings: null,
   sought: "",
-  tab: null,
   review: null,
-  crew: null,
+  seek: false,
   finding: false,
   spot: null,
   trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
@@ -187,8 +182,8 @@ export let state: State = {
   after: null,
 };
 
-/** No pane, and nothing left of what it showed. */
-export const CLOSED = { tab: null, review: null, crew: null } as const;
+/** Nothing left of what the pane read for the task that was in front. */
+export const CLEARED = { review: null, seek: false } as const;
 
 const listeners = new Set<() => void>();
 

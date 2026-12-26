@@ -36,6 +36,8 @@ export interface Settings {
   unfold: boolean;
   /** The computer does not go to sleep while a task runs. */
   awake: boolean;
+  /** How wide the pane beside a task is, in CSS pixels; 0 for half of the page. */
+  pane: number;
   /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
   shell: string;
   /** Say at the end of a task that it can be put away, or that its conversation is long. */
@@ -131,11 +133,15 @@ export interface TaskNews {
   ended?: string;
 }
 
-/** What a task's shell wrote, or that it is gone. */
+/**
+ * What a shell wrote, or that it is gone: by itself, or because it was closed. `runs`: the program in front in it, where
+ * the system tells; on Windows the title that it writes says so.
+ */
 export interface ShellNews {
-  task: string;
+  shell: string;
   text?: string;
-  ended?: true;
+  runs?: string;
+  ended?: "itself" | "closed";
 }
 
 export interface Bridge {
@@ -172,14 +178,14 @@ export interface Bridge {
   reveal(project: string, file?: string): Promise<void>;
   /** Show something of the user's own, such as a skill, where it is. Only inside their home folder. */
   revealOwn(file: string): Promise<void>;
-  /** Start a shell for a task in its project; one that it has goes. What it writes arrives through onShell. */
-  openShell(task: string, project: string, cols: number, rows: number): Promise<void>;
-  writeShell(task: string, text: string): void;
-  sizeShell(task: string, cols: number, rows: number): void;
+  /** Start a shell in a project, under a name of the window's; one that has the name goes. What it writes arrives through onShell. */
+  openShell(shell: string, project: string, cols: number, rows: number): Promise<void>;
+  writeShell(shell: string, text: string): void;
+  sizeShell(shell: string, cols: number, rows: number): void;
   /** So many characters are drawn: a shell that writes faster than the window draws waits for this. */
-  drawnShell(task: string, count: number): void;
-  /** End a task's shell, with what runs in it. */
-  closeShell(task: string): void;
+  drawnShell(shell: string, count: number): void;
+  /** End a shell, with what runs in it. */
+  closeShell(shell: string): void;
   onShell(listener: (news: ShellNews) => void): () => void;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
   notify(task: string, about: Notice, title: string, body: string): void;

@@ -76,17 +76,20 @@ export function picked(shown: readonly Shown[], now: FileChange[]): FileChange[]
 /** Changed and new files, against the last commit. Empty outside a git repository. */
 export async function changesOf(cwd: string): Promise<FileChange[]> {
   const git = gitIn(cwd);
-  try {
-    await git(["rev-parse", "--git-dir"]);
-  } catch {
-    return [];
-  }
-  const base = await headOf(git);
-  const tracked = await git([...DIFF, "--relative", ...(base ? ["HEAD"] : ["--cached"]), "--"]);
-  // --no-index exits with 1 when the files differ, which a new file always does.
-  const found = (await newFiles(git)).slice(0, MAX_NEW);
-  const added = await Promise.all(found.map((f) => git([...DIFF, "--no-index", "--", "/dev/null", f], { okay: 1 })));
-  return byPath([...splitDiff(tracked), ...added.flatMap(splitDiff)]);
+  // At once, as starting git is what takes the time. All of them end before anything is said: a running git holds on to
+  // the folder.
+  const [repository, head, found] = await Promise.allSettled([git(["rev-parse", "--git-dir"]), headOf(git), newFiles(git)]);
+  if (repository.status === "rejected") return [];
+  if (head.status === "rejected") throw head.reason;
+  if (found.status === "rejected") throw found.reason;
+  const diffs = await Promise.allSettled([
+    git([...DIFF, "--relative", ...(head.value ? ["HEAD"] : ["--cached"]), "--"]),
+    // --no-index exits with 1 when the files differ, which a new file always does.
+    ...found.value.slice(0, MAX_NEW).map((f) => git([...DIFF, "--no-index", "--", "/dev/null", f], { okay: 1 })),
+  ]);
+  const failed = diffs.find((d) => d.status === "rejected");
+  if (failed) throw failed.reason;
+  return byPath(diffs.flatMap((d) => (d.status === "fulfilled" ? splitDiff(d.value) : [])));
 }
 
 /**

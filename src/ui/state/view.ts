@@ -1,10 +1,11 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
 import { busy as atWork, received, sending } from "../crew/swarm.ts";
+import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
 import { firstMark, marks } from "./marks.ts";
 import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
-import { CLOSED, change, front, type Page, type Pane, reason, type State, set, state, type Tab, type Task, taskOf } from "./state.ts";
+import { CLEARED, change, front, type Page, type Pane, reason, type State, set, state, type Task, taskOf } from "./state.ts";
 import { newTask, show, suggest } from "./tasks.ts";
 import { type Place, step } from "./trail.ts";
 
@@ -27,22 +28,44 @@ export async function reread(project: string): Promise<void> {
 }
 
 /** Open the changes. */
-export async function review(of: Pane["of"] = front(state)?.files ? "task" : "all"): Promise<void> {
+export async function review(of?: Pane["of"]): Promise<void> {
   const task = front(state);
   if (!task || state.settings) return;
   if (state.after?.trouble) set({ after: { ...state.after, trouble: undefined } });
-  turnTo(task, "changes");
-  await load(task, of);
+  if (of) chosen = { task: task.id, of };
+  putTab(task, { kind: "changes" });
+  await load(task);
 }
+
+/**
+ * The changes come into view: with their tab, unless opening it reads them already, or again from behind another one.
+ * Then they are read in any case, as what is under way may have begun before the last change.
+ */
+export function readChanges(task: Task, again: boolean): void {
+  if (again || reading !== task.id) void load(task);
+}
+
+/** Which changes the user chose to see, until another task is in front. */
+let chosen: { task: string; of: Pane["of"] } | undefined;
+
+/** Those chosen, or else the ones of the task as soon as they are known. */
+const ofTask = ({ id, files }: Task): Pane["of"] => (chosen?.task === id ? chosen.of : files ? "task" : "all");
+
+/** The task whose changes are being read. */
+let reading = "";
 
 /** Which changes were asked for last. Git may answer an earlier question later. */
 export let wanted: Pane["of"] = "all";
 
 let loads = 0;
 
-export async function load({ id, project }: Task, of: Pane["of"]): Promise<void> {
+export async function load(task: Task, of = ofTask(task)): Promise<void> {
+  const { id, project } = task;
   wanted = of;
+  reading = id;
   const mine = ++loads;
+  // What the last turn told is there at once, until git has answered.
+  if (!state.review && of === "task" && task.files && state.open === id && !state.settings) set({ review: { of, files: task.files } });
   const since = of === "task" ? await marks.get(id)?.first : undefined;
   try {
     const files = await window.studio.changes(project, since);
@@ -50,35 +73,123 @@ export async function load({ id, project }: Task, of: Pane["of"]): Promise<void>
   } catch (e) {
     if (mine === loads && state.open === id) set({ review: { of, files: [] }, trouble: reason(e) });
   }
+  if (mine === loads) reading = "";
   void suggest(id); // a commit in the pane reads the changes again
 }
 
-function turnTo(task: Task, tab: Tab, crew: string | null = null): void {
-  change(task.id, (t) => ({ ...t, tab }));
-  set({ tab, crew });
+/** The pane beside a task. */
+export const paneOf = (task: Task): Tabs => task.pane ?? NO_TABS;
+
+const setPane = (id: string, f: (tabs: Tabs) => Tabs): void => change(id, (t) => ({ ...t, pane: f(paneOf(t)) }));
+const putTab = (task: Task, tab: Tab): void => setPane(task.id, (p) => put(p, tab));
+
+/** The task in front, while it can have a pane. */
+const inView = (): Task | undefined => (state.settings ? undefined : front(state));
+
+/** What the user looks at beside the task in front; none while the pane is closed or empty. */
+export function tabInFront(s: State): Tab | undefined {
+  const pane = front(s)?.pane;
+  return pane?.open && !s.settings ? frontTab(pane) : undefined;
 }
 
-/** Open the pane beside the task in front: with this tab, or the one used last, or the workers where there are any. */
-export function openTab(wanted?: Tab): void {
-  const task = front(state);
-  if (!task || state.settings) return;
-  const crew = task.swarm.workers.length > 0;
-  const last = wanted ?? task.tab ?? "crew";
-  const tab = last === "crew" && !crew ? "changes" : last;
-  if (tab === "changes") void review();
-  else turnTo(task, tab, tab === "crew" ? "" : null);
+let terminals = 0;
+
+/** Bring what a pane can show to the front. A terminal is the one used last, or with `another` a new one. */
+export function openTab(kind: Exclude<Kind, "file">, another = false): void {
+  const task = inView();
+  if (!task) return;
+  const there = another ? undefined : lastOf(paneOf(task), kind);
+  if (kind === "changes") void review();
+  else if (there) putTab(task, there);
+  else putTab(task, kind === "terminal" ? terminal() : { kind });
+  if (kind === "files") set({ seek: true });
 }
 
-export const closePane = (): void => set({ tab: null, crew: null });
+function terminal(): Tab {
+  const { shells = [], settings } = state.boot ?? {};
+  const shell = (shells.find((s) => s.id === settings?.shell) ?? shells[0])?.name ?? "";
+  return { kind: "terminal", id: `terminal ${++terminals}`, shell: shell.replace(/^Windows /, ""), runs: "" };
+}
 
-export const togglePane = (): void => (state.tab ? closePane() : openTab());
+export function turnTab(id: string): void {
+  const task = inView();
+  const tab = task && tabOf(paneOf(task), id);
+  if (!tab || (id === paneOf(task).used[0] && paneOf(task).open)) return;
+  putTab(task, tab);
+}
 
-/** Read a file of the project in the pane, by its path there; "" shows the tree. */
+/** Go to the tab before or after the one in front, round the ends of the row. */
+export function stepTab(by: 1 | -1): void {
+  const task = inView();
+  if (task?.pane?.open) turnTab(beside(task.pane, by));
+}
+
+/** Close tabs, by what is asked of their ids. A terminal ends with what runs in it. */
+export function closeTabs(gone: (id: string) => boolean): void {
+  const task = inView();
+  if (!task) return;
+  for (const tab of paneOf(task).row) if (tab.kind === "terminal" && gone(tab.id)) window.studio.closeShell(tab.id);
+  setPane(task.id, (p) => drop(p, gone));
+}
+
+/** Close the tab in front, or the pane when it has none. */
+export function closeTab(): void {
+  const tab = tabInFront(state);
+  if (tab) closeTabs((id) => id === idOf(tab));
+  else closePane();
+}
+
+export const moveTab = (task: string, id: string, to: number): void => setPane(task, (p) => move(p, id, to));
+
+/** A shell says what runs in it. */
+export function runs(id: string, what: string): void {
+  const task = state.tasks.find((t) => t.pane && tabOf(t.pane, id));
+  const tab = task && tabOf(task.pane!, id);
+  if (tab?.kind === "terminal" && tab.runs !== what)
+    setPane(task!.id, (p) => ({ ...p, row: p.row.map((t) => (t === tab ? { ...tab, runs: what } : t)) }));
+}
+
+export function closePane(): void {
+  const task = inView();
+  if (task) setPane(task.id, (p) => ({ ...p, open: false }));
+}
+
+/** Open the pane as it was left, or close it. The first time it opens with what the task has to show, if anything. */
+export function togglePane(): void {
+  const task = inView();
+  if (!task) return;
+  if (paneOf(task).open) closePane();
+  else if (!task.pane && task.swarm.workers.length) openTab("crew");
+  else if (!task.pane && task.files?.length) openTab("changes");
+  else {
+    setPane(task.id, (p) => ({ ...p, open: true }));
+    set({ seek: !frontTab(paneOf(task)) });
+  }
+}
+
+/** Give the pane the whole width, or let the conversation have its part again. */
+export function toggleWide(): void {
+  const task = inView();
+  if (task) setPane(task.id, (p) => ({ ...p, wide: !p.wide }));
+}
+
+/** The search has taken the keyboard. */
+export const seekTaken = (): void => set({ seek: false });
+
+/** Read a file of the project in a tab of its own, by its path there. */
 export function openFile(path: string): void {
-  const task = front(state);
+  const task = inView();
   if (!task) return;
   change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
-  openTab("files");
+  putTab(task, { kind: "file", path });
+}
+
+/** Show where a file is among the others. */
+export function showInTree(path: string): void {
+  const task = inView();
+  if (!task) return;
+  change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
+  putTab(task, { kind: "files" });
 }
 
 export const foldFolder = (id: string, folder: string): void => change(id, (t) => ({ ...t, tree: fold(t.tree, folder) }));
@@ -87,21 +198,23 @@ export const find = (): void => set({ finding: true });
 
 export const closeFind = (): void => set({ finding: false });
 
-/** Show the workers of a task beside it, or one of them by its name. */
-export function openCrew(task: string, worker = ""): void {
-  if (state.open !== task || state.settings) show(task);
-  turnTo(taskOf(task)!, "crew", worker);
-}
+/** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane.css). */
+const NARROW = { window: 1000, page: 800 };
 
-/** Below this width of the window the pane lies over the conversation (page.css). */
-const COVERED = "(max-width: 1000px)";
+/** Whether the page is too narrow for the pane and the conversation. Measured, as what is drawn may be a frame behind. */
+export const isNarrow = (): boolean => innerWidth <= NARROW.window || document.querySelector("main")!.offsetWidth < NARROW.page;
+
+/** Whether the pane lies over the conversation. */
+export const paneOver = (): boolean => !state.settings && !!front(state)?.pane?.open && isNarrow();
 
 /** Show the conversation of a worker in the place of the task's own, or without a name that one again. */
 export function openWorker(task: string, name = ""): void {
   if (name && !taskOf(task)?.talks?.[name]) return;
   if (state.open !== task || state.settings) show(task, name);
   else if (state.worker !== name) set({ worker: name });
-  if (matchMedia(COVERED).matches) closePane();
+  // It is to be seen.
+  if (paneOver()) closePane();
+  else if (front(state)?.pane?.wide) toggleWide();
 }
 
 /** What the user is writing to a worker. */
@@ -149,13 +262,13 @@ export function go(way: "back" | "forward"): void {
   const trail = step(state.trail, way, there);
   if (!trail) return;
   const { open, worker, project, settings } = trail.here;
-  set({ ...trail.here, trail, ...CLOSED });
+  set({ ...trail.here, trail, ...CLEARED });
   if (open && !settings) show(open, worker);
   else if (!settings) newTask(project);
 }
 
 /** `row`: the one to lead to. */
-export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row, opening: "", ...CLOSED });
+export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row, opening: "", ...CLEARED });
 
 /** The row that was searched for is on screen. */
 export const sought = (): void => set({ sought: "" });

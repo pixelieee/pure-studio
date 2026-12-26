@@ -46,15 +46,15 @@ test("the messages: the latest on top, an instruction as its part, all of it on 
 });
 
 test("in a narrow window the pane leaves what waits for the user in view", async () => {
-  // The page takes a new size in with its next frame.
-  const shown = (...on) =>
-    app.until(`${on} of ask, graph and message box in view`, () =>
-      app.run(`[".ask", ".graph", ".say"].map(s => document.querySelector(s).getBoundingClientRect().height > 0).join() === "${on}"`),
-    );
   await app.call("Emulation.setDeviceMetricsOverride", { width: 800, height: 700, deviceScaleFactor: 1, mobile: false });
-  await shown(true, true, false);
+  await app.see("main.narrow");
+  const free =
+    "document.querySelector('.ask').getBoundingClientRect().top - document.querySelector('.review').getBoundingClientRect().bottom >= -1";
+  await app.is(free, true);
+  await app.is("document.querySelector('.graph').getBoundingClientRect().height > 0", true);
+  await app.is("document.querySelector('.say').getBoundingClientRect().bottom <= innerHeight", true);
   await app.call("Emulation.clearDeviceMetricsOverride");
-  await shown(true, true, true);
+  await app.gone("main.narrow");
 });
 
 test("the replay ends as the swarm did: the failure stays one", async () => {
@@ -78,11 +78,11 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await go("r.max");
   await app.see(".node.is-failed", "docs");
   await app.is('document.querySelectorAll(".node.is-done").length', 3);
-  await app.click(".tabs button", "改动");
+  await app.tab("改动");
   await app.see(".files");
-  await app.gone(".graph");
-  await app.click(".tabs button", "Swarm");
-  await app.see(".node.is-failed", "docs");
+  await app.gone(".sheet:not([hidden]) .graph");
+  await app.tab("Swarm");
+  await app.see(".sheet:not([hidden]) .node.is-failed", "docs");
   await app.click("header .changes");
   await app.gone(".review");
 });

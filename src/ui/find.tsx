@@ -8,7 +8,7 @@ import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
-import { closeFind, openSettings, review } from "./state/view.ts";
+import { closeFind, openSettings, openTab, review } from "./state/view.ts";
 import { age, type T } from "./words.ts";
 
 interface Hit {
@@ -49,7 +49,13 @@ function commands(state: State, t: T, text: string): Hit[] {
   const one = (name: string, icon: IconName, run: () => void, note = ""): Hit => ({ key: `${name} ${note}`, name, icon, note, run });
   return [
     one(t("新任务"), "plus", () => newTask(), "Ctrl N"),
-    ...(front(state) ? [one(t("查看改动"), "right", () => void review(), "Ctrl Shift D")] : []),
+    ...(front(state)
+      ? [
+          one(t("查看改动"), "right", () => void review(), "Ctrl Shift D"),
+          one(t("查找文件"), "folder", () => openTab("files"), "Ctrl P"),
+          one(t("新终端"), "term", () => openTab("terminal", true), "Ctrl Shift `"),
+        ]
+      : []),
     one(t("打开文件夹"), "folder", () => void addProject()),
     // All of them only for who looks for one.
     ...pagesFor(!!state.config).flatMap(({ pages }) =>

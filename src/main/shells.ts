@@ -1,4 +1,4 @@
-// The shells behind the terminals of the window: one for a task, in the folder of its project.
+// The shells behind the terminals of the window, each under the name that the window gives it.
 import fs from "node:fs";
 import path from "node:path";
 import { type IPty, spawn } from "node-pty";
@@ -60,6 +60,8 @@ interface Shell {
   timer?: NodeJS.Timeout;
   undrawn: number;
   waits: boolean;
+  /** The program in front in it, as last told. */
+  runs: string;
 }
 
 export class Shells {
@@ -69,19 +71,27 @@ export class Shells {
   readonly #wanted: () => string;
   readonly #env: Env;
   readonly #start: typeof spawn;
+  readonly #platform: string;
 
   /** `wanted`: the id of the shell to start; one that is not there gives way to the first. */
-  constructor(tell: (news: ShellNews) => void, wanted: () => string, env: Env = process.env, start: typeof spawn = spawn) {
+  constructor(
+    tell: (news: ShellNews) => void,
+    wanted: () => string,
+    env: Env = process.env,
+    start: typeof spawn = spawn,
+    platform: string = process.platform,
+  ) {
     this.#tell = tell;
     this.#wanted = wanted;
     this.#env = env;
     this.#start = start;
+    this.#platform = platform;
   }
 
-  /** Start a shell for a task; one that it has goes. Throws when it can't start. */
+  /** Start a shell; one that has this name goes. Throws when it can't start. */
   open(id: string, cwd: string, cols: number, rows: number): void {
-    this.close(id);
-    const all = shellsOf(process.platform, this.#env);
+    this.#end(id);
+    const all = shellsOf(this.#platform, this.#env);
     const { file, args } = all.find((s) => s.id === this.#wanted()) ?? all[0]!;
     const pty = this.#start(file, args, {
       name: "xterm-256color",
@@ -90,15 +100,18 @@ export class Shells {
       rows,
       env: shellEnv(this.#env),
       // The console that comes with node-pty: the one of Windows can leave programs behind when it is closed.
-      useConptyDll: process.platform === "win32",
+      useConptyDll: this.#platform === "win32",
     });
-    const shell: Shell = { pty, text: "", undrawn: 0, waits: false };
+    const shell: Shell = { pty, text: "", undrawn: 0, waits: false, runs: "" };
     this.#open.set(id, shell);
     const flush = () => {
       clearTimeout(shell.timer);
       shell.timer = undefined;
       if (!shell.text || this.#open.get(id) !== shell) return;
-      this.#tell({ task: id, text: shell.text });
+      // Asked only when it writes: a command that starts is written on the screen, and one that ends leaves a prompt.
+      const runs = this.#platform === "win32" ? "" : path.posix.basename(pty.process).replace(/^-/, "");
+      this.#tell({ shell: id, text: shell.text, ...(runs !== shell.runs && { runs }) });
+      shell.runs = runs;
       shell.undrawn += shell.text.length;
       shell.text = "";
       if (shell.undrawn > FULL && !shell.waits) {
@@ -114,7 +127,7 @@ export class Shells {
       flush();
       if (this.#open.get(id) !== shell) return;
       this.#open.delete(id);
-      this.#tell({ task: id, ended: true });
+      this.#tell({ shell: id, ended: "itself" });
     });
   }
 
@@ -136,14 +149,18 @@ export class Shells {
     shell.pty.resume();
   }
 
-  /** End a shell with what runs in it. */
+  /** End a shell with what runs in it. The window hears of it also when it had ended before. */
   close(id: string): void {
+    this.#end(id);
+    this.#tell({ shell: id, ended: "closed" });
+  }
+
+  #end(id: string): void {
     const shell = this.#open.get(id);
     if (!shell) return;
     this.#open.delete(id);
     clearTimeout(shell.timer);
     shell.pty.kill();
-    this.#tell({ task: id, ended: true });
   }
 
   closeAll(): void {

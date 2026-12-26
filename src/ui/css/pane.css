@@ -1,30 +1,98 @@
-/* The pane at the right: its tabs, the terminal and the files. */
+/* The pane at the right, and what its tabs show: the terminal, the files. The tabs themselves are in tabs.css. */
+main {
+  position: relative;
+  container-type: inline-size;
+}
+/* Measured by the page, never by what it holds: a share of it, or as the user drew it, with room left for the conversation. */
 .review {
-  width: max(340px, 50%);
+  position: relative;
+  /* As the edge says (pane/pane-edge.tsx), and within the page while that gets smaller. */
+  --beside: clamp(380px, var(--wide), 100cqw - 420px);
+  width: var(--beside);
   flex: none;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--line);
+  background: var(--bg);
 }
-.top {
-  height: 48px;
-  flex: none;
-  padding: 0 8px 0 18px;
+.sheet {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+}
+.sheet[hidden] {
+  display: none;
+}
+/* Over the whole page, by choice. The conversation keeps its lines below it. */
+.covers .slide:has(> .review) {
+  z-index: 2;
+  overflow: visible;
+}
+.covers .review {
+  width: 100cqw;
+  margin-left: calc(var(--beside) - 100cqw);
+  border-color: transparent;
+}
+/* What waits for the user stays in view, below the pane. */
+.covers:has(.review):has(.ask) {
+  flex-direction: column-reverse;
+}
+.covers:has(.review):has(.ask) > .slide {
+  flex: 1;
+  min-height: 0;
+}
+.covers:has(.ask) .review {
+  width: 100%;
+  margin: 0;
+}
+.covers:has(.review):has(.ask) > .front {
+  flex: none;
+  max-height: 60%;
+}
+.covers:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
+  display: none;
+}
+/* No room beside the conversation: it lies over it, down to the message box. A click on what is left of it closes it. */
+.narrow .foot {
+  anchor-name: --foot;
+}
+.narrow .slide:has(> .review) {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 anchor(--foot top) auto;
+  overflow-clip-margin: 24px;
+}
+.narrow .review {
+  width: calc(100cqw - 48px);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 0 12px;
+  box-shadow: -4px 0 24px rgb(0 0 0 / 0.08);
+}
+.narrow .widen {
+  display: none;
+}
+.narrow:has(.beyond) .view {
+  /* biome-ignore lint/correctness/noUnknownProperty: newer than the linter's list */
+  interactivity: inert;
+}
+.beyond {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 anchor(--foot top);
+  cursor: default;
 }
 /* Under the tabs: which changes, or which file. */
 .sub {
   height: 40px;
   flex: none;
-  padding: 0 24px;
+  padding: 0 8px 0 20px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.sub .kind:empty {
-  display: none;
+.kind.bare {
+  background: none;
 }
 .shell {
   flex: 1;
@@ -35,12 +103,31 @@
 .shell .xterm {
   height: 100%;
 }
+/* As quiet as the bars of the page. */
+.shell .xterm .scrollbar > .slider {
+  left: 7px !important;
+  width: 4px !important;
+  border-radius: 2px;
+}
 /* Below the last whole line the ground shows, which xterm paints black. */
 .shell .xterm .xterm-viewport {
   background: var(--bg);
 }
-.in-files .sub {
-  padding-left: 10px;
+/* The path of the file that is read; its folder leads to its place among the others. */
+.sub.path {
+  gap: 2px;
+}
+.path .link {
+  margin-right: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+.path .link span {
+  color: var(--ink3);
+}
+.path .round {
+  width: 30px;
+  height: 30px;
 }
 .name {
   font-weight: var(--mid);
@@ -127,30 +214,7 @@
   margin-left: 10px;
   color: var(--ink3);
 }
-/* The workers of a task. Each state has its own shape as well as its colour. */
-.tabs {
-  flex: none;
-  margin-left: -6px;
-  padding: 2px;
-  display: flex;
-  border-radius: 10px;
-  background: var(--soft);
-}
-.tabs button {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--ink3);
-}
-.tabs button:hover {
-  color: var(--ink);
-}
-.tabs button[aria-pressed="true"] {
-  background: var(--raise);
-  color: var(--ink);
-  box-shadow: var(--lift);
-}
+/* How a worker stands. Each state has its own shape as well as its colour. */
 .sign {
   width: 14px;
   height: 14px;

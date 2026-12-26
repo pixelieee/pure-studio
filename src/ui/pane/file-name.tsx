@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { copyText } from "../parts/copy.ts";
+import { Icon } from "../parts/icons.tsx";
 import { useProject } from "../state/state.ts";
 import { openFile } from "../state/view.ts";
 import type { T } from "../words.ts";
@@ -26,12 +27,12 @@ const KINDS: Record<string, [string, string]> = {
   md: ["MD", ""],
 };
 
-/** The kind of a file as a small sign; empty for one we have no sign for. */
+/** The kind of a file as a small sign; a sheet of paper for one we have no sign for. */
 export function Kind({ path }: { path: string }): ReactNode {
-  const [kind, tint] = KINDS[path.slice(path.lastIndexOf(".") + 1).toLowerCase()] ?? ["", ""];
+  const [kind, tint] = KINDS[path.slice(path.lastIndexOf(".") + 1).toLowerCase()] ?? ["", "bare"];
   return (
     <span className={`kind ${tint}`} aria-hidden="true">
-      {kind}
+      {kind || <Icon name="file" size={15} />}
     </span>
   );
 }

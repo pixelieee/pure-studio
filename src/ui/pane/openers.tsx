@@ -1,0 +1,57 @@
+// What the pane can open, one row each with its key: the menu behind the +, and the page without a tab.
+import type { ReactNode } from "react";
+import { useWords } from "../context.ts";
+import { keysOf } from "../keys.ts";
+import { Icon } from "../parts/icons.tsx";
+import type { Task } from "../state/state.ts";
+import { openTab, paneOf } from "../state/view.ts";
+import type { Word } from "../words.ts";
+import { PaneIcon } from "./pane-icons.tsx";
+import { type Kind, lastOf, type Tab } from "./tabs.ts";
+
+export const NAMES: Record<Exclude<Kind, "file">, Word> = { changes: "改动", files: "文件", terminal: "终端", crew: "Swarm" };
+
+/** The sign of what a tab shows. */
+export function KindIcon({ kind, size = 16 }: { kind: Tab["kind"]; size?: number }): ReactNode {
+  switch (kind) {
+    case "files":
+      return <Icon name="folder" size={size} />;
+    case "terminal":
+      return <Icon name="term" size={size} />;
+    case "file":
+      return <Icon name="file" size={size} />;
+    case "crew":
+      return <Icon name="crew" size={size} />;
+    case "changes":
+      return <PaneIcon name="changes" size={size} />;
+  }
+}
+
+/** `close`: the rows are those of a menu, which goes when one is taken. */
+export function Openers({ task, close }: { task: Task; close?: () => void }): ReactNode {
+  const { t } = useWords();
+  // Another terminal has a key of its own.
+  const another = !!lastOf(paneOf(task), "terminal");
+  const rows: [Exclude<Kind, "file">, Word | null][] = [
+    ["changes", "查看改动"],
+    ["files", "查找文件"],
+    ["terminal", another ? "新终端" : "打开或收起终端"],
+    ...(task.swarm.workers.length ? [["crew", null] as [Kind & "crew", null]] : []),
+  ];
+  return rows.map(([kind, shortcut]) => (
+    <button
+      key={kind}
+      type="button"
+      role={close ? "menuitem" : undefined}
+      className="entry opener"
+      onClick={() => {
+        close?.();
+        openTab(kind, true);
+      }}
+    >
+      <KindIcon kind={kind} />
+      <span>{t(NAMES[kind])}</span>
+      {shortcut && <small aria-hidden="true">{keysOf(shortcut)}</small>}
+    </button>
+  ));
+}

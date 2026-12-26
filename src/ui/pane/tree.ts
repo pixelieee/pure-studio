@@ -1,21 +1,18 @@
 // What the pane shows of a project's files, and the paths in it. Pure functions; paths are inside the project, with "/".
 
 export interface Tree {
-  /** The file being read; "" shows the tree. */
-  file: string;
   /** The file read last, marked in the tree. */
   last: string;
   /** The folders that stand open. */
   folders: readonly string[];
 }
-export const UNOPENED: Tree = { file: "", last: "", folders: [] };
+export const UNOPENED: Tree = { last: "", folders: [] };
 
-/** Read a file, with the folders above it open for the way back. "" goes back to the tree. */
+/** A file is read: it is marked, and the folders above it stand open. */
 export function look(tree: Tree, file: string): Tree {
-  if (!file) return { ...tree, file };
   const names = file.split("/").slice(0, -1);
   const above = names.map((_, i) => names.slice(0, i + 1).join("/"));
-  return { file, last: file, folders: [...new Set([...tree.folders, ...above])] };
+  return { last: file, folders: [...new Set([...tree.folders, ...above])] };
 }
 
 /** Open a folder, or close it. */

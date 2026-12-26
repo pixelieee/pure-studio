@@ -16,10 +16,8 @@ test("a path an agent writes becomes a path in the project, or none", () => {
   assert.equal(fullPath("/home/me/app", "src/a.ts"), "/home/me/app/src/a.ts");
 });
 
-test("the way back from a file leads to its place in the tree", () => {
+test("a file that is read has its place in the tree", () => {
   const read = look(fold(UNOPENED, "test"), "src/ui/a.ts");
-  assert.deepEqual(read, { file: "src/ui/a.ts", last: "src/ui/a.ts", folders: ["test", "src", "src/ui"] });
-  const back = look(read, "");
-  assert.deepEqual([back.file, back.last], ["", "src/ui/a.ts"]);
-  assert.deepEqual(fold(back, "src").folders, ["test", "src/ui"]);
+  assert.deepEqual(read, { last: "src/ui/a.ts", folders: ["test", "src", "src/ui"] });
+  assert.deepEqual(fold(read, "src").folders, ["test", "src/ui"]);
 });

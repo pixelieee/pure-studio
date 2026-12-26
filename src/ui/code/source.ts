@@ -79,12 +79,18 @@ function paint(box: HTMLElement, pre: HTMLElement, text: string, lexer: Lexer, k
   };
 }
 
-/** Colour a file that is shown as one text: `pre` holds it, `box` scrolls. */
-export function useSource(box: RefObject<HTMLElement | null>, pre: RefObject<HTMLElement | null>, text: string, path: string): void {
+/** Colour a file that is shown as one text: `pre` holds it, `box` scrolls. The colours are those of one file at a time: `on` is the one in sight. */
+export function useSource(
+  box: RefObject<HTMLElement | null>,
+  pre: RefObject<HTMLElement | null>,
+  text: string,
+  path: string,
+  on: boolean,
+): void {
   const lexing = useLexing(true);
   useLayoutEffect(() => {
     const language = lexing?.languageOf(path);
-    if (!lexing || !language || !box.current || !pre.current) return;
+    if (!on || !lexing || !language || !box.current || !pre.current) return;
     return paint(box.current, pre.current, text, new lexing.Lexer(text, language), lexing.KINDS);
-  }, [lexing, box, pre, text, path]);
+  }, [lexing, box, pre, text, path, on]);
 }

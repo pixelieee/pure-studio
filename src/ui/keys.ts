@@ -3,13 +3,31 @@ import type { Settings } from "../shared/bridge.ts";
 import { resize } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { newTask } from "./state/tasks.ts";
-import { closePane, find, go, halt, leaveSettings, openSettings, openTab, review, toggleSide } from "./state/view.ts";
+import {
+  closePane,
+  closeTab,
+  find,
+  go,
+  halt,
+  leaveSettings,
+  openSettings,
+  openTab,
+  paneOver,
+  review,
+  stepTab,
+  tabInFront,
+  togglePane,
+  toggleSide,
+  toggleWide,
+} from "./state/view.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
   name: Word;
   /** As shown. "Ctrl" also answers to the command key of a Mac. */
   keys: string[];
+  /** A shell keeps the keys it may have a use for; this one works in a terminal too. */
+  everywhere?: true;
   /** What it does anywhere in the window. Without it, the place where it works handles the key itself. */
   run?: (s: State) => void;
 }
@@ -23,17 +41,25 @@ export const ANYWHERE: Shortcut[] = [
   {
     name: "查看改动",
     keys: ["Ctrl", "Shift", "D"],
-    run: (s) => (s.tab === "changes" ? closePane() : front(s) && !s.settings && void review()),
+    run: (s) => (tabInFront(s)?.kind === "changes" ? closePane() : front(s) && !s.settings && void review()),
   },
+  { name: "查找文件", keys: ["Ctrl", "P"], run: () => openTab("files") },
   {
     name: "打开或收起终端",
     keys: ["Ctrl", "`"],
+    everywhere: true,
     run: (s) => {
-      if (s.tab !== "terminal") return openTab("terminal");
+      if (tabInFront(s)?.kind !== "terminal") return openTab("terminal");
       closePane();
       document.getElementById("message")?.focus();
     },
   },
+  { name: "新终端", keys: ["Ctrl", "Shift", "`"], everywhere: true, run: () => openTab("terminal", true) },
+  { name: "打开或收起右侧栏", keys: ["Ctrl", "Shift", "B"], everywhere: true, run: () => togglePane() },
+  { name: "占满宽度", keys: ["Ctrl", "Shift", "M"], everywhere: true, run: () => toggleWide() },
+  { name: "下一个标签", keys: ["Ctrl", "Tab"], everywhere: true, run: () => stepTab(1) },
+  { name: "上一个标签", keys: ["Ctrl", "Shift", "Tab"], everywhere: true, run: () => stepTab(-1) },
+  { name: "关闭标签", keys: ["Ctrl", "W"], run: () => closeTab() },
   { name: "放大", keys: ["Ctrl", "+"], run: () => resize(1) },
   { name: "缩小", keys: ["Ctrl", "−"], run: () => resize(-1) },
   { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
@@ -48,7 +74,8 @@ export const IN_TASK: Shortcut[] = [
   {
     name: "停止",
     keys: ["Esc"],
-    run: (s) => (s.settings ? leaveSettings() : halt()),
+    // What lies over the conversation goes first.
+    run: (s) => (s.settings ? leaveSettings() : paneOver() ? closePane() : halt()),
   },
 ];
 
@@ -57,6 +84,13 @@ export const inTask = (enter: Settings["enter"]): Shortcut[] =>
   enter === "send"
     ? IN_TASK
     : IN_TASK.map((k) => (k.name === "发送" ? { ...k, keys: ["Ctrl", "Enter"] } : k.name === "换行" ? { ...k, keys: ["Enter"] } : k));
+
+/** The keys of a shortcut, for beside its name. */
+export const keysOf = (name: Word): string => ANYWHERE.find((k) => k.name === name)?.keys.join("+") ?? "";
+
+/** A tooltip with the keys that do the same. */
+export const hintOf = (label: string, name: Word, lang: "zh" | "en"): string =>
+  lang === "zh" ? `${label}（${keysOf(name)}）` : `${label} (${keysOf(name)})`;
 
 /** Keys whose name on the keyboard is another one in the event. */
 const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright", "+": "=", "−": "-" };
@@ -72,8 +106,8 @@ const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
   );
 };
 
-/** The one shortcut that also works inside the terminal. */
-export const isTerminalKey = (e: KeyboardEvent): boolean => pressed(e, ["Ctrl", "`"]);
+/** Whether a key works inside a terminal too, and is not for its shell. */
+export const isTerminalKey = (e: KeyboardEvent): boolean => ANYWHERE.some((k) => k.everywhere && pressed(e, k.keys));
 
 /**
  * Run the shortcut for a key press, if there is one. An open menu or picture, and typing in an input method, keep

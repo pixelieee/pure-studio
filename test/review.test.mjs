@@ -83,15 +83,14 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，写评论");
   await app.is("document.querySelectorAll('.comment').length", 1);
 
-  // Half written, it is still there after another tab; and the line has moved meanwhile. The pane shows the changes of
-  // the task now, in which the line is not a new one.
+  // Half written, it is still there after another tab; and the line has moved meanwhile.
   await app.click(".comment .words");
   await app.see(".comment textarea:focus");
   await write("要返回 0");
-  await app.click(".tabs button", "文件");
+  await app.tab("文件");
   await app.see(".leaf");
   put("src/cart.mjs", "// 购物车\nexport function total(items) {\n  return items.reduce((n, i) => n + i.price, 0);\n}\n");
-  await app.click(".tabs button", "改动");
+  await app.tab("改动");
   await app.see(".lines tr", "购物车");
   await app.is("document.querySelector('.comment textarea').value", "空的时候呢？要返回 0");
   await app.is("document.querySelector('.noted').previousElementSibling.textContent.includes('items.reduce')", true);
@@ -123,9 +122,12 @@ test("a comment whose file is not changed any more is still there, with its line
   await app.see(".deal .main", "条评论");
   put("src/cart.mjs", first);
   await app.see(".sub button.name"); // what the task changed is known
-  await app.click(".tabs button", "文件");
-  await app.click(".tabs button", "改动");
-  await app.see(".sub .name", "这个任务的改动");
+  await app.tab("文件");
+  await app.tab("改动");
+  await app.see(".file .base", "new.txt");
+  await app.see(".sub .name", "全部未提交的改动"); // chosen above, and it stays so behind another tab
+  await app.click(".sub button.name");
+  await app.click(".review .entry", "这个任务的改动");
   await app.see(".file .was", "购物车");
   await app.is("document.querySelectorAll('.file').length", 1);
   await app.see(".deal .main", "发送 1 条评论");
@@ -145,8 +147,8 @@ test("files go back only after a yes, and can be brought again once", async () =
   put("src/cart.mjs", "export const total = () => 0;\n");
   put("src/more.mjs", "1\n");
   fs.rmSync(path.join(project, "old.txt"));
-  await app.click(".tabs button", "文件");
-  await app.click(".tabs button", "改动");
+  await app.tab("文件");
+  await app.tab("改动");
   await app.see(".sub .name", "这个任务的改动");
   await app.see(".file .base", "more.mjs");
   await app.click(".deal .plain", "全部撤销");

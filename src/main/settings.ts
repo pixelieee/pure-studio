@@ -18,10 +18,13 @@ const DEFAULTS: Settings = {
   meanwhile: "answer",
   unfold: false,
   awake: false,
+  pane: 0,
   shell: "",
   hints: true,
   hinted: [],
 };
+/** No screen is wider. */
+const WIDEST = 10_000;
 /** Of the sessions that had a hint, the latest are remembered. */
 const HINTED = 500;
 
@@ -52,6 +55,7 @@ export function checkSettings(v: unknown): Settings {
     meanwhile: one(o.meanwhile, ["answer", "queue"], DEFAULTS.meanwhile),
     unfold: o.unfold === true,
     awake: o.awake === true,
+    pane: typeof o.pane === "number" && o.pane > 0 && o.pane < WIDEST ? Math.round(o.pane) : DEFAULTS.pane,
     shell: typeof o.shell === "string" ? o.shell : DEFAULTS.shell,
     hints: o.hints !== false,
     hinted: ids(o.hinted).slice(-HINTED),

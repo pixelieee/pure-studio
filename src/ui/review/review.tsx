@@ -228,6 +228,15 @@ function SureOfUndo({ asked, close }: { asked: Pane; close: () => void }): React
   );
 }
 
+/** Git is asked for the first time: where the files will be. */
+const Soon = (): ReactNode => (
+  <div className="soon" aria-busy="true">
+    <i />
+    <i />
+    <i />
+  </div>
+);
+
 /**
  * `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered.
  * `still`: no task works in the project, so its files may be changed.
@@ -249,7 +258,7 @@ export function Review({
   const [asked, setAsked] = useState<Pane | null>(null);
   const ask = useCallback((path: string) => pane && setAsked({ of: pane.of, files: pane.files.filter((f) => f.path === path) }), [pane]);
   const notes = useMemo(() => grouped(task.notes ?? NONE), [task.notes]);
-  if (!pane) return null;
+  if (!pane) return <Soon />;
   // Comments on files that are not among the changes any more.
   const left = [...notes].filter(([path]) => !pane.files.some((f) => f.path === path));
   const free = still && !after?.working;

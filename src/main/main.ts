@@ -241,10 +241,10 @@ handle("commit", (dir, files, words, since) => {
   if (!message || message.length > MAX_MESSAGE) throw new Error("expected a message");
   return commit(project(dir), snapshots, shown(files), message, snapshot(since));
 });
-handle("openShell", (task, dir, cols, rows) => shells.open(text(task), project(dir), count(cols), count(rows)));
-ipcMain.on("shell", (e, what, task, ...args) => {
+handle("openShell", (shell, dir, cols, rows) => shells.open(text(shell), project(dir), count(cols), count(rows)));
+ipcMain.on("shell", (e, what, shell, ...args) => {
   if (e.senderFrame !== window?.webContents.mainFrame) return;
-  const id = text(task);
+  const id = text(shell);
   if (what === "write") shells.write(id, text(args[0]));
   else if (what === "size") shells.size(id, count(args[0]), count(args[1]));
   else if (what === "drawn") shells.drawn(id, count(args[0]));

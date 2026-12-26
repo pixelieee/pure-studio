@@ -73,7 +73,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
   await until("the app", () => run("!!document.querySelector('#root > *')"));
   const has = (selector, text = "") =>
     run(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e => e.textContent.includes(${JSON.stringify(text)}))`);
-  return {
+  const app = {
     run,
     call,
     pid: child.pid,
@@ -94,6 +94,12 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
       await run(
         `[...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.includes(${JSON.stringify(text)})).click()`,
       );
+    },
+    /** Bring a tab of the pane to the front, opening it when it is not there. */
+    tab: async (name) => {
+      if (await has(".tab", name)) return app.click(".tab [role=tab]", name);
+      if (await has(".tab")) await app.click(".top > .round:has(+ .menu)");
+      await app.click(".top .menu:popover-open .opener, .begins .opener", name);
     },
     type: async (text) => {
       await run("document.querySelector('textarea').focus()");
@@ -119,4 +125,5 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
     },
     settings: () => JSON.parse(fs.readFileSync(path.join(data, "settings.json"), "utf8")),
   };
+  return app;
 }

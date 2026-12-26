@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./icons.tsx";
 import { move } from "./menu.tsx";
 
 /** An entry, or null for a line between groups. */
-export type Action = { name: string; icon: IconName; pick: () => void } | null;
+export type Action = { name: string; icon?: IconName; pick: () => void } | null;
 
 interface Opened {
   x: number;
@@ -87,7 +87,7 @@ export function ContextMenu(): ReactNode {
               a.pick();
             }}
           >
-            <Icon name={a.icon} size={15} />
+            {a.icon && <Icon name={a.icon} size={15} />}
             {a.name}
           </button>
         ) : (

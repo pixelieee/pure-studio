@@ -17,6 +17,7 @@
     transform var(--open) var(--ease);
 }
 .slide {
+  min-width: 0;
   width: auto;
   flex: none;
   display: flex;

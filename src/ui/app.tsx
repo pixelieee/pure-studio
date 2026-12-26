@@ -1,13 +1,14 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
-import { Activity, type ReactNode, StrictMode, useEffect, useMemo } from "react";
+import { Activity, type ReactNode, StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
-import { press } from "./keys.ts";
+import { hintOf, press } from "./keys.ts";
 import { SidePane } from "./pane/pane.tsx";
+import { PaneEdge } from "./pane/pane-edge.tsx";
 import { ContextMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
@@ -23,7 +24,7 @@ import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
 import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
 import { archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
-import { canGo, find, go, openWorker, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, closePane, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
@@ -75,7 +76,7 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 }
 
 function Header({ state }: { state: State }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const task = front(state);
   const tools = furnished(state);
   return (
@@ -113,8 +114,8 @@ function Header({ state }: { state: State }): ReactNode {
             type="button"
             className="round changes"
             aria-label={t("右侧栏")}
-            title={t("右侧栏")}
-            aria-pressed={!!state.tab}
+            title={hintOf(t("右侧栏"), "打开或收起右侧栏", lang)}
+            aria-pressed={!!task.pane?.open}
             onClick={togglePane}
           >
             {!!task.files?.length && <Count {...total(task.files)} />}
@@ -131,7 +132,19 @@ const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
 /** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
 const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
 
-function Stage({ state }: { state: State }): ReactNode {
+/** Whether the pane lies over the conversation, as the page is too narrow for both. */
+function useNarrow(): [boolean, (page: HTMLElement) => () => void] {
+  const [narrow, setNarrow] = useState(false);
+  const watch = useCallback((page: HTMLElement) => {
+    const look = new ResizeObserver(() => setNarrow(isNarrow()));
+    look.observe(page);
+    return () => look.disconnect();
+  }, []);
+  return [narrow, watch];
+}
+
+/** `narrow`: the pane lies over the conversation. */
+function Stage({ state, narrow }: { state: State; narrow: boolean }): ReactNode {
   const { t } = useWords();
   const task = front(state);
   if (state.boot?.problem)
@@ -149,9 +162,14 @@ function Stage({ state }: { state: State }): ReactNode {
       </div>
     );
   if (!task) return needsKey(state) ? <Welcome state={state} /> : <Fresh state={state} />;
+  const open = !!task.pane?.open;
   return (
     <>
-      <section className="front" aria-label={state.worker || task.title}>
+      <section
+        className="front"
+        aria-label={state.worker || task.title}
+        inert={open && !narrow && task.pane!.wide && !task.thread.asks.length}
+      >
         {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
         <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
           <Talk
@@ -170,8 +188,10 @@ function Stage({ state }: { state: State }): ReactNode {
           </div>
         )}
       </section>
-      <Motion on={!!state.tab} kind="slide">
-        {state.tab && <SidePane state={state} tab={state.tab} task={task} />}
+      {open && narrow && <button type="button" className="beyond" tabIndex={-1} aria-label={t("关闭右侧栏")} onClick={closePane} />}
+      {open && !narrow && !task.pane!.wide && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
+      <Motion on={open} kind="slide">
+        {open && <SidePane state={state} task={task} />}
       </Motion>
     </>
   );
@@ -192,7 +212,7 @@ function App(): ReactNode {
     const root = document.documentElement;
     // The ring around what has the focus is for who walks with Tab, until the mouse is used again.
     const walk = (e: KeyboardEvent) => {
-      if (e.key === "Tab") root.dataset.tab = "";
+      if (e.key === "Tab" && !e.ctrlKey) root.dataset.tab = "";
     };
     const point = () => delete root.dataset.tab;
     const key = (e: KeyboardEvent) => press(e, now());
@@ -213,10 +233,18 @@ function App(): ReactNode {
       removeEventListener("blur", leave);
     };
   }, []);
+  // What was in the pane had the keyboard, and is gone.
+  const pane = !!front(state)?.pane?.open && !state.settings;
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    if (!pane && at?.closest(".review")) document.getElementById("message")?.focus();
+  }, [pane]);
+  const [narrow, watch] = useNarrow();
   const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
+  const lies = !pane ? "" : narrow ? "narrow" : front(state)!.pane!.wide ? "covers" : "";
   const side = !!state.settings || (state.side && furnished(state));
   return (
     <WordsContext value={words}>
@@ -238,8 +266,8 @@ function App(): ReactNode {
             done={(sideWidth) => save({ sideWidth })}
           />
         )}
-        <main className={side ? "" : "full"}>
-          <Stage state={state} />
+        <main ref={watch} className={[side ? "" : "full", lies].join(" ").trim()}>
+          <Stage state={state} narrow={narrow} />
         </main>
       </div>
       {state.finding && <Find state={state} />}

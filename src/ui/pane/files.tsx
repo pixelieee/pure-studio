@@ -1,18 +1,21 @@
-// The project's files in the pane: its tree, and one file to read. What it shows is read again when the agent may have
-// changed something, and when the user comes back to the window.
+// The project's files in the pane: its tree, and one file to read, each in a tab. What is in front is read again when the
+// agent may have changed something, and when the user comes back to it or to the window.
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileContent, Folder } from "../../shared/bridge.ts";
 import { useSource } from "../code/source.ts";
 import { useWords } from "../context.ts";
 import { openMenu } from "../parts/context-menu.tsx";
+import { copyText } from "../parts/copy.ts";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import type { Task } from "../state/state.ts";
-import { foldFolder, openFile } from "../state/view.ts";
+import { foldFolder, openFile, showInTree } from "../state/view.ts";
 import { Prose } from "../talk/prose.tsx";
 import type { Item } from "../talk/thread.ts";
-import { FileName, fileActions, Kind } from "./file-name.tsx";
-import type { Tree } from "./tree.ts";
+import { fileActions, Kind } from "./file-name.tsx";
+import { FileSearch } from "./file-search.tsx";
+import { useOnView } from "./on-view.ts";
+import { fullPath, type Tree } from "./tree.ts";
 
 /** Tools that leave the files as they are. */
 const LOOKS = ["read", "ls", "grep", "glob", "checklist"];
@@ -40,16 +43,27 @@ function useReturns(): number {
   return n;
 }
 
-export function Files({ task }: { task: Task }): ReactNode {
-  const { id, project, tree, thread } = task;
-  const returns = useReturns();
-  /** Another value: read again. */
-  const stamp = `${lastChange(thread.items)} ${thread.running} ${returns}`;
-  return tree.file ? (
-    <Read key={tree.file} project={project} path={tree.file} stamp={stamp} />
-  ) : (
-    <Folders task={id} project={project} tree={tree} stamp={stamp} />
+/** Another value: what is shown has to be read again. */
+const useStamp = ({ thread }: Task): string => `${lastChange(thread.items)} ${thread.running} ${useReturns()}`;
+
+/** `seek`: the search over the tree is to take the keyboard. */
+export function Files({ task, seek }: { task: Task; seek: boolean }): ReactNode {
+  const { t } = useWords();
+  const { id, project, tree } = task;
+  const stamp = useStamp(task);
+  return (
+    <FileSearch
+      project={project}
+      seek={seek}
+      beside={<IconButton name="folder" label={t("打开所在文件夹")} onClick={() => void window.studio.reveal(project).catch(() => {})} />}
+    >
+      <Folders task={id} project={project} tree={tree} stamp={stamp} />
+    </FileSearch>
   );
+}
+
+export function Read({ task, path }: { task: Task; path: string }): ReactNode {
+  return <File project={task.project} path={path} stamp={useStamp(task)} />;
 }
 
 type Lists = Record<string, Folder>;
@@ -65,10 +79,11 @@ const Folders = memo(function Folders(p: { task: string; project: string; tree: 
     },
     [project],
   );
+  const on = useOnView();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a folder is read when it opens, all of them when the stamp changes
   useEffect(() => {
-    void read(["", ...tree.folders]);
-  }, [read, stamp]);
+    if (on) void read(["", ...tree.folders]);
+  }, [read, stamp, on]);
   const toggle = async (folder: string) => {
     if (!tree.folders.includes(folder)) await read([folder]);
     foldFolder(task, folder);
@@ -140,11 +155,13 @@ function Branch({ at, depth, ...rest }: BranchProps): ReactNode {
   );
 }
 
-const Read = memo(function Read({ project, path, stamp }: { project: string; path: string; stamp: string }): ReactNode {
+const File = memo(function File({ project, path, stamp }: { project: string; path: string; stamp: string }): ReactNode {
   const { t } = useWords();
+  const on = useOnView();
   const [file, setFile] = useState<FileContent | "closed" | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another stamp reads it again
   useEffect(() => {
+    if (!on) return;
     let current = true;
     window.studio.read(project, path).then(
       (f) => current && setFile(f),
@@ -153,18 +170,43 @@ const Read = memo(function Read({ project, path, stamp }: { project: string; pat
     return () => {
       current = false;
     };
-  }, [project, path, stamp]);
+  }, [project, path, stamp, on]);
+  const cut = path.lastIndexOf("/") + 1;
   return (
     <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu is also in the tree, on a button */}
-      <div className="sub" onContextMenu={(e) => openMenu(e, fileActions(t, project, path))}>
-        <IconButton name="back" label={t("返回")} onClick={() => openFile("")} />
-        <FileName path={path} />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu is also on its tab */}
+      <div className="sub path" onContextMenu={(e) => openMenu(e, fileActions(t, project, path))}>
+        <button
+          type="button"
+          className="link cut"
+          aria-label={t("在文件里显示")}
+          title={t("在文件里显示")}
+          onClick={() => showInTree(path)}
+        >
+          <span>{path.slice(0, cut)}</span>
+          {path.slice(cut)}
+        </button>
+        <Copy text={fullPath(project, path)} />
+        <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void window.studio.reveal(project, path).catch(() => {})} />
       </div>
       {file && <Content file={file} path={path} />}
     </>
   );
 });
+
+/** Copies the path, and shows for a moment that it is there. */
+function Copy({ text }: { text: string }): ReactNode {
+  const { t } = useWords();
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 1500);
+    return () => clearTimeout(timer);
+  }, [done]);
+  return (
+    <IconButton name={done ? "ok" : "copy"} label={t(done ? "已复制" : "复制路径")} onClick={() => void copyText(text).then(setDone)} />
+  );
+}
 
 function Content({ file, path }: { file: FileContent | "closed"; path: string }): ReactNode {
   const { t } = useWords();
@@ -201,7 +243,7 @@ function Content({ file, path }: { file: FileContent | "closed"; path: string })
 function Source({ text, path }: { text: string; path: string }): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const pre = useRef<HTMLPreElement>(null);
-  useSource(box, pre, text, path);
+  useSource(box, pre, text, path, useOnView());
   const numbers = useMemo(() => {
     const count = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
     return Array.from({ length: Math.max(1, count) }, (_, i) => i + 1).join("\n");

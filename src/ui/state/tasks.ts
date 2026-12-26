@@ -2,13 +2,14 @@
 import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
+import { idOf } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { marks } from "./marks.ts";
 import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
-import { CLOSED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 
 /** New tasks that still go by their first message, with the times a name may yet be asked for. */
 export const nameless = new Map<string, number>();
@@ -65,7 +66,7 @@ export async function addProject(folder?: File): Promise<void> {
 }
 
 export function newTask(project = state.project): void {
-  set({ open: null, opening: "", project, settings: null, ...CLOSED });
+  set({ open: null, opening: "", project, settings: null, ...CLEARED });
   if (project && !state.boot?.problem) void warm(project);
 }
 
@@ -99,7 +100,7 @@ const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state
 /** End what a task of this window has going, before it leaves the window. */
 function end(task: Task): void {
   if (task.live) void window.studio.stop(task.id);
-  window.studio.closeShell(task.id);
+  for (const tab of task.pane?.row ?? []) if (tab.kind === "terminal") window.studio.closeShell(idOf(tab));
   marks.delete(task.id);
 }
 
@@ -174,7 +175,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
   if (state.boot?.settings.archived.includes(meta.id)) bringBack(meta.id);
   const id = nextId();
   // A long one takes a moment: show at once that it comes.
-  set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLOSED });
+  set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLEARED });
   try {
     await window.studio.start(id, project);
     const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
