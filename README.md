@@ -40,12 +40,7 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 You bring your own API key. There is no account and no sign-in.
 
-## Order of work
-
-1. In `pure-agent`: extend `pure --rpc` to list and restore sessions, switch models and permission modes, and set up keys.
-2. Usable every day: open a project, run a task, approve commands, review changes, restore sessions.
-3. Notes on lines of a change, several workers at once, a worktree per task.
-4. Installers, signing and updates.
+What comes next is in [ROADMAP.md](ROADMAP.md).
 
 ## License
 
