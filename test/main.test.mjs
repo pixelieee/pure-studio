@@ -108,6 +108,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
     checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en", archived: ["a", 1, "a"], pinned: "a" }),
     {
       projects: [here],
+      last: "",
       folded: [],
       theme: "system",
       lang: "en",
@@ -115,6 +116,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       pinned: [],
       size: 1,
       sideWidth: 264,
+      sideOpen: true,
       notify: { waiting: true, over: true },
       mode: "ask",
       enter: "send",

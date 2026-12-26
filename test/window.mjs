@@ -7,12 +7,17 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import electron from "electron";
 
-/** `motion`: leave the animations on, for a test about them; the others do not wait for any. */
-export async function openApp({ agent, settings = {}, env = {}, motion = false }) {
+/**
+ * `motion`: leave the animations on, for a test about them; the others do not wait for any.
+ * `data`: the folder that an earlier window left behind, with its settings.
+ */
+export async function openApp({ agent, settings = {}, env = {}, motion = false, data }) {
   // Electron would tell this in a box on the user's screen and wait there.
   if (!fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
-  fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
+  if (!data) {
+    data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
+    fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
+  }
   const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;
   const child = spawn(
     electron,
@@ -115,13 +120,16 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
       const { result } = await call("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(file, Buffer.from(result.data, "base64"));
     },
-    /** Close the window as a user would, and wait until the app is gone. */
-    close: async () => {
-      const exit = new Promise((r) => child.once("exit", r));
-      void run("window.close()").catch(() => {});
-      await exit;
-      ws.close();
-      fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    data,
+    /** Close the window as a user would, and wait until the app is gone. `keep`: another one will use its folder. */
+    close: async (keep = false) => {
+      if (child.exitCode === null) {
+        const exit = new Promise((r) => child.once("exit", r));
+        void run("window.close()").catch(() => {});
+        await exit;
+        ws.close();
+      }
+      if (!keep) fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
     settings: () => JSON.parse(fs.readFileSync(path.join(data, "settings.json"), "utf8")),
   };

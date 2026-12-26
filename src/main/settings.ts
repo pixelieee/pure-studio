@@ -5,6 +5,7 @@ import { type Settings, SIDE, SIZES } from "../shared/bridge.ts";
 
 const DEFAULTS: Settings = {
   projects: [],
+  last: "",
   folded: [],
   theme: "system",
   lang: "system",
@@ -12,6 +13,7 @@ const DEFAULTS: Settings = {
   pinned: [],
   size: 1,
   sideWidth: SIDE.usual,
+  sideOpen: true,
   notify: { waiting: true, over: true },
   mode: "ask",
   enter: "send",
@@ -41,6 +43,7 @@ export function checkSettings(v: unknown): Settings {
     projects: Array.isArray(o.projects)
       ? [...new Set(o.projects.filter((p): p is string => typeof p === "string" && path.isAbsolute(p)))]
       : [],
+    last: typeof o.last === "string" ? o.last : DEFAULTS.last,
     folded: ids(o.folded),
     theme: one(o.theme, ["system", "light", "dark"], DEFAULTS.theme),
     lang: one(o.lang, ["system", "zh", "en"], DEFAULTS.lang),
@@ -48,6 +51,7 @@ export function checkSettings(v: unknown): Settings {
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
     sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
+    sideOpen: o.sideOpen !== false,
     // It was one switch for both.
     notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },
     mode: one(o.mode, ["ask", "accept-edits", "plan", "auto"], DEFAULTS.mode),

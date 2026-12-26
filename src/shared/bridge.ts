@@ -14,6 +14,8 @@ export type Notice = "waiting" | "over";
 /** The app's own settings, kept in its data folder. The agent's settings stay with the agent. */
 export interface Settings {
   projects: string[];
+  /** The one that was worked in last. */
+  last: string;
   theme: Theme;
   lang: Lang;
   /** Projects whose tasks are folded away in the sidebar. */
@@ -24,6 +26,7 @@ export interface Settings {
   pinned: string[];
   size: Size;
   sideWidth: number;
+  sideOpen: boolean;
   /** What to tell the user while another window is in front. */
   notify: Record<Notice, boolean>;
   /** What the agent of a new task may do unasked. */

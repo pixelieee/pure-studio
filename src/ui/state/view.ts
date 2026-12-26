@@ -5,6 +5,7 @@ import { fold, look } from "../pane/tree.ts";
 import { firstMark, marks } from "./marks.ts";
 import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
+import { save } from "./settings.ts";
 import { CLEARED, change, front, type Page, type Pane, reason, type State, set, state, type Task, taskOf } from "./state.ts";
 import { newTask, show, suggest } from "./tasks.ts";
 import { type Place, step } from "./trail.ts";
@@ -257,7 +258,7 @@ export async function stopWorker(task: string, name: string): Promise<void> {
   });
 }
 
-export const toggleSide = (): void => set({ side: !state.side });
+export const toggleSide = (): void => save({ sideOpen: !state.boot?.settings.sideOpen });
 
 const there = ({ open, worker, project, settings }: Place): boolean =>
   !!settings ||

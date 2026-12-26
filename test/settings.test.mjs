@@ -28,6 +28,7 @@ test("the language and the look change at once and are kept", async () => {
     { ...app.settings(), projects: [] },
     {
       projects: [],
+      last: "",
       folded: [],
       theme: "light",
       lang: "en",
@@ -35,6 +36,7 @@ test("the language and the look change at once and are kept", async () => {
       pinned: [],
       size: 1.1,
       sideWidth: 264,
+      sideOpen: true,
       notify: { waiting: true, over: false },
       mode: "ask",
       enter: "send",

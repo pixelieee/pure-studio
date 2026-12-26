@@ -4,6 +4,7 @@ import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
+import { draftOf, keepDrafts } from "./drafts.ts";
 import { marks } from "./marks.ts";
 import { noticeOf } from "./notices.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
@@ -16,8 +17,10 @@ export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
-  const project = boot.settings.projects[0] ?? null;
-  set({ boot, project });
+  const { projects, last } = boot.settings;
+  const project = projects.includes(last) ? last : (projects[0] ?? null);
+  set({ boot, project, draft: draftOf() });
+  keepDrafts();
   if (!boot.problem) await warm(project ?? "");
 }
 

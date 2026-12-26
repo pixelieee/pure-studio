@@ -6,6 +6,7 @@ import { idOf } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
+import { draftOf } from "./drafts.ts";
 import { marks } from "./marks.ts";
 import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
@@ -65,15 +66,23 @@ export async function addProject(folder?: File): Promise<void> {
   newTask(dir);
 }
 
+/** The next window starts where the work is now. */
+const workIn = (project: string): void => {
+  if (state.boot && state.boot.settings.last !== project) save({ last: project });
+};
+
 export function newTask(project = state.project): void {
   set({ open: null, opening: "", project, settings: null, ...CLEARED });
-  if (project && !state.boot?.problem) void warm(project);
+  if (!project) return;
+  workIn(project);
+  if (!state.boot?.problem) void warm(project);
 }
 
 /** `worker`: the one whose conversation is shown instead of the task's own. */
 export function show(id: string, worker = ""): void {
   bringUp(id, worker);
   change(id, (t) => ({ ...t, unread: false }));
+  workIn(taskOf(id)!.project);
 }
 
 /** Give a task another name, in the agent's own list too. */
@@ -202,7 +211,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
           state: s,
           live: true,
           unread: false,
-          draft: "",
+          draft: draftOf(meta.id),
           quotes: [],
           pictures: [],
           files: null,

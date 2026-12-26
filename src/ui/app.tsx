@@ -79,17 +79,18 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 function Header({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
   const task = front(state);
+  const open = !!state.boot?.settings.sideOpen;
   const tools = furnished(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
-      <div className={state.side || state.settings ? "corner reaching" : "corner"}>
+      <div className={open || state.settings ? "corner reaching" : "corner"}>
         {tools && (
           <>
             <IconButton name="side" label={t("侧栏（Ctrl+B）")} off={!!state.settings} onClick={toggleSide} />
             <IconButton name="left" label={t("后退（Alt+←）")} off={!canGo(state, "back")} onClick={() => go("back")} />
             <IconButton name="forth" label={t("前进（Alt+→）")} off={!canGo(state, "forward")} onClick={() => go("forward")} />
             <span className="fill" />
-            {!state.side && !state.settings && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
+            {!open && !state.settings && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
             <IconButton name="find" label={t("搜索（Ctrl+K）")} onClick={find} />
           </>
         )}
@@ -247,7 +248,7 @@ function App(): ReactNode {
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const lies = !pane ? "" : narrow ? "narrow" : front(state)!.pane!.wide ? "covers" : "";
-  const side = !!state.settings || (state.side && furnished(state));
+  const side = !!state.settings || (state.boot.settings.sideOpen && furnished(state));
   return (
     <WordsContext value={words}>
       <ContextMenu />

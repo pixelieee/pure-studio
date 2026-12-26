@@ -12,6 +12,7 @@ import {
   Notification,
   nativeTheme,
   powerSaveBlocker,
+  screen,
   session,
   shell,
 } from "electron";
@@ -21,6 +22,7 @@ import { changesOf, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
+import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
@@ -40,6 +42,7 @@ app.setAppUserModelId("dev.pure-agent.studio");
 const file = path.join(app.getPath("userData"), "settings.json");
 let settings = readSettings(file);
 let window: BrowserWindow | null = null;
+const placeFile = path.join(app.getPath("userData"), "window.json");
 const launch = agentLaunch(process.resourcesPath, process.env);
 // Snapshots serve this run only: what earlier runs left goes.
 const kept = path.join(app.getPath("userData"), "snapshots");
@@ -70,11 +73,14 @@ const aside = !!process.env.PURE_STUDIO_ASIDE;
 
 function open(): void {
   nativeTheme.themeSource = settings.theme;
-  window = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 720,
-    minHeight: 480,
+  const old = readPlace(placeFile);
+  const main = screen.getPrimaryDisplay();
+  const others = screen.getAllDisplays().filter((d) => d.id !== main.id);
+  const box = placeOn([main.workArea, ...others.map((d) => d.workArea)], old);
+  const opened = new BrowserWindow({
+    ...box,
+    minWidth: LEAST.width,
+    minHeight: LEAST.height,
     show: false,
     title: "Pure Studio",
     icon: path.join(import.meta.dirname, "icon.png"),
@@ -90,9 +96,26 @@ function open(): void {
       zoomFactor: settings.size,
     },
   });
-  if (aside) window.setPosition(-4000, 0);
-  window.once("ready-to-show", () => (aside ? window?.showInactive() : window?.show()));
-  window.on("closed", () => {
+  window = opened;
+  if (aside) opened.setPosition(-4000, 0);
+  opened.once("ready-to-show", () => {
+    if (aside) opened.showInactive();
+    else if (old?.full) opened.maximize();
+    else opened.show();
+  });
+  const keep = () => {
+    // Minimised, it does not tell whether it filled the screen before.
+    if (!opened.isMinimized()) writePlace(placeFile, { ...opened.getNormalBounds(), full: opened.isMaximized() });
+  };
+  // Soon after it moved, not only at the end: the system may go down with the window open.
+  let soon: NodeJS.Timeout | undefined;
+  const later = () => {
+    clearTimeout(soon);
+    soon = setTimeout(keep, 300);
+  };
+  opened.on("move", later).on("resize", later).on("close", keep);
+  opened.on("closed", () => {
+    clearTimeout(soon);
     window = null;
     shells.closeAll();
     keepAwake(false);

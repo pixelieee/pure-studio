@@ -126,7 +126,6 @@ export interface State {
   configFile: string;
   /** Why the last thing the user asked for did not happen. */
   trouble: string;
-  side: boolean;
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
   /** The row of that page that was searched for, until it is on screen. */
@@ -168,7 +167,6 @@ export let state: State = {
   config: null,
   configFile: "",
   trouble: "",
-  side: true,
   settings: null,
   sought: "",
   review: null,
@@ -195,7 +193,7 @@ export const set = (change: Partial<State>): void => {
   for (const l of listeners) l();
 };
 
-const subscribe = (l: () => void) => {
+export const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
