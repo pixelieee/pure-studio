@@ -45,10 +45,10 @@ function commands(state: State, t: T): Hit[] {
     ...(front(state) ? [one(t("查看改动"), "right", () => void review(), "Ctrl Shift D")] : []),
     one(t("打开文件夹"), "folder", () => void addProject()),
     one(t("通用"), "sliders", () => openSettings("general"), t("设置")),
-    one(t("模型和权限"), "cube", () => openSettings("models"), t("设置")),
+    one(t("模型服务"), "cube", () => openSettings("models"), t("设置")),
     one(t("快捷键"), "keys", () => openSettings("keys"), t("设置")),
-    one(t("浅色"), "eye", () => save({ theme: "light" }), t("主题")),
-    one(t("深色"), "eye", () => save({ theme: "dark" }), t("主题")),
+    one(t("浅色"), "sun", () => save({ theme: "light" }), t("主题")),
+    one(t("深色"), "moon", () => save({ theme: "dark" }), t("主题")),
   ];
 }
 

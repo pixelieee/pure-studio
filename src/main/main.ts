@@ -29,6 +29,9 @@ const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.w
 const colours = () =>
   nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
 
+/** The system draws the window's buttons over the page. Clear behind them, so a dialog's shade covers that corner too. */
+const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor, height: BAR });
+
 function open(): void {
   nativeTheme.themeSource = settings.theme;
   window = new BrowserWindow({
@@ -41,7 +44,7 @@ function open(): void {
     icon: path.join(import.meta.dirname, "icon.png"),
     backgroundColor: colours().color,
     titleBarStyle: "hidden",
-    ...(process.platform === "darwin" ? {} : { titleBarOverlay: { ...colours(), height: BAR } }),
+    ...(process.platform === "darwin" ? {} : { titleBarOverlay: overlay() }),
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.cjs"),
       contextIsolation: true,
@@ -74,7 +77,7 @@ function open(): void {
 }
 
 nativeTheme.on("updated", () => {
-  if (process.platform !== "darwin") window?.setTitleBarOverlay({ ...colours(), height: BAR });
+  if (process.platform !== "darwin") window?.setTitleBarOverlay(overlay());
 });
 
 /** Answer calls from our own page only. Arguments are checked by each handler. */
