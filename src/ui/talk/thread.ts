@@ -332,6 +332,9 @@ export function ended(t: Thread, why: string, note: "ended" | "unstarted" = "end
   const items = (thread: Thread, { text, pictures }: Waiting) =>
     add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true });
   const rest = t.queued.reduce(items, { ...t, queued: [], asides });
+  // Its end is told once, although both the process and the message that waited for it report it.
+  const before = last(rest);
+  if (before?.kind === "note" && (before.note === "ended" || before.note === "unstarted")) return stop(rest, 0);
   return stop(why ? add(rest, { kind: "note", tone: "bad", note, detail: why }) : rest, 0);
 }
 

@@ -73,7 +73,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     child.on("exit", (code) => reject(new Error(`the app ended with ${code}: ${log}`)));
   });
   const until = async (what, f) => {
-    const end = Date.now() + 15_000;
+    // The machines of the checks may stand still for a while.
+    const end = Date.now() + (process.env.CI ? 45_000 : 15_000);
     for (;;) {
       const v = await f();
       if (v) return v;

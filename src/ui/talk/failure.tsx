@@ -16,13 +16,16 @@ import { type Item, unsent } from "./thread.ts";
 
 type Note = Extract<Item, { kind: "note" }>;
 
+/** How a folder that is gone is told, before its path. */
+const NO_FOLDER = "no such folder: ";
+
 /** A failure of the agent's process, which is no matter of the model. */
 const ofProcess = (note: Note): boolean => note.note === "ended" || note.note === "unstarted";
 
 const headOf = ({ note, detail }: Note): Word => {
   if (note === "ended") return "pure 意外退出";
   if (note !== "unstarted") return "出错了";
-  return detail.startsWith("no such folder") ? "找不到项目的文件夹" : "任务没能启动";
+  return detail.startsWith(NO_FOLDER) ? "找不到项目的文件夹" : "任务没能启动";
 };
 
 /** `note` is a failure of the model service or of the agent's process. */
@@ -30,6 +33,9 @@ export function Failure({ note }: { note: Note }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
+  const folder = note.detail.startsWith(NO_FOLDER) && note.detail.slice(NO_FOLDER.length);
+  // What a process leaves behind is for who mends it; the words of a service say what to do.
+  const covered = !folder && !!note.detail && (!!cause || ofProcess(note));
   return (
     <div className="failure">
       <div className="wrong">
@@ -38,13 +44,13 @@ export function Failure({ note }: { note: Note }): ReactNode {
           {t(cause?.says ?? headOf(note))}
         </p>
         <Remedies note={note} />
-        {cause && (
+        {covered && (
           <button type="button" className="words" aria-expanded={open} onClick={() => setOpen(!open)}>
             {t("详情")}
           </button>
         )}
       </div>
-      {!cause && note.detail && <p className="original">{note.detail}</p>}
+      {!covered && note.detail && <p className="original">{folder || note.detail}</p>}
       <Motion on={open} kind="grow">
         <p className="original mono">{note.detail}</p>
       </Motion>

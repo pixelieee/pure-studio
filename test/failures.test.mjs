@@ -110,6 +110,10 @@ test("a task that failed goes on from where it was, and the key or the model can
     // The agent's process is gone; it is started again with the conversation.
     await start("crash");
     await app.see(".note.bad", "pure 意外退出");
+    // What it wrote as it went is there for who asks.
+    await app.gone(".original");
+    await app.click(".words", "详情");
+    await app.see(".original", "out of luck");
     await offers(["继续"]);
     await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");
@@ -125,6 +129,36 @@ test("a task that failed goes on from where it was, and the key or the model can
   } finally {
     await app.close();
     fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a pure that is gone is told once, and the message goes out when it is back", async () => {
+  const [one, two] = ["one-", "two-"].map((name) => fs.mkdtempSync(path.join(os.tmpdir(), name)));
+  const agent = path.join(import.meta.dirname, "fake-pure.mjs");
+  const dead = path.join(one, "dead");
+  const app = await openApp({ agent, settings: { projects: [one, two], lang: "zh" }, env: { FAKE_DEAD: dead } });
+  const failures = "document.querySelectorAll('.failure').length";
+  try {
+    await app.see(".pick", "fake-1");
+    fs.writeFileSync(dead, "");
+    await app.click(`.project[data-glide=${JSON.stringify(two)}] [aria-label='新任务']`);
+    await app.see(".pick", path.basename(two));
+    await app.type("which one");
+    await app.key("Enter");
+    await app.see(".remedies button", "重试");
+    await app.is(failures, 1);
+    await app.gone(".original");
+    await app.click(".remedies button", "重试");
+    await app.see(".remedies button", "重试");
+    await app.is(failures, 1);
+    fs.rmSync(dead);
+    await app.click(".remedies button", "重试");
+    await app.see(".end");
+    await app.is(failures, 0);
+    await app.is("[...document.querySelectorAll('.mine')].map(e => e.innerText.trim())", ["which one"]);
+  } finally {
+    await app.close();
+    for (const dir of [one, two]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 

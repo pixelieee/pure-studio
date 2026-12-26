@@ -17,6 +17,11 @@ let asked = 0;
 let renamed = false;
 let answerName;
 const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
+// While the file FAKE_DEAD is there it does not come up, as when pure was removed.
+if (process.env.FAKE_DEAD && fs.existsSync(process.env.FAKE_DEAD)) {
+  process.stderr.write("node:internal/modules/cjs/loader:1587\n  throw err;\n\nError: Cannot find module 'pure'\n");
+  process.exit(1);
+}
 // With FAKE_SLOW it takes so many ms until it reads its first line.
 if (process.env.FAKE_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_SLOW));
 

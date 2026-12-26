@@ -50,10 +50,13 @@ function Tell({ task, name, enter }: { task: Task; name: string; enter: "send" |
   // What was typed stays to be copied when the worker ends first.
   if (!works && !text)
     return (
-      <button type="button" className="leave" onClick={() => openWorker(task.id)}>
-        <Icon name="left" size={14} />
-        {t("回到任务")}
-      </button>
+      <>
+        {worker?.state === "failed" && <p className="known">{t("已告诉主 agent")}</p>}
+        <button type="button" className="leave" onClick={() => openWorker(task.id)}>
+          <Icon name="left" size={14} />
+          {t("回到任务")}
+        </button>
+      </>
     );
   return (
     <div className="say">

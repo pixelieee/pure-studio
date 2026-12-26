@@ -367,6 +367,13 @@ button.more:hover {
   background: var(--hov);
   color: var(--ink);
 }
+/* What the main agent knows of it, over the way back. */
+.known {
+  align-self: center;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
 /* The workers in the conversation. */
 .team {
   padding: 5px;

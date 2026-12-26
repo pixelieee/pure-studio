@@ -294,6 +294,7 @@ const EN = {
   换用其他模型: "Another model",
   "pure 意外退出": "pure ended unexpectedly",
   任务没能启动: "The task could not be started",
+  "已告诉主 agent": "The main agent knows",
   找不到项目的文件夹: "The project’s folder is not there",
   重试: "Try again",
   图: "Diagram",
