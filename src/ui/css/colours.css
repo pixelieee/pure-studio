@@ -30,8 +30,8 @@
   --read: var(--ink);
   /* The water of the logo, dark enough to read. */
   --acc: #0a70b8;
-  --chip: #0a5a96;
-  --chipbg: rgba(10, 112, 184, 0.085);
+  --chip: var(--ink2);
+  --chipbg: rgba(0, 0, 0, 0.05);
   --hot: #935600;
   --hotbg: rgba(255, 170, 30, 0.2);
   --ok: #0f7a42;
@@ -87,7 +87,9 @@
   --shut: 0.15s;
   --side: 0.24s;
   --menu: 0.12s;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* For what only changes its state. */
+  --state: cubic-bezier(0.4, 0, 0.2, 1);
   interpolate-size: allow-keywords;
 }
 @media (prefers-color-scheme: dark) {
@@ -107,8 +109,8 @@
     --ink3: #9b9ba2;
     --read: #e2e2e5;
     --acc: #6dbdf5;
-    --chip: #a9d6f7;
-    --chipbg: rgba(109, 189, 245, 0.14);
+    --chip: var(--ink2);
+    --chipbg: rgba(255, 255, 255, 0.09);
     --hot: #ffbf5e;
     --hotbg: rgba(255, 191, 94, 0.16);
     --ok: #6edb9f;

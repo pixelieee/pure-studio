@@ -4,7 +4,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Shows its children while `on`. `kind` names the way in and out (see css/motion.css): `grow` opens
- * downwards, `slide` opens sideways. A part that is there from the start does not animate in.
+ * downwards, `slide` opens sideways, `float` lies over the page. A part that is there from the start does not animate in.
  * `gone` is called once it has left.
  */
 export function Motion({
@@ -14,7 +14,7 @@ export function Motion({
   children,
 }: {
   on: boolean;
-  kind: "grow" | "slide";
+  kind: "grow" | "slide" | "float";
   gone?: () => void;
   children: ReactNode;
 }): ReactNode {

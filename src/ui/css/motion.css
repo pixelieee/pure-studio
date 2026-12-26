@@ -10,6 +10,12 @@
     height var(--open) var(--ease),
     opacity var(--open) var(--ease);
 }
+/* Over the page; how it is placed is its own matter. */
+.float {
+  transition:
+    opacity var(--shut) var(--ease),
+    transform var(--open) var(--ease);
+}
 .slide {
   width: auto;
   flex: none;
@@ -28,11 +34,22 @@
     width: 0;
     opacity: 0;
   }
+  .float {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
+/* What is in it goes first, then its room closes. */
 .grow.leaving {
   height: 0;
   opacity: 0;
-  transition-duration: var(--shut), 0.07s;
+  transition:
+    height var(--shut) var(--ease) 0.05s,
+    opacity 0.1s ease-in;
+}
+.float.leaving {
+  opacity: 0;
+  transform: translateY(10px);
 }
 .slide.leaving {
   width: 0;
@@ -41,13 +58,36 @@
 .still:not(.leaving) {
   transition: none;
 }
-.rise {
-  animation: rise 0.16s var(--ease);
+/* A message comes up from where it was written. */
+.rise > .mine {
+  animation: rise 0.26s var(--ease);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(14px);
+  }
+}
+/* One icon gives way to another; a tick is drawn. */
+.swap {
+  display: grid;
+}
+.swap.in {
+  animation: swap 0.16s var(--ease);
+}
+.swap.in [data-icon="ok"] path {
+  stroke-dasharray: 1;
+  animation: draw 0.24s var(--ease);
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
   }
 }
 .send > * {

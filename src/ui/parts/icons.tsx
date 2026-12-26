@@ -1,64 +1,36 @@
-// The icons, drawn on a 16 by 16 grid in the colour of the text around them. Their lines have one weight at every size.
-import type { MouseEvent, ReactNode } from "react";
+// The icons, in the colour of the text around them. Their lines have one weight at every size.
+import { type MouseEvent, type ReactNode, useRef } from "react";
+import { SHAPES } from "./icon-shapes.ts";
 
-const PATHS = {
-  side: "M4.200 2.800h7.600A2.200 2.200 0 0 1 14 5v6a2.200 2.200 0 0 1-2.200 2.200H4.200A2.200 2.200 0 0 1 2 11V5a2.200 2.200 0 0 1 2.200-2.200zM6.200 2.800v10.400",
-  right:
-    "M4.200 2.800h7.600A2.200 2.200 0 0 1 14 5v6a2.200 2.200 0 0 1-2.200 2.200H4.200A2.200 2.200 0 0 1 2 11V5a2.200 2.200 0 0 1 2.200-2.200zM9.800 2.800v10.400",
-  plus: "M8 3.500v9M3.500 8h9",
-  down: "M5 6.500l3 3 3-3",
-  next: "M6.500 5l3 3-3 3",
-  x: "M4 4l8 8M12 4l-8 8",
-  up: "M8 12.500v-9M4.200 7.300L8 3.500l3.800 3.800",
-  arrowDown: "M8 3.500v9M4.200 8.700L8 12.500l3.800-3.800",
-  left: "M12.500 8h-9M7.300 4.200L3.500 8l3.800 3.800",
-  forth: "M3.500 8h9M8.700 4.200L12.500 8l-3.800 3.800",
-  ok: "M3.500 8.500l3 3 6-7",
-  folder: "M2 12V4.500A1 1 0 0 1 3 3.500h3l1.500 1.700H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z",
-  code: "M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5",
-  copy: "M7.300 5.500h4.400a1.800 1.800 0 0 1 1.800 1.800v4.400a1.800 1.800 0 0 1-1.800 1.800H7.300a1.800 1.800 0 0 1-1.800-1.800V7.300a1.800 1.800 0 0 1 1.800-1.800zM10.500 5.500V4A1.500 1.500 0 0 0 9 2.500H4A1.500 1.500 0 0 0 2.500 4v5A1.500 1.500 0 0 0 4 10.500h1.500",
-  term: "M4.200 2.800h7.600A2.200 2.200 0 0 1 14 5v6a2.200 2.200 0 0 1-2.200 2.200H4.200A2.200 2.200 0 0 1 2 11V5a2.200 2.200 0 0 1 2.200-2.200zM5 6.300L6.800 8 5 9.700M8.500 10h2.500",
-  pen: "M3 13l.7-3L10.6 3.1a1.6 1.6 0 0 1 2.3 2.3L6 12.3zM9.5 4.2l2.3 2.3",
-  ask: "M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM6.500 6.500a1.500 1.500 0 1 1 2.200 1.300c-.5.300-.7.600-.7 1.200M8 11h.01",
-  gear: "M6.9 3.59L7.09 1.92A6.15 6.15 0 0 1 8.91 1.92L9.1 3.59A4.55 4.55 0 0 1 10.34 4.1L11.66 3.06A6.15 6.15 0 0 1 12.94 4.34L11.9 5.66A4.55 4.55 0 0 1 12.41 6.9L14.08 7.09A6.15 6.15 0 0 1 14.08 8.91L12.41 9.1A4.55 4.55 0 0 1 11.9 10.34L12.94 11.66A6.15 6.15 0 0 1 11.66 12.94L10.34 11.9A4.55 4.55 0 0 1 9.1 12.41L8.91 14.08A6.15 6.15 0 0 1 7.09 14.08L6.9 12.41A4.55 4.55 0 0 1 5.66 11.9L4.34 12.94A6.15 6.15 0 0 1 3.06 11.66L4.1 10.34A4.55 4.55 0 0 1 3.59 9.1L1.92 8.91A6.15 6.15 0 0 1 1.92 7.09L3.59 6.9A4.55 4.55 0 0 1 4.1 5.66L3.06 4.34A6.15 6.15 0 0 1 4.34 3.06L5.66 4.1A4.55 4.55 0 0 1 6.9 3.59zM8 6.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z",
-  sliders:
-    "M2.5 5h5M11.5 5h2M2.5 11h2M8.5 11h5M9.5 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM6.5 9.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z",
-  keys: "M3.500 4h9A1.500 1.500 0 0 1 14 5.500v5a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 2 10.500v-5A1.500 1.500 0 0 1 3.500 4zM4.500 6.700h.01M6.800 6.700h.01M9.200 6.700h.01M11.500 6.700h.01M5.500 9.500h5",
-  cube: "M8 2l5.200 3v6L8 14l-5.200-3V5zM2.800 5L8 8l5.200-3M8 8v6",
-  back: "M9.5 4.5L6 8l3.5 3.5",
-  archive:
-    "M3 3h10a.7.7 0 0 1 .7.7v2.1a.7.7 0 0 1-.7.7H3a.7.7 0 0 1-.7-.7V3.7A.7.7 0 0 1 3 3zM3.3 6.5V11.5A1.7 1.7 0 0 0 5 13.2h6a1.7 1.7 0 0 0 1.7-1.7V6.5M6.5 9.3h3",
-  pin: "M5.8 2.5h4.4M6.4 2.5v4L4.2 9.3h7.6L9.6 6.5v-4M8 9.3v4.2",
-  more: "M3.8 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0zM8 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0zM12.2 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0z",
-  unread: "M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM8 8h.01",
-  quote: "M3 11.5h2.2a1.3 1.3 0 0 0 1.3-1.3V7H3v3M9.5 11.5h2.2a1.3 1.3 0 0 0 1.3-1.3V7H9.5v3M3 7c0-1.5.7-2.5 2.2-3M9.5 7c0-1.5.7-2.5 2.2-3",
-  reply: "M4 3.5v4a3 3 0 0 0 3 3h5.500M9.800 7.800l2.700 2.700-2.700 2.700",
-  play: "M5.8 3.9v8.2L12.2 8z",
-  pause: "M6 4.2v7.6M10 4.2v7.6",
-  crew: "M8 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM4 9.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM12 9.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM7.1 5.9L4.9 10.1M8.9 5.9l2.2 4.2",
-  find: "M7 2.800a4.200 4.200 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400zM10.200 10.200l3.300 3.300",
-  eye: "M1.800 8S4 3.800 8 3.800 14.200 8 14.200 8 12 12.200 8 12.200 1.800 8 1.800 8zM8 6.100a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800z",
-  sun: "M8 5.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2zM8 1.8v1.300M8 12.900v1.300M1.800 8h1.300M12.900 8h1.300M3.600 3.600l.9.9M11.500 11.500l.9.9M12.400 3.600l-.9.9M4.500 11.500l-.9.9",
-  moon: "M13.200 9.300A5.500 5.500 0 1 1 6.700 2.800a4.400 4.400 0 0 0 6.500 6.500z",
-  book: "M8 4.6C7 3.7 5.4 3.3 3 3.3a.7.7 0 0 0-.7.7v7.2a.7.7 0 0 0 .7.7c2.3 0 3.9.3 5 1.3 1.1-1 2.7-1.3 5-1.3a.7.7 0 0 0 .7-.7V4a.7.7 0 0 0-.7-.7c-2.4 0-4 .4-5 1.3zM8 4.6v8.6",
-  hand: "M4.6 8.5V4.3a1.05 1.05 0 0 1 2.1 0V7.4M6.7 7.2V3.1a1.05 1.05 0 0 1 2.1 0V7.2M8.8 7.2V3.9a1.05 1.05 0 0 1 2.1 0V7.9M10.9 7.7V6a1.05 1.05 0 0 1 2.1 0v3.6A4.4 4.4 0 0 1 8.6 14c-1.9 0-3-.7-3.9-2.2L3.2 9.3a.95.95 0 0 1 1.4-1.25",
-  list: "M6 4.500h7M6 8h7M6 11.500h7M3 4.500h.01M3 8h.01M3 11.500h.01",
-  plug: "M6 2.5v3M10 2.5v3M4.200 5.500h7.600v2.300a3.800 3.800 0 0 1-7.600 0zM8 11.600v2.200",
-  hook: "M10.500 2.600a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400zM10.500 5v5.300a3 3 0 0 1-6 0V8.800M4.500 8.800L3 10.300M4.500 8.800L6 10.300",
-  alert: "M8 2.200a5.800 5.800 0 1 0 0 11.600A5.800 5.800 0 0 0 8 2.200zM8 5.200v3.300M8 10.700v.1",
-  undo: "M6 3.700L2.800 6.900 6 10.100M2.800 6.900h7a3.200 3.200 0 0 1 0 6.400H7.500",
-  bolt: "M9 2.2L3.7 9h3.9L7 13.8 12.300 7H8.400z",
-} as const;
-
+/** In pixels, whatever the size of the icon. */
 const WEIGHT = 1.3;
 
-export type IconName = keyof typeof PATHS;
+export type IconName = keyof typeof SHAPES;
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }): ReactNode {
   return (
-    <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 16 16" strokeWidth={(WEIGHT * 16) / size}>
-      <path d={PATHS[name]} />
+    <svg
+      className="icon"
+      data-icon={name}
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      strokeWidth={(WEIGHT * 24) / size}
+    >
+      <path d={SHAPES[name]} pathLength={name === "ok" ? 1 : undefined} />
     </svg>
+  );
+}
+
+/** An icon that gives way to another: the new one comes in where the old one was. */
+export function Swap({ name, size }: { name: IconName; size?: number }): ReactNode {
+  const was = useRef({ name, moved: false });
+  if (was.current.name !== name) was.current = { name, moved: true };
+  return (
+    <span key={name} className={was.current.moved ? "swap in" : "swap"}>
+      <Icon name={name} size={size} />
+    </span>
   );
 }
 
@@ -81,11 +53,21 @@ export function IconButton({
 }): ReactNode {
   return (
     <button type="button" className={`round ${className}`} aria-label={label} title={label} disabled={off} onClick={onClick}>
-      <Icon name={name} size={size} />
+      <Swap name={name} size={size} />
     </button>
   );
 }
 
 export const Spinner = ({ label }: { label?: string }): ReactNode => (
   <span className="spin" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />
+);
+
+/** Something goes on: four dots that light up in turn. */
+export const Beat = ({ label }: { label?: string }): ReactNode => (
+  <span className="beat" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <i />
+    <i />
+    <i />
+    <i />
+  </span>
 );
