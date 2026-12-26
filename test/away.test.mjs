@@ -101,4 +101,17 @@ test("a project that was removed comes back where it stood, folded as it was, wi
   await app.click(".gone button", "撤销");
   await app.is(names, both);
   await app.until("the file", () => app.settings().folded[0] === two);
+  // It is a project again in every way: a task can start in it, and the next window has it too.
+
+  await app.run(
+    `[...document.querySelectorAll('.project')].find(p => p.title === ${JSON.stringify(two)}).querySelector('[aria-label="新任务"]').click()`,
+  );
+  await app.type("hello again");
+  await app.key("Enter");
+  await app.see("header", "hello again");
+  await app.gone(".trouble");
+  const { data } = app;
+  await app.close(true);
+  app = await openApp({ agent, data, env: { FAKE_STORE: store } });
+  await app.is(names, both);
 });

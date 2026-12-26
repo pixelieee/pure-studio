@@ -160,6 +160,8 @@ const count = (v: unknown): number => {
   if (typeof v !== "number" || !Number.isInteger(v) || v < 1) throw new Error("expected a count");
   return v;
 };
+/** Projects that were removed since the app began: the window may put these back. */
+const removed = new Set<string>();
 /** Only folders the user picked: the window can't start an agent anywhere else. */
 const project = (v: unknown): string => {
   if (!settings.projects.includes(text(v))) throw new Error("not one of your projects");
@@ -182,10 +184,11 @@ handle(
   }),
 );
 handle("save", (v) => {
-  // Projects are added by pickProject and dropProject; from here they can only be removed or reordered.
+  // Projects are added by pickProject and dropProject; from here they can only be removed, put back or reordered.
   const next = checkSettings(v);
-  const { size } = settings;
-  settings = { ...next, projects: next.projects.filter((p) => settings.projects.includes(p)) };
+  const { size, projects } = settings;
+  settings = { ...next, projects: next.projects.filter((p) => projects.includes(p) || removed.has(p)) };
+  for (const p of projects) if (!settings.projects.includes(p)) removed.add(p);
   nativeTheme.themeSource = settings.theme;
   if (settings.size !== size) {
     window?.webContents.setZoomFactor(settings.size);

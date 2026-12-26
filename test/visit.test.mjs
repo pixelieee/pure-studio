@@ -25,6 +25,7 @@ test("a click on a worker in the sidebar shows its whole conversation: what it w
   await app.see(".ask");
   // Scrolled up in the task, to come back to. The window is low, so that there is something to scroll.
   await app.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 360, deviceScaleFactor: 1, mobile: false });
+  await app.is(`(b => b.scrollTop > 7 && b.scrollHeight - b.scrollTop - b.clientHeight < 2)(${talk})`, true);
   await app.run(`${talk}.scrollTop = 7`);
   await app.see(".newest");
   await app.click(".mates .row", "parser");
