@@ -1,6 +1,5 @@
 /* What a turn thought and did, and its last line. The words of the agent stand at the edge; all of this stands behind
    a column of icons, smaller and quieter, so that a glance tells one from the other. */
-.fold,
 .step {
   max-width: 100%;
   display: flex;
@@ -8,7 +7,6 @@
   color: var(--ink3);
   font-size: 13.5px;
 }
-.fold .icon,
 .step > .icon:last-child,
 .over .icon,
 .leaf .icon {
@@ -19,33 +17,19 @@
 [aria-expanded="true"] > .icon {
   transform: rotate(90deg);
 }
-/* The work of a turn that is over: one line, and a rule between it and the answer. */
-.past {
-  border-bottom: 1px solid var(--soft);
-}
-.fold {
-  height: 34px;
-  gap: 5px;
-}
-.fold:hover,
 .step:hover {
   color: var(--ink);
 }
-.present:not(:has(.work > *)) {
+/* What came of a message, one below the other. */
+.came {
+  display: contents;
+}
+/* A row of a column does not get lower than what is in it, unless it is told. */
+.came > .grow {
+  min-height: 0;
+}
+.came > .grow:empty {
   display: none;
-}
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.past .work {
-  padding: 4px 0 16px;
-}
-.past .work > .prose {
-  font-size: 14px;
-  line-height: 24px;
-  color: var(--ink2);
 }
 .step {
   min-height: 28px;
@@ -55,6 +39,9 @@
 .step > .swap {
   flex: none;
   color: var(--ink3);
+}
+.step > .icon:first-child + span:not(.cut) {
+  flex: none;
 }
 .step .cut {
   flex: 0 1 auto;
@@ -147,15 +134,22 @@
 .output pre > span {
   color: var(--ink3);
 }
-.output b {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: inherit;
+/* The command, and a line between it and what it printed. */
+.output .typed {
+  max-height: 112px;
+  border-bottom: 1px solid var(--soft);
   color: var(--ink);
 }
-.output b::before {
+.output .typed::before {
   content: "$ ";
   color: var(--ink3);
+}
+.hang .change {
+  margin: 2px 0 6px;
+}
+.hang .change .lines {
+  max-height: 224px;
+  overflow: auto;
 }
 .output > .round {
   position: absolute;

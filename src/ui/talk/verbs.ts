@@ -1,13 +1,26 @@
-// What a tool does, in one word.
-import type { Word } from "../words.ts";
+// What a tool does, in a word or two.
+import type { T, Word } from "../words.ts";
 
 const VERBS: Record<string, Word> = {
   read: "读取",
   ls: "读取",
-  edit: "修改",
+  edit: "编辑",
   write: "写入",
   shell: "运行",
   grep: "查找",
   glob: "查找",
+  agent: "分给",
+  send: "告诉",
+  stop: "停止",
+  skill: "使用技能",
 };
 export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
+
+/** The server and the tool in the name of a tool that an MCP server brings. */
+export const mcp = (tool: string): RegExpExecArray | null => /^mcp__(.+?)__(.+)$/.exec(tool);
+
+/** What a step does, and to what: "读取 config.ts", "github create_issue". */
+export function told(step: { tool: string; what: string }, t: T): [verb: string, what: string] {
+  const [, server, tool] = mcp(step.tool) ?? [];
+  return server ? [server, [tool, step.what].filter(Boolean).join(" · ")] : [t(verbOf(step.tool)), step.what || step.tool];
+}

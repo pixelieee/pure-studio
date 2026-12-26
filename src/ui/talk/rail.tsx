@@ -43,7 +43,7 @@ export const Rail = memo(
 
 const Card = memo(
   function Card({ turn }: { turn: Turn }): ReactNode {
-    const answer = useMemo(() => plain(turn.answer.map((i) => (i.kind === "text" ? i.text : "")).join(" ")), [turn]);
+    const answer = useMemo(() => plain(turn.items.findLast((i) => i.kind === "text")?.text ?? ""), [turn]);
     return (
       <span>
         <b>{said(turn)}</b>

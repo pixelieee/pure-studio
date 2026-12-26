@@ -99,7 +99,6 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.see("dialog.whole[open] img");
   await app.click("dialog.whole[open] button");
   await app.gone("dialog.whole[open]");
-  await app.click(".item:last-child .fold");
   await app.click(".item:last-child .step .over");
   await app.see(".hang .thumb");
 });
@@ -165,6 +164,16 @@ test("the card shows what an edit would change, and a long command stays in it",
     await app.click(".ask .once");
     await app.gone(".ask");
   }
+});
+
+test("what the user opened while a task ran stays open when it is over", async () => {
+  await start("看一眼");
+  await app.see(".ask .once");
+  await app.click(".run > .step", "读取");
+  await app.see(".run > .grow .step", "config.ts");
+  await app.click(".ask .once");
+  await app.see(".item:last-child .end");
+  await app.see(".item:last-child .run > .step[aria-expanded=true]");
 });
 
 test("what shows nothing in a command is written out before it is allowed", async () => {

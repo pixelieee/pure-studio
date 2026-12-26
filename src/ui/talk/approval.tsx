@@ -10,9 +10,7 @@ import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
 import { from, message, SETTLE_MS } from "./card.ts";
 import type { Ask } from "./thread.ts";
-
-/** The server and the tool in the name of a tool that an MCP server brings. */
-const mcp = (tool: string): RegExpExecArray | null => /^mcp__(.+?)__(.+)$/.exec(tool);
+import { mcp } from "./verbs.ts";
 
 /** A rule for several programs names each of them, some many times over. */
 const each = (rule: string): string => [...new Set(rule.split(", "))].filter(Boolean).join(", ");

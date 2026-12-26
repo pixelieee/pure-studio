@@ -20,7 +20,7 @@ export function Motion({
 }): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(on);
-  const [still] = useState(on);
+  const [still, setStill] = useState(on);
   const [last, setLast] = useState(children);
   if (on && !here) setHere(true);
   if (on && last !== children) setLast(children);
@@ -29,6 +29,7 @@ export function Motion({
     let current = true;
     const leave = () => {
       setHere(false);
+      setStill(false);
       gone?.();
     };
     const moves = box.current.getAnimations().map((a) => a.finished);

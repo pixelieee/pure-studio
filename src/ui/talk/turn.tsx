@@ -4,15 +4,15 @@ import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
 import { FileName } from "../pane/file-name.tsx";
-import { Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/review.tsx";
 import { review } from "../state/view.ts";
-import { clock, duration, tally, type Word } from "../words.ts";
+import { clock, duration, type Word } from "../words.ts";
 import { Failure } from "./failure.tsx";
+import { folded, type Placed, parts } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import { Mine, Reply } from "./reply.tsx";
-import { type Quiet, Run } from "./steps.tsx";
+import { Run } from "./steps.tsx";
 import type { Item, Note, Turn } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 
@@ -24,20 +24,6 @@ const NOTES: Record<Note, Word> = {
   refused: "未继续",
   ended: "pure 意外退出",
 };
-
-const quiet = (i: Item): i is Quiet => i.kind === "thought" || i.kind === "steps";
-
-/** The work of a turn, with its thoughts and steps gathered between the words. */
-function gathered(items: readonly Item[]): (Quiet[] | Item)[] {
-  const out: (Quiet[] | Item)[] = [];
-  for (const i of items) {
-    const end = out.at(-1);
-    if (!quiet(i)) out.push(i);
-    else if (Array.isArray(end)) end.push(i);
-    else out.push([i]);
-  }
-  return out;
-}
 
 const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {
   const { t } = useWords();
@@ -58,18 +44,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
 });
 
 /** A thought that still goes on shows below the line that says so (now.tsx). */
-const settled = (i: Quiet) => i.kind === "steps" || i.took > 0;
-
-function Rows({ items, live }: { items: readonly Item[]; live: boolean }): ReactNode {
-  const parts = gathered(items);
-  return parts.map((p, n) =>
-    Array.isArray(p) ? (
-      <Run key={p[0]!.id} items={live && n === parts.length - 1 ? p.filter(settled) : p} />
-    ) : (
-      <Row key={p.id} item={p} live={live && n === parts.length - 1} />
-    ),
-  );
-}
+const settled = (i: Item) => i.kind !== "thought" || i.took > 0;
 
 /** Files shown on the card before the rest is only counted. */
 const SHOWN = 6;
@@ -102,22 +77,32 @@ function Changed({ files }: { files: FileChange[] }): ReactNode {
   );
 }
 
-/** A turn whose work was shared is named after that. */
-const shared = (count: number, lang: "zh" | "en") =>
-  lang === "zh" ? `分给了 ${count} 个 agent` : `Shared among ${count} ${count === 1 ? "agent" : "agents"}`;
-
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** While it runs all of it shows; then the work folds behind one line, and the answer stays below it. */
+/**
+ * While it runs, all of it shows as it comes. Then passing remarks go into the lines of the steps, unless the reader has
+ * opened something meanwhile: what one looks at is not taken away. `unfold`: nothing folds, and the lines stay open.
+ */
 export const TurnView = memo(
   function TurnView({ turn, live, unfold }: { turn: Turn; live: boolean; unfold: boolean }): ReactNode {
-    const { t, lang } = useWords();
-    const [open, setOpen] = useState(unfold);
-    const { user, work, answer, notes, end } = turn;
-    const said = answer.map((i) => (i.kind === "text" ? i.text : "")).join("\n\n");
-    const took = end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : "";
-    const steps = () => work.flatMap((i) => (i.kind === "steps" ? i.steps : []));
-    const folds = !live && work.length > 0;
+    const { lang } = useWords();
+    const [kept, setKept] = useState(unfold);
+    const { user, items, notes, end } = turn;
+    const all = parts(items);
+    const shown: Placed[] = live || kept ? all : folded(all);
+    const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
+    // The workers stand above the last words, which tell what came of them.
+    const words = shown.findLastIndex((p) => p.item?.kind === "text");
+    const at = words < shown.length - 1 || words < 0 ? shown.length : words;
+    const rows = shown.map((p, n) => {
+      const last = live && n === shown.length - 1;
+      if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
+      return (
+        <Motion key={p.id} on={!p.away} kind="grow">
+          {p.run ? <Run items={last ? p.run.filter(settled) : p.run} unfold={unfold} /> : <Row item={p.item} live={last} />}
+        </Motion>
+      );
+    });
     return (
       <>
         {user?.pictures && <Thumbs pictures={user.pictures} />}
@@ -125,30 +110,20 @@ export const TurnView = memo(
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
-        <div className={folds ? "past" : "present"}>
-          {folds && (
-            <button type="button" className="fold" onClick={() => setOpen(!open)} aria-expanded={open}>
-              <span>{(user?.team && shared(user.team.length, lang)) || took || tally(steps(), lang) || t("过程")}</span>
-              <Icon name="next" size={14} />
-            </button>
-          )}
-          <Motion on={live || open} kind="grow">
-            <div className="work">
-              <Rows items={work} live={live && !answer.length} />
-            </div>
-          </Motion>
+        <div className="came" onClickCapture={(e) => live && (e.target as Element).closest("[aria-expanded]") && setKept(true)}>
+          {rows.slice(0, at)}
+          {user?.team && <Team key="team" mates={user.team} />}
+          {rows.slice(at)}
         </div>
-        {user?.team && <Team mates={user.team} />}
-        <Rows items={answer} live={live} />
         {notes.map((i) => (
           <Row key={i.id} item={i} live={false} />
         ))}
         {end?.files && <Changed files={end.files} />}
-        {end && said && (
+        {end && (said || end.took > 0) && (
           <div className="end">
-            <CopyButton text={said} />
+            {said && <CopyButton text={said} />}
             {end.at > 0 && <time>{clock(end.at, Date.now(), lang)}</time>}
-            {!work.length && took && <span>{took}</span>}
+            {end.took > 0 && <span>{(lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang)}</span>}
           </div>
         )}
       </>
@@ -158,7 +133,6 @@ export const TurnView = memo(
     a.live === b.live &&
     a.turn.user === b.turn.user &&
     a.turn.end === b.turn.end &&
-    sameItems(a.turn.work, b.turn.work) &&
-    sameItems(a.turn.answer, b.turn.answer) &&
+    sameItems(a.turn.items, b.turn.items) &&
     sameItems(a.turn.notes, b.turn.notes),
 );

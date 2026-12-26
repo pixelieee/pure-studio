@@ -47,6 +47,12 @@
     height var(--shut) var(--ease) 0.05s,
     opacity 0.1s ease-in;
 }
+/* The gap that a part of a turn leaves goes with it. */
+.came > .grow.leaving {
+  margin-top: -14px;
+  transition-property: height, opacity, margin-top;
+  transition-delay: 0.05s, 0s, 0.05s;
+}
 .float.leaving {
   opacity: 0;
   transform: translateY(10px);

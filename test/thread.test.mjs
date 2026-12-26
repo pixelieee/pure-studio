@@ -156,7 +156,7 @@ test("a process that dies ends the task and says why; one we stopped does not", 
   assert.equal(ended(t, "").items.length, 1);
 });
 
-test("a turn is what was said, the work, and the words after it", () => {
+test("a turn is what was said, what came of it, and how it ended", () => {
   const items = [
     { kind: "user", id: 1, text: "a" },
     { kind: "text", id: 2, text: "first" },
@@ -170,15 +170,15 @@ test("a turn is what was said, the work, and the words after it", () => {
   ];
   const ids = (l) => l.map((i) => i.id);
   assert.deepEqual(
-    turns(items).map((t) => [t.user.id, ids(t.work), ids(t.answer), ids(t.notes), t.end?.id]),
+    turns(items).map((t) => [t.user.id, ids(t.items), ids(t.notes), t.end?.id]),
     [
-      [1, [2, 3, 4], [5], [], 6],
-      [7, [8], [], [9], undefined],
+      [1, [2, 3, 4, 5], [], 6],
+      [7, [8], [9], undefined],
     ],
   );
 });
 
-test("a thought ends with the next word, and folds with the work", () => {
+test("a thought ends with the next word", () => {
   const lines = [
     ev(user("go"), "agent", 1000),
     ev({ type: "thinking", delta: "first " }, "agent", 1000),
@@ -189,36 +189,14 @@ test("a thought ends with the next word, and folds with the work", () => {
   assert.deepEqual(going.items[1], { kind: "thought", id: 2, text: "first this", began: 1000, took: 0 });
   const t = apply(going, [ev({ type: "text", delta: "done" }, "agent", 4000)]);
   assert.equal(t.items[1].took, 3000);
-  const [turn] = turns(t.items);
-  assert.deepEqual([turn.work.length, turn.answer[0].text], [1, "done"]);
 });
 
-test("the work of a turn folds, and never an answer with it", () => {
-  const parts = (...events) => {
-    const [turn] = turns(
-      apply(
-        EMPTY,
-        [user("go"), ...events].map((e) => ev(e)),
-      ).items,
-    );
-    return [turn.work, turn.answer].map((l) => l.map((i) => i.text ?? i.kind));
-  };
-  const said = (delta) => ({ type: "text", delta });
-  const thought = { type: "thinking", delta: "hm" };
-  const step = call("1", "read", { path: "a.ts" });
-  const long = "x".repeat(300);
-  assert.deepEqual(parts(said("first"), step, said("done")), [["first", "steps"], ["done"]]);
-  assert.deepEqual(parts(step, said("done"), thought), [["steps"], ["done", "hm"]], "a thought after the last words");
-  assert.deepEqual(parts(said("first"), step), [["first", "steps"], []]);
-  assert.deepEqual(parts(step, said(long), call("2", "read", { path: "b.ts" }), said("ok")), [["steps"], [long, "steps", "ok"]]);
-});
-
-test("a step of an edit counts its lines", () => {
+test("a step of an edit keeps what it does to the file", () => {
   const edits = [{ old_text: "a\nb\nc", new_text: "a\nB\nB2\nc" }];
   const t = apply(EMPTY, [ev(user("go")), ev(call("1", "edit", { path: "a.ts", edits })), ev(call("2", "read", { path: "a.ts" }))]);
   assert.deepEqual(
-    t.items[1].steps.map((s) => s.lines),
-    [{ added: 2, removed: 1 }, undefined],
+    t.items[1].steps.map((s) => s.change?.map((r) => r.kind)),
+    [["same", "del", "add", "add", "same"], undefined],
   );
 });
 
@@ -356,6 +334,8 @@ test("the line for the steps counts files once, and commands each time", () => {
     );
   assert.equal(of("zh"), "读取 1 个文件 · 查找 1 次 · 编辑 1 个文件 · 运行 2 条命令");
   assert.equal(of("en"), "Read 1 file · Searched 1 time · Edited 1 file · Ran 2 commands");
+  const workers = ["agent", "agent", "send"].map((tool, i) => ({ tool, what: "ab"[i] ?? "a" }));
+  assert.equal(tally(workers, "zh"), "分给 2 个 agent");
   const refused = [
     { tool: "read", what: "a.ts" },
     { tool: "shell", what: "ls", refused: true },
@@ -387,6 +367,6 @@ test("the workers a message was shared among stay with it: how long each took an
     { name: "b", state: "failed", began: 20, ended: 50 },
     { name: "c", state: "stopped", began: 30, ended: 60 },
   ]);
-  assert.equal(first.work.length, 1); // the calls that start them stay in one fold
+  assert.equal(first.items.length, 1); // the calls that start them stay in one line
   assert.equal(second.user.team, undefined);
 });

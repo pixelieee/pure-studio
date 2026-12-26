@@ -22,7 +22,6 @@ const EN = {
   运行中: "Running",
   思考中: "Thinking",
   思考: "Thought",
-  过程: "Work",
   你说过的话: "What you said",
   回复中: "Writing",
   排队中: "Queued",
@@ -228,11 +227,14 @@ const EN = {
   浅色: "Light",
   深色: "Dark",
   读取: "Read",
-  修改: "Edit",
+  编辑: "Edit",
   写入: "Write",
   运行: "Run",
   查找: "Search",
   使用: "Use",
+  使用技能: "Use the skill",
+  分给: "Give to",
+  告诉: "Tell",
   权限模式: "Permission mode",
   手动批准: "Ask first",
   "改文件、运行命令前都会询问": "Asks before edits and commands",
@@ -393,15 +395,18 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
   const refused = all.length - steps.length;
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
   const files = (...tools: string[]) => new Set(of(...tools).map((s) => s.what)).size;
-  const known = ["read", "ls", "edit", "write", "shell", "grep", "glob"];
+  // What is said to workers, and that they stop, goes with the work being shared.
+  const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop"];
   const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
   const [read, looked, edited, ran] = [files("read"), of("ls", "grep", "glob").length, files("edit", "write"), of("shell").length];
+  const shared = files("agent");
   const other = steps.filter((s) => !known.includes(s.tool)).length;
   const parts: [number, string, string][] = [
     [read, `读取 ${read} 个文件`, `Read ${many(read, "file")}`],
     [looked, `查找 ${looked} 次`, `Searched ${many(looked, "time")}`],
     [edited, `编辑 ${edited} 个文件`, `Edited ${many(edited, "file")}`],
     [ran, `运行 ${ran} 条命令`, `Ran ${many(ran, "command")}`],
+    [shared, `分给 ${shared} 个 agent`, `Shared among ${many(shared, "agent")}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],
   ];

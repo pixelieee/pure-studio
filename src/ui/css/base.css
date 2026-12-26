@@ -54,7 +54,6 @@ button:active {
   transform: scale(0.98);
 }
 .over:active,
-.fold:active,
 .leaf:active,
 .link:active,
 .row:active {

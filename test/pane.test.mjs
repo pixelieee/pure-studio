@@ -67,7 +67,6 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await start("读一下");
   await app.click(".ask .once");
   await app.see(".end");
-  await app.click(".item:last-child .fold");
   await app.click(".run > .step", "读取");
   await app.click(".step .link", "config.ts");
   await app.see(".source pre", "export const b = 2;");

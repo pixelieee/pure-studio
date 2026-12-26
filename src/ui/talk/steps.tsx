@@ -5,14 +5,14 @@ import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
 import { Icon, type IconName, Swap } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { Lines } from "../review/lines.tsx";
 import { Count } from "../review/review.tsx";
 import { duration, tally } from "../words.ts";
+import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
-import type { Item, Step } from "./thread.ts";
+import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
-import { verbOf } from "./verbs.ts";
-
-export type Quiet = Extract<Item, { kind: "thought" | "steps" }>;
+import { told } from "./verbs.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
@@ -32,49 +32,59 @@ const ICONS: Record<string, IconName> = {
 };
 export const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
 
-/** What a step was about: a file by its name, a command as it was typed. */
-function What({ step }: { step: Step }): ReactNode {
-  const { what, tool } = step;
-  if (!what) return <span className="cut">{tool}</span>;
-  if (!ON_FILES.includes(tool)) return <span className="mono cut">{what}</span>;
-  return <FileLink path={what} text={what.slice(Math.max(what.lastIndexOf("/"), what.lastIndexOf("\\")) + 1)} className="cut" />;
+const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
+
+/** What an edit did, or what the tool gave back. */
+function Result({ step }: { step: Step }): ReactNode {
+  const { t } = useWords();
+  const output = step.output.trim();
+  if (step.change && step.state === "done")
+    return (
+      <div className="change">
+        <div className="lines scroll">
+          <Lines rows={step.change} path={step.what} />
+        </div>
+      </div>
+    );
+  return (
+    <>
+      {(output || !step.pictures) && (
+        <div className="output">
+          {step.tool === "shell" && <pre className="typed">{step.what}</pre>}
+          <pre>{output || <span>{t("没有输出")}</span>}</pre>
+          {output && <CopyButton text={output} />}
+        </div>
+      )}
+      {step.pictures && <Thumbs pictures={step.pictures} />}
+    </>
+  );
 }
 
 function StepRow({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
-  const verb = t(verbOf(step.tool));
-  const output = step.output.trim();
+  const [verb, what] = told(step, t);
+  const count = (kind: "add" | "del") => step.change?.filter((r) => r.kind === kind).length ?? 0;
   return (
     <div>
       <div className="step">
         <Icon name={iconOf(step.tool)} size={15} />
         <span>{verb}</span>
-        <What step={step} />
-        {step.lines && step.state === "done" && <Count {...step.lines} />}
-        {step.state === "failed" && <span className="bad">{t(step.refused ? "已拒绝" : "失败")}</span>}
-        <button
-          type="button"
-          className="over"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-label={`${verb} ${step.what || step.tool}`}
-        >
+        {onFile(step) ? (
+          <FileLink path={what} text={nameOf(what)} className="cut" />
+        ) : (
+          <span className={step.what ? "mono cut" : "cut"}>{what}</span>
+        )}
+        {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
+        {step.state === "failed" && <span className={step.refused ? "" : "bad"}>{t(step.refused ? "已拒绝" : "失败")}</span>}
+        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
           <Icon name="next" size={14} />
         </button>
       </div>
       <Motion on={open} kind="grow">
         <div className="hang">
-          {(output || !step.pictures) && (
-            <div className="output">
-              <pre>
-                {step.tool === "shell" && <b>{step.what}</b>}
-                {output || <span>{t("没有输出")}</span>}
-              </pre>
-              {output && <CopyButton text={output} />}
-            </div>
-          )}
-          {step.pictures && <Thumbs pictures={step.pictures} />}
+          <Result step={step} />
         </div>
       </Motion>
     </div>
@@ -87,29 +97,49 @@ const Thought = ({ text }: { text: string }): ReactNode => (
   </div>
 );
 
-/** Thoughts and steps with no words between them: one line that says what they were, and all of them on a click. */
-export function Run({ items }: { items: Quiet[] }): ReactNode {
+/** Several kinds of steps have an icon of their own, so that it does not change with every step. */
+const sign = (steps: Step[]): IconName => {
+  const icons = new Set(steps.map((s) => iconOf(s.tool)));
+  return icons.size > 1 ? "tool" : ([...icons][0] ?? "idea");
+};
+
+/** Thoughts and steps one after the other: one line that says what they were, and all of them on a click. */
+export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boolean }): ReactNode {
   const { t, lang } = useWords();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(unfold);
   // What is under way is told by the line at the end, or by the question.
   const over = items.flatMap((i) => (i.kind === "steps" ? i.steps.filter((s) => s.state !== "running") : []));
   const thoughts = items.filter((i) => i.kind === "thought");
   if (!over.length && !thoughts.length) return null;
   // One step needs no line above it that says there was one.
-  if (over.length === 1 && !thoughts.length) return <StepRow step={over[0]!} />;
+  const [one] = over;
+  if (one && over.length === 1 && !thoughts.length && items.length === 1) return <StepRow step={one} />;
+  const done =
+    one && over.length === 1
+      ? told(one, t)
+          .map((x) => (onFile(one) ? nameOf(x) : x))
+          .join(" ")
+      : tally(over, lang);
+  const failed = over.length > 1 ? over.filter((s) => s.state === "failed" && !s.refused).length : 0;
   const took = thoughts.reduce((sum, i) => sum + i.took, 0);
   const thought = took >= 1000 ? `${t("思考")} ${duration(took, lang)}` : thoughts.length && !over.length ? t("思考") : "";
   return (
     <div className="run">
       <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Swap name={over.length ? iconOf(over.at(-1)!.tool) : "idea"} size={15} />
-        <span className="cut">{[thought, tally(over, lang)].filter(Boolean).join(" · ")}</span>
+        <Swap name={sign(over)} size={15} />
+        <span className="cut">{[thought, done].filter(Boolean).join(" · ")}</span>
+        {(failed > 0 || (one?.state === "failed" && over.length === 1)) && (
+          // What failed and went well later is no cause for alarm.
+          <span className={over.at(-1)?.state === "failed" && !one?.refused ? "bad" : ""}>
+            {failed ? (lang === "zh" ? `${failed} 个失败` : `${failed} failed`) : t(one?.refused ? "已拒绝" : "失败")}
+          </span>
+        )}
         <Icon name="next" size={14} />
       </button>
       <Motion on={open} kind="grow">
         <div className="hang">
           {items.map((i) =>
-            i.kind === "thought" ? (
+            i.kind !== "steps" ? (
               <Thought key={i.id} text={i.text} />
             ) : (
               i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} />)

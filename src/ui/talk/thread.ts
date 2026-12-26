@@ -17,8 +17,8 @@ export interface Step {
   output: string;
   /** What it gave back to look at: a screenshot. */
   pictures?: string[];
-  /** The lines that an edit adds and takes away. */
-  lines?: { added: number; removed: number };
+  /** What an edit does to the file. */
+  change?: Row[];
   /** The user, or the mode, did not let it run. */
   refused?: boolean;
 }
@@ -57,14 +57,12 @@ export interface Mate {
   ended: number;
 }
 
-/** What was said, the work that followed, and how it came out. */
+/** What was said, what came of it, and how it ended. */
 export interface Turn {
   id: number;
   user?: Extract<Item, { kind: "user" }>;
-  /** Everything before the answer: steps, and words between them. */
-  work: Item[];
-  /** The words after the last step. */
-  answer: Item[];
+  /** The agent's words, thoughts and steps, in their order. */
+  items: Item[];
   notes: Item[];
   end?: Extract<Item, { kind: "end" }>;
 }
@@ -122,7 +120,9 @@ const textOf = (c: string | { type: string; text?: string }[]): string =>
   typeof c === "string" ? c : c.map((b) => (b.type === "text" ? (b.text ?? "") : "")).join("");
 
 /** What a call works on, in a few words, from the input fields pure's tools and MCP tools use. */
-export function whatOf(input: Record<string, unknown>): string {
+export function whatOf(input: Record<string, unknown>, tool = ""): string {
+  // A search is known by what it looks for, not by where.
+  if (["grep", "glob"].includes(tool) && typeof input.pattern === "string" && input.pattern) return input.pattern;
   for (const k of ["path", "file_path", "command", "pattern", "query", "url", "name", "task", "prompt"])
     if (typeof input[k] === "string" && input[k]) return input[k];
   return "";
@@ -131,7 +131,7 @@ export function whatOf(input: Record<string, unknown>): string {
 /** The input fields that neither `whatOf` nor the lines of a change show. A tool of an MCP server shows all of them. */
 export function restOf(tool: string, input: Record<string, unknown>): [string, string][] {
   if (changeOf(tool, input).length) return [];
-  const what = tool.startsWith("mcp__") ? "" : whatOf(input);
+  const what = tool.startsWith("mcp__") ? "" : whatOf(input, tool);
   return Object.entries(input)
     .filter(([, v]) => v !== undefined && !(what && v === what))
     .map(([k, v]) => [k, typeof v === "string" ? v : inJson(v)]);
@@ -199,7 +199,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
           id: e.id,
           agent,
           tool: e.name,
-          what: whatOf(e.input),
+          what: whatOf(e.input, e.name),
           permission: e.permission,
           reason: e.reason ?? "",
           always: e.always ?? "",
@@ -247,9 +247,14 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       // Not a step of the work; words after it begin a new paragraph.
       if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
       const rows = changeOf(e.name, e.input);
-      const count = (kind: Row["kind"]) => rows.filter((r) => r.kind === kind).length;
-      const lines = rows.length ? { added: count("add"), removed: count("del") } : undefined;
-      const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "", ...(lines && { lines }) };
+      const s: Step = {
+        id: e.id,
+        tool: e.name,
+        what: whatOf(e.input, e.name),
+        state: "running",
+        output: "",
+        ...(rows.length && { change: rows }),
+      };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
     case "tool_output":
@@ -342,29 +347,16 @@ export const changed = (t: Thread, end: number, files: FileChange[]): Thread => 
   items: t.items.map((i) => (i.id === end && i.kind === "end" ? { ...i, files } : i)),
 });
 
-/** Words of this length are an answer wherever they stand; shorter ones between two steps only tell how it goes. */
-const AT_LENGTH = 300;
-
-/** Where the answer begins among the thoughts, steps and words of a turn: with its last words, or with the first long ones. */
-function answerFrom(items: readonly Item[]): number {
-  const long = items.findIndex((i) => i.kind === "text" && i.text.length >= AT_LENGTH);
-  if (long >= 0) return long;
-  const last = items.findLastIndex((i) => i.kind === "text");
-  if (last < 0 || items.slice(last).some((i) => i.kind === "steps")) return items.length;
-  return items.slice(0, last).findLastIndex((i) => i.kind !== "text") + 1;
-}
-
 /** The conversation by turns: each begins with something the user said. */
 export function turns(items: readonly Item[]): Turn[] {
   const out: Turn[] = [];
   for (const item of items) {
-    if (item.kind === "user" || !out.length) out.push({ id: item.id, work: [], answer: [], notes: [] });
+    if (item.kind === "user" || !out.length) out.push({ id: item.id, items: [], notes: [] });
     const turn = out.at(-1)!;
     if (item.kind === "user") turn.user = item;
     else if (item.kind === "end") turn.end = item;
     else if (item.kind === "note" && item.note !== "retry") turn.notes.push(item);
-    else turn.work.push(item);
+    else turn.items.push(item);
   }
-  for (const turn of out) turn.answer = turn.work.splice(answerFrom(turn.work));
   return out;
 }
