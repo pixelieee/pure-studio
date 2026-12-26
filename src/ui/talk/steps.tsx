@@ -35,6 +35,19 @@ export const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
 const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
+/** A command that ended with anything but 0: for some that is an answer and no failure, so it is only said. */
+const odd = (step: Step): boolean => step.code !== undefined && step.code !== 0 && step.state === "done";
+
+/** How a command ended, and after how long. */
+function How({ step }: { step: Step }): ReactNode {
+  const { t, lang } = useWords();
+  const parts = [
+    ...(step.code === undefined ? [] : [step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`]),
+    ...(step.took >= 1000 ? [duration(step.took, lang)] : []),
+  ];
+  return parts.length ? <p className="how">{parts.join(" · ")}</p> : null;
+}
+
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
@@ -53,6 +66,7 @@ function Result({ step }: { step: Step }): ReactNode {
         <div className="output">
           {step.tool === "shell" && <pre className="typed">{step.what}</pre>}
           <pre>{output || <span>{t("没有输出")}</span>}</pre>
+          {step.tool === "shell" && <How step={step} />}
           {output && <CopyButton text={output} />}
         </div>
       )}
@@ -79,6 +93,7 @@ export function StepRow({ step }: { step: Step }): ReactNode {
         {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
         {step.state === "running" && <Spinner label={t("运行中")} />}
         {step.state === "failed" && <span className={step.refused ? "" : "bad"}>{t(step.refused ? "已拒绝" : "失败")}</span>}
+        {odd(step) && <span>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>}
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
           <Icon name="next" size={14} />
         </button>

@@ -150,7 +150,8 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     await app.see(".now", "npm test");
     await start("fail: openai: 401 no");
     await app.click(".remedies button", "更换密钥");
-    await app.click(".service .plain", "更换密钥");
+    await app.click(".service [aria-label$='更多']");
+    await app.click(".menu .entry", "更换密钥");
     await app.see("input[name=key]");
     await app.run("document.querySelector('input[name=key]').select()");
     await app.call("Input.insertText", { text: "another" });

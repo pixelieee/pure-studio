@@ -73,6 +73,8 @@ const EN = {
   搜索: "Search",
   "搜索任务、对话内容和命令": "Search tasks, conversations and commands",
   对话内容: "In conversations",
+  退出码: "Exit code",
+  中途结束: "Ended early",
   可以使用: "Works",
   测试: "Test",
   正在测试: "Testing",

@@ -189,7 +189,7 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         if (own) s = mend(s, name, (x) => ({ ...x, said: (x.said + e.delta).slice(-SAID) }));
         break;
       case "tool_call": {
-        const step: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "" };
+        const step: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "", began: time, took: 0 };
         s = mend(s, name, (x) => ({ ...x, said: own ? "" : x.said, steps: [...x.steps, step].slice(-STEPS) }));
         break;
       }

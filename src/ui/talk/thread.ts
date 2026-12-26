@@ -5,6 +5,7 @@ import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
 import { picturesIn } from "./pictures.ts";
+import { shellResult } from "./shell-result.ts";
 import { type Todo, todosOf } from "./todos.ts";
 
 /** One thing the agent did with a tool. */
@@ -15,6 +16,11 @@ export interface Step {
   what: string;
   state: "running" | "done" | "failed";
   output: string;
+  /** Of a command: its exit code, null when it was ended before it could tell. */
+  code?: number | null;
+  /** When it began, and how long it went on, in ms; 0 where nothing says so. */
+  began: number;
+  took: number;
   /** What it gave back to look at: a screenshot. */
   pictures?: string[];
   /** What an edit does to the file. */
@@ -255,6 +261,8 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
         what: whatOf(e.input, e.name),
         state: "running",
         output: "",
+        began: time,
+        took: 0,
         ...(rows.length && { change: rows }),
       };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
@@ -263,10 +271,14 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
       const pictures = picturesIn(e.output);
+      const text = textOf(e.output);
+      const told = e.name === "shell" && !e.isError ? shellResult(text) : null;
       const done = step(t, e.id, (s) => ({
         ...s,
         state: e.isError ? "failed" : "done",
-        output: textOf(e.output).slice(-OUTPUT),
+        output: (told?.output ?? text).slice(-OUTPUT),
+        ...(told && { code: told.code }),
+        took: s.began && time ? Math.max(1, time - s.began) : 0,
         ...(pictures.length && { pictures }),
       }));
       // A command that failed may still have changed something, but one that was refused has not run.

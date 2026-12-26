@@ -42,6 +42,19 @@ export function Failure({ note }: { note: Note }): ReactNode {
   );
 }
 
+/** A task that was stopped, or came to a limit: it can go on, as long as nothing came after it. */
+export function GoOn({ note }: { note: Note }): ReactNode {
+  const { t } = useWords();
+  const task = front(useStore());
+  const items = task?.thread.items ?? [];
+  if (!task || !restful(task) || items.findLast((i) => i.kind !== "end") !== note) return null;
+  return (
+    <button type="button" className="go-on" onClick={() => void goOn(task.id)}>
+      {t("继续")}
+    </button>
+  );
+}
+
 /** Only for the last thing that happened, while nothing runs. */
 function Remedies({ note }: { note: Note }): ReactNode {
   const state = useStore();

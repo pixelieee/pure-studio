@@ -227,7 +227,13 @@ function prompt(content, images = []) {
   say({ type: "approval_request", id: "3", name: "shell", input: { command: "npm test" }, permission: "exec", always: "npm test" });
   after = (allow, { always, reason }) => {
     say({ type: "approval", id: "3", allow });
-    say({ type: "tool_result", id: "3", name: "shell", output: allow ? "12 pass" : "denied", isError: !allow });
+    say({
+      type: "tool_result",
+      id: "3",
+      name: "shell",
+      output: allow ? "Exit code: 1\n\nstdout:\n12 pass\n\n\nstderr:\n1 fail\n" : "denied",
+      isError: !allow,
+    });
     text(allow ? `测试全部通过。${always ? "以后不再问。" : ""}` : `好，没有运行。${reason ?? ""}`);
     done();
   };

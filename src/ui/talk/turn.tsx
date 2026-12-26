@@ -8,7 +8,7 @@ import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/review.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
-import { Failure } from "./failure.tsx";
+import { Failure, GoOn } from "./failure.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import { Mine, Reply } from "./reply.tsx";
@@ -36,6 +36,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
         <p className="note">
           {t(NOTES[item.note])}
           {item.detail && <span>{item.detail}</span>}
+          {(item.note === "interrupted" || item.note === "limit") && <GoOn note={item} />}
         </p>
       );
     default:
