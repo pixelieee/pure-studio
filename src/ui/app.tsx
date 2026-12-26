@@ -91,7 +91,7 @@ function Header({ state }: { state: State }): ReactNode {
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
         {(state.side || state.settings) && (
           <div className="brand">
-            <img src="icon.svg" alt="" width="22" height="22" />
+            <img src="icon.svg" alt="" width="32" height="32" />
             <span className="cut">Pure Studio</span>
           </div>
         )}
@@ -150,6 +150,7 @@ function Fresh({ state }: { state: State }): ReactNode {
     );
   return (
     <div className="fresh begin">
+      <img src="icon.svg" alt="" width="104" height="104" />
       <h1>{t("接下来做什么")}</h1>
       <div className="frame">
         <div className="where">

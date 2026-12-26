@@ -277,7 +277,6 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.click("dialog.whole[open] button");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .fold");
-  await app.click(".item:last-child .work .fold");
   await app.click(".item:last-child .step .over");
   await app.see(".steps .thumb");
 });
@@ -404,7 +403,7 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.click(".ask .main");
   await app.see(".end");
   await app.click(".item:last-child .fold");
-  await app.click(".work .fold", "读了");
+  await app.click(".work .fold", "读取");
   await app.click(".step .link", "src/config.ts");
   await app.see(".source pre", "export const b = 2;");
   assert.equal(await app.run("document.querySelector('.source pre').textContent"), "1\n2");

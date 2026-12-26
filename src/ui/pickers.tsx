@@ -11,7 +11,7 @@ const MODES: [Mode, Word, Word, IconName][] = [
   ["ask", "每次都问我", "改文件和运行命令前先问", "hand"],
   ["accept-edits", "自动改文件", "改文件不问，运行命令前先问", "pen"],
   ["plan", "只做计划", "只读，不动任何东西", "list"],
-  ["auto", "全自动", "改文件、运行命令都不问，受保护的文件除外", "bolt"],
+  ["auto", "全自动", "都不问，受保护的文件除外", "bolt"],
 ];
 const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
 /** With more models than this, a field to search them. */

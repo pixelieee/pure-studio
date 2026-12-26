@@ -45,10 +45,10 @@ function commands(state: State, t: T): Hit[] {
     ...(front(state) ? [one(t("查看改动"), "right", () => void review(), "Ctrl Shift D")] : []),
     one(t("打开文件夹"), "folder", () => void addProject()),
     one(t("通用"), "sliders", () => openSettings("general"), t("设置")),
-    one(t("模型和权限"), "cube", () => openSettings("models"), t("设置")),
+    one(t("模型服务"), "cube", () => openSettings("models"), t("设置")),
     one(t("快捷键"), "keys", () => openSettings("keys"), t("设置")),
-    one(t("浅色"), "eye", () => save({ theme: "light" }), t("主题")),
-    one(t("深色"), "eye", () => save({ theme: "dark" }), t("主题")),
+    one(t("浅色"), "sun", () => save({ theme: "light" }), t("主题")),
+    one(t("深色"), "moon", () => save({ theme: "dark" }), t("主题")),
   ];
 }
 
@@ -60,6 +60,12 @@ function matching(hits: Hit[], text: string): Hit[] {
   const first = (h: Hit) => h.name.toLowerCase().startsWith(typed);
   return [...found.filter(first), ...found.filter((h) => !first(h))];
 }
+
+/** Closed without a choice: on with the message. */
+const leave = () => {
+  closeFind();
+  document.getElementById("message")?.focus();
+};
 
 export function Find({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
@@ -84,7 +90,7 @@ export function Find({ state }: { state: State }): ReactNode {
       setAt(next);
       document.getElementById(`hit${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") pick(all[at]);
-    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) closeFind();
+    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) leave();
     else return;
     e.preventDefault();
   };
@@ -109,7 +115,7 @@ export function Find({ state }: { state: State }): ReactNode {
     ));
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: a click beside the box closes it; the key for that is Esc
-    <dialog ref={box} className="find" aria-label={t("搜索")} onClose={closeFind} onClick={(e) => e.target === box.current && closeFind()}>
+    <dialog ref={box} className="find" aria-label={t("搜索")} onClose={leave} onClick={(e) => e.target === box.current && leave()}>
       <div>
         <label>
           <Icon name="find" />
