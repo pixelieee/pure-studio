@@ -27,8 +27,9 @@ function night(gradient, part) {
   });
 }
 
-/** Write surface.svg and water.svg, and the two for the night, into `dir`. */
-export function writeWater(dir) {
+/** The pictures `water` and `surface`, and the two for the night, as SVG. */
+export function waterOf() {
+  const made = {};
   const logo = fs.readFileSync("assets/icon.svg", "utf8");
   for (const [part, [top, height, name]] of Object.entries(PARTS)) {
     const of = (pattern) => [...logo.matchAll(pattern)].map((m) => m[0]);
@@ -38,7 +39,8 @@ export function writeWater(dir) {
     if (!colours.length || layers.length !== colours.length) throw new Error(`no ${part} in the logo`);
     const picture = (g) =>
       `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="${X} ${top} ${W} ${height}" preserveAspectRatio="none"><defs>${[...g, ...fades].join("")}</defs>${layers.join("")}</svg>`;
-    fs.writeFileSync(`${dir}/${part}.svg`, picture(colours));
-    fs.writeFileSync(`${dir}/${part}-night.svg`, picture(colours.map((g) => night(g, part))));
+    made[part] = picture(colours);
+    made[`${part}-night`] = picture(colours.map((g) => night(g, part)));
   }
+  return made;
 }

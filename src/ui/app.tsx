@@ -35,7 +35,7 @@ import {
   useStore,
 } from "./store.ts";
 import { Talk } from "./talk.tsx";
-import { Word as Mark } from "./word.tsx";
+import { Sea } from "./word.tsx";
 import { langOf, translator, type Word } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */
@@ -151,7 +151,7 @@ function Fresh({ state }: { state: State }): ReactNode {
   return (
     <div className="fresh begin">
       <h1 className="unseen">{t("接下来做什么")}</h1>
-      <Mark />
+      <Sea />
       <div className="ideas">
         {IDEAS.map(([idea, icon]) => (
           <button
