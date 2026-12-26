@@ -186,7 +186,7 @@ test("a slash offers what can be done now, by its name or its word", async () =>
   await fresh();
   await app.type("/");
   await app.is(ids, ["/plan", "/swarm"]);
-  await app.type("协作");
+  await app.type("swarm");
   await app.is(ids, ["/swarm"]);
   await app.key("Enter");
   await app.see(".swarm");
@@ -196,7 +196,7 @@ test("a slash offers what can be done now, by its name or its word", async () =>
   await app.see(".pick", "计划模式");
   await app.type("/");
   await app.see(".offers .hit", "手动批准");
-  await app.see(".offers .hit", "关闭协作");
+  await app.see(".offers .hit", "关闭 Swarm");
   await app.key("Enter");
   await app.see(".pick", "手动批准");
   await app.type("/swarm");

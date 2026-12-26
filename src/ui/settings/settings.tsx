@@ -10,7 +10,7 @@ import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { Archived } from "./archived.tsx";
-import { Conversation, Guarded, NextModel } from "./config.tsx";
+import { Context, Guarded, NextModel } from "./config.tsx";
 import { Hooks, InstructionFiles, Servers, Skills } from "./extensions.tsx";
 import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
@@ -123,7 +123,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
         </>
       )}
       {page === "access" && <Access state={state} />}
-      {page === "conversation" && config && <Conversation config={config} />}
+      {page === "context" && config && <Context config={config} />}
       {page === "instructions" && <InstructionFiles project={project} />}
       {page === "skills" && <Skills project={project} />}
       {page === "servers" && <Servers project={project} />}

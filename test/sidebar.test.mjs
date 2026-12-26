@@ -90,12 +90,16 @@ test("a right click on a task names it, pins it and marks it unread", async () =
   await app.gone("nav .group", "置顶");
 
   // Five others were used since.
-  await app.click("nav .faint", "旧任务");
+  await app.gone("nav .row", "整理导入顺序");
+  await app.click("nav .faint", "再显示 1 个");
   await right("整理导入顺序");
   await app.see(".context .entry", "归档");
   await app.key("Escape");
   await app.gone(".context");
   await app.see(".pick.title", "菜单里改的名");
+  await app.click("nav .faint", "收起");
+  await app.gone("nav .row", "整理导入顺序");
+  await app.see("nav .faint", "再显示 1 个");
 });
 
 test("a running task stands above the projects, and goes home when the pointer has left the list", async () => {
@@ -113,13 +117,13 @@ test("a running task stands above the projects, and goes home when the pointer h
       .filter(b => getComputedStyle(b).opacity === "1").map(b => b.ariaLabel).join()`);
   try {
     await own.see("nav .row", "整理导入顺序");
-    await own.gone("nav .group", "动态");
+    await own.gone("nav .group", "进行中");
     await own.type("wait here");
     await own.key("Enter");
     await own.see(".now");
-    await own.see("nav .group", "动态");
+    await own.see("nav .group", "进行中");
     const running = await box("wait here");
-    assert.equal(running.group, "动态");
+    assert.equal(running.group, "进行中");
     await move(running.x, running.y);
     await own.until("only more on a running task", async () => (await shown("wait here")) === "更多");
     await own.click(".send");
@@ -136,8 +140,8 @@ test("a running task stands above the projects, and goes home when the pointer h
     await own.key("Escape");
     await own.gone(".context");
     await move(700, 300);
-    await own.gone("nav .group", "动态");
-    assert.notEqual((await box("wait here")).group, "动态");
+    await own.gone("nav .group", "进行中");
+    assert.notEqual((await box("wait here")).group, "进行中");
   } finally {
     await own.close();
   }

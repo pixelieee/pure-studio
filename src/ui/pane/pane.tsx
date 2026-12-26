@@ -13,7 +13,7 @@ const TABS: [Tab, Word][] = [
   ["changes", "改动"],
   ["files", "文件"],
   ["terminal", "终端"],
-  ["crew", "协作"],
+  ["crew", "Swarm"],
 ];
 
 export function SidePane({ state, tab, task }: { state: State; tab: Tab; task: Task }): ReactNode {

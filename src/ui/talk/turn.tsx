@@ -17,7 +17,7 @@ import type { Item, Note, Turn } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 
 const NOTES: Record<Note, Word> = {
-  failed: "失败",
+  failed: "出错了",
   retry: "网络不稳，正在重试",
   interrupted: "已停止",
   limit: "已达上限，任务停止",

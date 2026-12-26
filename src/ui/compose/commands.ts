@@ -35,7 +35,7 @@ export function commandsFor(state: State, t: T): CommandGroup[] {
     agent?.swarm !== undefined &&
       !task?.thread.running && {
         id: "swarm",
-        name: t(agent.swarm ? "关闭协作" : "打开协作"),
+        name: t(agent.swarm ? "关闭 Swarm" : "打开 Swarm"),
         ...(!agent.swarm && { note: t("由多个 agent 分工完成") }),
         run: () => void configure({ swarm: !agent.swarm }),
       },

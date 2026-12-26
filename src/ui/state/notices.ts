@@ -18,7 +18,7 @@ export function noticeOf(before: Thread, after: Thread): { about: Notice; what: 
   const failed = since.find((i): i is Extract<Item, { kind: "note" }> => i.kind === "note" && i.tone === "bad");
   if (failed) {
     const cause = failed.note === "failed" ? causeOf(failed.detail) : null;
-    return { about: "over", what: "失败", detail: failed.detail, ...(cause && { says: cause.says }) };
+    return { about: "over", what: "出错了", detail: failed.detail, ...(cause && { says: cause.says }) };
   }
   // The user stopped it: they know.
   if (since.some((i) => i.kind === "note" && i.note === "interrupted")) return null;

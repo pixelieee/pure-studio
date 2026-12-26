@@ -57,9 +57,9 @@ test("a row that goes home fades in there, and the rows it leaves glide", async 
       return play.call(this, frames, how);
     };
   })()`);
-  await app.see("nav .group", "动态");
+  await app.see("nav .group", "进行中");
   await app.key("n", 2);
-  await app.gone("nav .group", "动态");
+  await app.gone("nav .group", "进行中");
   const moved = await app.run("moved");
   assert.ok(moved.some(([name, how]) => name === "projects" && how === "transform"));
   assert.equal(moved.filter(([, how]) => how === "opacity").length, 1);

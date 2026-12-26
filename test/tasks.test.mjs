@@ -66,8 +66,8 @@ test("swarm is turned on in the menu of the plus, stands in the box, and is turn
   await app.key("n", 2);
   await app.gone(".swarm");
   await app.click(".adds");
-  await app.click(".adds + .menu .entry", "协作");
-  await app.see(".swarm", "协作");
+  await app.click(".adds + .menu .entry", "Swarm");
+  await app.see(".swarm", "Swarm");
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now", "npm test");
@@ -243,7 +243,7 @@ test("tasks at rest give their process back, and go on where they were when they
   await app.click(".entry", "Fake 2");
   await app.see(".pick", "fake-2");
   await app.click(".adds");
-  await app.click(".adds + .menu .entry", "协作");
+  await app.click(".adds + .menu .entry", "Swarm");
   await app.see(".swarm");
   for (const name of ["two", "three", "four"]) {
     await start(`which ${name}`);

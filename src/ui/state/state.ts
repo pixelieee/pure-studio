@@ -71,7 +71,7 @@ export interface Pane {
   files: FileChange[];
 }
 
-export type Page = "general" | "keys" | "archived" | "models" | "access" | "conversation" | "instructions" | "skills" | "servers" | "hooks";
+export type Page = "general" | "keys" | "archived" | "models" | "access" | "context" | "instructions" | "skills" | "servers" | "hooks";
 
 /** What came of the last thing the user did with the changes of a project. */
 export interface After {

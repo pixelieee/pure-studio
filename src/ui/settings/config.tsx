@@ -64,14 +64,14 @@ export function NextModel({ state, config }: { state: State; config: Config }): 
 
 const WORKERS = [2, 4, 6, 8, 12, 16];
 
-export function Conversation({ config }: { config: Config }): ReactNode {
+export function Context({ config }: { config: Config }): ReactNode {
   const { t } = useWords();
   const overruled = useOverruled();
   const { "compaction.auto": compact, repeatGuard, "swarm.workers": workers } = config;
   const counts = [...new Set([...WORKERS, workers.value])].sort((a, b) => a - b);
   return (
     <>
-      <Group title={t("上下文")}>
+      <Group>
         <Switch
           name={t("自动压缩上下文")}
           note={overruled(compact) || t("快满时，把前面的对话总结成摘要")}
@@ -85,7 +85,7 @@ export function Conversation({ config }: { config: Config }): ReactNode {
           set={(on) => void saveConfig({ repeatGuard: on ? null : false })}
         />
       </Group>
-      <Group title={t("协作")}>
+      <Group title={t("Swarm")}>
         <Choice
           name={t("同时工作的 agent 上限")}
           note={overruled(workers)}

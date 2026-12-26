@@ -60,7 +60,7 @@ test("a setting is found by its name, here and with Ctrl+K, and the page leads t
   await seek("repeated loops");
   await app.see("nav .row", "repeated loops"); // the agent has told its settings
   await app.key("Enter");
-  await app.see("h1", "Conversation");
+  await app.see("h1", "Context");
   await app.see(".setting.sought", "repeated loops");
   await seek("zzz");
   await app.see("nav .nothing");
@@ -162,7 +162,7 @@ test("what a project wants to run is shown whole before it may", async () => {
 });
 
 test("the agent's own settings are changed through it, and it says when it refuses", async () => {
-  await app.click("nav .row", "Conversation");
+  await app.click("nav .row", "Context");
   await app.click(".switch[aria-label='Compact the context automatically']");
   await app.see(".switch[aria-checked=false]");
   await app.click("nav .row", "Permissions");

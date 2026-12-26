@@ -17,7 +17,7 @@ export function Team({ mates }: { mates: Mate[] }): ReactNode {
   const now = useNow(working);
   if (!task) return null;
   return (
-    <section className="team" aria-label={t("协作")}>
+    <section className="team" aria-label={t("Swarm")}>
       {mates.map((m, i) => {
         const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
         const state = w?.state ?? m.state;

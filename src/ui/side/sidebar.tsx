@@ -10,7 +10,7 @@ import { Motion } from "../parts/motion.tsx";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, bringBack, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
 import { openSettings, openWorker } from "../state/view.ts";
-import { age } from "../words.ts";
+import { age, showMore } from "../words.ts";
 import { useGlide } from "./glide.ts";
 import { usePeek } from "./peek.tsx";
 import { projectActions, savedActions, taskActions } from "./side-actions.ts";
@@ -146,22 +146,25 @@ function Crewmates({ task, count, picked }: { task: Task; count: number; picked:
   );
 }
 
-function Rows({ rows, state, now }: { rows: readonly Row[]; state: State; now: number }): ReactNode {
+/** `all`: the older ones too. */
+function Rows({ rows, state, now, all }: { rows: readonly Row[]; state: State; now: number; all: boolean }): ReactNode {
   const { lang } = useWords();
-  return rows.map(({ key, project, task, meta, crew }) => (
+  return rows.map(({ key, project, task, meta, crew, old }) => (
     <div key={key} data-glide={key}>
-      {task ? (
-        <Open task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />
-      ) : (
-        <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
-      )}
-      {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.worker : ""} />}
+      <Motion on={all || !old} kind="grow">
+        {task ? (
+          <Open task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />
+        ) : (
+          <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
+        )}
+        {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.worker : ""} />}
+      </Motion>
     </div>
   ));
 }
 
 function Project({ state, path, rows, now }: { state: State; path: string; rows: readonly Row[]; now: number }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const [all, setAll] = useState(false);
   const old = rows.filter((r) => r.old).length;
   const free = idle(state, path);
@@ -180,10 +183,10 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
         <IconButton name="plus" size={15} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       <Motion on={!folded} kind="grow">
-        <Rows rows={all ? rows : rows.filter((r) => !r.old)} state={state} now={now} />
-        {!all && old > 0 && (
-          <button type="button" className="row faint" data-glide={`${path}/old`} onClick={() => setAll(true)}>
-            {t("旧任务")} {old}
+        <Rows rows={rows} state={state} now={now} all={all} />
+        {old > 0 && (
+          <button type="button" className="row faint" aria-expanded={all} data-glide={`${path}/old`} onClick={() => setAll(!all)}>
+            {all ? t("收起") : showMore(old, lang)}
           </button>
         )}
       </Motion>
@@ -214,8 +217,8 @@ export function Sidebar({ state }: { state: State }): ReactNode {
         <Pinned state={state} now={now} />
         {active.length > 0 && (
           <section>
-            <div className="group">{t("动态")}</div>
-            <Rows rows={active} state={state} now={now} />
+            <div className="group">{t("进行中")}</div>
+            <Rows rows={active} state={state} now={now} all />
           </section>
         )}
         <div className="group" data-glide="projects">

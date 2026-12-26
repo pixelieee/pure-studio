@@ -18,7 +18,7 @@ const send = async (words) => {
 test("a click on a worker in the sidebar shows its whole conversation: what it was told, its steps, its report", async () => {
   await app.key("n", 2);
   await app.click(".adds");
-  await app.click(".adds + .menu .entry", "协作");
+  await app.click(".adds + .menu .entry", "Swarm");
   await app.see(".swarm");
   await app.type("swarm it");
   await app.key("Enter");

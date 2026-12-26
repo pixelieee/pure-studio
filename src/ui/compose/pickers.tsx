@@ -86,13 +86,13 @@ export function SwarmOn({ running }: { running: boolean }): ReactNode {
     <button
       type="button"
       className="swarm"
-      aria-label={t("关闭协作")}
-      title={t(running ? "任务结束后才能开关协作" : "关闭协作")}
+      aria-label={t("关闭 Swarm")}
+      title={t(running ? "任务结束后才能开关 Swarm" : "关闭 Swarm")}
       disabled={running}
       onClick={() => void configure({ swarm: false })}
     >
       <Icon name="crew" size={15} />
-      {t("协作")}
+      {t("Swarm")}
       {!running && <Icon name="x" size={12} />}
     </button>
   );

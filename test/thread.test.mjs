@@ -290,7 +290,7 @@ test("the user is told when a task needs them, is done or failed, and not when t
   const note = (note, tone) => ({ kind: "note", id: 2, note, tone, detail: "no route" });
   assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text, note("failed", "bad")] })), {
     about: "over",
-    what: "失败",
+    what: "出错了",
     detail: "no route",
   });
   assert.equal(noticeOf(thread(), thread({ running: false, items: [text, note("interrupted", "plain")] })), null);

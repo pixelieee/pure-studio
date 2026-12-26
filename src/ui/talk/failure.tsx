@@ -25,7 +25,7 @@ export function Failure({ note }: { note: Note }): ReactNode {
       <div className="wrong">
         <p className="note bad" role="alert">
           <Icon name="alert" size={15} />
-          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败"))}
+          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "出错了"))}
         </p>
         <Remedies note={note} />
         {cause && (

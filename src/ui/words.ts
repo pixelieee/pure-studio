@@ -59,7 +59,6 @@ const EN = {
   已置顶: "Pinned",
   标为未读: "Mark as unread",
   更多: "More",
-  动态: "Activity",
   复制对话: "Copy conversation",
   打开所在文件夹: "Open folder",
   复制路径: "Copy path",
@@ -68,8 +67,8 @@ const EN = {
   终端: "Terminal",
   打开或收起终端: "Open or close the terminal",
   "已结束，按 Enter 重新打开": "It has ended. Press Enter to start again",
-  协作: "Swarm",
-  任务结束后才能开关协作: "Swarm can be switched once the task ends",
+  Swarm: "Swarm",
+  "任务结束后才能开关 Swarm": "Swarm can be switched once the task ends",
   "主 agent": "Main agent",
   你: "You",
   "停止这个 agent": "Stop this agent",
@@ -107,7 +106,6 @@ const EN = {
   技能: "Skills",
   "MCP 服务器": "MCP servers",
   钩子: "Hooks",
-  对话: "Conversation",
   上下文: "Context",
   自动压缩上下文: "Compact the context automatically",
   "快满时，把前面的对话总结成摘要": "When nearly full, sums up the earlier conversation",
@@ -177,6 +175,7 @@ const EN = {
   二进制文件: "Binary file",
   没有输出: "No output",
   失败: "Failed",
+  出错了: "Something went wrong",
   已拒绝: "Denied",
   "网络不稳，正在重试": "Connection trouble, retrying",
   已停止: "Stopped",
@@ -285,7 +284,7 @@ const EN = {
   更换密钥: "Change key",
   步骤: "Steps",
   待办: "To do",
-  进行中: "Under way",
+  进行中: "In progress",
   已完成: "Done",
   即时回复: "Quick answer",
   "即时回复，任务仍在进行": "A quick answer. The task goes on.",
@@ -315,15 +314,14 @@ const EN = {
   恢复: "Restore",
   搜索设置: "Search settings",
   设置: "Settings",
-  旧任务: "Earlier",
   引用文件: "Mention a file",
   使用命令: "Commands",
   顺便问: "Side question",
   顺便提问: "Ask a side question",
   不计入对话: "Not part of the conversation",
   没有回答: "No answer",
-  打开协作: "Turn swarm on",
-  关闭协作: "Turn swarm off",
+  "打开 Swarm": "Turn swarm on",
+  "关闭 Swarm": "Turn swarm off",
   "由多个 agent 分工完成": "Shares the work among agents",
   评论: "Comment",
   写评论: "Write a comment",
@@ -397,6 +395,9 @@ export function age(then: number, now: number, lang: "zh" | "en"): string {
           : [Math.floor(min / 1440), "天", "d"];
   return n === 0 ? (lang === "zh" ? zh : en) : lang === "zh" ? `${n} ${zh}` : `${n}${en}`;
 }
+
+/** Shows so many rows that a list leaves out. */
+export const showMore = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `再显示 ${n} 个` : `Show ${n} more`);
 
 /** What a fold says: which files were read and changed, and how many commands ran. What the user did not allow has not been done. */
 export function tally(all: readonly { tool: string; what: string; refused?: boolean }[], lang: "zh" | "en"): string {

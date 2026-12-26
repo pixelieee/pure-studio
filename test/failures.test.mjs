@@ -54,7 +54,7 @@ test("the note of the system has our words for a failure it knows", () => {
   const running = apply(EMPTY, [ev({ type: "user", content: "a" })]);
   const failed = (message) => noticeOf(running, apply(running, [ev({ type: "failure", message })]));
   assert.equal(failed("openai: 500 x").says, "模型服务出错");
-  assert.deepEqual(failed("odd"), { about: "over", what: "失败", detail: "odd" });
+  assert.deepEqual(failed("odd"), { about: "over", what: "出错了", detail: "odd" });
 });
 
 test("a task that failed goes on from where it was, and the key or the model can be changed right there", async () => {

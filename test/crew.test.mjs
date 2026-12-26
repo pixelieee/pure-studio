@@ -81,7 +81,7 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.click(".tabs button", "改动");
   await app.see(".files");
   await app.gone(".graph");
-  await app.click(".tabs button", "协作");
+  await app.click(".tabs button", "Swarm");
   await app.see(".node.is-failed", "docs");
   await app.click("header .changes");
   await app.gone(".review");
