@@ -221,6 +221,8 @@ test("a failure is told once, in the agent's words", async () => {
 
 test("one task's process dies: it says so, the others stay, and the next message starts it again", async () => {
   await start("crash");
+  await app.see(".note.bad", "pure 意外退出");
+  await app.click(".failure .words", "详情");
   await app.see(".original", "out of luck");
   assert.ok((await app.run("document.querySelectorAll('nav .row').length")) > 4);
   await app.type("wait");
