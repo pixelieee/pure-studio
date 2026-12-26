@@ -107,6 +107,25 @@ test("a hook is added, refused with a reason, switched and removed", async () =>
   await app.gone(".setting", "npm run lint");
 });
 
+test("what a project brings along and waits for approval is marked, until it is approved", async () => {
+  const counts = "[...document.querySelectorAll('nav .wait')].map(e => e.parentElement.innerText.replace(/\\s+/g, ' ').trim()).join()";
+  await app.is(counts, "MCP 服务器 1,钩子 1");
+  await app.key("Escape");
+  await app.see("nav .row.strong:has(.dot.due)", "设置");
+  await app.key(",", 2);
+  await app.click("nav .row", "MCP 服务器");
+  await app.click(".pending-row button", "查看");
+  await app.click(".pending-row button", "批准");
+  await app.is(counts, "钩子 1");
+  await app.click("nav .row", "钩子");
+  await app.click(".pending-row button", "查看");
+  await app.click(".pending-row button", "批准");
+  await app.is(counts, "");
+  await app.key("Escape");
+  await app.gone("nav .dot");
+  await app.key(",", 2);
+});
+
 test("a skill is switched off by its name, and a new one is asked of the agent", async () => {
   await app.click("nav .row", "技能");
   await app.click('.switch[aria-label="release-notes"]');

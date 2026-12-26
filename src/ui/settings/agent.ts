@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useWords } from "../context.ts";
 import { askAgent, renew } from "../state/processes.ts";
 import { reason } from "../state/state.ts";
+import { countWaiting } from "../state/waiting.ts";
 
 export interface Answer<T> {
   /** Null until the first answer. */
@@ -31,7 +32,10 @@ export function useAgent<T>(message: Record<string, unknown>, project: string | 
       setError("");
       try {
         setData((await askAgent(m)) as T);
-        if (WRITES.test(String(m.type))) renew();
+        if (WRITES.test(String(m.type))) {
+          renew();
+          void countWaiting();
+        }
         return true;
       } catch (e) {
         setError(reason(e));

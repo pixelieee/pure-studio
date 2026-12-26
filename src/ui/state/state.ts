@@ -152,6 +152,8 @@ export interface State {
   skills: { of: string; list: SkillEntry[] } | null;
   /** This pure can summarize a conversation when it is asked to. */
   packs: boolean;
+  /** What came with the project and waits for the user to approve it. */
+  waiting: { servers: number; hooks: number };
   after: After | null;
 }
 
@@ -183,6 +185,7 @@ export let state: State = {
   gone: null,
   skills: null,
   packs: false,
+  waiting: { servers: 0, hooks: 0 },
   after: null,
 };
 

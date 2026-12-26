@@ -2,12 +2,14 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
-import type { Page } from "../state/state.ts";
+import type { Page, State } from "../state/state.ts";
 import { leaveSettings, openSettings } from "../state/view.ts";
 import { pagesFor, searched } from "./pages.ts";
 
-export function SettingsNav({ page, config }: { page: Page; config: boolean }): ReactNode {
+export function SettingsNav({ page, config, waiting }: { page: Page; config: boolean; waiting: State["waiting"] }): ReactNode {
   const { t } = useWords();
+  /** How much on a page waits for approval. */
+  const count = (id: Page): number => (id === "servers" || id === "hooks" ? waiting[id] : 0);
   const [text, setText] = useState("");
   const hits = text.trim() ? searched(text, config, t) : null;
   return (
@@ -53,6 +55,12 @@ export function SettingsNav({ page, config }: { page: Page; config: boolean }): 
                 <button key={id} type="button" className="row icons" aria-current={id === page} onClick={() => openSettings(id)}>
                   <Icon name={icon} />
                   {t(name)}
+                  <span className="fill" />
+                  {count(id) > 0 && (
+                    <span className="wait" title={t("待批准")}>
+                      {count(id)}
+                    </span>
+                  )}
                 </button>
               ))}
             </section>

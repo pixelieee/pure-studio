@@ -254,6 +254,10 @@ nav h6 {
   border-radius: 50%;
   background: var(--acc);
 }
+/* Something waits for the user, as it says in words elsewhere. */
+.dot.due {
+  background: var(--hot);
+}
 kbd {
   padding: 0 6px;
   border-radius: 6px;

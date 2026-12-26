@@ -40,6 +40,7 @@ import { save } from "./state/settings.ts";
 import { front, now, type State, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
 import { canGo, closePane, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
+import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
@@ -248,6 +249,15 @@ function App(): ReactNode {
     const at = document.activeElement;
     if (!pane && at?.closest(".review")) document.getElementById("message")?.focus();
   }, [pane]);
+  // Another program may have changed what a project brings along.
+  const ready = !!state.fresh;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another project brings other things along
+  useEffect(() => {
+    if (!ready) return;
+    void countWaiting();
+    addEventListener("focus", countWaiting);
+    return () => removeEventListener("focus", countWaiting);
+  }, [ready, state.project]);
   const [narrow, watch] = useNarrow();
   const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
   useEffect(() => window.studio.keepAwake(awake), [awake]);
@@ -261,7 +271,11 @@ function App(): ReactNode {
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">
-          {state.settings ? <SettingsNav page={state.settings} config={!!state.config} /> : <Sidebar state={state} />}
+          {state.settings ? (
+            <SettingsNav page={state.settings} config={!!state.config} waiting={state.waiting} />
+          ) : (
+            <Sidebar state={state} />
+          )}
         </Motion>
         {side && (
           <Edge

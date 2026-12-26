@@ -247,6 +247,8 @@ export function Sidebar({ state }: { state: State }): ReactNode {
         <button type="button" className="row strong" onClick={() => openSettings()}>
           <Icon name="gear" />
           {t("设置")}
+          <span className="fill" />
+          {state.waiting.servers + state.waiting.hooks > 0 && <span className="dot due" title={t("待批准")} />}
         </button>
       </div>
     </nav>
