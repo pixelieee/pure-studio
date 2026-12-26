@@ -202,6 +202,10 @@ main > .float:has(> .gone) {
   background: var(--pass);
   color: var(--ink);
 }
+.line[data-menu] > .row:not([aria-current="true"]),
+.project[data-menu] {
+  background: var(--pass);
+}
 .row[aria-current="true"] {
   background: var(--raise);
   color: var(--ink);

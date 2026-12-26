@@ -9,13 +9,13 @@ import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { restful, type State, type Task } from "../state/state.ts";
-import { addProject, archive, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
+import { addProject, archive, fold, newTask, openSaved, show } from "../state/tasks.ts";
 import { openSettings, openWorker } from "../state/view.ts";
 import { age, showMore } from "../words.ts";
 import { useGlide } from "./glide.ts";
 import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
-import { projectActions, savedActions, taskActions } from "./side-actions.ts";
+import { projectActions, taskActions } from "./side-actions.ts";
 import { type Order, order, type Row } from "./side-order.ts";
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
@@ -38,16 +38,16 @@ function Line({
   const { on, card } = usePeek(title, baseName(project), stands);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the row inside is the control; this only adds its menu
-    <div className="line" {...on} onContextMenu={(e) => openMenu(e, actions())}>
+    <div className="line" {...on} onContextMenu={(e) => openMenu(e, actions)}>
       {children}
       {card}
       {session && <IconButton name="archive" size={15} label={t("归档")} className="small" onClick={() => archive(session, title)} />}
-      <IconButton name="more" size={15} label={t("更多")} className="small" onClick={(e) => openMenu(e, actions())} />
+      <IconButton name="more" size={15} label={t("更多")} className="small" onClick={(e) => openMenu(e, actions)} />
     </div>
   );
 }
 
-function Open({ task, on, when, pinned = false }: { task: Task; on: boolean; when: string; pinned?: boolean }): ReactNode {
+function Open({ task, on, when }: { task: Task; on: boolean; when: string }): ReactNode {
   const { t } = useWords();
   const stands = task.thread.asks.length ? t("待确认") : task.thread.running ? t("运行中") : when;
   return (
@@ -56,7 +56,7 @@ function Open({ task, on, when, pinned = false }: { task: Task; on: boolean; whe
       title={task.title}
       project={task.project}
       stands={stands}
-      actions={() => taskActions(t, task, pinned)}
+      actions={() => taskActions(t, task.project, task.id)}
     >
       <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
         <span className="cut">{task.title}</span>
@@ -82,14 +82,12 @@ function Saved({
   project,
   now,
   on,
-  pinned = false,
 }: {
   meta: SessionMeta;
   project: string;
   now: number;
   /** It is on its way to the front. */
   on: boolean;
-  pinned?: boolean;
 }): ReactNode {
   const { t, lang } = useWords();
   return (
@@ -98,7 +96,7 @@ function Saved({
       title={meta.title}
       project={project}
       stands={age(meta.updated, now, lang)}
-      actions={() => savedActions(t, meta, project, pinned)}
+      actions={() => taskActions(t, project, meta)}
     >
       <button type="button" className="row" aria-current={on} onClick={() => void openSaved(meta, project)}>
         <span className="cut">{meta.title}</span>
@@ -117,12 +115,8 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
     const meta = project && state.saved[project]!.find((s) => s.id === id);
     const task = state.tasks.find((k) => k.state?.session === id);
     if (task)
-      return [
-        <Open key={id} task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} pinned />,
-      ];
-    return meta && !archived.includes(id)
-      ? [<Saved key={id} meta={meta} project={project} now={now} on={state.opening === id} pinned />]
-      : [];
+      return [<Open key={id} task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />];
+    return meta && !archived.includes(id) ? [<Saved key={id} meta={meta} project={project} now={now} on={state.opening === id} />] : [];
   });
   return rows.length ? (
     <section>
@@ -167,9 +161,8 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
   const { t, lang } = useWords();
   const [all, setAll] = useState(false);
   const old = rows.filter((r) => r.old).length;
-  const free = idle(state, path);
   const folded = state.boot!.settings.folded.includes(path);
-  const more = (e: MouseEvent<HTMLElement>) => openMenu(e, projectActions(t, path, free));
+  const more = (e: MouseEvent<HTMLElement>) => openMenu(e, () => projectActions(t, path));
   return (
     <section>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}

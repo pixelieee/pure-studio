@@ -1,8 +1,9 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
 import type { Settings } from "../shared/bridge.ts";
+import { pressed } from "./parts/press.ts";
 import { resize } from "./state/settings.ts";
-import { front, type State } from "./state/state.ts";
-import { newTask } from "./state/tasks.ts";
+import { front, isPinned, restful, type State } from "./state/state.ts";
+import { archive, newTask, pin, setUnread, startNaming } from "./state/tasks.ts";
 import { takeBack } from "./state/undo.ts";
 import {
   closePane,
@@ -75,6 +76,27 @@ export const ANYWHERE: Shortcut[] = [
   { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
 ];
 
+/** The conversation in front, once the agent has given it an id. */
+const session = (s: State): string | null => (s.settings ? null : (front(s)?.state?.session ?? null));
+
+/** What its menu offers too (side/side-actions.ts). */
+export const ON_TASK: Shortcut[] = [
+  { name: "改名", keys: ["F2"], run: () => startNaming(), when: (s) => !!session(s) },
+  {
+    name: "置顶",
+    keys: ["Ctrl", "Alt", "P"],
+    when: (s) => !!session(s),
+    run: (s) => pin(session(s)!, !isPinned(s, front(s)!)),
+  },
+  { name: "标为未读", keys: ["Ctrl", "Shift", "U"], when: (s) => !!session(s), run: (s) => setUnread(s.open!, !front(s)!.unread) },
+  {
+    name: "归档",
+    keys: ["Ctrl", "Shift", "A"],
+    when: (s) => !!session(s) && restful(front(s)!),
+    run: (s) => archive(session(s)!, front(s)!.title),
+  },
+];
+
 export const IN_TASK: Shortcut[] = [
   { name: "发送", keys: ["Enter"] },
   { name: "换行", keys: ["Shift", "Enter"] },
@@ -96,25 +118,11 @@ export const inTask = (enter: Settings["enter"]): Shortcut[] =>
     : IN_TASK.map((k) => (k.name === "发送" ? { ...k, keys: ["Ctrl", "Enter"] } : k.name === "换行" ? { ...k, keys: ["Enter"] } : k));
 
 /** The keys of a shortcut, for beside its name. */
-export const keysOf = (name: Word): string => ANYWHERE.find((k) => k.name === name)?.keys.join("+") ?? "";
+export const keysOf = (name: Word): string => [...ANYWHERE, ...ON_TASK].find((k) => k.name === name)?.keys.join("+") ?? "";
 
 /** A tooltip with the keys that do the same. */
 export const hintOf = (label: string, name: Word, lang: "zh" | "en"): string =>
   lang === "zh" ? `${label}（${keysOf(name)}）` : `${label} (${keysOf(name)})`;
-
-/** Keys whose name on the keyboard is another one in the event. */
-const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright", "+": "=", "−": "-" };
-
-const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
-  const key = keys.at(-1)!;
-  return (
-    // An input method gives this key another name; its place is the same.
-    (key === "`" ? e.code === "Backquote" : (NAMES[key] ?? key.toLowerCase()) === e.key.toLowerCase()) &&
-    (e.ctrlKey || e.metaKey) === keys.includes("Ctrl") &&
-    e.shiftKey === keys.includes("Shift") &&
-    e.altKey === keys.includes("Alt")
-  );
-};
 
 /** Whether a key works inside a terminal too, and is not for its shell. */
 export const isTerminalKey = (e: KeyboardEvent): boolean => ANYWHERE.some((k) => k.everywhere && pressed(e, k.keys));
@@ -128,7 +136,7 @@ export function press(e: KeyboardEvent, s: State): void {
   const holds =
     e.key === "Escape" ? ":popover-open:not(.offers), dialog[open]" : ":popover-open:not([popover=hint], .offers), dialog[open]";
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
-  const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys) && (k.when?.(s) ?? true));
+  const hit = [...ANYWHERE, ...ON_TASK, ...IN_TASK].find((k) => k.run && pressed(e, k.keys) && (k.when?.(s) ?? true));
   if (!hit) return;
   e.preventDefault();
   hit.run!(s);

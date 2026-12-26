@@ -162,7 +162,7 @@ export function removeProject(path: string): void {
   else if (spare?.project === path) void warm(next ?? "");
 }
 
-export const unread = (id: string): void => change(id, (t) => ({ ...t, unread: true }));
+export const setUnread = (id: string, unread: boolean): void => change(id, (t) => ({ ...t, unread }));
 
 /** Let the user give a task another name, in the title bar; without an id, the one in front. */
 export function startNaming(id?: string): void {

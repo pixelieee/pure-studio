@@ -1,11 +1,12 @@
 // The menu of a right click on something of ours: a task, a project. One menu for the window, drawn where the click
 // was, or under the button that opens it as well. Text and pictures have the system's own menu (src/main/text-menu.ts).
-import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "./icons.tsx";
 import { move } from "./menu.tsx";
+import { pressed } from "./press.ts";
 
-/** An entry, or null for a line between groups. */
-export type Action = { name: string; icon?: IconName; pick: () => void } | null;
+/** An entry, or null for a line between groups. `off`: why it can't be done now. While the menu is open its keys act on what it is for. */
+export type Action = { name: string; icon?: IconName; keys?: string; off?: string | false; pick: () => void } | null;
 
 interface Opened {
   x: number;
@@ -13,7 +14,7 @@ interface Opened {
   /** Where it ends when there is no room below `y`. */
   up: number;
   by: Element;
-  actions: Action[];
+  actions: () => Action[];
 }
 
 let opened: Opened | null = null;
@@ -26,9 +27,13 @@ const set = (next: Opened | null) => {
 /** The button whose menu the last press closed: the click that follows must not open it again. */
 let closing: Element | null = null;
 
-/** Open the menu at a right click; from the keyboard or a button, at the thing itself. */
-export function openMenu(e: MouseEvent<HTMLElement>, actions: Action[]): void {
+/**
+ * Open the menu at a right click; from the keyboard or a button, at the thing itself. Entries that depend on what
+ * goes on come as a function: it is asked again whenever the window is drawn, so an open menu tells what can be done now.
+ */
+export function openMenu(e: MouseEvent<HTMLElement>, entries: Action[] | (() => Action[])): void {
   e.preventDefault();
+  const actions = typeof entries === "function" ? entries : () => entries;
   const by = e.currentTarget;
   const box = by.getBoundingClientRect();
   if (e.type === "contextmenu") {
@@ -62,8 +67,22 @@ export function ContextMenu(): ReactNode {
     box.style.left = `${Math.min(menu.x, innerWidth - w - 8)}px`;
     box.style.top = `${menu.y + h + 8 > innerHeight ? Math.max(8, menu.up - h) : menu.y}px`;
     box.focus();
+    // What the menu is for stays lit under it.
+    menu.by.toggleAttribute("data-menu", true);
+    return () => void menu.by.removeAttribute("data-menu");
   }, [menu]);
   if (!menu) return null;
+  const actions = menu.actions();
+  const take = (pick: () => void) => {
+    set(null);
+    pick();
+  };
+  const key = (e: KeyboardEvent<HTMLElement>) => {
+    const hit = actions.find((a) => a?.keys && pressed(e.nativeEvent, a.keys.split("+")));
+    if (!hit) return move(e);
+    e.preventDefault();
+    if (!hit.off) take(hit.pick);
+  };
   return (
     <div
       ref={ref}
@@ -71,24 +90,16 @@ export function ContextMenu(): ReactNode {
       role="menu"
       tabIndex={-1}
       className="menu context"
-      onKeyDown={move}
+      onKeyDown={key}
       onContextMenu={(e) => e.preventDefault()}
       onToggle={(e) => e.newState === "closed" && set(null)}
     >
-      {menu.actions.map((a, i) =>
+      {actions.map((a, i) =>
         a ? (
-          <button
-            key={a.name}
-            type="button"
-            role="menuitem"
-            className="entry"
-            onClick={() => {
-              set(null);
-              a.pick();
-            }}
-          >
+          <button key={a.name} type="button" role="menuitem" className="entry" disabled={!!a.off} onClick={() => take(a.pick)}>
             {a.icon && <Icon name={a.icon} size={15} />}
             {a.name}
+            {(a.off || a.keys) && <span className="also">{a.off || a.keys}</span>}
           </button>
         ) : (
           <hr key={`line${i}`} />

@@ -10,7 +10,7 @@ import { PaneIcon } from "../pane/pane-icons.tsx";
 import type { Tab } from "../pane/tabs.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Count, total } from "../review/review.tsx";
-import { baseName } from "../side/sidebar.tsx";
+import { baseName } from "../parts/path.ts";
 import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration } from "../words.ts";

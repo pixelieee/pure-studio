@@ -217,6 +217,9 @@ export const useProject = (): string | undefined => useSyncExternalStore(subscri
 
 export const taskOf = (id: string) => state.tasks.find((t) => t.id === id);
 
+/** Whether a task stands above the projects. */
+export const isPinned = (s: State, t: Task): boolean => !!t.state?.session && !!s.boot?.settings.pinned.includes(t.state.session);
+
 /** Whether a task can be put away: it is saved, and nothing goes on in it. */
 export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running && !t.packing;
 

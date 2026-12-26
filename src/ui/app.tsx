@@ -1,5 +1,15 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
-import { Activity, type ReactNode, StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  type MouseEvent as Click,
+  type ReactNode,
+  StrictMode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
@@ -10,10 +20,9 @@ import { hintOf, press } from "./keys.ts";
 import { Overview } from "./overview/overview.tsx";
 import { SidePane } from "./pane/pane.tsx";
 import { PaneEdge } from "./pane/pane-edge.tsx";
-import { ContextMenu } from "./parts/context-menu.tsx";
+import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
-import { Entry, Menu } from "./parts/menu.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { baseName } from "./parts/path.ts";
 import { Count, total } from "./review/review.tsx";
@@ -21,12 +30,13 @@ import { SettingsNav } from "./settings/nav.tsx";
 import { Settings } from "./settings/settings.tsx";
 import { Welcome } from "./settings/welcome.tsx";
 import { GoneNote } from "./side/gone.tsx";
+import { taskActions } from "./side/side-actions.ts";
 import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
-import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
-import { archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
+import { front, now, type State, type Task, useStore } from "./state/state.ts";
+import { doneNaming, newTask, rename } from "./state/tasks.ts";
 import { canGo, closePane, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
@@ -36,7 +46,6 @@ import { langOf, translator } from "./words.ts";
 /** The name of the task in front, with what can be done to the whole task. */
 function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
   const { t } = useWords();
-  const session = task.state?.session;
   if (naming)
     return (
       <input
@@ -57,24 +66,12 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
         }}
       />
     );
-  // An unsaved task has no name of its own yet, and nothing to put away.
-  if (!session) return <span className="cut">{task.title}</span>;
+  const menu = (e: Click<HTMLElement>) => openMenu(e, () => taskActions(t, task.project, task.id));
   return (
-    <Menu label={t("任务")} text={<span className="cut">{task.title}</span>} className="title">
-      {(close) => (
-        <>
-          <Entry
-            name={t("改名")}
-            on={false}
-            pick={() => {
-              close();
-              startNaming(task.id);
-            }}
-          />
-          {restful(task) && <Entry name={t("归档")} on={false} pick={() => archive(session, task.title)} />}
-        </>
-      )}
-    </Menu>
+    <button type="button" className="pick title" aria-haspopup="menu" title={task.title} onClick={menu} onContextMenu={menu}>
+      <span className="cut">{task.title}</span>
+      <Icon name="down" size={14} />
+    </button>
   );
 }
 

@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { ModeMenu } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
-import { ANYWHERE, inTask, type Shortcut } from "../keys.ts";
+import { ANYWHERE, inTask, ON_TASK, type Shortcut } from "../keys.ts";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { baseName } from "../parts/path.ts";
 import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
@@ -116,6 +116,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
       {page === "keys" && (
         <>
           <Keys list={ANYWHERE} />
+          <Keys title="当前任务" list={ON_TASK} />
           <Keys title="对话中" list={inTask(state.boot!.settings.enter)} />
         </>
       )}

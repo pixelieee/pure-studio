@@ -118,7 +118,7 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
     await own.see(".now");
     await own.run(`${more}.click()`);
     await own.see(".context .entry", "复制路径");
-    await own.is("[...document.querySelectorAll('.context .entry')].some(e => e.textContent.includes('移除项目'))", false);
+    await own.see(".context .entry:disabled", "移除项目（文件不动）运行中");
     await own.key("Escape");
     await own.gone(".context");
     await own.key("Escape");
