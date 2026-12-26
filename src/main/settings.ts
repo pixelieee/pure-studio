@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Settings } from "../shared/bridge.ts";
 
-const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [], pinned: [] };
+const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [], pinned: [], notify: true };
 
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
@@ -18,6 +18,7 @@ export function checkSettings(v: unknown): Settings {
     lang: one(o.lang, ["system", "zh", "en"], DEFAULTS.lang),
     archived: ids(o.archived),
     pinned: ids(o.pinned),
+    notify: o.notify !== false,
   };
 }
 

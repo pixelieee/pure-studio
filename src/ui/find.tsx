@@ -1,5 +1,5 @@
 // Ctrl+K: one box that finds a task in any project, archived ones too, and everything the window can do.
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { baseName } from "./sidebar.tsx";
@@ -66,7 +66,8 @@ export function Find({ state }: { state: State }): ReactNode {
   const box = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState("");
   const [at, setAt] = useState(0);
-  useEffect(() => box.current?.showModal(), []);
+  // Before the first frame: what is typed right after the shortcut must not go astray.
+  useLayoutEffect(() => box.current?.showModal(), []);
   const found = matching(tasks(state, t, lang), text).slice(0, text.trim() ? MOST : RECENT);
   const doing = matching(commands(state, t), text);
   const all = [...found, ...doing];

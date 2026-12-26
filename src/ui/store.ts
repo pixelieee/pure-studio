@@ -3,10 +3,12 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { asked, replied, unanswered } from "./asides.ts";
+import { noticeOf } from "./notices.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
+import { langOf, translator } from "./words.ts";
 
 declare global {
   interface Window {
@@ -158,6 +160,7 @@ async function list(id: string, project: string, elsewhere = false): Promise<voi
 
 export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
+  window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const project = boot.settings.projects[0] ?? null;
   set({ boot, project });
@@ -183,6 +186,8 @@ function onNews(news: TaskNews[]): void {
       };
     });
     const after = taskOf(n.task)!;
+    const notice = noticeOf(before.thread, after.thread);
+    if (notice) window.studio.notify(n.task, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
     // Known as soon as it is saved: should the process die now, the conversation can still be opened.
     if (!after.state?.session && after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) void refresh(n.task);
     if (before.thread.running && !after.thread.running) {

@@ -13,6 +13,12 @@ const bridge: Bridge = {
   mark: (project) => ipcRenderer.invoke("mark", project),
   changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
   reveal: (project) => ipcRenderer.invoke("reveal", project),
+  notify: (task, title, body) => ipcRenderer.send("notify", task, title, body),
+  onCalled: (listener) => {
+    const on = (_: unknown, task: string) => listener(task);
+    ipcRenderer.on("called", on);
+    return () => ipcRenderer.off("called", on);
+  },
   onNews: (listener) => {
     const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
     ipcRenderer.on("news", on);

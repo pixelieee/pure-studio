@@ -1,5 +1,6 @@
 // Every text of the interface. The Chinese text is the key, so a missing English one is a type error.
 // What people and models write is never translated.
+import type { Boot } from "../shared/bridge.ts";
 
 const EN = {
   新任务: "New task",
@@ -59,6 +60,8 @@ const EN = {
   收起: "Show less",
   回放: "Replay",
   暂停: "Pause",
+  做完或等我时通知: "Notify when done or waiting",
+  等你确认: "Needs you",
   引用: "Quote",
   去掉引用: "Remove quote",
   改名: "Rename",
@@ -162,6 +165,12 @@ const EN = {
 
 export type Word = keyof typeof EN;
 export type T = (word: Word) => string;
+
+/** The language of the window: the chosen one, or the system's. */
+export const langOf = (boot: Boot | null): "zh" | "en" => {
+  const { lang } = boot?.settings ?? {};
+  return lang === "zh" || lang === "en" ? lang : (boot?.locale ?? "zh").startsWith("zh") ? "zh" : "en";
+};
 
 export const translator =
   (lang: "zh" | "en"): T =>

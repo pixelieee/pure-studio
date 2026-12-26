@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { asked, replied, unanswered } from "../src/ui/asides.ts";
+import { noticeOf } from "../src/ui/notices.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 import { gist } from "../src/ui/todos.ts";
@@ -221,4 +222,20 @@ test("a message sent while a task runs keeps its answer, whichever comes first",
 test("a notice alone is not something the user said", () => {
   const t = run(user("go"), user([{ type: "text", text: '<notice source="swarm">\nw1 is done\n</notice>' }]));
   assert.deepEqual([t.items.length, t.running], [1, true]);
+});
+
+test("the user is told when a task needs them, is done or failed, and not when they stopped it", () => {
+  const thread = (over) => ({ ...EMPTY, running: true, ...over });
+  const text = { kind: "text", id: 1, text: "## 改好了 `a.ts`\n更多" };
+  assert.equal(noticeOf(thread(), thread({ items: [text] })), null);
+  const ask = { kind: "approve", id: "1", agent: "agent", tool: "shell", what: "npm test", permission: "exec", reason: "" };
+  assert.deepEqual(noticeOf(thread(), thread({ asks: [ask] })), { what: "等你确认", detail: "npm test" });
+  assert.equal(noticeOf(thread({ asks: [ask] }), thread({ asks: [ask] })), null);
+  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text] })), { what: "做完了", detail: "改好了 a.ts" });
+  const note = (note, tone) => ({ kind: "note", id: 2, note, tone, detail: "no route" });
+  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text, note("failed", "bad")] })), {
+    what: "失败了",
+    detail: "no route",
+  });
+  assert.equal(noticeOf(thread(), thread({ running: false, items: [text, note("interrupted", "plain")] })), null);
 });

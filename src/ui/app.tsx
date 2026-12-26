@@ -36,7 +36,7 @@ import {
   useStore,
 } from "./store.ts";
 import { Talk } from "./talk.tsx";
-import { translator, type Word } from "./words.ts";
+import { langOf, translator, type Word } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */
 function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
@@ -237,8 +237,7 @@ function Stage({ state }: { state: State }): ReactNode {
 
 function App(): ReactNode {
   const state = useStore();
-  const { settings, locale } = state.boot ?? {};
-  const lang = settings?.lang === "zh" || settings?.lang === "en" ? settings.lang : (locale ?? "zh").startsWith("zh") ? "zh" : "en";
+  const lang = langOf(state.boot);
   const words = useMemo(() => ({ t: translator(lang), lang }) as const, [lang]);
   useEffect(() => {
     document.documentElement.lang = lang;

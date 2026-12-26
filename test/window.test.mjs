@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,mark,onNews,pickProject,reveal,save,send,start,stop",
+    "ask,boot,changes,mark,notify,onCalled,onNews,pickProject,reveal,save,send,start,stop",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.equal(await app.run("window.open('file:///C:/') === null"), true);
@@ -449,7 +449,12 @@ test("the language and the look change at once and are kept", async () => {
     ),
     true,
   );
-  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en", archived: [], pinned: [] });
+  await app.click(".switch");
+  await app.see(".switch[aria-checked=false]");
+  assert.deepEqual(
+    { ...app.settings(), projects: [] },
+    { projects: [], theme: "light", lang: "en", archived: [], pinned: [], notify: false },
+  );
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {

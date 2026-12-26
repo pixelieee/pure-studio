@@ -13,6 +13,8 @@ export interface Settings {
   archived: string[];
   /** Sessions that stand above the projects, the latest pinned first. */
   pinned: string[];
+  /** Say when a task needs the user or is over, while another window is in front. */
+  notify: boolean;
 }
 
 export interface Boot {
@@ -56,5 +58,9 @@ export interface Bridge {
   changes(project: string, since?: string): Promise<FileChange[]>;
   /** Show a project's folder in the system's file manager. */
   reveal(project: string): Promise<void>;
+  /** Tell the user about a task, unless this window is in front. */
+  notify(task: string, title: string, body: string): void;
+  /** The user clicked what was told about a task. */
+  onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;
 }
