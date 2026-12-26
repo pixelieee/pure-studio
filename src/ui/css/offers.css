@@ -1,0 +1,38 @@
+/* The list over the message box, as wide as the box; its rows are those of the search. And the menu of its plus. */
+.say {
+  anchor-name: --say;
+}
+.offers {
+  position: fixed;
+  position-anchor: --say;
+  position-area: top center;
+  inset: auto;
+  width: auto;
+  /* Clear of the title bar. */
+  max-height: min(286px, 100% - 52px);
+  justify-self: stretch;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 50px rgba(0, 0, 0, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.14);
+}
+.adds + .menu {
+  width: 160px;
+}
+.offers .scroll {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+}
+.offers .hit {
+  height: 34px;
+  padding: 0 10px;
+}

@@ -36,5 +36,6 @@ const bridge: Bridge = {
     ipcRenderer.on("news", on);
     return () => ipcRenderer.off("news", on);
   },
+  findFiles: (project, text) => ipcRenderer.invoke("findFiles", project, text),
 };
 contextBridge.exposeInMainWorld("studio", bridge);

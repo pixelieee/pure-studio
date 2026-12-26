@@ -76,10 +76,10 @@ export const isTerminalKey = (e: KeyboardEvent): boolean => pressed(e, ["Ctrl", 
 
 /**
  * Run the shortcut for a key press, if there is one. An open menu or picture, and typing in an input method, keep
- * their keys.
+ * their keys. The list over the message box takes only those it needs.
  */
 export function press(e: KeyboardEvent, s: State): void {
-  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open, dialog[open]")) return;
+  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open:not(.offers), dialog[open]")) return;
   const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys));
   if (!hit) return;
   e.preventDefault();

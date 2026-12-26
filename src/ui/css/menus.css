@@ -26,7 +26,8 @@
   color: var(--ink);
 }
 .pick:hover:not(:disabled),
-.pick:has(+ :popover-open) {
+.pick:has(+ :popover-open),
+.round:has(+ :popover-open) {
   background: var(--hov);
   color: var(--ink);
 }

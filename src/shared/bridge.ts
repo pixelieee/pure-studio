@@ -96,4 +96,6 @@ export interface Bridge {
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;
+  /** Files of a project whose path fits some letters, the best first, a few at most. With "" the changed ones come first. */
+  findFiles(project: string, text: string): Promise<string[]>;
 }

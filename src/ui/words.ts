@@ -60,7 +60,7 @@ const EN = {
   打开所在文件夹: "Open folder",
   复制路径: "Copy path",
   去掉图片: "Remove picture",
-  添加图片: "Add pictures",
+  图片: "Pictures",
   终端: "Terminal",
   打开或收起终端: "Open or close the terminal",
   "已结束，按 Enter 重开": "It has ended. Press Enter to start again",

@@ -19,14 +19,17 @@ export function Menu({
   icon,
   className = "",
   disabled = false,
+  bare = false,
   onOpen,
   children,
 }: {
   label: string;
-  text: ReactNode;
+  text?: ReactNode;
   icon?: IconName;
   className?: string;
   disabled?: boolean;
+  /** The button is a round one with only its icon. */
+  bare?: boolean;
   onOpen?: () => void;
   children: (close: () => void) => ReactNode;
 }): ReactNode {
@@ -37,16 +40,16 @@ export function Menu({
     <>
       <button
         type="button"
-        className={`pick ${className}`}
+        className={`${bare ? "round" : "pick"} ${className}`}
         aria-label={label}
         title={label}
         disabled={disabled}
         popoverTarget={id}
         style={{ anchorName: anchor }}
       >
-        {icon && <Icon name={icon} size={15} />}
+        {icon && <Icon name={icon} size={bare ? 16 : 15} />}
         {text}
-        <Icon name="down" size={14} />
+        {!bare && <Icon name="down" size={14} />}
       </button>
       <div
         id={id}
