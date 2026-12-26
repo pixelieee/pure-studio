@@ -1,44 +1,82 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CELLS, Slosh } from "../src/ui/slosh.ts";
+import { PLACES, Slosh } from "../src/ui/slosh.ts";
 
-const surface = (w) => [...w.surface()];
-const [left, middle, right] = [0, CELLS / 2, CELLS - 1];
+/** Always the same small waves. */
+const chance = () => {
+  let seed = 7;
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+};
+const surface = (w) => [...w.surface()].filter((_, i) => i % 2 === 0);
+const [left, right] = [0, PLACES - 1];
 const run = (w, seconds) => {
   for (let t = 0; t < seconds; t += 1 / 60) w.step(1 / 60);
 };
 
 test("the water stays behind: a tank pulled to the right has it high on the left, then it swings back", () => {
-  const w = new Slosh();
-  w.push(400);
-  run(w, 0.4);
-  assert.ok(surface(w)[left] > 3 && surface(w)[right] < -3, `${surface(w)[left]} ${surface(w)[right]}`);
-  assert.ok(Math.abs(surface(w)[middle]) < 1);
-  // A wave needs 2 × 1000 px / 900 px a second to go there and back.
-  run(w, 1.1);
-  assert.ok(surface(w)[left] < -2 && surface(w)[right] > 2, `${surface(w)[left]} ${surface(w)[right]}`);
+  const w = new Slosh(chance());
+  w.push(600, 0);
+  run(w, 0.35);
+  let s = surface(w);
+  assert.ok(s[left] > 8 && s[right] < -8, `${s[left]} ${s[right]}`);
+  run(w, 0.75);
+  s = surface(w);
+  assert.ok(s[left] < -5 && s[right] > 5, `${s[left]} ${s[right]}`);
 });
 
-test("a steady speed moves nothing, and stopping swings the water the other way", () => {
-  const w = new Slosh();
+test("a steady speed moves nothing, nor does lifting still water, and a stop swings it the other way", () => {
+  const w = new Slosh(() => 0.5);
   run(w, 1);
+  w.push(0, -900);
   assert.ok(w.still);
-  w.push(-400);
+  w.push(-600, 0);
+  run(w, 0.35);
+  assert.ok(surface(w)[right] > 8 && surface(w)[left] < -8);
+});
+
+test("long waves run faster than short ones, so the same pull twice looks different", () => {
+  const w = new Slosh(chance());
+  w.push(900, 0);
   run(w, 0.4);
-  assert.ok(surface(w)[right] > 3 && surface(w)[left] < -3);
+  const first = surface(w);
+  run(w, 3);
+  w.push(900, 0);
+  run(w, 0.4);
+  assert.ok(Math.max(...surface(w).map((h, i) => Math.abs(h - first[i]))) > 4);
+});
+
+test("high waves have sharp crests and wide troughs", () => {
+  const w = new Slosh(() => 0.5);
+  w.push(2600, 0);
+  run(w, 0.3);
+  const s = surface(w);
+  assert.ok(Math.max(...s) > 1.1 * -Math.min(...s), `${Math.max(...s)} ${Math.min(...s)}`);
+});
+
+test("walls that suddenly stand further apart let the water fall to both sides", () => {
+  const w = new Slosh(() => 0.5);
+  w.resize(1800, true);
+  run(w, 0.25);
+  let s = surface(w);
+  assert.ok(s[PLACES / 2] > 8 && s[left] < -8 && s[right] < -8, `${s[left]} ${s[PLACES / 2]}`);
+  run(w, 0.75);
+  s = surface(w);
+  assert.ok(s[left] > 4 && Math.abs(s[left] - s[right]) < 1);
 });
 
 test("no water is lost, none is thrown out, and in the end it is still", () => {
-  const w = new Slosh();
+  const w = new Slosh(chance());
   for (let i = 0; i < 40; i++) {
-    w.push(i % 2 ? 9000 : -8000);
+    w.push(i % 2 ? 9000 : -8000, i % 5 ? 0 : 5000);
     w.resize(i % 3 ? 460 : 2400);
     run(w, 0.1);
-    assert.ok(surface(w).every((h) => Math.abs(h) <= 34));
+    const s = surface(w);
+    assert.ok(s.every((h) => Math.abs(h) <= 74));
+    assert.ok(Math.abs(s.reduce((a, b) => a + b, 0)) < 1);
   }
-  w.resize(1000);
-  run(w, 4);
-  assert.ok(Math.abs(surface(w).reduce((a, b) => a + b, 0)) < 5);
-  run(w, 16);
+  run(w, 25);
   assert.ok(w.still);
 });

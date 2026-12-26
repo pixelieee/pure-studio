@@ -1,68 +1,141 @@
-// Water in a tank that is moved: the shallow-water equations along one line, between two walls. No page in here.
-//
-//   du/dt = -g dh/dx - a - drag     what flows, pushed by the slope of the surface and by the tank's own acceleration
-//   dh/dt = -depth du/dx            what rises, where more flows in than out; so no water is ever lost
+// Water in a tank that is moved, as linear wave theory has it: the surface is a sum of standing waves between two
+// walls, and each of them swings at a pace of its own, frequency² = gravity k tanh(k depth). Long waves run ahead of
+// short ones, so the surface never takes the same shape twice. No page in here.
 //
 // Lengths are px of the page, times are seconds.
 
-export const CELLS = 96;
-/** How fast a wave runs, and how deep the tank is. Together they are the gravity: speed² / depth. */
-const SPEED = 900;
+/** At how many places the surface is told. */
+export const PLACES = 128;
+const WAVES = 44;
+/** Heavy enough to look like water in a tank as wide as the window: it swings there and back in about 1.5 s. */
+const GRAVITY = 6800;
 const DEPTH = 380;
-/** Per second: how soon the water calms down, and (px² per second) how much sooner the short waves do. */
-const DRAG = 0.9;
-const THICKNESS = 1800;
 /** The part of the tank's motion that the water feels. All of it would throw the water out of the window. */
-const FEEL = 0.06;
-/** The highest wave, in px; higher ones are pressed below it. */
-const TOP = 34;
+const FEEL = 0.15;
+/** How soon the longest wave dies down, per second, and how much sooner each shorter one does. */
+const [DRAG, DRAG_MORE] = [0.38, 0.1];
+/** From this steepness on waves break: the short ones lose what they have within a moment. */
+const BREAKS = 0.55;
+/** How much of a jolt goes into small waves that nobody can foresee. */
+const SPLASH = 0.35;
+/** Higher waves are drawn smaller as a whole, so that they keep their shape and come no higher than this. */
+const TOP = 74;
+/** How high the water stands in the middle when the walls are suddenly twice as far apart. */
+const SPILL = 60;
+/** The far edge of the surface follows the near one this much later. */
+const LAG = 0.075;
 /** Below this many px nobody sees a wave. */
 const STILL = 0.25;
 
+const waves = Array.from({ length: WAVES }, (_, i) => i + 1);
+
 export class Slosh {
-  /** How far the surface stands above its level in each cell, and what flows between the cells; none through the walls. */
-  readonly #high = new Float64Array(CELLS);
-  readonly #flow = new Float64Array(CELLS + 1);
-  readonly #seen = new Float32Array(CELLS);
-  #width = 1000;
+  /** Of each wave: how high it stands at the left wall, and how fast it rises there. */
+  readonly #high = new Float64Array(WAVES);
+  readonly #rise = new Float64Array(WAVES);
+  readonly #pace = new Float64Array(WAVES);
+  readonly #seen = new Float32Array(2 * PLACES);
+  readonly #random: () => number;
+  #width = 0;
 
-  resize(width: number): void {
+  /** `random` gives numbers from 0 to 1. */
+  constructor(random: () => number = Math.random) {
+    this.#random = random;
+    this.resize(1000);
+  }
+
+  /** The walls stand so far apart from now on. Where they went suddenly, the water falls to where it had no room. */
+  resize(width: number, suddenly = false): void {
+    const before = this.#width;
     this.#width = Math.max(100, width);
+    for (const n of waves) {
+      const k = (n * Math.PI) / this.#width;
+      this.#pace[n - 1] = Math.sqrt(GRAVITY * k * Math.tanh(k * DEPTH));
+    }
+    if (suddenly) this.#rise[1]! -= this.#pace[1]! * SPILL * Math.max(-1, Math.min(1, Math.log2(this.#width / before)));
   }
 
-  /** The tank got faster by so many px per second, to the right. The water stays behind. */
-  push(faster: number): void {
-    for (let i = 1; i < CELLS; i++) this.#flow[i]! -= faster * FEEL;
-  }
-
-  step(seconds: number): void {
-    const [high, flow] = [this.#high, this.#flow];
-    const cell = this.#width / CELLS;
-    // A wave must not cross a cell in one step.
-    const steps = Math.ceil((seconds * SPEED) / (cell * 0.5));
-    const dt = seconds / steps;
-    const pull = (dt * SPEED * SPEED) / DEPTH / cell;
-    const spread = (dt * THICKNESS) / (cell * cell);
-    for (let n = 0; n < steps; n++) {
-      let left = 0;
-      for (let i = 1; i < CELLS; i++) {
-        const now = flow[i]!;
-        flow[i] = now * (1 - DRAG * dt) - pull * (high[i]! - high[i - 1]!) + spread * (left - 2 * now + flow[i + 1]!);
-        left = now;
-      }
-      for (let i = 0; i < CELLS; i++) high[i]! -= ((dt * DEPTH) / cell) * (flow[i + 1]! - flow[i]!);
+  /** The tank got faster by so many px per second, to the right and downwards. The water stays behind. */
+  push(right: number, down: number): void {
+    const jolt = SPLASH * FEEL * Math.hypot(right, down);
+    for (const n of waves) {
+      const i = n - 1;
+      const pace = this.#pace[i]!;
+      // Under a steady pull the surface would be a slope; this is the share of wave n in a slope.
+      const share = n % 2 ? (4 * this.#width) / (GRAVITY * (Math.PI * n) ** 2) : 0;
+      // Moved upwards the water weighs more, and the waves that are there swing harder. Still water stays still.
+      const weight = this.#high[i]! / GRAVITY;
+      const chance = n > 5 ? (jolt * (this.#random() - 0.5) * 6) / n : 0;
+      this.#rise[i]! += pace * pace * FEEL * (share * right + weight * down) + chance * pace * 0.2;
     }
   }
 
-  /** How far the surface stands above its level in each cell, in px, from the left. The next call writes over it. */
+  step(seconds: number): void {
+    const breaking = Math.max(0, this.#steepness() - BREAKS);
+    for (const n of waves) {
+      const i = n - 1;
+      const [high, rise, pace] = [this.#high[i]!, this.#rise[i]!, this.#pace[i]!];
+      const fade = Math.exp(-seconds * (DRAG + DRAG_MORE * (n - 1) + breaking * n));
+      const [cos, sin] = [Math.cos(pace * seconds), Math.sin(pace * seconds)];
+      this.#high[i] = fade * (high * cos + (rise / pace) * sin);
+      this.#rise[i] = fade * (rise * cos - high * pace * sin);
+    }
+  }
+
+  #steepness(): number {
+    return waves.reduce((sum, n) => sum + (Math.abs(this.#high[n - 1]!) * n * Math.PI) / this.#width, 0);
+  }
+
+  /**
+   * How far the surface stands above its level, in px, at PLACES places from the left wall to the right one: at the
+   * near edge and at the far edge, in turns. The next call writes over it.
+   */
   surface(): Float32Array {
-    for (let i = 0; i < CELLS; i++) this.#seen[i] = TOP * Math.tanh(this.#high[i]! / TOP);
+    const near = this.#edge(0);
+    const far = this.#edge(LAG);
+    const highest = Math.max(...near.map(Math.abs), ...far.map(Math.abs));
+    const less = TOP / Math.hypot(TOP, highest);
+    for (let i = 0; i < PLACES; i++) {
+      this.#seen[2 * i] = near[i]! * less;
+      this.#seen[2 * i + 1] = far[i]! * less;
+    }
     return this.#seen;
+  }
+
+  /** The surface as it was `ago` seconds before. */
+  #edge(ago: number): number[] {
+    const was = waves.map((n) => {
+      const pace = this.#pace[n - 1]!;
+      return this.#high[n - 1]! * Math.cos(pace * ago) - (this.#rise[n - 1]! / pace) * Math.sin(pace * ago);
+    });
+    // The water also moves sideways, towards the crests: that makes them sharp and the troughs wide. More than 0.8
+    // would fold the surface over.
+    const side = Math.min(1, 0.8 / Math.max(0.01, this.#steepness()));
+    const at: [number, number][] = [];
+    for (let i = 0; i < PLACES; i++) {
+      let [x, y] = [i / (PLACES - 1), 0];
+      for (const n of waves) {
+        const angle = (n * Math.PI * i) / (PLACES - 1);
+        x -= (side * was[n - 1]! * Math.sin(angle)) / this.#width;
+        y += was[n - 1]! * Math.cos(angle);
+      }
+      at.push([x, y]);
+    }
+    const heights: number[] = [];
+    let j = 0;
+    for (let i = 0; i < PLACES; i++) {
+      const x = i / (PLACES - 1);
+      while (j < PLACES - 2 && at[j + 1]![0] < x) j++;
+      const [[x0, y0], [x1, y1]] = [at[j]!, at[j + 1]!];
+      heights.push(y0 + (y1 - y0) * Math.min(1, Math.max(0, (x - x0) / Math.max(1e-6, x1 - x0))));
+    }
+    // What came together at the crests is taken off everywhere: no water is ever lost.
+    const mean = heights.reduce((a, b) => a + b, 0) / PLACES;
+    return heights.map((y) => y - mean);
   }
 
   /** Nothing is left to see. */
   get still(): boolean {
-    const slow = (STILL * SPEED) / DEPTH;
-    return this.#high.every((h) => Math.abs(h) < STILL) && this.#flow.every((u) => Math.abs(u) < slow);
+    return waves.every((n) => Math.hypot(this.#high[n - 1]!, this.#rise[n - 1]! / this.#pace[n - 1]!) < STILL / Math.sqrt(n));
   }
 }

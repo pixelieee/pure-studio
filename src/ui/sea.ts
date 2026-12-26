@@ -1,6 +1,6 @@
 // Draws the water of the new-task page as it moves, on the graphics card. At rest the picture is the one that app.css
 // shows without this: the same two pieces of the logo, and the word, which changes its colour at the surface.
-import { CELLS, Slosh } from "./slosh.ts";
+import { PLACES, Slosh } from "./slosh.ts";
 import { SHAPE, VIEW } from "./word.tsx";
 
 /** The two pieces of the logo, by day and at night, as SVG (scripts/build.mjs puts them here). */
@@ -13,8 +13,10 @@ const PICTURE = { width: 842, height: 52, end: 90 };
 const SLOW_MS = 45;
 /** How long the window's speed is averaged; its place arrives in jumps. */
 const SMOOTH_S = 0.045;
-/** A window that is this many px further in one frame was put there, not dragged. */
-const JUMP = 260;
+/** A window that is this many px further or wider in one frame was put there by the system, not dragged. */
+const JUMP = 160;
+/** The water feels that as a push of so many px per second. Further than FAR it only came back from the taskbar. */
+const [SHOVE, FAR] = [1100, 9000];
 
 const CORNERS = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
@@ -26,18 +28,18 @@ uniform float ratio;   // pixels of the screen for one px
 uniform float level;   // where the surface is at rest, from the top
 uniform vec4 place;    // of the word: left, top, width, height
 uniform float time, wind;
-uniform float high[${CELLS}];
+uniform vec2 high[${PLACES}];
 uniform vec3 air, above, below;
 uniform sampler2D body, line, word;
 out vec4 colour;
 
-float cell(int i) { return high[clamp(i, 0, ${CELLS - 1})]; }
-// A round curve through the cells.
-float waves(float x) {
-  float at = x * ${CELLS}.0 - 0.5;
+vec2 cell(int i) { return high[clamp(i, 0, ${PLACES - 1})]; }
+// The near and the far edge of the surface: a round curve through the places.
+vec2 waves(float x) {
+  float at = x * ${PLACES - 1}.0;
   int i = int(floor(at));
   float f = at - floor(at);
-  float a = cell(i - 1), b = cell(i), c = cell(i + 1), d = cell(i + 2);
+  vec2 a = cell(i - 1), b = cell(i), c = cell(i + 1), d = cell(i + 2);
   return b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
 }
 // Slow waves of about a px that are always there.
@@ -46,15 +48,24 @@ float swell(float x) {
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * ratio - gl_FragCoord.y) / ratio;
-  float surface = level - waves(p.x / size.x) - wind * swell(p.x);
+  vec2 edges = waves(p.x / size.x);
+  float surface = level - edges.x - wind * swell(p.x);
+  float slope = (waves((p.x + 16.0) / size.x).x - waves((p.x - 16.0) / size.x).x) / 32.0;
   float depth = p.y - surface;
   // The light in the water wanders, but not right under the glass line.
   float light = 9.0 * sin(p.x / 210.0 + time * 0.55 + depth / 160.0) + 5.0 * sin(p.x / 118.0 - time * 0.8 + depth / 90.0);
-  float start = surface + 13.75;
+  // Deeper down the water moves less.
+  float start = mix(surface, level, smoothstep(0.0, 220.0, depth)) + 13.75;
   float deep = (p.y - start + wind * light * smoothstep(10.0, 120.0, depth)) / (size.y - start);
   vec3 water = texture(body, vec2(p.x / size.x, clamp(deep, 0.002, 0.998))).rgb;
   vec3 glass = texture(line, vec2(p.x / size.x, (depth + 12.25) / ${LINE.height}.0)).rgb;
+  // Light from the left: a wave is brighter on that side, near the surface.
+  water *= 1.0 + 0.16 * clamp(slope, -0.6, 0.6) * exp(-max(depth, 0.0) / 70.0);
   vec3 c = depth < -12.0 ? air : mix(glass, water, smoothstep(11.5, 13.5, depth));
+  // Where the far edge stands higher than the near one, the surface is seen from below, through the glass.
+  float behind = edges.y - edges.x;
+  float seen = smoothstep(0.0, 6.0, behind) * smoothstep(-behind - 0.7, -behind + 0.7, depth) * (1.0 - smoothstep(-1.5, 0.0, depth));
+  c = mix(c, mix(air, texture(body, vec2(p.x / size.x, 0.12)).rgb, 0.42), seen);
   vec2 w = (p - place.xy) / place.zw;
   if (all(greaterThan(w, vec2(0.0))) && all(lessThan(w, vec2(1.0))))
     c = mix(c, mix(above, below, clamp(depth * ratio + 0.5, 0.0, 1.0)), texture(word, w).a);
@@ -115,7 +126,7 @@ function painter(canvas: HTMLCanvasElement) {
     draw: (t: number, w: number, cells: Float32Array) => {
       gl.uniform1f(time, t);
       gl.uniform1f(wind, w);
-      gl.uniform1fv(high, cells);
+      gl.uniform2fv(high, cells);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
@@ -131,9 +142,17 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
   let glass: HTMLImageElement | null = null;
   let frame = 0;
   let over = false;
+  let wide = 0;
   let pause = 0;
   let [last, time, wind] = [0, 0, 0];
-  let [place, speed, felt] = [window.screenX, 0, 0];
+  /** Its middle, so that a wall that is pulled moves the water too. */
+  const middle = (): [number, number] => [window.screenX + window.outerWidth / 2, window.screenY + window.outerHeight / 2];
+  /** The window's place, its speed, and the speed that the water knows of; to the right and down. */
+  let place = middle();
+  let [speed, felt] = [
+    [0, 0],
+    [0, 0],
+  ];
 
   const draw = () => paint.draw(time, wind, water.surface());
   /** What depends on the size of the page. */
@@ -149,7 +168,8 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     paint.set("ratio", ratio);
     paint.set("level", at.top + at.height / 2 - box.top);
     paint.set("place", at.left - box.left, at.top - box.top, at.width, at.height);
-    water.resize(box.width);
+    water.resize(box.width, wide > 0 && Math.abs(box.width - wide) > JUMP);
+    wide = box.width;
     // The ends of the glass line as they are, the rest drawn out.
     const line = paper(canvas.width, LINE.height * ratio);
     const [w, h, e] = [line.canvas.width, line.canvas.height, LINE.end * ratio];
@@ -171,19 +191,22 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
     // The window's place says how fast it is dragged; a change of that speed is what the water feels.
-    const moved = window.screenX - place;
-    place = window.screenX;
+    const before = place;
+    place = middle();
+    const moved = place.map((p, i) => p - before[i]!);
     if (seconds > 0) {
-      const v = Math.abs(moved) > JUMP ? 0 : moved / seconds;
-      speed += (v - speed) * Math.min(1, seconds / SMOOTH_S);
-      water.push(speed - felt);
+      const way = Math.hypot(...moved);
+      const put = way > JUMP;
+      if (put && way < FAR) water.push((moved[0]! / way) * SHOVE, (moved[1]! / way) * SHOVE);
+      speed = speed.map((s, i) => s + ((put ? 0 : moved[i]! / seconds) - s) * Math.min(1, seconds / SMOOTH_S));
+      water.push(speed[0]! - felt[0]!, speed[1]! - felt[1]!);
       felt = speed;
       water.step(seconds);
     }
     const awake = document.hasFocus();
     wind += ((awake ? 1 : 0) - wind) * Math.min(1, seconds * 1.5);
     time += seconds;
-    const calm = water.still && Math.abs(speed) < 5;
+    const calm = water.still && Math.hypot(...speed) < 5;
     draw();
     // Behind other windows the water comes to rest, and nothing is computed any more.
     if (!calm) next();
@@ -196,7 +219,7 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
   const wake = () => {
     if (frame || pause || over || !glass) return;
     last = performance.now();
-    place = window.screenX;
+    place = middle();
     next();
   };
 
