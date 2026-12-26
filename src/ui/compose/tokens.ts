@@ -1,5 +1,6 @@
 // What a conversation has used, in numbers one can read at a glance. Pure functions over the agent's state.
 import type { AgentState } from "../../shared/protocol.ts";
+import type { Tokens } from "../../shared/usage.ts";
 
 /** How full the context is: `used` of `window` tokens, and the share in whole percent. */
 export interface Fullness {
@@ -24,7 +25,7 @@ export function fullness(agent: AgentState | null, packed?: Packed): Fullness | 
 }
 
 /** The share of the input that came from the cache, in whole percent; null when it is not told. */
-export function cached({ input, cacheRead }: AgentState["stats"]): number | null {
+export function cached({ input, cacheRead }: Partial<Tokens>): number | null {
   return input && cacheRead !== undefined ? Math.round((100 * cacheRead) / input) : null;
 }
 

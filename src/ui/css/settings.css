@@ -241,3 +241,6 @@
     border-radius: 2px;
   }
 }
+.setting > .mark {
+  margin-right: 12px;
+}

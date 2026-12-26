@@ -249,6 +249,32 @@ function prompt(content, images = []) {
   };
 }
 
+/** Some work on most days, with two models, and a conversation from before days were written down. */
+function usageOf(count) {
+  const days = [];
+  for (let back = count - 1; back >= 0; back--) {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    if (back % 7 === 2) continue;
+    const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    const input = 40000 + ((back * 7919) % 11) * 31000;
+    days.push({ day, provider: "openai", model: "fake-1", input, output: 9000, cacheRead: input * 0.8, cacheWrite: 0, turns: 4 });
+    if (back % 3 === 0)
+      days.push({ day, provider: "mine", model: "own-1", input: 21000, output: 2000, cacheRead: 0, cacheWrite: 0, turns: 1 });
+  }
+  days.push({ model: "fake-1", input: 500000, output: 12000, cacheRead: 0, cacheWrite: 0, turns: 9 });
+  const tasks = Array.from({ length: 8 }, (_, i) => ({
+    id: `u${i}`,
+    cwd: process.cwd(),
+    title: `任务 ${i + 1}`,
+    input: 900000 / (i + 1),
+    output: 20000,
+    cacheRead: 0,
+    cacheWrite: 0,
+  }));
+  return { days, tasks };
+}
+
 out({ type: "ready", provider: state.provider, model: state.model, cwd: process.cwd() });
 const input = readline.createInterface({ input: process.stdin });
 input.on("line", (line) => {
@@ -381,6 +407,8 @@ input.on("line", (line) => {
         loadable: true,
         problems: [],
       });
+    case "usage":
+      return reply({ type: "usage", ...usageOf(m.days), more: false, cut: 0 });
     case "sessions":
       return reply({
         type: "sessions",

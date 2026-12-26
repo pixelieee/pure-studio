@@ -20,6 +20,7 @@ import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
 import { Group } from "./rows.tsx";
 import { Services } from "./services.tsx";
+import { UsagePage } from "./usage.tsx";
 
 function Access({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -125,6 +126,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
       {page === "models" && <Services state={state} />}
       {page === "access" && <Access state={state} />}
       {page === "context" && config && <Context config={config} />}
+      {page === "usage" && <UsagePage state={state} />}
       {page === "instructions" && <InstructionFiles project={project} />}
       {page === "skills" && <Skills project={project} />}
       {page === "servers" && <Servers project={project} />}

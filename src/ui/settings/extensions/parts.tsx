@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { useWords } from "../../context.ts";
 import { exactLine } from "../../parts/exact.ts";
 import { Icon } from "../../parts/icons.tsx";
+import { Mark } from "../../parts/mark.tsx";
 import { Motion } from "../../parts/motion.tsx";
 import { Group } from "../rows.tsx";
 
@@ -54,8 +55,9 @@ export function Sources<T extends { source: string }>({
   );
 }
 
-/** `open`: pressing the name shows more. */
+/** `mark`: of an agent, before its name. `open`: pressing the name shows more. */
 export function Row({
+  mark,
   name,
   note,
   mono = false,
@@ -65,6 +67,7 @@ export function Row({
   brief = false,
   children,
 }: {
+  mark?: number;
   name: string;
   note?: string | undefined;
   mono?: boolean;
@@ -89,6 +92,7 @@ export function Row({
   );
   return (
     <div className={off ? "setting is-off" : "setting"}>
+      {mark !== undefined && <Mark of={mark} size={28} />}
       {open ? (
         <button type="button" className="said link" onClick={open}>
           {said}

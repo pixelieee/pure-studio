@@ -124,7 +124,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
   return (
     <>
       <Group>
-        <Row name={t("主 agent")} note={overruled(model) || t("和你对话，把活分给其他 agent")}>
+        <Row mark={-1} name={t("主 agent")} note={overruled(model) || t("和你对话，把活分给其他 agent")}>
           <ModelOf
             name={t("主 agent")}
             models={models}
@@ -141,7 +141,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
           .map((a) => {
             const [name, note] = BUILT_IN[a.name] ?? [];
             return (
-              <Row key={a.name} name={name ? t(name) : a.name} note={note ? t(note) : a.description}>
+              <Row key={a.name} mark={agents.indexOf(a)} name={name ? t(name) : a.name} note={note ? t(note) : a.description}>
                 {modelOf(a, name ? t(name) : a.name)}
               </Row>
             );
@@ -159,7 +159,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
             writing === a.name && a.version ? (
               form(a)
             ) : (
-              <Row key={a.name} name={a.name} note={a.description} brief>
+              <Row key={a.name} mark={agents.indexOf(a)} name={a.name} note={a.description} brief>
                 {/* A project's agent runs on the model of the main agent. */}
                 {a.source === "user" && modelOf(a, a.name)}
                 {a.version && (

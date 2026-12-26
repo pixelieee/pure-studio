@@ -2,9 +2,10 @@
 import { type ReactNode, useMemo } from "react";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
+import { Mark } from "../parts/mark.tsx";
 import { place } from "./place.ts";
 import type { Message, Worker } from "./swarm.ts";
-import { Mark, Sign } from "./worker.tsx";
+import { Sign } from "./worker.tsx";
 
 /** What stands in a node beside its name; its sign is the last. */
 const BESIDE = 42;

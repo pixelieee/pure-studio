@@ -2,6 +2,7 @@
 import { type Settings, SIZES } from "../../shared/bridge.ts";
 import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
+import type { UsageReport } from "../../shared/usage.ts";
 import { ask, askAgent, atHand, awake, measure, renew, sized, spare, stateOf, warm } from "./processes.ts";
 import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
@@ -116,6 +117,11 @@ export async function loadSkills(): Promise<void> {
 export function aim(project: string): void {
   set({ project });
   void warm(project);
+}
+
+/** What was used in the last `days` days, in all projects. */
+export async function usageOf(days: number): Promise<UsageReport> {
+  return (await askAgent({ type: "usage", days })) as unknown as UsageReport;
 }
 
 export async function loadConfig(): Promise<void> {

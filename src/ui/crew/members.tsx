@@ -1,10 +1,11 @@
 // The workers as a list: the part each was given, and what it does now or what came of it.
 import { memo, type ReactNode } from "react";
 import { useWords } from "../context.ts";
+import { Mark } from "../parts/mark.tsx";
 import { duration } from "../words.ts";
 import { useNow } from "./now.ts";
 import { busy, type Worker } from "./swarm.ts";
-import { doing, Mark, Sign } from "./worker.tsx";
+import { doing, Sign } from "./worker.tsx";
 
 /** How long it took, or has been at it. */
 function Took({ worker }: { worker: Worker }): ReactNode {

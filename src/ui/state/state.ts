@@ -77,6 +77,7 @@ export type Page =
   | "models"
   | "access"
   | "context"
+  | "usage"
   | "instructions"
   | "skills"
   | "servers"

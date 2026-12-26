@@ -200,3 +200,25 @@ test("the settings have their own sidebar, and the way back leads to what was in
   await app.click("nav .row", "Back");
   await app.see("nav .row", "New task");
 });
+
+test("the usage page shows the days, what is pointed at, and the tasks that used the most", async () => {
+  await app.click("nav .row", "Settings");
+  await app.click("nav .row", "Usage");
+  await app.is("document.querySelectorAll('.plot i').length", 30);
+  const sum = await app.run("document.querySelector('.spent strong').innerText");
+  // Today: 40000 in and 9000 out with one model, 21000 and 2000 with the other.
+  const [x, y] = await app.run(
+    "(() => { const r = [...document.querySelectorAll('.plot i')].at(-1).getBoundingClientRect(); return [r.x + r.width / 2, r.y + 4]; })()",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.is("document.querySelector('.spent strong').innerText", "72k");
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+  await app.is("document.querySelector('.spent strong').innerText", sum);
+  await app.see(".hint", "Older conversations do not say when: their 512k tokens are not counted here.");
+  await app.is("[...document.querySelectorAll('.shares .said')].map(e => e.firstChild.data)", ["fake-1", "own-1"]);
+  await app.click(".spent .seg button", "7");
+  await app.is("document.querySelectorAll('.plot i').length", 7);
+  await app.gone(".setting", "任务 8");
+  await app.click(".more-rows", "Show 3 more");
+  await app.see(".setting", "任务 8");
+});

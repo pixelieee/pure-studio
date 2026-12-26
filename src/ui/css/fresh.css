@@ -60,10 +60,6 @@
   bottom: 0;
   background: var(--air);
 }
-.unseen {
-  position: absolute;
-  clip-path: inset(50%);
-}
 /* The project and the message in one frame: what is asked, and where. */
 .frame {
   width: 100%;

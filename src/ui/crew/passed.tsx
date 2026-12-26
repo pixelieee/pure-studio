@@ -2,12 +2,12 @@
 import { memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
+import { Mark } from "../parts/mark.tsx";
 import { failureIn } from "../talk/failures.ts";
 import { Prose } from "../talk/prose.tsx";
 import { clock } from "../words.ts";
 import { opening } from "./gist.ts";
 import type { Message } from "./swarm.ts";
-import { Mark } from "./worker.tsx";
 
 /** `from`: the place of the worker who said it, -1 for the main agent and the user. `width`: of the list; the words wrap by it. */
 export const Said = memo(function Said({

@@ -2,6 +2,7 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
+import { Mark } from "../parts/mark.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { front, useStore } from "../state/state.ts";
 import { openWorker, tabInFront } from "../state/view.ts";
@@ -9,7 +10,7 @@ import type { Mate } from "../talk/thread.ts";
 import { duration } from "../words.ts";
 import { Far } from "./far.tsx";
 import { useNow } from "./now.ts";
-import { doing, Mark, Sign } from "./worker.tsx";
+import { doing, Sign } from "./worker.tsx";
 
 /** More than these have a line above them that says how far they are, and that folds them. */
 const FEW = 6;

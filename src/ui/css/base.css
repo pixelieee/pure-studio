@@ -207,3 +207,9 @@ textarea:focus-visible {
     transform: rotate(1turn);
   }
 }
+/* Only for who has the page read out. */
+.unseen {
+  position: fixed;
+  top: 0;
+  clip-path: inset(50%);
+}
