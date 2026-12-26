@@ -6,9 +6,7 @@ import { useWords } from "../context.ts";
 import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
-import { Middle } from "../parts/middle.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { baseName } from "../parts/path.ts";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, fold, newTask, openSaved, show } from "../state/tasks.ts";
 import { openSettings, openWorker } from "../state/view.ts";
@@ -16,6 +14,7 @@ import { age, showMore } from "../words.ts";
 import { useGlide } from "./glide.ts";
 import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
+import { ProjectName, useProjectName } from "./project-name.tsx";
 import { projectActions, taskActions } from "./side-actions.ts";
 import { arrange, foremost, pinnedOf, type Row } from "./side-order.ts";
 import { useOneStop, walk } from "./walk.ts";
@@ -37,7 +36,7 @@ function Line({
   children: ReactNode;
 }): ReactNode {
   const { t } = useWords();
-  const { on, card } = usePeek(title, baseName(project), stands);
+  const { on, card } = usePeek(title, useProjectName(project), stands);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the row inside is the control; this only adds its menu
     <div className="line" {...on} onContextMenu={(e) => openMenu(e, actions)}>
@@ -184,7 +183,7 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
         <button type="button" className="folder" aria-expanded={!folded} onClick={() => fold(path)}>
           <Icon name="folder" size={16} />
           <Icon name="down" size={16} />
-          <Middle text={baseName(path)} />
+          <ProjectName path={path} />
         </button>
         <IconButton name="more" size={15} label={t("更多")} className="small" onClick={more} />
         <IconButton name="plus" size={15} label={t("新任务")} className="small" onClick={() => newTask(path)} />

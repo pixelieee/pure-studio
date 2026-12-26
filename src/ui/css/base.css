@@ -87,6 +87,32 @@ pre,
 .lines {
   font: 400 12.5px / 20px var(--mono);
 }
+/* A project that shares its name, and the folder that tells it from the other (side/project-name.tsx). A long name gives way before the folder. */
+.named {
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.named > .cut {
+  flex: none;
+}
+.named > .middle {
+  min-width: 72px;
+}
+.named > .middle + small {
+  flex: none;
+  max-width: 72px;
+}
+.named > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
 /* Words that lose their middle where there is no room (parts/middle.tsx). */
 .middle {
   position: relative;

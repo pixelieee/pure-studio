@@ -54,6 +54,11 @@ header .cut {
 .crumb:has(.middle) {
   min-width: 96px;
 }
+/* With the folder that tells it from another one it stays readable. */
+.crumb:has(.named) {
+  flex: none;
+  max-width: 160px;
+}
 .thin {
   flex: none;
   opacity: 0.6;

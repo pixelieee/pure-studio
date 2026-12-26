@@ -24,14 +24,13 @@ import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
-import { Middle } from "./parts/middle.tsx";
 import { Motion } from "./parts/motion.tsx";
-import { baseName } from "./parts/path.ts";
 import { Count, total } from "./review/review.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
 import { Settings } from "./settings/settings.tsx";
 import { Welcome } from "./settings/welcome.tsx";
 import { GoneNote } from "./side/gone.tsx";
+import { ProjectName } from "./side/project-name.tsx";
 import { taskActions } from "./side/side-actions.ts";
 import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
@@ -101,7 +100,7 @@ function Header({ state }: { state: State }): ReactNode {
       {task && !state.settings && (
         <>
           <span className="crumb">
-            <Middle text={baseName(task.project)} />
+            <ProjectName path={task.project} />
           </span>
           <span className="crumb thin">/</span>
           {state.worker ? (

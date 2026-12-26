@@ -4,9 +4,8 @@ import { ModeMenu } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
 import { ANYWHERE, inTask, ON_TASK, type Shortcut } from "../keys.ts";
 import { Menu } from "../parts/menu.tsx";
-import { Middle } from "../parts/middle.tsx";
-import { baseName } from "../parts/path.ts";
 import { ProjectEntries } from "../side/project-entries.tsx";
+import { ProjectName } from "../side/project-name.tsx";
 import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
@@ -68,7 +67,7 @@ function Projects({ state }: { state: State }): ReactNode {
   const { projects } = state.boot!.settings;
   if (projects.length < 2 || !state.project) return null;
   return (
-    <Menu label={t("项目")} text={<Middle text={baseName(state.project)} />} icon="folder">
+    <Menu label={t("项目")} text={<ProjectName path={state.project} />} icon="folder">
       {(close) => (
         <ProjectEntries
           projects={projects}

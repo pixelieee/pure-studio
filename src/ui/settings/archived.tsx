@@ -1,7 +1,7 @@
 // The tasks that were put out of sight, by project, each with the way back.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
-import { baseName } from "../parts/path.ts";
+import { nameAmong } from "../parts/path.ts";
 import type { State } from "../state/state.ts";
 import { bringBack, openSaved } from "../state/tasks.ts";
 import { age } from "../words.ts";
@@ -17,7 +17,7 @@ export function Archived({ state }: { state: State }): ReactNode {
     .filter((g) => g.tasks.length);
   if (!groups.length) return <p className="none">{t("没有归档的任务")}</p>;
   return groups.map(({ project, tasks }) => (
-    <Group key={project} title={baseName(project)}>
+    <Group key={project} title={nameAmong(project, projects)}>
       {tasks.map((s) => (
         <div key={s.id} className="setting">
           <button type="button" className="said link" onClick={() => void openSaved(s, project)}>

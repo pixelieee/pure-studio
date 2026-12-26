@@ -2,14 +2,15 @@
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Motion } from "../parts/motion.tsx";
-import { baseName } from "../parts/path.ts";
 import type { Gone } from "../state/state.ts";
 import { takeBack } from "../state/undo.ts";
+import { useProjectName } from "./project-name.tsx";
 
 export function GoneNote({ gone, kind }: { gone: Gone | null; kind: "grow" | "float" }): ReactNode {
   const { t, lang } = useWords();
+  const removed = useProjectName(gone?.kind === "project" ? gone.path : "");
   const said = (gone: Gone): string => {
-    if (gone.kind === "project") return `${t("已移除")} · ${baseName(gone.path)}`;
+    if (gone.kind === "project") return `${t("已移除")} · ${removed}`;
     const [first, ...more] = gone.tasks;
     return `${t("已归档")}${more.length ? ` ${more.length + 1}${lang === "zh" ? " 个" : ""}` : ` · ${first?.title}`}`;
   };

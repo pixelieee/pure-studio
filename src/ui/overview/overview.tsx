@@ -12,6 +12,7 @@ import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/review.tsx";
+import { useProjectName } from "../side/project-name.tsx";
 import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration } from "../words.ts";
@@ -75,13 +76,14 @@ function Part({ name, children }: { name: string; children: ReactNode }): ReactN
 
 function Place({ task, about, leave }: { task: Task; about: About; leave: (then: () => void) => () => void }): ReactNode {
   const { t, lang } = useWords();
+  const where = useProjectName(task.project);
   const on = about.servers.filter((s) => s.state === "ready").length;
   const all = about.servers.filter((s) => s.state !== "off").length;
   return (
     <Part name={t("环境")}>
       <Row
         icon={<Icon name="folder" />}
-        name={baseName(task.project)}
+        name={where}
         hint={task.project}
         open={leave(() => void window.studio.reveal(task.project).catch(() => {}))}
       />

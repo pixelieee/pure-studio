@@ -2,7 +2,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
-import { baseName } from "./parts/path.ts";
+import { nameAmong } from "./parts/path.ts";
 import { pagesFor } from "./settings/pages.ts";
 import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
@@ -35,11 +35,11 @@ function tasks(state: State, t: T, lang: "zh" | "en"): Hit[] {
     .flatMap((p) => (state.saved[p] ?? []).filter((s) => !here.has(s.id)).map((s) => ({ s, p })))
     .sort((a, b) => Number(away.has(a.s.id)) - Number(away.has(b.s.id)) || b.s.updated - a.s.updated);
   return [
-    ...state.tasks.toReversed().map((k) => ({ key: k.id, name: k.title, note: baseName(k.project), run: () => show(k.id) })),
+    ...state.tasks.toReversed().map((k) => ({ key: k.id, name: k.title, note: nameAmong(k.project, projects), run: () => show(k.id) })),
     ...saved.map(({ s, p }) => ({
       key: s.id,
       name: s.title,
-      note: `${baseName(p)} · ${away.has(s.id) ? t("已归档") : age(s.updated, time, lang)}`,
+      note: `${nameAmong(p, projects)} · ${away.has(s.id) ? t("已归档") : age(s.updated, time, lang)}`,
       run: () => void openSaved(s, p),
     })),
   ];
@@ -135,7 +135,7 @@ export function Find({ state }: { state: State }): ReactNode {
     (h): Hit => ({
       key: `said ${h.id}`,
       name: h.title,
-      note: `${baseName(h.cwd)} · ${age(h.updated, Date.now(), lang)}`,
+      note: `${nameAmong(h.cwd, state.boot!.settings.projects)} · ${age(h.updated, Date.now(), lang)}`,
       line: <Marked line={h.line} marks={h.marks} />,
       run: () => void openAt(h, text),
     }),

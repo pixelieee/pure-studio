@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from
 import type { UsageReport } from "../../shared/usage.ts";
 import { cached, short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
-import { baseName } from "../parts/path.ts";
+import { nameAmong } from "../parts/path.ts";
 import { Seg } from "../parts/seg.tsx";
 import { usageOf } from "../state/settings.ts";
 import { reason, type State } from "../state/state.ts";
@@ -146,7 +146,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
             const name = (
               <>
                 {task.title || "…"}
-                <small>{baseName(task.cwd)}</small>
+                <small>{nameAmong(task.cwd, state.boot!.settings.projects)}</small>
               </>
             );
             return (

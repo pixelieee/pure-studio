@@ -4,9 +4,8 @@ import { Composer } from "../compose/composer.tsx";
 import { useWords } from "../context.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { Menu } from "../parts/menu.tsx";
-import { Middle } from "../parts/middle.tsx";
-import { baseName } from "../parts/path.ts";
 import { ProjectEntries } from "../side/project-entries.tsx";
+import { ProjectName } from "../side/project-name.tsx";
 import { type } from "../state/messages.ts";
 import type { State } from "../state/state.ts";
 import { addProject, newTask } from "../state/tasks.ts";
@@ -63,7 +62,7 @@ export function Fresh({ state }: { state: State }): ReactNode {
       <div className="frame">
         <div className="where">
           {projects.length ? (
-            <Menu label={t("项目")} text={<Middle text={baseName(state.project ?? "")} />} icon="folder">
+            <Menu label={t("项目")} text={<ProjectName path={state.project ?? ""} />} icon="folder">
               {(close) => (
                 <ProjectEntries
                   projects={projects}
