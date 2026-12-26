@@ -179,6 +179,21 @@ test("the line of a running task opens to every step so far, and closes again", 
   await app.see(".item:last-child .note", "已停止");
 });
 
+test("a model that is chosen while a task runs is used from the next turn on", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.click(".pick.gives", "fake-1");
+  await app.click(".gives + .menu .entry", "Fake 2");
+  await app.see(".pick.gives", "fake-2");
+  await app.see(".pick.gives", "下一轮生效");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+  await app.gone(".pick.gives", "下一轮生效");
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".item:last-child .prose", "fake-2");
+});
+
 test("what the user opened while a task ran stays open when it is over", async () => {
   await start("看一眼");
   await app.see(".ask .once");

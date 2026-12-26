@@ -35,7 +35,6 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now", "npm test");
-  await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
   await app.click(".pick", "计划模式");
   await app.click(".entry", "全自动");
   // The menu makes room for the question, which stands in the middle of the window over the shaded page.

@@ -7,6 +7,7 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { Seg } from "../parts/seg.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { configure, loadModels } from "../state/settings.ts";
+import type { Task } from "../state/state.ts";
 import type { Word } from "../words.ts";
 
 const MODES: [Mode, Word, Word, IconName][] = [
@@ -174,19 +175,34 @@ export function Models({
   );
 }
 
-export function ModelPicker({ agent, models, running }: { agent: AgentState; models: ModelEntry[] | null; running: boolean }): ReactNode {
+/** `next`: what was chosen while the turn runs, for the one after it. */
+export function ModelPicker({
+  agent: now,
+  models,
+  next,
+}: {
+  agent: AgentState;
+  models: ModelEntry[] | null;
+  next: Task["next"];
+}): ReactNode {
   const { t } = useWords();
+  const slash = next?.model?.indexOf("/") ?? -1;
+  const agent: AgentState = {
+    ...now,
+    ...(next?.model && { provider: next.model.slice(0, slash), model: next.model.slice(slash + 1) }),
+    ...(next?.effort && { effort: next.effort }),
+  };
   return (
     <Menu
-      label={t(running ? "任务结束后才能换模型" : "模型")}
+      label={t(next ? "下一轮生效" : "模型")}
       text={
         <>
           <span className="cut">{short(agent.model ?? "")}</span>
           {agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
+          {next && <span className="level">{t("下一轮生效")}</span>}
         </>
       }
       className="gives"
-      disabled={running}
       onOpen={() => void loadModels()}
     >
       {(close) => <Models agent={agent} models={models} close={close} />}

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange } from "../../shared/bridge.ts";
 import type { Config } from "../../shared/config.ts";
-import type { AgentState, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
+import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
 import type { Swarm } from "../crew/swarm.ts";
 import type { Talks } from "../crew/talks.ts";
@@ -33,6 +33,8 @@ export interface Task {
   /** What the user is writing to its workers, by name. */
   aimed?: Record<string, string>;
   state: AgentState | null;
+  /** The model it goes on with once this turn is over: pure changes it only at rest. */
+  next?: { model?: string; effort?: Effort };
   /** Its process runs. */
   live: boolean;
   /** It finished while another task was in front. */

@@ -125,7 +125,7 @@ export function Composer({ state }: { state: State }): ReactNode {
             e.target.value = "";
           }}
         />
-        {agent && <ModelPicker agent={agent} models={state.models} running={running} />}
+        {agent && <ModelPicker agent={agent} models={state.models} next={task?.next} />}
         {state.trouble && (
           <span className="trouble cut" role="alert" title={state.trouble}>
             {state.trouble}

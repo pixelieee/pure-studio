@@ -55,6 +55,9 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
   const id = task?.id ?? spare?.id;
   if (!id) return;
   set({ trouble: "" });
+  const { model, effort } = patch;
+  if (task?.thread.running && (model || effort))
+    return change(id, (t) => ({ ...t, next: { ...(model ? {} : t.next), ...(model && { model }), ...(effort && { effort }) } }));
   try {
     if (task) await awake(task);
     const next = await ask(id, { type: "set", ...patch });
@@ -64,6 +67,18 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
   } catch (e) {
     set({ trouble: reason(e) });
   }
+}
+
+/** Use the model that was chosen while the turn ran. A message that waited has begun the next turn: then after that one. */
+export async function turnOver(id: string): Promise<void> {
+  const { next } = taskOf(id) ?? {};
+  if (!next) return;
+  const now = await ask(id, { type: "set", ...next }).catch((e) => {
+    if (reason(e) !== "busy") set({ trouble: reason(e) });
+    return reason(e) === "busy" ? undefined : null;
+  });
+  if (now === undefined) return;
+  change(id, ({ next: _, ...t }) => (now ? { ...t, state: sized(t.state, now), mended: t.mended || !!next.model } : t));
 }
 
 export async function loadModels(): Promise<void> {

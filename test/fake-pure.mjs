@@ -267,6 +267,7 @@ input.on("line", (line) => {
     case "state":
       return reply(state);
     case "set":
+      if (running && (m.model || m.effort)) return reply({ type: "error", message: "busy" });
       if (m.model === "fake/gone") return reply({ type: "error", message: "no such model" });
       if (m.model) state.model = m.model.replace(/^fake\//, "");
       Object.assign(state, m.effort && { effort: m.effort }, m.mode && { mode: m.mode });

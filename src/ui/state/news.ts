@@ -7,6 +7,7 @@ import { langOf, translator } from "../words.ts";
 import { marks } from "./marks.ts";
 import { noticeOf } from "./notices.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
+import { turnOver } from "./settings.ts";
 import { change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
 import { load, wanted } from "./view.ts";
@@ -59,11 +60,13 @@ function onNews(news: TaskNews[]): void {
     if (before.thread.running && !after.thread.running) {
       const told = tell(n.task);
       if (after.live) {
-        void refresh(n.task).then(() => {
-          void told.then(() => suggest(n.task));
-          void christen(n.task).then(() => list(n.task, after.project));
-          settle();
-        });
+        void turnOver(n.task)
+          .then(() => refresh(n.task))
+          .then(() => {
+            void told.then(() => suggest(n.task));
+            void christen(n.task).then(() => list(n.task, after.project));
+            settle();
+          });
       }
     }
   }
