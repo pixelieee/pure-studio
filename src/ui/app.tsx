@@ -8,24 +8,23 @@ import { Find } from "./find.tsx";
 import { press } from "./keys.ts";
 import { SidePane } from "./pane/pane.tsx";
 import { ContextMenu } from "./parts/context-menu.tsx";
-import { Icon, IconButton, type IconName, Spinner } from "./parts/icons.tsx";
+import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Entry, Menu } from "./parts/menu.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { Count, total } from "./review/review.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
-import { Welcome } from "./settings/services.tsx";
 import { Settings } from "./settings/settings.tsx";
+import { Welcome } from "./settings/welcome.tsx";
 import { baseName, Sidebar } from "./side/sidebar.tsx";
-import { Sea } from "./start/word.tsx";
-import { type } from "./state/messages.ts";
+import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
 import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
-import { addProject, archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
+import { archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
 import { canGo, find, go, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
-import { langOf, translator, type Word } from "./words.ts";
+import { langOf, translator } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */
 function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
@@ -75,7 +74,7 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 function Header({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const task = front(state);
-  const tools = !!state.boot?.settings.projects.length && !needsKey(state);
+  const tools = !!state.boot && state.asked && !needsKey(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
@@ -127,83 +126,6 @@ function Header({ state }: { state: State }): ReactNode {
 /** Nothing can be asked before there is a service to ask. */
 const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
 
-/** Ways to begin. A click writes one into the message box; it is not sent. */
-const IDEAS: [Word, IconName][] = [
-  ["带我看懂这个项目", "book"],
-  ["审查还没提交的改动", "eye"],
-  ["找一个不稳定的测试，查清原因", "find"],
-];
-
-function Fresh({ state }: { state: State }): ReactNode {
-  const { t } = useWords();
-  const projects = state.boot?.settings.projects ?? [];
-  // Until the agent has said whether it has a key, the first window shows neither question.
-  if (!projects.length && !state.asked) return null;
-  if (!projects.length)
-    return (
-      <div className="fresh">
-        <img src="icon.svg" alt="" width="96" height="96" />
-        <h1>Pure Studio</h1>
-        <p>{t("打开一个文件夹就能开始。")}</p>
-        <button type="button" className="main" onClick={() => void addProject()}>
-          {t("打开文件夹")}
-        </button>
-      </div>
-    );
-  return (
-    <div className="fresh begin">
-      <h1 className="unseen">{t("接下来做什么")}</h1>
-      <Sea />
-      <div className="ideas">
-        {IDEAS.map(([idea, icon]) => (
-          <button
-            key={idea}
-            type="button"
-            onClick={() => {
-              type(t(idea));
-              document.getElementById("message")?.focus();
-            }}
-          >
-            <Icon name={icon} />
-            {t(idea)}
-          </button>
-        ))}
-      </div>
-      <div className="frame">
-        <div className="where">
-          <Menu label={t("项目")} text={baseName(state.project ?? "")} icon="folder">
-            {(close) => (
-              <>
-                {projects.map((p) => (
-                  <Entry
-                    key={p}
-                    name={baseName(p)}
-                    note={p}
-                    on={p === state.project}
-                    pick={() => {
-                      close();
-                      newTask(p);
-                    }}
-                  />
-                ))}
-                <Entry
-                  name={t("打开文件夹")}
-                  on={false}
-                  pick={() => {
-                    close();
-                    void addProject();
-                  }}
-                />
-              </>
-            )}
-          </Menu>
-        </div>
-        <Composer state={state} />
-      </div>
-    </div>
-  );
-}
-
 function Stage({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const task = front(state);
@@ -221,7 +143,7 @@ function Stage({ state }: { state: State }): ReactNode {
         <Spinner label={t("正在打开")} />
       </div>
     );
-  if (!task) return needsKey(state) ? <Welcome /> : <Fresh state={state} />;
+  if (!task) return needsKey(state) ? <Welcome state={state} /> : <Fresh state={state} />;
   return (
     <>
       <section className="front" aria-label={state.worker || task.title}>
@@ -282,7 +204,7 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const side = !!state.settings || (state.side && state.boot.settings.projects.length > 0 && !needsKey(state));
+  const side = !!state.settings || (state.side && state.asked && !needsKey(state));
   return (
     <WordsContext value={words}>
       <ContextMenu />

@@ -55,8 +55,9 @@ export function noHints(): void {
   set({ tasks: state.tasks.map(({ hint: _, ...t }) => t) });
 }
 
-export async function addProject(): Promise<void> {
-  const dir = await window.studio.pickProject();
+/** `folder`: one that was dropped here; without it the user is asked for one. */
+export async function addProject(folder?: File): Promise<void> {
+  const dir = await (folder ? window.studio.dropProject(folder) : window.studio.pickProject());
   if (!dir || !state.boot) return;
   const projects = [...new Set([dir, ...state.boot.settings.projects])];
   set({ boot: { ...state.boot, settings: { ...state.boot.settings, projects } } });

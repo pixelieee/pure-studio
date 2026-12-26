@@ -30,16 +30,36 @@ const setups = () =>
     .split("\n")
     .map((l) => JSON.parse(l));
 
+test("the button of the first page is in sight without scrolling, also for a service of one's own", async () => {
+  await app.see("h1", "欢迎使用 Pure Studio");
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await app.click(".pickone button", "其他兼容接口");
+  await app.see("input[name=baseURL]");
+  await app.is("document.querySelector('.go').getBoundingClientRect().bottom < innerHeight", true);
+  await app.click(".pickone button", "OpenAI");
+  await app.see(".field a", "获取密钥");
+  await app.call("Emulation.clearDeviceMetricsOverride");
+});
+
 test("the first page asks for a key; a refused one says why; then for a folder", async () => {
   await app.see("h1", "欢迎使用 Pure Studio");
   assert.equal(await app.run("document.querySelector('.form .main').disabled"), true);
   assert.equal(await app.run("document.querySelector('input[name=key]').type"), "password");
   await fill("key", "bad");
   await app.click(".form .main");
-  await app.see(".form .trouble", "that is no key");
+  await app.see(".form .trouble", "密钥无效，请检查是否复制完整");
+  await app.is('document.querySelector("input[name=key]").getAttribute("aria-invalid")', "true");
+  await app.is(
+    'document.activeElement.name + ":" + (document.activeElement.selectionEnd - document.activeElement.selectionStart)',
+    "key:3",
+  );
+  await app.click(".form .words");
+  await app.see(".form .original", "that is no key");
   await fill("key", "good");
   await app.click(".form .main");
-  await app.see(".main", "打开文件夹");
+  // Without a folder it is the same page as later on, and the folder is asked for in its place.
+  await app.see(".begin .where .pick", "选择文件夹");
+  await app.see("nav .row", "设置");
   assert.deepEqual(
     setups().map(({ provider, key, save }) => [provider, key, save]),
     [["openai", "good", true]],

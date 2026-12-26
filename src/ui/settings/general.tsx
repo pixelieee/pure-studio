@@ -1,17 +1,13 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
 import type { ReactNode } from "react";
-import type { Lang, Notice, Settings, Size, Theme } from "../../shared/bridge.ts";
+import type { Notice, Settings, Size } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { save } from "../state/settings.ts";
 import type { State } from "../state/state.ts";
 import type { Word } from "../words.ts";
+import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
 
-const THEMES: [Theme, Word][] = [
-  ["system", "跟随系统"],
-  ["light", "浅色"],
-  ["dark", "深色"],
-];
 const SIZES: [Size, Word][] = [
   [0.9, "小"],
   [1, "标准"],
@@ -35,17 +31,16 @@ export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
   const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
-  // A language is named in itself, so whoever needs it can find it.
-  const langs: [Lang, string][] = [
-    ["system", t("跟随系统")],
-    ["zh", "中文"],
-    ["en", "English"],
-  ];
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
     <>
       <Group title={t("外观")}>
-        <Choice name={t("界面语言")} value={lang} options={langs} pick={(v) => save({ lang: v })} />
+        <Choice
+          name={t("界面语言")}
+          value={lang}
+          options={LANGS.map(([v, name]) => [v, v === "system" ? t("跟随系统") : name])}
+          pick={(v) => save({ lang: v })}
+        />
         <Choice name={t("主题")} value={theme} options={said(THEMES)} pick={(v) => save({ theme: v })} />
         <Choice name={t("界面大小")} value={size} options={said(SIZES)} pick={(v) => save({ size: v })} />
       </Group>

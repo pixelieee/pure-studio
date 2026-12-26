@@ -282,7 +282,7 @@ input.on("line", (line) => {
         providers: ["openai", "anthropic", own].filter(Boolean).map((name) => ({ name, configured: name === state.provider })),
       });
     case "setup": {
-      if (m.key === "bad") return reply({ type: "error", message: "that is no key" });
+      if (m.key === "bad") return reply({ type: "error", message: "openai: 401 that is no key" });
       if (m.key === "unsaved") {
         Object.assign(state, { provider: m.provider, model: "half-way" });
         return reply({ type: "error", message: "in use, but not saved" });

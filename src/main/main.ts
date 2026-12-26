@@ -159,7 +159,7 @@ handle(
   }),
 );
 handle("save", (v) => {
-  // Projects are added by pickProject; from here they can only be removed or reordered.
+  // Projects are added by pickProject and dropProject; from here they can only be removed or reordered.
   const next = checkSettings(v);
   const { size } = settings;
   settings = { ...next, projects: next.projects.filter((p) => settings.projects.includes(p)) };
@@ -170,14 +170,17 @@ handle("save", (v) => {
   }
   writeSettings(file, settings);
 });
-handle("pickProject", async () => {
-  const picked = !window || aside ? null : await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] });
-  const dir = picked?.filePaths[0];
+const adopt = (dir: string | undefined): string | null => {
   if (!dir) return null;
-  settings = checkSettings({ ...settings, projects: [dir, ...settings.projects] });
+  settings = checkSettings({ ...settings, projects: [...new Set([dir, ...settings.projects])] });
   writeSettings(file, settings);
   return dir;
+};
+handle("pickProject", async () => {
+  const picked = !window || aside ? null : await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] });
+  return adopt(picked?.filePaths[0]);
 });
+handle("dropProject", (dir) => adopt(fs.statSync(text(dir), { throwIfNoEntry: false })?.isDirectory() ? text(dir) : undefined));
 // Without a folder: only to set a key up, before the first project.
 handle("start", (task, dir) => running().start(text(task), dir === "" ? app.getPath("userData") : project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));

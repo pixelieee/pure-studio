@@ -140,6 +140,8 @@ export interface Bridge {
   save(settings: Settings): Promise<void>;
   /** Ask for a folder; its path, or null when dismissed. */
   pickProject(): Promise<string | null>;
+  /** Makes a folder that was dropped on the window a project. Null when it is none, or did not come from a drop. */
+  dropProject(folder: File): Promise<string | null>;
   /** Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. */
   start(task: string, project: string): Promise<void>;
   /** Send a message that has no reply (prompt, steer, approve, answer, interrupt). */

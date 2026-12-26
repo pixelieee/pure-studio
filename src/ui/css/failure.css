@@ -29,6 +29,12 @@
 .wrong .pick .icon {
   margin-left: -2px;
 }
+.refused button.words {
+  color: var(--ink3);
+}
+.refused button.words:hover {
+  color: var(--ink);
+}
 .wrong button.words {
   color: var(--ink3);
 }

@@ -59,21 +59,27 @@
   text-align: center;
 }
 .pickone {
-  margin: 0;
-  padding: 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pickone button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .pickone button {
-  width: 100%;
-  height: 40px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  height: 42px;
   padding: 0 12px;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.pickone button:hover,
-.pickone [aria-checked="true"] {
+.pickone button:hover {
   background: var(--hov);
+}
+.pickone [aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .welcome {
   flex: 1;
@@ -81,9 +87,55 @@
   padding: 28px 28px 5vh;
   scrollbar-gutter: stable both-edges;
 }
-.welcome > div {
+.tune {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  gap: 2px;
+}
+.tune .menu {
+  position-area: bottom span-left;
+}
+/* The address of a service of one's own takes two rows of two, so that the button stays in view. */
+.form.own {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.form.own > :is(.go, .refused, .buttons) {
+  grid-column: 1 / -1;
+}
+.go {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.go .hint {
+  margin: 0;
+  text-align: center;
+}
+.field > span {
+  display: flex;
+  justify-content: space-between;
+}
+.field a {
+  color: var(--ink2);
+}
+.field a:hover {
+  color: var(--ink);
+}
+.form input[aria-invalid] {
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+.refused .trouble {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ask-key {
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   margin: auto;
   display: flex;
   flex-direction: column;

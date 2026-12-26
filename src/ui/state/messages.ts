@@ -10,7 +10,7 @@ import { langOf, translator } from "../words.ts";
 import { mark } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
 import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
-import { nameless } from "./tasks.ts";
+import { addProject, nameless } from "./tasks.ts";
 
 export const type = (text: string): void => {
   if (state.open) change(state.open, (t) => ({ ...t, draft: text }));
@@ -60,7 +60,9 @@ export async function submit(): Promise<void> {
     });
   }
   set({ trouble: "" });
-  const project = state.project;
+  // The first message may come before the first folder.
+  if (!state.project) await addProject();
+  const { project } = state;
   if (!project) return;
   const id = await take();
   mark({ id, project });

@@ -58,6 +58,17 @@ export function causeOf(message: string): Cause | null {
   return status ? CAUSES.request : null;
 }
 
+/** Why a key or an address was not taken, and which field it is about. Null for what is not known here. */
+export function refusalOf(message: string, own: boolean): { says: Word; field?: "key" | "baseURL" } | null {
+  const cause = causeOf(message);
+  if (!cause) return null;
+  if (/\b404\b/.test(message) && own) return { says: "这个地址没有可用的接口，请检查地址", field: "baseURL" };
+  if (cause === CAUSES.key) return { says: "密钥无效，请检查是否复制完整", field: "key" };
+  if (cause === CAUSES.offline)
+    return own ? { says: "无法连接这个地址，请检查地址和网络", field: "baseURL" } : { says: "无法连接，请检查网络" };
+  return { says: cause.says };
+}
+
 /** What to offer. `mended`: the key, the model or the conversation was changed since, so that going on may work now. */
 export function remediesFor(cause: Cause | null, { mended, packs }: { mended: boolean; packs: boolean }): Remedy[] {
   const all: readonly Remedy[] = cause?.remedies ?? ["go-on", "model"];
