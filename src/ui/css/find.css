@@ -104,9 +104,9 @@ input.name:focus {
   background: var(--hov);
 }
 .where .menu {
-  transform-origin: top;
-  position-area: bottom;
-  position-try-fallbacks: top;
+  transform-origin: top left;
+  position-area: bottom span-right;
+  position-try-fallbacks: top span-right;
 }
 .entry {
   width: 100%;

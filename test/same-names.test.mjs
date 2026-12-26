@@ -52,6 +52,39 @@ test("in the list, on the start page, in the title and in the search", async () 
   await app.gone(".find");
 });
 
+test("beside a long branch the project keeps its name, and its menu begins where its button does", async () => {
+  await app.key("n", 2);
+  await app.see(".branch", "feature");
+  // Also a part of a pixel too little cuts a word.
+  const whole = (s) =>
+    app.run(`(() => {
+      const [box, text] = [document.querySelector(${JSON.stringify(s)}), new Range()];
+      text.selectNodeContents(box);
+      return text.getBoundingClientRect().width <= box.getBoundingClientRect().width + 0.01;
+    })()`);
+  const box = (s) =>
+    app.run(`(({ left, right, width }) => ({ left, right, width }))(document.querySelector(${JSON.stringify(s)}).getBoundingClientRect())`);
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 480, deviceScaleFactor: 1, mobile: false });
+  try {
+    assert.ok(await whole(".where .named .cut"), "the name");
+    assert.ok(await whole(".where .named small"), "its folder");
+    assert.equal(await whole(".branch .middle > :nth-child(2)"), false, "the branch gives way");
+    await app.click(".where .pick");
+    await app.see(".places .entry", "demo");
+    const [button, menu] = [await box(".where .pick"), await box(".where .menu")];
+    assert.ok(Math.abs(menu.left - button.left) <= 4 && menu.right <= 720, `${menu.left} to ${menu.right}, the button at ${button.left}`);
+    await app.click(".places .entry", "-name");
+    await app.see(".where .pick", long);
+    await app.see(".branch", "feature");
+    assert.ok(await whole(".where .named small"), "the folder stays beside a long name");
+    assert.ok((await box(".where .pick")).width > 180, "a long name has the most of the room");
+    const [frame, last] = [await box(".where"), await box(".branch")];
+    assert.ok(last.right <= frame.right, "and nothing sticks out");
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});
+
 test("once the other one is gone the name stands alone", async () => {
   await app.run(
     `[...document.querySelectorAll('.project')].find(p => p.title === ${JSON.stringify(back)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 90, clientY: 200 }))`,

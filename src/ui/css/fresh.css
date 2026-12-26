@@ -74,13 +74,16 @@
   display: flex;
 }
 .where .pick {
+  flex: none;
   color: var(--ink);
 }
-.where .pick {
+.where .pick:has(.middle) {
+  flex: 0 1 auto;
   min-width: 0;
 }
-/* The branch, as quiet as a value. */
+/* The branch, as quiet as a value. A long one gives way first, down to what can still be known. */
 .branch {
+  flex: 0 99 auto;
   min-width: 0;
   padding: 0 8px;
   display: flex;
@@ -89,6 +92,9 @@
   font-size: 13px;
   color: var(--ink3);
   transition: opacity var(--open) var(--ease);
+}
+.branch:has(.middle) {
+  min-width: 128px;
 }
 @starting-style {
   .branch {
