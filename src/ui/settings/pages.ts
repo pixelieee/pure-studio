@@ -17,7 +17,7 @@ export interface PageEntry {
   byProject?: true;
 }
 
-export const PAGES: { group: Word; pages: PageEntry[] }[] = [
+const PAGES: { group: Word; pages: PageEntry[] }[] = [
   {
     group: "应用",
     pages: [

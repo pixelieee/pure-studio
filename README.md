@@ -2,8 +2,8 @@
 
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
-**Status: early.** It opens projects, runs tasks, asks before commands and edits, shows the changes and restores
-sessions. There is no installer yet.
+**Status: early.** It runs tasks and swarms in several projects at once, asks before commands and edits, shows, comments,
+undoes and commits the changes, and manages models, agents and extensions. There is no installer yet.
 
 ## Run it
 
@@ -48,6 +48,7 @@ Inside `src/ui`:
 | `side`, `pane` | The sidebar; the pane on the right with files and terminals |
 | `review` | The changes: comments, undo, commit |
 | `crew` | The workers of a swarm and their picture |
+| `overview` | One card with what a task stands on, made and still runs |
 | `start`, `settings` | The new-task page with its water; the settings pages |
 | `code` | Code in colour |
 | `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
@@ -58,10 +59,9 @@ You bring your own API key. There is no account and no sign-in.
 
 ## Order of work
 
-1. In `pure-agent`: extend `pure --rpc` to list and restore sessions, switch models and permission modes, and set up keys.
-2. Usable every day: open a project, run a task, approve commands, review changes, restore sessions.
-3. Notes on lines of a change, several workers at once, a worktree per task.
-4. Installers, signing and updates.
+1. Usable every day: tasks, changes, swarms, extensions, usage, speech. Built; in review.
+2. A web page beside the conversation, a worktree per task, shortcuts one can change.
+3. Installers, signing and updates.
 
 ## License
 

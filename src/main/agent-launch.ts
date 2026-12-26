@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Launch } from "./agent-process.ts";
 
 /** What the model can count on in this window, as it can not see it. */
-export const HERE =
+const HERE =
   "The user reads your answers in Pure Studio, a desktop app. In an answer, a `mermaid` code block and an `svg` code block are drawn as a picture, and an `html` block without scripts can be shown as a page. Use one where a picture explains better, and don't write a file or open a browser only to show it.";
 
 /** How to start the agent, or why it can't be. `resources` is the app's resources folder. */

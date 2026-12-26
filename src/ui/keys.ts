@@ -108,7 +108,7 @@ export const ON_TASK: Shortcut[] = [
   },
 ];
 
-export const IN_TASK: Shortcut[] = [
+const IN_TASK: Shortcut[] = [
   { name: "发送", keys: ["Enter"] },
   { name: "换行", keys: ["Shift", "Enter"] },
   { name: "图片或文件", keys: ["Ctrl", "U"], when: (s) => !s.settings, run: () => document.getElementById("files")?.click() },

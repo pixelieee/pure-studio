@@ -138,7 +138,7 @@ export function whatOf(input: Record<string, unknown>, tool = ""): string {
 }
 
 /** The input fields that neither `whatOf` nor the lines of a change show. A tool of an MCP server shows all of them. */
-export function restOf(tool: string, input: Record<string, unknown>): [string, string][] {
+function restOf(tool: string, input: Record<string, unknown>): [string, string][] {
   if (changeOf(tool, input).length) return [];
   const what = tool.startsWith("mcp__") ? "" : whatOf(input, tool);
   return Object.entries(input)

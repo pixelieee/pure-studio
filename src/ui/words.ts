@@ -184,8 +184,6 @@ const EN = {
   "过长，只读取开头部分": "Too long: only its first part is read",
   "还没有。项目里的 AGENTS.md，每次对话开始时它都会先读。":
     "None yet. An AGENTS.md in the project is read at the start of every conversation.",
-  "还没有。放进 ~/.pure/skills 的技能，每个项目都能用。": "None yet. Skills in ~/.pure/skills work in every project.",
-  "还没有。写进 ~/.pure/mcp.json 的服务器，每个项目都能用。": "None yet. Servers in ~/.pure/mcp.json work in every project.",
   "还没有。钩子是在固定时机自动运行的命令，写在 ~/.pure/config.json 里。":
     "None yet. A hook is a command that runs at a set moment, written in ~/.pure/config.json.",
   待批准: "Needs your approval",
@@ -196,7 +194,6 @@ const EN = {
   正在连接: "Connecting",
   连接失败: "Could not connect",
   已断开: "Disconnected",
-  未启动: "Not started",
   重新连接: "Reconnect",
   时机: "When",
   参数: "Arguments",

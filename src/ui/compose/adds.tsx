@@ -40,7 +40,7 @@ export async function addFiles(box: HTMLTextAreaElement, project: string, files:
 }
 
 /** The file chooser of the plus, for its key too. */
-export const CHOOSER = "files";
+const CHOOSER = "files";
 
 export function Adds({
   box,

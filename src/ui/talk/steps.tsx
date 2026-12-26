@@ -30,7 +30,7 @@ const ICONS: Record<string, IconName> = {
   web_search: "web",
   web_fetch: "web",
 };
-export const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
+const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
 
 const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;

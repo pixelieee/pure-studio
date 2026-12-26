@@ -19,7 +19,7 @@ const DEAF: Record<string, Word> = {
 };
 
 /** `words` after `text`: apart, where the language writes spaces. */
-export const joined = (text: string, words: string): string => (/[\w.,!?;:]$/.test(text) && /^\w/.test(words) ? ` ${words}` : words);
+const joined = (text: string, words: string): string => (/[\w.,!?;:]$/.test(text) && /^\w/.test(words) ? ` ${words}` : words);
 
 /** A recording that goes on. */
 interface Speech {
