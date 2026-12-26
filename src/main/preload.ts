@@ -15,6 +15,16 @@ const bridge: Bridge = {
   list: (project, folder) => ipcRenderer.invoke("list", project, folder),
   read: (project, file) => ipcRenderer.invoke("read", project, file),
   reveal: (project, file) => ipcRenderer.invoke("reveal", project, ...(file ? [file] : [])),
+  openShell: (task, project, cols, rows) => ipcRenderer.invoke("openShell", task, project, cols, rows),
+  writeShell: (task, text) => ipcRenderer.send("shell", "write", task, text),
+  sizeShell: (task, cols, rows) => ipcRenderer.send("shell", "size", task, cols, rows),
+  drawnShell: (task, count) => ipcRenderer.send("shell", "drawn", task, count),
+  closeShell: (task) => ipcRenderer.send("shell", "close", task),
+  onShell: (listener) => {
+    const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
+    ipcRenderer.on("shellNews", on);
+    return () => ipcRenderer.off("shellNews", on);
+  },
   notify: (task, title, body) => ipcRenderer.send("notify", task, title, body),
   onCalled: (listener) => {
     const on = (_: unknown, task: string) => listener(task);

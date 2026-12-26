@@ -7,6 +7,7 @@ import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
+import { Shells } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 
@@ -26,6 +27,7 @@ const launch = agentLaunch(process.resourcesPath, process.env);
 const kept = path.join(app.getPath("userData"), "snapshots");
 const snapshots = new Snapshots(path.join(kept, String(process.pid)));
 const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
+const shells = new Shells((news) => window?.webContents.send("shellNews", news));
 
 const colours = () =>
   nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
@@ -60,6 +62,7 @@ function open(): void {
   window.once("ready-to-show", () => (aside ? window?.showInactive() : window?.show()));
   window.on("closed", () => {
     window = null;
+    shells.closeAll();
   });
   // The window shows one page of ours. Links open in the browser, and only web links.
   window.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -95,6 +98,10 @@ const text = (v: unknown): string => {
 const message = (v: unknown): Record<string, unknown> => {
   if (typeof v !== "object" || v === null || Array.isArray(v)) throw new Error("expected a message");
   return v as Record<string, unknown>;
+};
+const count = (v: unknown): number => {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 1) throw new Error("expected a count");
+  return v;
 };
 /** Only folders the user picked: the window can't start an agent anywhere else. */
 const project = (v: unknown): string => {
@@ -140,6 +147,15 @@ handle("changes", (dir, since) => {
   if (since === undefined) return changesOf(project(dir));
   if (!/^[0-9a-f]{40,64}$/.test(text(since))) throw new Error("expected a snapshot");
   return snapshots.since(project(dir), text(since));
+});
+handle("openShell", (task, dir, cols, rows) => shells.open(text(task), project(dir), count(cols), count(rows)));
+ipcMain.on("shell", (e, what, task, ...args) => {
+  if (e.senderFrame !== window?.webContents.mainFrame) return;
+  const id = text(task);
+  if (what === "write") shells.write(id, text(args[0]));
+  else if (what === "size") shells.size(id, count(args[0]), count(args[1]));
+  else if (what === "drawn") shells.drawn(id, count(args[0]));
+  else if (what === "close") shells.close(id);
 });
 ipcMain.on("send", (e, task, m) => {
   if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));

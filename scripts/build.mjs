@@ -5,7 +5,14 @@ import { build } from "esbuild";
 fs.rmSync("dist", { recursive: true, force: true });
 const common = { bundle: true, sourcemap: true, logLevel: "warning", target: "es2023" };
 await Promise.all([
-  build({ ...common, entryPoints: ["src/main/main.ts"], outfile: "dist/main.js", platform: "node", format: "esm", external: ["electron"] }),
+  build({
+    ...common,
+    entryPoints: ["src/main/main.ts"],
+    outfile: "dist/main.js",
+    platform: "node",
+    format: "esm",
+    external: ["electron", "node-pty"],
+  }),
   build({
     ...common,
     entryPoints: ["src/main/preload.ts"],
@@ -29,6 +36,7 @@ await Promise.all([
   }),
 ]);
 for (const file of ["index.html", "app.css"]) fs.copyFileSync(`src/ui/${file}`, `dist/${file}`);
+fs.copyFileSync("node_modules/@xterm/xterm/css/xterm.css", "dist/xterm.css");
 for (const file of ["icon.svg", "icon.png"]) fs.copyFileSync(`assets/${file}`, `dist/${file}`);
 for (const face of ["geist", "geist-mono"])
   fs.copyFileSync(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`, `dist/${face}.woff2`);

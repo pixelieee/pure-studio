@@ -43,7 +43,7 @@ export interface Task {
 }
 
 /** What the pane beside a task can show. */
-export type Tab = "changes" | "files" | "crew";
+export type Tab = "changes" | "files" | "terminal" | "crew";
 
 /** The changes in the pane: what this task changed, or everything that is not committed. */
 export interface Pane {
@@ -364,6 +364,7 @@ export function archive(session: string, title: string): void {
   setTimeout(() => state.gone === gone && set({ gone: null }), 8000);
   if (!task) return;
   if (task.live) void window.studio.stop(task.id);
+  window.studio.closeShell(task.id);
   marks.delete(task.id);
   closedHere.add(session);
   // Its last list may be older than its last message.

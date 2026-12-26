@@ -1,5 +1,17 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
-import { closePane, find, front, interrupt, leaveSettings, newTask, openSettings, review, type State, toggleSide } from "./store.ts";
+import {
+  closePane,
+  find,
+  front,
+  interrupt,
+  leaveSettings,
+  newTask,
+  openSettings,
+  openTab,
+  review,
+  type State,
+  toggleSide,
+} from "./store.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
@@ -19,6 +31,15 @@ export const ANYWHERE: Shortcut[] = [
     keys: ["Ctrl", "Shift", "D"],
     run: (s) => (s.tab === "changes" ? closePane() : front(s) && !s.settings && void review()),
   },
+  {
+    name: "打开或收起终端",
+    keys: ["Ctrl", "`"],
+    run: (s) => {
+      if (s.tab !== "terminal") return openTab("terminal");
+      closePane();
+      document.getElementById("message")?.focus();
+    },
+  },
   { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
 ];
 
@@ -36,12 +57,16 @@ export const IN_TASK: Shortcut[] = [
 const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
   const key = keys.at(-1)!;
   return (
-    (key === "Esc" ? "escape" : key.toLowerCase()) === e.key.toLowerCase() &&
+    // An input method gives this key another name; its place is the same.
+    (key === "`" ? e.code === "Backquote" : (key === "Esc" ? "escape" : key.toLowerCase()) === e.key.toLowerCase()) &&
     (e.ctrlKey || e.metaKey) === keys.includes("Ctrl") &&
     e.shiftKey === keys.includes("Shift") &&
     !e.altKey
   );
 };
+
+/** The one shortcut that also works inside the terminal. */
+export const isTerminalKey = (e: KeyboardEvent): boolean => pressed(e, ["Ctrl", "`"]);
 
 /**
  * Run the shortcut for a key press, if there is one. An open menu or picture, and typing in an input method, keep

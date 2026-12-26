@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,list,mark,notify,onCalled,onNews,pickProject,read,reveal,save,send,start,stop",
+    "ask,boot,changes,closeShell,drawnShell,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,save,send,sizeShell,start,stop,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
@@ -391,7 +391,7 @@ test("the pane is closed at first, and opens with the tab used last in the task"
   await app.gone(".review");
   await app.click("header .changes[aria-pressed=false]");
   await app.see(".tabs [aria-pressed=true]", "改动");
-  assert.equal(await app.run("[...document.querySelectorAll('.tabs button')].map(b => b.textContent).join()"), "改动,文件");
+  assert.equal(await app.run("[...document.querySelectorAll('.tabs button')].map(b => b.textContent).join()"), "改动,文件,终端");
   await app.click(".tabs button", "文件");
   await app.see(".leaf");
   await app.click("header .changes[aria-pressed=true]");

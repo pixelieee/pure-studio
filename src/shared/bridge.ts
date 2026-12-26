@@ -53,6 +53,13 @@ export interface TaskNews {
   ended?: string;
 }
 
+/** What a task's shell wrote, or that it is gone. */
+export interface ShellNews {
+  task: string;
+  text?: string;
+  ended?: true;
+}
+
 export interface Bridge {
   boot(): Promise<Boot>;
   save(settings: Settings): Promise<void>;
@@ -75,6 +82,15 @@ export interface Bridge {
   read(project: string, file: string): Promise<FileContent>;
   /** Show a project's folder in the system's file manager, or a file of it in its folder. */
   reveal(project: string, file?: string): Promise<void>;
+  /** Start a shell for a task in its project; one that it has goes. What it writes arrives through onShell. */
+  openShell(task: string, project: string, cols: number, rows: number): Promise<void>;
+  writeShell(task: string, text: string): void;
+  sizeShell(task: string, cols: number, rows: number): void;
+  /** So many characters are drawn: a shell that writes faster than the window draws waits for this. */
+  drawnShell(task: string, count: number): void;
+  /** End a task's shell, with what runs in it. */
+  closeShell(task: string): void;
+  onShell(listener: (news: ShellNews) => void): () => void;
   /** Tell the user about a task, unless this window is in front. */
   notify(task: string, title: string, body: string): void;
   /** The user clicked what was told about a task. */

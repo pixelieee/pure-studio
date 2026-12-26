@@ -5,11 +5,13 @@ import { Crew } from "./crew.tsx";
 import { Files } from "./files.tsx";
 import { Review } from "./review.tsx";
 import { openCrew, openTab, type State, type Tab, type Task } from "./store.ts";
+import { Terminal } from "./terminal.tsx";
 import type { Word } from "./words.ts";
 
 const TABS: [Tab, Word][] = [
   ["changes", "改动"],
   ["files", "文件"],
+  ["terminal", "终端"],
   ["crew", "协作"],
 ];
 
@@ -34,6 +36,7 @@ export function SidePane({ state, tab, task }: { state: State; tab: Tab; task: T
       </div>
       {tab === "changes" && <Review pane={state.review} both={!!task.files} />}
       {tab === "files" && <Files key={task.id} task={task} />}
+      {tab === "terminal" && <Terminal key={task.id} task={task} />}
       {tab === "crew" && <Crew key={task.id} task={task} picked={state.crew ?? ""} />}
     </aside>
   );

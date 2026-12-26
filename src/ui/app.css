@@ -45,6 +45,16 @@
   --near: 0 8px 32px rgba(20, 22, 26, 0.12);
   --under: drop-shadow(0 7px 8px rgba(20, 22, 26, 0.18)) drop-shadow(0 1px 2px rgba(20, 22, 26, 0.1));
   --under-small: drop-shadow(0 1px 1.5px rgba(20, 22, 26, 0.22));
+  /* What programs in the terminal may colour with. */
+  --sh-black: #15181e;
+  --sh-red: #c42f25;
+  --sh-green: #0f7a42;
+  --sh-yellow: #935600;
+  --sh-blue: #0a62b0;
+  --sh-magenta: #8a3aa8;
+  --sh-cyan: #0b7285;
+  --sh-white: #5a6270;
+  --sh-picked: rgba(24, 40, 72, 0.16);
   --weight: 400;
   --mid: 500;
   --big: 600;
@@ -89,6 +99,15 @@
     --lift: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --float: 0 6px 24px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --sh-black: #3a404b;
+    --sh-red: #ff8d84;
+    --sh-green: #7fdca8;
+    --sh-yellow: #f2c572;
+    --sh-blue: #7fbdf8;
+    --sh-magenta: #d7a3f0;
+    --sh-cyan: #7ad3e2;
+    --sh-white: #dfe2e8;
+    --sh-picked: rgba(214, 226, 255, 0.24);
     /* On a dark ground the logo stands in its own light. */
     --under: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 6px 22px rgba(255, 255, 255, 0.3));
     --under-small: drop-shadow(0 0 5px rgba(255, 255, 255, 0.38));
@@ -1794,6 +1813,19 @@ form.way {
 }
 .sub .kind:empty {
   display: none;
+}
+.shell {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 6px 12px 18px;
+}
+.shell > div,
+.shell .xterm {
+  height: 100%;
+}
+/* Below the last whole line the ground shows, which xterm paints black. */
+.shell .xterm .xterm-viewport {
+  background: var(--bg);
 }
 .in-files .sub {
   padding-left: 10px;
