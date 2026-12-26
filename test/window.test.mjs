@@ -9,10 +9,12 @@ import { openApp } from "./window.mjs";
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
 const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
 const mark = path.join(project, "mark");
+const store = path.join(project, "store");
+fs.mkdirSync(store);
 let app;
 
 before(async () => {
-  app = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_MARK: mark } });
+  app = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_MARK: mark, FAKE_STORE: store } });
 });
 after(async () => {
   await app.close();
@@ -113,6 +115,45 @@ test("one task's process dies: it says so, the others stay, and the next message
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now", "npm test");
+});
+
+test("tasks at rest give their process back, and go on where they were when they are used again", async () => {
+  const session = async (name) => {
+    await app.see(".prose", "fake");
+    const [id] = (await app.run("[...document.querySelectorAll('.prose')].at(-1).textContent")).split(" ");
+    assert.ok(fs.existsSync(path.join(store, `${id}.json`)), name);
+    return id;
+  };
+  await start("which one");
+  const first = await session("one");
+  await app.click(".pick", "每次都问我");
+  await app.click(".entry", "只做计划");
+  await app.see(".pick", "只做计划");
+  await app.click(".pick", "fake-1");
+  await app.click(".entry", "Fake 2");
+  await app.see(".pick", "fake-2");
+  for (const name of ["two", "three", "four"]) {
+    await start(`which ${name}`);
+    await session(name);
+  }
+  while (!fs.existsSync(path.join(store, `${first}.ended`))) await app.run("new Promise(r => requestAnimationFrame(r))");
+  await app.click("nav .row", "which one");
+  await app.gone(".note");
+  await app.type("which again");
+  await app.key("Enter");
+  await app.see(".prose", `${first} fake-2 plan`);
+});
+
+test("a task of an earlier window is there again, with its model", async () => {
+  const again = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_STORE: store } });
+  try {
+    await again.click("nav .row", "which one");
+    await again.see(".mine", "which one");
+    await again.see(".prose", "整理好了");
+    await again.see(".pick", "fake-2");
+  } finally {
+    await again.close();
+  }
 });
 
 test("the language and the look change at once and are kept", async () => {

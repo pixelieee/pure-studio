@@ -9,6 +9,8 @@ export interface Step {
   what: string;
   state: "running" | "done" | "failed";
   output: string;
+  /** The user, or the mode, did not let it run. */
+  refused?: boolean;
 }
 
 export type Item =
@@ -90,12 +92,16 @@ function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread 
       ],
     };
   if (e.type === "question_request") return { ...t, asks: [...t.asks, { kind: "question", id: e.id, agent, questions: e.questions }] };
-  if (e.type === "approval") return { ...t, asks: t.asks.filter((a) => a.id !== e.id) };
+  if (e.type === "approval") {
+    const asks = t.asks.filter((a) => a.id !== e.id);
+    return e.allow ? { ...t, asks } : { ...step(t, e.id, (s) => ({ ...s, refused: true })), asks };
+  }
   if (agent !== LEAD) return t;
   const end = last(t);
   switch (e.type) {
     case "user": {
-      const text = textOf(e.content);
+      // Only the first text is the user's; what follows it is pure's note to the model (in plan mode).
+      const text = typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? "");
       const at = t.queued.indexOf(text);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
       const fresh = e.steer ? {} : { began: time, edited: false };
@@ -105,16 +111,16 @@ function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread 
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
     case "tool_call": {
       const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "" };
-      const edited = t.edited || e.name === "write" || e.name === "edit" || e.name === "shell";
-      return end?.kind === "steps"
-        ? { ...swapLast(t, { ...end, steps: [...end.steps, s] }), edited }
-        : add({ ...t, edited }, { kind: "steps", steps: [s] });
+      return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
     case "tool_output":
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
       const done = step(t, e.id, (s) => ({ ...s, state: e.isError ? "failed" : "done", output: textOf(e.output).slice(-OUTPUT) }));
-      return { ...done, asks: done.asks.filter((a) => a.id !== e.id) };
+      // A command that failed may still have changed something, but one that was refused has not run.
+      const refused = t.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.id === e.id && s.refused));
+      const edited = t.edited || (!refused && (e.name === "shell" || (!e.isError && (e.name === "write" || e.name === "edit"))));
+      return { ...done, edited, asks: done.asks.filter((a) => a.id !== e.id) };
     }
     case "retry":
       return end?.kind === "note" && end.note === "retry" ? t : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });

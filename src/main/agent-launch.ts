@@ -9,5 +9,5 @@ export function agentLaunch(resources: string, env: Record<string, string | unde
   const main = env.PURE_STUDIO_AGENT || path.join(resources, "pure", "dist", "main.js");
   if (!fs.existsSync(main))
     return { problem: env.PURE_STUDIO_AGENT ? "PURE_STUDIO_AGENT names a file that does not exist" : "the agent is missing from the app" };
-  return { command: process.execPath, args: [main, "--rpc"], env: { ...env, ELECTRON_RUN_AS_NODE: "1" } };
+  return { command: process.execPath, args: [main, "--rpc", "--save"], env: { ...env, ELECTRON_RUN_AS_NODE: "1" } };
 }

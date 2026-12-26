@@ -114,25 +114,59 @@ function onNews(news: TaskNews[]): void {
     if (n.task === spare?.id && n.ended !== undefined) spare = null;
     const before = taskOf(n.task);
     if (!before) continue;
+    // We ended it ourselves; it may be running again by now.
+    const ending = resting.has(n.task) && resting.delete(n.task) ? undefined : n.ended;
     change(n.task, (t) => {
       const thread = apply(t.thread, n.lines);
       const finished = t.thread.running && !thread.running;
       return {
         ...t,
-        thread: n.ended === undefined ? thread : ended(thread, n.ended),
-        live: n.ended === undefined && t.live,
+        thread: ending === undefined ? thread : ended(thread, ending),
+        live: ending === undefined && t.live,
         unread: t.unread || (finished && state.open !== t.id),
       };
     });
     const after = taskOf(n.task)!;
+    // Known as soon as it is saved: should the process die now, the conversation can still be opened.
+    if (!after.state?.session && after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) void refresh(n.task);
     if (before.thread.running && !after.thread.running) {
       if (state.review && state.open === n.task) void review();
-      if (after.live) void refresh(n.task).then(() => list(n.task, after.project));
+      if (after.live) {
+        void refresh(n.task).then(() => {
+          void list(n.task, after.project);
+          settle();
+        });
+      }
     }
   }
 }
 
-const stateOf = async (id: string) => (await window.studio.ask(id, { type: "state" })) as unknown as AgentState;
+/** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
+const KEPT = 2;
+/** The tasks by when they were last in front, the latest first. */
+let recent: string[] = [];
+/** Processes we asked to end, until they have. */
+const resting = new Map<string, Promise<void>>();
+/** Processes on their way back. */
+const waking = new Map<string, Promise<void>>();
+
+/** End the processes of tasks that rest and are saved, but for the last few. */
+function settle(): void {
+  const idle = recent.map(taskOf).filter((t) => t?.live && t.id !== state.open && t.state?.session && !t.thread.running) as Task[];
+  for (const { id } of idle.slice(KEPT)) {
+    change(id, (t) => ({ ...t, live: false }));
+    resting.set(id, window.studio.stop(id));
+  }
+}
+
+function bringUp(id: string): void {
+  recent = [id, ...recent.filter((r) => r !== id)];
+  set({ open: id, settings: false, review: null });
+  settle();
+}
+
+const ask = async (id: string, message: Record<string, unknown>) => (await window.studio.ask(id, message)) as unknown as AgentState;
+const stateOf = (id: string) => ask(id, { type: "state" });
 
 async function refresh(id: string): Promise<void> {
   try {
@@ -162,7 +196,7 @@ export function newTask(project = state.project): void {
 }
 
 export function show(id: string): void {
-  set({ open: id, settings: false, review: null });
+  bringUp(id);
   change(id, (t) => ({ ...t, unread: false }));
 }
 
@@ -173,10 +207,13 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
   const id = `t${++count}`;
   await window.studio.start(id, project);
   try {
-    const { events, state: s } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
+    const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
       events: AgentEvent[];
       state: AgentState;
     };
+    // It goes on with the model it had, where that still works.
+    const same = meta.model === `${opened.provider}/${opened.model}`;
+    const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
     const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
     const thread = { ...apply(EMPTY, lines), running: false };
     set({ tasks: [...state.tasks, { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "" }] });
@@ -200,8 +237,13 @@ export async function submit(): Promise<void> {
   set({ trouble: "" });
   if (now) {
     change(now.id, (t) => ({ ...t, draft: "", thread: sent(t.thread, text) }));
-    if (!now.live) await revive(now);
-    return window.studio.send(now.id, { type: "prompt", content: text });
+    try {
+      await awake(now);
+      window.studio.send(now.id, { type: "prompt", content: text });
+    } catch (e) {
+      change(now.id, (t) => ({ ...t, draft: text, thread: ended(t.thread, reason(e)) }));
+    }
+    return;
   }
   const project = state.project;
   if (!project) return;
@@ -212,17 +254,28 @@ export async function submit(): Promise<void> {
   const title = text.replace(/\s+/g, " ").slice(0, 80);
   set({
     draft: "",
-    open: id,
     tasks: [...state.tasks, { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "" }],
   });
+  bringUp(id);
   window.studio.send(id, { type: "prompt", content: text });
 }
 
-/** Start the process of a task again after it ended, with its saved conversation. */
-async function revive(task: Task): Promise<void> {
-  await window.studio.start(task.id, task.project);
-  change(task.id, (t) => ({ ...t, live: true }));
-  if (task.state?.session) await window.studio.ask(task.id, { type: "open", id: task.state.session }).catch(() => {});
+/** Make sure that a task has its process, with its saved conversation and the choices made for it. */
+function awake(task: Task): Promise<void> {
+  if (task.live) return Promise.resolve();
+  const revive = async () => {
+    await resting.get(task.id);
+    await window.studio.start(task.id, task.project);
+    const s = task.state;
+    if (s?.session) {
+      await ask(task.id, { type: "open", id: s.session });
+      if (s.provider && s.model) await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode });
+    }
+    change(task.id, (t) => ({ ...t, live: true }));
+  };
+  const waiting = waking.get(task.id) ?? revive().finally(() => waking.delete(task.id));
+  waking.set(task.id, waiting);
+  return waiting;
 }
 
 /** The words of an error from the main process, without the name of the call that Electron puts before them. */
@@ -231,11 +284,13 @@ const reason = (e: unknown): string =>
 
 /** Change how the task in front works, or the next one when none is. */
 export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode }): Promise<void> {
-  const id = state.open ?? spare?.id;
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
   if (!id) return;
   set({ trouble: "" });
   try {
-    const next = (await window.studio.ask(id, { type: "set", ...patch })) as unknown as AgentState;
+    if (task) await awake(task);
+    const next = await ask(id, { type: "set", ...patch });
     if (taskOf(id)) change(id, (t) => ({ ...t, state: next }));
     else set({ fresh: next });
   } catch (e) {
@@ -244,9 +299,11 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
 }
 
 export async function loadModels(): Promise<void> {
-  const id = state.open ?? spare?.id;
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
   if (!id) return;
   try {
+    if (task) await awake(task);
     const { models } = await window.studio.ask(id, { type: "models" });
     if (Array.isArray(models)) set({ models: models as ModelEntry[] });
   } catch (e) {

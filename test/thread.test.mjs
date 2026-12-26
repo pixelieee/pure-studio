@@ -30,6 +30,34 @@ test("text pieces join; tool calls between texts gather in one fold", () => {
   assert.equal(new Set(t.items.map((i) => i.id)).size, 4);
 });
 
+test("a note that pure adds for the model is not shown as the user's words", () => {
+  const t = apply(sent(EMPTY, "plan it"), [
+    ev(
+      user([
+        { type: "text", text: "plan it" },
+        { type: "text", text: "(Plan mode is on)" },
+      ]),
+    ),
+  ]);
+  assert.deepEqual(t.queued, []);
+  assert.deepEqual(
+    t.items.map((i) => i.text),
+    ["plan it"],
+  );
+});
+
+test("changes are offered only when something that could change files ran", () => {
+  const task = (allow, isError) =>
+    run(
+      user("hi"),
+      call("1", "shell", { command: "npm test" }),
+      { type: "approval", id: "1", allow },
+      { type: "tool_result", id: "1", name: "shell", output: "", isError },
+      { type: "done", stopReason: "end_turn" },
+    ).items.at(-1).edited;
+  assert.deepEqual([task(true, false), task(true, true), task(false, true)], [true, true, false]);
+});
+
 test("calls that run side by side each get their own result", () => {
   const t = run(user("hi"), call("1", "read", {}), call("2", "read", {}), {
     type: "tool_result",
@@ -74,6 +102,7 @@ test("the end: how long it took, and whether files may have changed", () => {
   const t = apply(EMPTY, [
     ev(user("hi"), "agent", 1000),
     ev(call("1", "edit", { path: "a" })),
+    ev({ type: "tool_result", id: "1", name: "edit", output: "ok", isError: false }),
     ev({ type: "done", stopReason: "end_turn", usage: {} }, "agent", 5000),
   ]);
   assert.deepEqual(t.items.at(-1), { kind: "end", id: 3, took: 4000, edited: true });

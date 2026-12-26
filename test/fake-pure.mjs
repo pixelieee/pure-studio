@@ -1,5 +1,6 @@
 // Stands in for `pure --rpc` in tests: speaks its lines, with replies chosen by the words of the prompt.
 import fs from "node:fs";
+import path from "node:path";
 import readline from "node:readline";
 
 const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);
@@ -16,6 +17,12 @@ const state = {
   stats: { context: 0 },
 };
 const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", model: "fake-1", updated: Date.now() - 7_200_000 }];
+// Where "saved" tasks go: a folder that the test names, one file each.
+const store = process.argv.includes("--save") && process.env.FAKE_STORE;
+if (store)
+  for (const f of fs.readdirSync(store).filter((f) => f.endsWith(".json")))
+    sessions.push(JSON.parse(fs.readFileSync(path.join(store, f), "utf8")));
+sessions.sort((a, b) => b.updated - a.updated); // the latest first, as pure lists them
 const usage = { inputTokens: 1, outputTokens: 1 };
 let after; // what an answer goes on to
 
@@ -25,8 +32,10 @@ const text = (words) => {
 const done = (stopReason = "end_turn") => say({ type: "done", stopReason, usage });
 
 function prompt(content) {
-  state.session = "s2";
+  state.session ??= `p${process.pid}`;
   state.title ||= content.slice(0, 40);
+  const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
+  if (store) fs.writeFileSync(path.join(store, `${meta.id}.json`), JSON.stringify(meta));
   say({ type: "user", content });
   if (content.includes("crash")) {
     process.stderr.write("out of luck\n");
@@ -39,6 +48,10 @@ function prompt(content) {
   }
   if (content.includes("long")) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
+    return done();
+  }
+  if (content.includes("which")) {
+    text(`${state.session} ${state.model} ${state.mode}`);
     return done();
   }
   if (content.includes("half")) return text("写到一半的句子");
@@ -99,7 +112,7 @@ input.on("line", (line) => {
         type: "opened",
         state,
         events: [
-          { type: "user", content: "整理导入" },
+          { type: "user", content: meta.title },
           { type: "text", delta: "整理好了。" },
           { type: "done", stopReason: "end_turn", usage },
         ],
@@ -110,5 +123,6 @@ input.on("line", (line) => {
   }
 });
 input.on("close", () => {
+  if (store && state.session) fs.writeFileSync(path.join(store, `${state.session}.ended`), "");
   if (process.env.FAKE_MARK) fs.writeFileSync(process.env.FAKE_MARK, "saved");
 });
