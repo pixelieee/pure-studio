@@ -1,0 +1,217 @@
+/* The sidebar: projects, tasks and their rows. */
+main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  margin: 0 8px 8px 0;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--soft);
+  overflow: hidden;
+}
+main {
+  transition: margin var(--side) var(--ease);
+}
+main.full {
+  margin-left: 8px;
+}
+
+nav {
+  width: 264px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 8px;
+  gap: 14px;
+}
+.projects {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: -1px -8px;
+  padding: 1px 8px;
+}
+nav section {
+  margin-bottom: 18px;
+}
+.project {
+  height: 32px;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: var(--mid);
+}
+.project > .icon {
+  color: var(--ink3);
+}
+.small {
+  width: 26px;
+  height: 26px;
+  margin-left: -6px;
+  opacity: 0;
+}
+/* The title over the projects. */
+.group {
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.group .round {
+  width: 28px;
+  height: 28px;
+  color: var(--ink3);
+}
+.group .round:hover {
+  color: var(--ink);
+}
+.project:hover .small,
+.project:focus-within .small {
+  opacity: 1;
+}
+.line {
+  position: relative;
+}
+.line .small {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.line .small:not(:last-child) {
+  right: 31px;
+}
+.line:hover .small,
+.line:has(.small:focus-visible) .small {
+  opacity: 1;
+}
+/* What a row says at its end. As wide as the buttons that take its place, so that the name keeps its width. */
+.tail {
+  flex: none;
+  min-width: 41px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.line:hover .tail,
+.line:has(.small:focus-visible) .tail {
+  visibility: hidden;
+}
+.gone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 10px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.gone .cut {
+  flex: 1;
+}
+.gone button {
+  flex: none;
+  padding: 5px 8px;
+  color: var(--ink);
+}
+.gone button:hover {
+  background: var(--hov);
+}
+.row {
+  width: 100%;
+  height: 34px;
+  margin-bottom: 2px;
+  padding: 0 10px 0 33px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+/* Fainter than the row one is in, so the two never look alike side by side. */
+.row:hover {
+  background: var(--pass);
+  color: var(--ink);
+}
+.row[aria-current="true"] {
+  background: var(--here);
+  color: var(--ink);
+}
+.row.strong {
+  flex: none;
+  margin: 0 0 2px;
+  padding-left: 10px;
+  gap: 10px;
+  color: var(--ink);
+}
+.row.icons {
+  padding-left: 10px;
+  gap: 11px;
+}
+.row.icons .icon {
+  color: var(--ink3);
+}
+nav h6 {
+  height: 30px;
+  margin: 0;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
+.row.faint,
+.age {
+  color: var(--ink3);
+  font-size: 13px;
+}
+.wait {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--hot);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+kbd {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--hov);
+  color: var(--ink2);
+  font:
+    500 11.5px / 20px Geist,
+    sans-serif;
+}
+.keys {
+  display: flex;
+  gap: 4px;
+}
+.row kbd {
+  opacity: 0;
+}
+.row:hover kbd {
+  opacity: 1;
+}
+
+.fresh {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 28px 8vh;
+}

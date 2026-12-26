@@ -1,0 +1,222 @@
+/* What every element starts from: type, buttons, focus, scroll bars. */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--shell);
+  color: var(--ink);
+  overflow: hidden;
+  user-select: none;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+body,
+button,
+input,
+textarea {
+  font:
+    var(--weight) 14px / 22px Geist,
+    "PingFang SC",
+    "Microsoft YaHei UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea {
+  color: inherit;
+}
+/* No field keeps the browser's own frame; one that wants a frame draws it. */
+input,
+textarea {
+  border: 0;
+  background: none;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color var(--quick),
+    color var(--quick),
+    opacity var(--quick),
+    box-shadow var(--quick),
+    transform var(--quick);
+}
+button:active {
+  transform: scale(0.98);
+}
+.over:active,
+.fold:active,
+.leaf:active,
+.link:active,
+.row:active {
+  transform: none;
+}
+h1,
+h3,
+h4,
+p,
+pre,
+fieldset,
+legend,
+ul,
+ol,
+blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1 {
+  font-size: 28px;
+  line-height: 38px;
+  font-weight: var(--mid);
+  letter-spacing: -0.01em;
+}
+pre,
+.mono,
+.way code,
+.count,
+.lines {
+  font:
+    400 12.5px / 20px "Geist Mono",
+    "Cascadia Mono",
+    Consolas,
+    "Microsoft YaHei UI",
+    monospace;
+}
+:focus-visible {
+  outline: none;
+}
+/* The ring is for who walks with Tab (app.tsx). Chromium also draws it after a click, once any key was pressed. */
+:where([data-tab]) :focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+textarea:focus-visible {
+  outline: none;
+}
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cut {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fill {
+  flex: 1;
+}
+.scroll {
+  overflow: auto;
+}
+/* Quiet bars without arrows; the page keeps their room, so nothing moves when one appears. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--line) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink3);
+}
+/* Clear of the round corners of the page. */
+::-webkit-scrollbar-track {
+  margin: 12px 0;
+}
+::-webkit-scrollbar-corner {
+  background: none;
+}
+.ok {
+  color: var(--ok);
+}
+.bad {
+  color: var(--bad);
+}
+.round {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink3);
+}
+.round:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.round:disabled {
+  background: none;
+  color: var(--ink3);
+  opacity: 0.45;
+  cursor: default;
+}
+.round.swarm[aria-pressed="true"] {
+  background: var(--here);
+  color: var(--acc);
+}
+.main,
+.plain {
+  height: 32px;
+  padding: 0 14px;
+  font-weight: var(--mid);
+  white-space: nowrap;
+  box-shadow: var(--lift);
+}
+.main {
+  background: var(--solid);
+  color: var(--on);
+}
+.main:hover {
+  opacity: 0.9;
+}
+.main:disabled {
+  background: var(--hov);
+  color: var(--ink3);
+  box-shadow: none;
+  cursor: default;
+  opacity: 1;
+}
+.plain {
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.plain:hover {
+  background: var(--up);
+}
+.spin {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink3);
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

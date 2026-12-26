@@ -1,0 +1,302 @@
+/* The conversation: messages, thoughts, quotes and pictures. */
+.front {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container-type: inline-size;
+}
+/* One tick for each message, in the margin; the words come out beside it. */
+.rail {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  top: 50%;
+  width: auto;
+  max-height: 70%;
+  padding: 0;
+  gap: 0;
+  transform: translateY(-50%);
+}
+.rail button {
+  position: relative;
+  flex: 0 1 14px;
+  min-height: 3px;
+  width: 26px;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+}
+.rail button::before {
+  content: "";
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink3);
+  opacity: 0.45;
+  transition:
+    width var(--quick),
+    opacity var(--quick),
+    background-color var(--quick);
+}
+.rail button:hover::before,
+.rail [aria-current="true"]::before {
+  width: 20px;
+  background: var(--ink);
+  opacity: 1;
+}
+.rail span {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  width: max-content;
+  max-width: 320px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  font-size: 13px;
+  line-height: 20px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity var(--menu),
+    transform var(--menu),
+    visibility var(--menu);
+  pointer-events: none;
+}
+.rail button:hover span,
+.rail button:focus-visible span {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+.rail button:active {
+  transform: none;
+}
+@container (max-width: 860px) {
+  .rail {
+    display: none;
+  }
+}
+.thought {
+  padding: 4px 0;
+}
+.thought .prose {
+  font-size: 14px;
+  line-height: 23px;
+  gap: 8px;
+  color: var(--ink3);
+}
+.thought .chip {
+  background: var(--soft);
+  color: inherit;
+}
+.rail button:focus-visible {
+  outline: none;
+}
+/* While it goes on: the last lines, and what is older fades out above them. */
+.thought.live {
+  max-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 48px);
+}
+.thought.live .prose {
+  flex: none;
+}
+.talk {
+  position: relative;
+  scrollbar-gutter: stable both-edges;
+  flex: 1;
+  min-height: 0;
+  padding: 28px 28px 20px;
+  user-select: text;
+}
+.column {
+  max-width: 740px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+/* Rows out of sight are not laid out or drawn, so a long conversation costs what is on screen. */
+.item {
+  scroll-margin-top: 24px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+/* The answer given at once, under the message it is for: smaller and quieter than the words of the task. */
+.reply {
+  max-width: 82%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--ink3);
+}
+.reply > .icon {
+  flex: none;
+  margin-top: 4px;
+}
+.reply > .beat {
+  margin-top: 6px;
+}
+.reply .prose {
+  min-width: 0;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 23px;
+}
+.reply > div {
+  min-width: 0;
+}
+.missed {
+  font-size: 13px;
+  line-height: 23px;
+}
+/* Quoted words: small above the message they belong to. */
+.quoted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  color: var(--ink3);
+  font-size: 13.5px;
+  line-height: 21px;
+}
+/* Pictures: small, in a row; on the user's side at the right. */
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thumbs > div {
+  position: relative;
+}
+.thumb {
+  display: block;
+  cursor: zoom-in;
+}
+.thumb img {
+  display: block;
+  max-width: 240px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.item > .thumbs {
+  justify-content: flex-end;
+}
+.steps .thumbs {
+  padding: 4px 0 10px;
+}
+.say .thumbs {
+  padding: 12px 14px 0;
+}
+.say .thumb img {
+  height: 64px;
+  max-width: 128px;
+  border-radius: 10px;
+}
+.say .thumbs .round {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--solid);
+  color: var(--on);
+}
+.quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 0;
+}
+.quotes > div {
+  height: 32px;
+  padding: 0 3px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  background: var(--hov);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.quotes .cut {
+  flex: 1;
+}
+.quotes .round {
+  width: 26px;
+  height: 26px;
+}
+/* The button beside a selection. */
+.quote {
+  position: absolute;
+  z-index: 2;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--raise);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  transform: translateX(-50%);
+}
+.quote:hover {
+  background: linear-gradient(var(--hov), var(--hov)), var(--raise);
+}
+.quote:active {
+  transform: translateX(-50%) scale(0.97);
+}
+.mine {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.waiting {
+  color: var(--ink2);
+}
+.waiting span {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--ink3);
+}

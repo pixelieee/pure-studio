@@ -1,4 +1,4 @@
-// Draws the water of the new-task page as it moves, on the graphics card. At rest the picture is the one that app.css
+// Draws the water of the new-task page as it moves, on the graphics card. At rest the picture is the one that css/fresh.css
 // shows without this: the same two pieces of the logo, and the word, which changes its colour at the surface.
 import { PLACES, Slosh } from "./slosh.ts";
 import { SHAPE, VIEW } from "./word.tsx";
@@ -6,7 +6,7 @@ import { SHAPE, VIEW } from "./word.tsx";
 /** The two pieces of the logo, by day and at night, as SVG (scripts/build.mjs puts them here). */
 declare const LOGO_WATER: Record<"water" | "surface" | "water-night" | "surface-night", string>;
 
-/** The glass line: its height in px of the page and its ends, as in app.css, and the same in its picture. */
+/** The glass line: its height in px of the page and its ends, as in css/fresh.css, and the same in its picture. */
 const LINE = { height: 26, end: 45 };
 const PICTURE = { width: 842, height: 52, end: 90 };
 /** With only the swell to show, a frame every so many ms is enough. */

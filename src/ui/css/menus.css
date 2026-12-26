@@ -1,0 +1,128 @@
+/* Menus, and the title that opens one. */
+/* The logo is drawn as it is, and stands above the page as in its first picture. */
+.fresh img {
+  filter: var(--under);
+}
+
+/* Menus: small choices beside the thing they change. */
+.pick {
+  height: 32px;
+  padding: 0 6px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.pick .icon,
+.level {
+  color: var(--ink3);
+}
+.pick.plain {
+  padding: 0 8px 0 12px;
+  font-size: 14px;
+  font-weight: var(--weight);
+  color: var(--ink);
+}
+.pick:hover:not(:disabled),
+.pick:has(+ :popover-open) {
+  background: var(--hov);
+  color: var(--ink);
+}
+.pick:disabled {
+  cursor: default;
+}
+.pick:disabled .icon {
+  display: none;
+}
+.pick.hot,
+.pick.hot .icon {
+  color: var(--hot);
+}
+.trouble {
+  font-size: 13px;
+  color: var(--bad);
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 6px 0;
+  width: 280px;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 50px rgba(0, 0, 0, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.14);
+  position-area: top span-right;
+  position-try-fallbacks:
+    bottom span-right,
+    top span-left,
+    bottom span-left;
+  opacity: 0;
+  transform: scale(0.98);
+  transform-origin: bottom left;
+  transition:
+    opacity 0.08s,
+    transform 0.08s,
+    display 0.08s allow-discrete,
+    overlay 0.08s allow-discrete;
+}
+.menu:popover-open {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--menu);
+}
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+/* The task's name in the title bar. */
+.pick.title {
+  min-width: 0;
+  max-width: 420px;
+  margin-left: -6px;
+  gap: 5px;
+  color: var(--ink);
+  font-size: inherit;
+}
+/* The menu of a right click: where the click was. */
+.menu.context {
+  position-area: none;
+  position-try-fallbacks: none;
+  margin: 0;
+  width: 208px;
+  transform-origin: top left;
+  outline: none;
+}
+.menu.context .entry {
+  justify-content: flex-start;
+}
+.menu.context .icon {
+  color: var(--ink3);
+}
+.menu hr {
+  margin: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--soft);
+}
+header .menu {
+  width: 180px;
+  transform-origin: top left;
+  position-area: bottom span-right;
+}
+input.name {
+  -webkit-app-region: no-drag;
+  width: 360px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}

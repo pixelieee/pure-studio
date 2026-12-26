@@ -1,0 +1,238 @@
+/* What a turn did, and its last line. */
+.fold,
+.step {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink3);
+}
+.fold {
+  min-height: 26px;
+}
+.fold:hover,
+.step:hover {
+  color: var(--ink);
+}
+.fold .icon,
+.over .icon,
+.leaf .icon {
+  transition: transform var(--open) var(--ease);
+}
+[aria-expanded="true"] > .icon {
+  transform: rotate(90deg);
+}
+/* What it thought and did, below each other on the edge of the text: the verb is quiet, what it was done to is not. */
+.steps {
+  margin: 4px 0 2px;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.work:empty {
+  display: none;
+}
+.step {
+  min-height: 30px;
+}
+.step > span:first-child {
+  flex: none;
+  font-size: 13px;
+}
+.step .cut {
+  flex: 0 1 auto;
+  color: var(--ink);
+}
+/* The arrow is there for who points at the row. */
+.step > .over {
+  margin-left: -2px;
+  opacity: 0;
+}
+.step:hover > .over,
+.step > .over:is(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+/* A row that opens, with a link of its own in it: the button's reach is the whole row, the link lies on top. */
+.step,
+.head {
+  position: relative;
+}
+.over {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.over::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+.over:focus-visible {
+  outline: none;
+}
+:where([data-tab]) .over:focus-visible::after {
+  outline: 2px solid var(--acc);
+}
+.link {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.output {
+  max-height: 300px;
+  margin: 2px 0 8px;
+  padding: 10px 14px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--up);
+  color: var(--ink2);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.output b {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: inherit;
+  color: var(--ink);
+}
+.output b::before {
+  content: "$ ";
+  color: var(--ink3);
+}
+.changed {
+  border-radius: 14px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+  overflow: hidden;
+}
+.sum {
+  height: 48px;
+  padding: 0 8px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--mid);
+}
+.sum + div {
+  padding: 5px;
+  border-top: 1px solid var(--soft);
+}
+.sum + div > p {
+  padding: 6px 11px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.touched {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.touched:hover {
+  background: var(--hov);
+}
+.kind {
+  width: 20px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--hov);
+  color: var(--ink3);
+  font:
+    600 8.5px / 1 "Geist Mono",
+    monospace;
+}
+.kind:empty {
+  visibility: hidden;
+}
+.kind.blue {
+  color: var(--acc);
+}
+.kind.gold {
+  color: var(--hot);
+}
+.changes {
+  width: auto;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.now {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink3);
+  /* A task that ends at once shows no line that flashes by. */
+  animation: appear 0.2s 0.2s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.ink {
+  animation: appear 0.2s ease-out;
+}
+.now .cut {
+  flex: 0 1 auto;
+}
+.time {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* Four dots that light up in turn: only opacity moves, so the machine has next to nothing to do. */
+.beat {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--acc);
+  background: radial-gradient(circle 2px, currentColor 95%, transparent) 0 0 / 6px 6px;
+  animation: beat 1.6s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+.note {
+  color: var(--ink3);
+}
+.note.bad {
+  color: var(--bad);
+}
+.note span {
+  margin-left: 8px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.end {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.end {
+  margin-top: -8px;
+}
+.end .round {
+  margin-left: -8px;
+}

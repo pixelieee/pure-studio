@@ -36,8 +36,17 @@ await Promise.all([
     minify: true,
     define: { "process.env.NODE_ENV": '"production"', LOGO_WATER: JSON.stringify(water) },
   }),
+  // Its pictures and typefaces are copied beside it, below.
+  build({
+    ...common,
+    target: undefined,
+    sourcemap: false,
+    entryPoints: ["src/ui/app.css"],
+    outdir: "dist",
+    external: ["*.svg", "*.woff2"],
+  }),
 ]);
-for (const file of ["index.html", "app.css"]) fs.copyFileSync(`src/ui/${file}`, `dist/${file}`);
+fs.copyFileSync("src/ui/index.html", "dist/index.html");
 fs.copyFileSync("node_modules/@xterm/xterm/css/xterm.css", "dist/xterm.css");
 for (const file of ["icon.svg", "icon.png"]) fs.copyFileSync(`assets/${file}`, `dist/${file}`);
 for (const [name, svg] of Object.entries(water)) fs.writeFileSync(`dist/${name}.svg`, svg);

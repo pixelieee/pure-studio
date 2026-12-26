@@ -3,7 +3,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 /**
- * Shows its children while `on`. `kind` names the way in and out (see "Motion" in app.css): `grow` opens
+ * Shows its children while `on`. `kind` names the way in and out (see css/motion.css): `grow` opens
  * downwards, `slide` opens sideways. A part that is there from the start does not animate in.
  */
 export function Motion({ on, kind, children }: { on: boolean; kind: "grow" | "slide"; children: ReactNode }): ReactNode {

@@ -1,0 +1,98 @@
+/* Pages of settings: cards and their rows; then narrow windows and reduced motion. */
+.page {
+  flex: 1;
+  padding: 40px 32px 80px;
+}
+.page > * {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.page h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+.card {
+  margin-top: 28px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.setting {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.setting + .setting {
+  border-top: 1px solid var(--soft);
+}
+.seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--hov);
+}
+.seg button {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.seg button[aria-checked="true"] {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+
+@media (max-width: 1000px) {
+  .slide:has(> .review) {
+    width: 100%;
+  }
+  .review {
+    width: 100%;
+    border: 0;
+  }
+  .front:has(+ .slide > .review) {
+    display: none;
+  }
+  /* What waits for the user stays in view, below the pane. */
+  main:has(.review):has(.ask) {
+    flex-direction: column-reverse;
+  }
+  main:has(.review):has(.ask) > .slide {
+    flex: 1;
+    min-height: 0;
+  }
+  main:has(.review):has(.ask) > .front {
+    display: flex;
+    flex: none;
+    max-height: 60%;
+  }
+  main:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves; short fades stay, so a change does not jump. */
+  :root {
+    --open: 0s;
+    --shut: 0s;
+    --side: 0s;
+  }
+  .rise {
+    animation-name: appear;
+  }
+  .spin {
+    border-color: currentColor;
+    animation: beat 2s ease-in-out infinite;
+  }
+  button:active,
+  .menu,
+  .send > * {
+    transform: none !important;
+  }
+}

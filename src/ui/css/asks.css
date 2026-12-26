@@ -1,0 +1,195 @@
+/* What waits for the user: approvals and questions; the cards of rows. */
+.ask {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: text;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--mid);
+}
+.badge {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--hotbg);
+  color: var(--hot);
+}
+.who {
+  font-size: 13px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
+.what {
+  max-height: 200px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.why {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* What a row of the sidebar has no room for. */
+.peek {
+  position: fixed;
+  margin: 0;
+  width: max-content;
+  max-width: 320px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  pointer-events: none;
+}
+.peek b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: var(--mid);
+  overflow-wrap: anywhere;
+}
+.peek > span {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink3);
+  font-size: 13px;
+}
+.peek > span > span:last-child:not(.cut) {
+  flex: none;
+  margin-left: 6px;
+}
+
+/* What an edit would change. */
+.change {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.file-row {
+  height: 36px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--soft);
+}
+.change .lines {
+  max-height: min(260px, 32vh);
+  padding: 6px 0;
+  overflow: auto;
+}
+.change td:first-child {
+  width: 10px;
+  min-width: 10px;
+  padding: 0 4px 0 0;
+}
+
+/* The answers to choose from, each with its key. */
+.ways {
+  margin: 0 -8px -8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.way {
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+/* A rule is shown whole, on more lines if need be: it says what will not be asked again. */
+button.way {
+  height: auto;
+  min-height: 36px;
+  padding: 8px;
+  align-items: flex-start;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.way:hover {
+  background: var(--pass);
+}
+.way:focus,
+form.way {
+  background: var(--hov);
+  outline: none;
+}
+.way kbd {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.way code {
+  margin-left: 8px;
+}
+.way input,
+.way input:focus {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.way .plain {
+  height: 28px;
+  margin-right: -4px;
+}
+.option {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.option:hover,
+.option[aria-pressed="true"] {
+  background: var(--hov);
+}
+.option[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.option small {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink3);
+}

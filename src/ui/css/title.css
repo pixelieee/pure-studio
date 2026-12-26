@@ -1,0 +1,53 @@
+/* The title bar and the frame of the window. */
+/* Title bar: the window is dragged by it; the system draws its own buttons at the right. */
+header {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 146px;
+  -webkit-app-region: drag;
+  white-space: nowrap;
+}
+header.mac {
+  padding: 0 8px 0 76px;
+}
+header button {
+  -webkit-app-region: no-drag;
+}
+/* A menu of the title bar would take "drag" from it, and so would its backdrop, which is as large as the window: no
+   click would reach the page any more. While something is open over the page, a click on the title bar closes it. */
+.menu,
+.menu::backdrop,
+dialog::backdrop {
+  -webkit-app-region: no-drag;
+}
+header .cut {
+  flex: 0 1 auto;
+}
+/* Its icons stand above those of the sidebar. */
+.corner {
+  flex: none;
+  width: 184px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transition: width var(--side) var(--ease);
+}
+.corner.wide {
+  width: 264px;
+}
+.crumb {
+  color: var(--ink3);
+}
+.thin {
+  opacity: 0.6;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
