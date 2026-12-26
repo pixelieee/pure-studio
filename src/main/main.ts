@@ -1,12 +1,13 @@
 // The main process: one window without Node, and the calls it may make (shared/bridge.ts).
 import fs from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Tasks } from "./tasks.ts";
+import { addTextMenu } from "./text-menu.ts";
 
 const PAGE = path.join(import.meta.dirname, "index.html");
 const BAR = 44;
@@ -62,6 +63,13 @@ function open(): void {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
+  const zh = () => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
+  addTextMenu(
+    window.webContents,
+    () => (zh() ? "zh" : "en"),
+    (url) => clipboard.writeText(url),
+    (template) => Menu.buildFromTemplate(template).popup(),
+  );
   void window.loadFile(PAGE);
 }
 
@@ -117,6 +125,9 @@ handle("pickProject", async () => {
 handle("start", (task, dir) => running().start(text(task), dir === "" ? app.getPath("userData") : project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));
+handle("reveal", async (dir) => {
+  await shell.openPath(project(dir));
+});
 handle("mark", (dir) => snapshots.take(project(dir)));
 handle("changes", (dir, since) => {
   if (since === undefined) return changesOf(project(dir));

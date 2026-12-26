@@ -11,6 +11,8 @@ export interface Settings {
   lang: Lang;
   /** Sessions put out of sight; the agent's files stay as they are. */
   archived: string[];
+  /** Sessions that stand above the projects, the latest pinned first. */
+  pinned: string[];
 }
 
 export interface Boot {
@@ -52,5 +54,7 @@ export interface Bridge {
   mark(project: string): Promise<string>;
   /** What changed since a mark of this run, or without one since the last commit. */
   changes(project: string, since?: string): Promise<FileChange[]>;
+  /** Show a project's folder in the system's file manager. */
+  reveal(project: string): Promise<void>;
   onNews(listener: (news: TaskNews[]) => void): () => void;
 }

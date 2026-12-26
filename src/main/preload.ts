@@ -12,6 +12,7 @@ const bridge: Bridge = {
   stop: (task) => ipcRenderer.invoke("stop", task),
   mark: (project) => ipcRenderer.invoke("mark", project),
   changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
+  reveal: (project) => ipcRenderer.invoke("reveal", project),
   onNews: (listener) => {
     const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
     ipcRenderer.on("news", on);

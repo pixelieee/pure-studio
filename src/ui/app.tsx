@@ -1,9 +1,10 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
-import { type ReactNode, StrictMode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, StrictMode, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Asks } from "./asks.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { ContextMenu } from "./context-menu.tsx";
 import { Find } from "./find.tsx";
 import { Icon, IconButton, type IconName } from "./icons.tsx";
 import { press } from "./keys.ts";
@@ -17,6 +18,7 @@ import {
   addProject,
   archive,
   begin,
+  doneNaming,
   front,
   newTask,
   now,
@@ -24,6 +26,7 @@ import {
   restful,
   review,
   type State,
+  startNaming,
   type Task,
   toggleSide,
   type,
@@ -33,9 +36,8 @@ import { Talk } from "./talk.tsx";
 import { translator, type Word } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */
-function Title({ task }: { task: Task }): ReactNode {
+function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
   const { t } = useWords();
-  const [naming, setNaming] = useState(false);
   const session = task.state?.session;
   if (naming)
     return (
@@ -45,7 +47,7 @@ function Title({ task }: { task: Task }): ReactNode {
         defaultValue={task.title}
         ref={(i) => i?.select()}
         onBlur={(e) => {
-          setNaming(false);
+          doneNaming();
           void rename(task.id, e.currentTarget.value);
         }}
         onKeyDown={(e) => {
@@ -68,7 +70,7 @@ function Title({ task }: { task: Task }): ReactNode {
             on={false}
             pick={() => {
               close();
-              setNaming(true);
+              startNaming(task.id);
             }}
           />
           {restful(task) && <Entry name={t("归档")} on={false} pick={() => archive(session, task.title)} />}
@@ -99,7 +101,7 @@ function Header({ state }: { state: State }): ReactNode {
         <>
           <span className="crumb">{baseName(task.project)}</span>
           <span className="crumb thin">/</span>
-          <Title key={task.id} task={task} />
+          <Title key={task.id} task={task} naming={state.naming === task.id} />
           <span className="fill" />
           {!state.review && (
             <button type="button" className="round changes" aria-label={t("查看改动")} title={t("查看改动")} onClick={() => void review()}>
@@ -238,6 +240,7 @@ function App(): ReactNode {
   const side = !!state.settings || (state.side && state.boot.settings.projects.length > 0 && !needsKey(state));
   return (
     <WordsContext value={words}>
+      <ContextMenu />
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">

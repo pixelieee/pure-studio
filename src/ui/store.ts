@@ -46,6 +46,8 @@ export interface State {
   project: string | null;
   /** Saved sessions by project, newest first. */
   saved: Record<string, SessionMeta[]>;
+  /** The task whose name is being changed. */
+  naming: string;
   draft: string;
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
@@ -73,6 +75,7 @@ let state: State = {
   open: null,
   project: null,
   saved: {},
+  naming: "",
   draft: "",
   fresh: null,
   asked: false,
@@ -126,12 +129,19 @@ async function warm(project: string): Promise<void> {
   set({ asked: true });
 }
 
+/** Sessions of tasks that this window had open and put away. */
+const closedHere = new Set<string>();
+
 /** An agent from before `sessions` answers with an error; the sidebar then shows this window's tasks only. */
 async function list(id: string, project: string, elsewhere = false): Promise<void> {
   try {
     const { sessions, cwd } = await window.studio.ask(id, { type: "sessions", ...(elsewhere && { cwd: project }) });
     // Without `cwd` in its answer it can only list its own project.
-    if (Array.isArray(sessions) && (cwd || !elsewhere)) set({ saved: { ...state.saved, [project]: sessions as SessionMeta[] } });
+    if (!Array.isArray(sessions) || (!cwd && elsewhere)) return;
+    const now = sessions as SessionMeta[];
+    // A task this window has just closed may be missing from a list that was asked for before.
+    const closed = (state.saved[project] ?? []).filter((s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id));
+    set({ saved: { ...state.saved, [project]: [...closed, ...now] } });
   } catch {}
 }
 
@@ -293,12 +303,30 @@ export function archive(session: string, title: string): void {
   if (!task) return;
   if (task.live) void window.studio.stop(task.id);
   marks.delete(task.id);
+  closedHere.add(session);
   // Its last list may be older than its last message.
   const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated: Date.now() };
   const others = (state.saved[task.project] ?? []).filter((s) => s.id !== session);
   set({ tasks: state.tasks.filter((t) => t !== task), saved: { ...state.saved, [task.project]: [meta, ...others] } });
   if (state.open === task.id) newTask(task.project);
 }
+
+/** Stand a session above the projects, or put it back among them. */
+export function pin(session: string, on: boolean): void {
+  const others = (state.boot?.settings.pinned ?? []).filter((i) => i !== session);
+  save({ pinned: on ? [session, ...others] : others });
+}
+
+export const removeProject = (path: string): void => save({ projects: (state.boot?.settings.projects ?? []).filter((p) => p !== path) });
+
+export const unread = (id: string): void => change(id, (t) => ({ ...t, unread: true }));
+
+/** Let the user give a task another name, in the title bar; without an id, the one in front. */
+export function startNaming(id?: string): void {
+  if (id && state.open !== id) show(id);
+  if (state.open) set({ naming: state.open });
+}
+export const doneNaming = (): void => set({ naming: "" });
 
 export function bringBack(session: string): void {
   setArchived((ids) => ids.filter((i) => i !== session));

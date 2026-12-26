@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,mark,onNews,pickProject,save,send,start,stop",
+    "ask,boot,changes,mark,onNews,pickProject,reveal,save,send,start,stop",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.equal(await app.run("window.open('file:///C:/') === null"), true);
@@ -204,6 +204,37 @@ test("a task can be renamed, archived, found again and brought back", async () =
   assert.deepEqual(app.settings().archived, []);
 });
 
+test("a right click on a task names it, pins it and marks it unread", async () => {
+  await start("which menu");
+  await app.see(".end");
+  const right = (row) =>
+    app.run(
+      `[...document.querySelectorAll('.line, .project')].find(l => l.textContent.includes('${row}')).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 }))`,
+    );
+  await right("which menu");
+  await app.click(".context .entry", "改名");
+  await app.see(".name");
+  await app.gone(".context");
+  await app.call("Input.insertText", { text: "菜单里改的名" });
+  await app.key("Enter");
+  await app.see("nav .row", "菜单里改的名");
+
+  await right("菜单里改的名");
+  await app.click(".context .entry", "置顶");
+  await app.see("nav .group", "置顶");
+  assert.equal(app.settings().pinned.length, 1);
+  assert.equal(await app.run("[...document.querySelectorAll('nav .row')].filter(r => r.textContent.includes('菜单里改的名')).length"), 1);
+  await right("菜单里改的名");
+  await app.click(".context .entry", "取消置顶");
+  await app.gone("nav .group", "置顶");
+
+  await right("整理导入顺序");
+  await app.see(".context .entry", "归档");
+  await app.key("Escape");
+  await app.gone(".context");
+  await app.see(".pick.title", "菜单里改的名");
+});
+
 test("the search runs commands too, and its keys stay in it", async () => {
   await start("wait for it");
   await app.see(".now");
@@ -236,7 +267,7 @@ test("the language and the look change at once and are kept", async () => {
     ),
     true,
   );
-  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en", archived: [] });
+  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en", archived: [], pinned: [] });
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {

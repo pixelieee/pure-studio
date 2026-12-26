@@ -3,19 +3,21 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Settings } from "../shared/bridge.ts";
 
-const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [] };
+const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [], pinned: [] };
 
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
   const one = <T extends string>(value: unknown, of: readonly T[], or: T): T => (of.includes(value as T) ? (value as T) : or);
+  const ids = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((s): s is string => typeof s === "string"))] : []);
   return {
     projects: Array.isArray(o.projects)
       ? [...new Set(o.projects.filter((p): p is string => typeof p === "string" && path.isAbsolute(p)))]
       : [],
     theme: one(o.theme, ["system", "light", "dark"], DEFAULTS.theme),
     lang: one(o.lang, ["system", "zh", "en"], DEFAULTS.lang),
-    archived: Array.isArray(o.archived) ? [...new Set(o.archived.filter((s): s is string => typeof s === "string"))] : [],
+    archived: ids(o.archived),
+    pinned: ids(o.pinned),
   };
 }
 

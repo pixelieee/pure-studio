@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Icon, type IconName } from "./icons.tsx";
 
 /** Up and down move between the entries, as in any menu. */
-function move(e: KeyboardEvent<HTMLElement>): void {
+export function move(e: KeyboardEvent<HTMLElement>): void {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   e.preventDefault();
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input")];

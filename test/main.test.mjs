@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { AgentProcess } from "../src/main/agent-process.ts";
 import { changesOf, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
+import { textMenu } from "../src/main/text-menu.ts";
 import { parseLine } from "../src/shared/protocol.ts";
 
 const folder = (t) => {
@@ -14,6 +15,15 @@ const folder = (t) => {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   return dir;
 };
+
+test("a right click on text offers what the place allows", () => {
+  const click = { editable: false, selected: false, picture: false, link: "" };
+  assert.deepEqual(textMenu(click), []);
+  assert.deepEqual(textMenu({ ...click, picture: true }), ["copyImage"]);
+  assert.deepEqual(textMenu({ ...click, selected: true, link: "https://a.b" }), ["copy", "copyLink"]);
+  assert.deepEqual(textMenu({ ...click, link: "file:///c:/a" }), []);
+  assert.deepEqual(textMenu({ ...click, editable: true }), ["paste", "selectAll"]);
+});
 
 test("lines that are not ours are left out", () => {
   for (const line of ["", "npm warn", "[1]", "null", '{"a":1}', '{"event":{"x":1}}']) assert.equal(parseLine(line), undefined);
@@ -64,12 +74,16 @@ test("a command that does not exist ends with a reason", async (t) => {
 test("settings: wrong fields get their default, a damaged file too", (t) => {
   const file = path.join(folder(t), "settings.json");
   const here = path.resolve("a");
-  assert.deepEqual(checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en", archived: ["a", 1, "a"] }), {
-    projects: [here],
-    theme: "system",
-    lang: "en",
-    archived: ["a"],
-  });
+  assert.deepEqual(
+    checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en", archived: ["a", 1, "a"], pinned: "a" }),
+    {
+      projects: [here],
+      theme: "system",
+      lang: "en",
+      archived: ["a"],
+      pinned: [],
+    },
+  );
   writeSettings(file, checkSettings({ theme: "dark" }));
   assert.equal(readSettings(file).theme, "dark");
   fs.writeFileSync(file, "{");

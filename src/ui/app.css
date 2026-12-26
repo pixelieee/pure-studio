@@ -1711,6 +1711,26 @@ kbd {
   color: var(--ink);
   font-size: inherit;
 }
+/* The menu of a right click: where the click was. */
+.menu.context {
+  position-area: none;
+  position-try-fallbacks: none;
+  margin: 0;
+  width: 208px;
+  transform-origin: top left;
+  outline: none;
+}
+.menu.context .entry {
+  justify-content: flex-start;
+}
+.menu.context .icon {
+  color: var(--ink3);
+}
+.menu hr {
+  margin: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--soft);
+}
 header .menu {
   width: 180px;
   transform-origin: top left;
