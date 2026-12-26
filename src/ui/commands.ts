@@ -1,0 +1,62 @@
+// What "/" at the start of a message offers: things that the window or the agent can do for this task, or for the next
+// one. A pure that can't do one of them does not offer it.
+import { archive, configure, front, newTask, placeOf, restful, review, type State, startNaming } from "./store.ts";
+import type { T } from "./words.ts";
+
+export interface Command {
+  /** What stands after the "/". */
+  id: string;
+  name: string;
+  /** Only where the name does not say it. */
+  note?: string;
+  /** Its name is its word, which is not said twice. */
+  own?: true;
+  /** Without it the command takes words: it goes into the box, and they are typed after it. */
+  run?: () => void;
+}
+export interface CommandGroup {
+  name: string;
+  commands: Command[];
+}
+
+export function commandsFor(state: State, t: T): CommandGroup[] {
+  const task = front(state);
+  const agent = task ? task.state : state.fresh;
+  const session = task?.state?.session;
+  const all: (Command | false | "" | null | undefined)[] = [
+    !!task?.thread.items.length && { id: "btw", name: t("顺便问一句"), note: t("不进入对话") },
+    agent &&
+      (agent.mode === "plan"
+        ? { id: "ask", name: t("每次都问我"), note: t("改文件和运行命令前先问"), run: () => void configure({ mode: "ask" }) }
+        : { id: "plan", name: t("只做计划"), note: t("只读，不动任何东西"), run: () => void configure({ mode: "plan" }) }),
+    agent?.swarm !== undefined &&
+      !task?.thread.running && {
+        id: "swarm",
+        name: t(agent.swarm ? "关闭协作" : "打开协作"),
+        ...(!agent.swarm && { note: t("把活分给几个 agent") }),
+        run: () => void configure({ swarm: !agent.swarm }),
+      },
+    task && { id: "diff", name: t("查看改动"), run: () => void review() },
+    session && { id: "rename", name: t("改名"), run: () => startNaming() },
+    session && restful(task!) && { id: "archive", name: t("归档"), run: () => archive(session, task!.title) },
+    task && { id: "new", name: t("新任务"), run: () => newTask() },
+  ];
+  // A skill is a task of its own: it waits until nothing runs.
+  const skills = state.skills?.of === placeOf(state) && !task?.thread.running ? state.skills.list : [];
+  return [
+    { name: t("命令"), commands: all.filter((c) => !!c) },
+    {
+      name: t("技能"),
+      commands: skills
+        .filter((s) => s.userInvocable !== false)
+        .map((s) => ({ id: `skill:${s.name}`, name: s.name, note: s.description, own: true as const })),
+    },
+  ];
+}
+
+/** Those that fit what is typed after the "/", by the word or by the name. */
+export function fitting(groups: readonly CommandGroup[], text: string): CommandGroup[] {
+  const typed = text.toLowerCase();
+  const fits = (c: Command) => c.id.toLowerCase().startsWith(typed) || c.name.toLowerCase().includes(typed);
+  return groups.map((g) => ({ ...g, commands: g.commands.filter(fits) })).filter((g) => g.commands.length);
+}

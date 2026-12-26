@@ -22,8 +22,11 @@ export interface Step {
 }
 
 export type Item =
-  /** `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. */
-  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null; missed?: true }
+  /**
+   * `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. `side`:
+   * a side question, which the agent does not know of.
+   */
+  | { kind: "user"; id: number; pictures?: string[]; text: string; aside?: number; reply?: string | null; missed?: true; side?: true }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; text: string; began: number; took: number }
@@ -232,7 +235,8 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
 
 /** The thread once its process is gone. `why` is empty when it was asked to stop. */
 export function ended(t: Thread, why: string): Thread {
-  const rest = { ...t, queued: [], asides: t.asides.map((a) => ({ ...a, missed: true as const })) };
+  const asides = t.asides.flatMap((a) => (!a.side ? [{ ...a, missed: true as const }] : a.reply === null ? [] : [a]));
+  const rest = { ...t, queued: [], asides };
   return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest);
 }
 

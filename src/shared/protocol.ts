@@ -73,6 +73,14 @@ export interface ProviderEntry {
   configured: boolean;
 }
 
+/** Instructions kept under a name: a prompt that starts with "/skill:<name>" goes out with them. */
+export interface SkillEntry {
+  name: string;
+  description: string;
+  /** False for one that only the model may use. */
+  userInvocable: boolean;
+}
+
 /** One line of output: an event of an agent, or an answer to a request. */
 export type AgentLine =
   | { kind: "event"; agent: string; time: number; event: AgentEvent }

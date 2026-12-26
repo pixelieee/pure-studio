@@ -19,6 +19,7 @@ import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
+import { Finder } from "./find-files.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
 import { Tasks } from "./tasks.ts";
@@ -194,6 +195,8 @@ handle("changes", (dir, since) => {
   if (!/^[0-9a-f]{40,64}$/.test(text(since))) throw new Error("expected a snapshot");
   return snapshots.since(project(dir), text(since));
 });
+const finder = new Finder();
+handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
 handle("openShell", (task, dir, cols, rows) => shells.open(text(task), project(dir), count(cols), count(rows)));
 ipcMain.on("shell", (e, what, task, ...args) => {
   if (e.senderFrame !== window?.webContents.mainFrame) return;

@@ -60,7 +60,7 @@ const EN = {
   打开所在文件夹: "Open folder",
   复制路径: "Copy path",
   去掉图片: "Remove picture",
-  添加图片: "Add pictures",
+  图片: "Pictures",
   终端: "Terminal",
   打开或收起终端: "Open or close the terminal",
   "已结束，按 Enter 重开": "It has ended. Press Enter to start again",
@@ -274,6 +274,15 @@ const EN = {
   搜索设置: "Search settings",
   设置: "Settings",
   旧任务: "Earlier",
+  引用文件: "Name a file",
+  使用命令: "Commands",
+  顺便问: "Side question",
+  顺便问一句: "Ask a side question",
+  不进入对话: "Not part of the conversation",
+  没有回答: "No answer",
+  打开协作: "Turn swarm on",
+  关闭协作: "Turn swarm off",
+  "把活分给几个 agent": "Shares the work among agents",
 } as const;
 
 export type Word = keyof typeof EN;

@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,closeShell,drawnShell,keepAwake,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,writeShell",
+    "ask,boot,changes,closeShell,drawnShell,findFiles,keepAwake,list,mark,notify,onCalled,onNews,onShell,openShell,pickProject,read,reveal,revealOwn,save,send,sizeShell,start,stop,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);
@@ -849,6 +849,7 @@ test("a setting is found by its name, here and with Ctrl+K, and the page leads t
   await seek("guard");
   await app.gone("nav .row", "Shortcuts");
   await seek("going in circles");
+  await app.see("nav .row", "going in circles"); // the agent has told its settings
   await app.key("Enter");
   await app.see("h1", "Conversation");
   await app.see(".setting.sought", "going in circles");

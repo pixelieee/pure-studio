@@ -9,6 +9,8 @@ export interface Aside {
   reply: string | null;
   /** The task stopped without it. */
   missed?: true;
+  /** A side question: the task never gets it, and the agent will not know of it. */
+  side?: true;
 }
 
 const NOTICE = /^<notice[ >][\s\S]*<\/notice>\s*$/;
@@ -21,7 +23,10 @@ export function wordsOf(content: string | { type: string; text?: string }[]): st
   return own.length || !content.length ? (own.find((b) => b.type === "text")?.text ?? "") : null;
 }
 
-export const asked = (t: Thread, id: number, text: string): Thread => ({ ...t, asides: [...t.asides, { id, text, reply: null }] });
+export const asked = (t: Thread, id: number, text: string, side?: true): Thread => ({
+  ...t,
+  asides: [...t.asides, { id, text, reply: null, ...(side && { side }) }],
+});
 
 type Said = Extract<Item, { kind: "user" }>;
 const change = (t: Thread, id: number, reply: string | undefined): Thread => ({
@@ -33,7 +38,10 @@ const change = (t: Thread, id: number, reply: string | undefined): Thread => ({
 });
 
 /** The answer is there. The task may have taken the message in already. */
-export const replied = (t: Thread, id: number, reply: string): Thread => change(t, id, reply || undefined);
+export function replied(t: Thread, id: number, reply: string): Thread {
+  const now = change(t, id, reply || undefined);
+  return t.running ? now : putDown(now);
+}
 
 /** There will be no answer: the message is an ordinary one again. */
 export const unanswered = (t: Thread, id: number): Thread => change(t, id, undefined);
@@ -48,19 +56,27 @@ export function leftOver(t: Thread, id: number, reply: string): Thread {
   return t.running ? marked : putDown(marked);
 }
 
-/** Nothing runs any more: messages that were not taken in become part of the conversation. */
+/** Nothing runs any more: messages that were not taken in, and side questions with their answers, get their place in the conversation. */
 export function putDown(t: Thread): Thread {
-  const missed = t.asides.filter((a) => a.missed);
-  if (!missed.length) return t;
-  const said = missed.map(
-    (a, i): Item => ({ kind: "user", id: t.next + i, text: a.text, aside: a.id, reply: a.reply || undefined, missed: true }),
+  const over = (a: Aside) => a.missed || (a.side && a.reply !== null);
+  const done = t.asides.filter(over);
+  if (!done.length) return t;
+  const said = done.map(
+    (a, i): Item => ({
+      kind: "user",
+      id: t.next + i,
+      text: a.text,
+      aside: a.id,
+      reply: a.reply || undefined,
+      ...(a.side ? { side: true } : { missed: true }),
+    }),
   );
-  return { ...t, asides: t.asides.filter((a) => !a.missed), items: [...t.items, ...said], next: t.next + said.length };
+  return { ...t, asides: t.asides.filter((a) => !over(a)), items: [...t.items, ...said], next: t.next + said.length };
 }
 
 /** The task takes in a message: what stays with it, and the thread without it at the end. */
 export function takenIn(t: Thread, text: string): [Thread, Pick<Said, "aside" | "reply">] {
-  const aside = t.asides.find((a) => a.text === text && !a.missed);
+  const aside = t.asides.find((a) => a.text === text && !a.missed && !a.side);
   if (!aside) return [t, {}];
   return [
     { ...t, asides: t.asides.filter((a) => a !== aside) },
