@@ -9,6 +9,8 @@ export interface Settings {
   projects: string[];
   theme: Theme;
   lang: Lang;
+  /** Sessions put out of sight; the agent's files stay as they are. */
+  archived: string[];
 }
 
 export interface Boot {

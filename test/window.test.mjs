@@ -156,6 +156,57 @@ test("a task of an earlier window is there again, with its model", async () => {
   }
 });
 
+test("a task can be renamed, archived, found again and brought back", async () => {
+  await start("which name");
+  await app.see(".end");
+  await app.click(".pick.title", "which name");
+  await app.click(".menu .entry", "改名");
+  await app.see(".name");
+  await app.call("Input.insertText", { text: "配置出错时用默认值" });
+  await app.key("Enter");
+  await app.see("nav .row", "配置出错时用默认值");
+  await app.see(".pick.title", "配置出错时用默认值");
+
+  await app.click(".pick.title");
+  await app.click(".menu .entry", "归档");
+  await app.see("h1", "接下来做什么");
+  await app.gone("nav .row", "配置出错时用默认值");
+  await app.click(".gone button", "撤销");
+  await app.see("nav .row", "配置出错时用默认值");
+  assert.deepEqual(app.settings().archived, []);
+
+  await app.run("[...document.querySelectorAll('.line')].find(l => l.textContent.includes('配置出错')).querySelector('.small').click()");
+  await app.gone("nav .row", "配置出错时用默认值");
+  await app.key("k", 2);
+  await app.see(".find input");
+  await app.call("Input.insertText", { text: "配置 已归档" });
+  await app.see(".hit[aria-selected=true]", "配置出错时用默认值");
+  await app.key("Enter");
+  await app.gone(".find");
+  await app.see(".pick.title", "配置出错时用默认值");
+  await app.see("nav .row", "配置出错时用默认值");
+  assert.deepEqual(app.settings().archived, []);
+});
+
+test("the search runs commands too, and its keys stay in it", async () => {
+  await start("wait for it");
+  await app.see(".now");
+  await app.key("k", 2);
+  await app.call("Input.insertText", { text: "快捷" });
+  await app.see(".hit", "快捷键");
+  await app.key("Escape");
+  await app.gone(".find");
+  await app.see(".now");
+  await app.key("k", 2);
+  await app.call("Input.insertText", { text: "快捷" });
+  await app.see(".hit[aria-selected=true]", "快捷键");
+  await app.key("Enter");
+  await app.see("h1", "快捷键");
+  await app.key("Escape");
+  await app.click(".send");
+  await app.gone(".now");
+});
+
 test("the language and the look change at once and are kept", async () => {
   await app.click("nav .row", "设置");
   await app.click(".pick", "中文");
@@ -169,7 +220,7 @@ test("the language and the look change at once and are kept", async () => {
     ),
     true,
   );
-  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en" });
+  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en", archived: [] });
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {

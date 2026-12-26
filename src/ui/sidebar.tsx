@@ -3,7 +3,20 @@ import { type ReactNode, useState } from "react";
 import type { SessionMeta } from "../shared/protocol.ts";
 import { useWords } from "./context.ts";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
-import { addProject, newTask, openSaved, openSettings, type State, save, show, type Task } from "./store.ts";
+import {
+  addProject,
+  archive,
+  bringBack,
+  find,
+  newTask,
+  openSaved,
+  openSettings,
+  restful,
+  type State,
+  save,
+  show,
+  type Task,
+} from "./store.ts";
 import { age } from "./words.ts";
 
 /** Saved tasks shown before "Earlier" is asked for. */
@@ -11,19 +24,32 @@ const RECENT = 6;
 
 export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
+/** A task's row, with the button that archives it while the pointer is there. */
+function Line({ session, title, children }: { session: string | null | undefined; title: string; children: ReactNode }): ReactNode {
+  const { t } = useWords();
+  return (
+    <div className="line">
+      {children}
+      {session && <IconButton name="archive" size={15} label={t("归档")} className="small" onClick={() => archive(session, title)} />}
+    </div>
+  );
+}
+
 function Open({ task, on }: { task: Task; on: boolean }): ReactNode {
   const { t } = useWords();
   return (
-    <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
-      <span className="cut">{task.title}</span>
-      {task.thread.asks.length ? (
-        <span className="wait">{t("待确认")}</span>
-      ) : task.thread.running ? (
-        <Spinner label={t("运行中")} />
-      ) : (
-        task.unread && <span className="dot" />
-      )}
-    </button>
+    <Line session={restful(task) ? task.state?.session : null} title={task.title}>
+      <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
+        <span className="cut">{task.title}</span>
+        {task.thread.asks.length ? (
+          <span className="wait">{t("待确认")}</span>
+        ) : task.thread.running ? (
+          <Spinner label={t("运行中")} />
+        ) : (
+          task.unread && <span className="dot" />
+        )}
+      </button>
+    </Line>
   );
 }
 
@@ -32,7 +58,8 @@ function Project({ state, path, now }: { state: State; path: string; now: number
   const [all, setAll] = useState(false);
   const open = state.tasks.filter((k) => k.project === path);
   const shown = new Set(open.map((k) => k.state?.session));
-  const saved = (state.saved[path] ?? []).filter((s: SessionMeta) => !shown.has(s.id));
+  const away = new Set(state.boot!.settings.archived);
+  const saved = (state.saved[path] ?? []).filter((s: SessionMeta) => !shown.has(s.id) && !away.has(s.id));
   return (
     <section>
       <div className="project" title={path}>
@@ -51,10 +78,12 @@ function Project({ state, path, now }: { state: State; path: string; now: number
         <Open key={k.id} task={k} on={state.open === k.id} />
       ))}
       {(all ? saved : saved.slice(0, RECENT)).map((s) => (
-        <button key={s.id} type="button" className="row" onClick={() => void openSaved(s, path)}>
-          <span className="cut">{s.title}</span>
-          <span className="age">{age(s.updated, now, lang)}</span>
-        </button>
+        <Line key={s.id} session={s.id} title={s.title}>
+          <button type="button" className="row" onClick={() => void openSaved(s, path)}>
+            <span className="cut">{s.title}</span>
+            <span className="age">{age(s.updated, now, lang)}</span>
+          </button>
+        </Line>
       ))}
       {!all && saved.length > RECENT && (
         <button type="button" className="row faint" onClick={() => setAll(true)}>
@@ -70,11 +99,18 @@ export function Sidebar({ state }: { state: State }): ReactNode {
   const now = Date.now();
   return (
     <nav aria-label={t("任务")}>
-      <button type="button" className="row strong" aria-current={!state.open} onClick={() => newTask()}>
-        <Icon name="plus" />
-        <span className="cut">{t("新任务")}</span>
-        <kbd>Ctrl N</kbd>
-      </button>
+      <div>
+        <button type="button" className="row strong" aria-current={!state.open} onClick={() => newTask()}>
+          <Icon name="plus" />
+          <span className="cut">{t("新任务")}</span>
+          <kbd>Ctrl N</kbd>
+        </button>
+        <button type="button" className="row strong" onClick={find}>
+          <Icon name="find" />
+          <span className="cut">{t("搜索")}</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
       <div className="projects scroll">
         {state.boot!.settings.projects.map((p) => (
           <Project key={p} state={state} path={p} now={now} />
@@ -83,6 +119,16 @@ export function Sidebar({ state }: { state: State }): ReactNode {
           {t("添加项目")}
         </button>
       </div>
+      {state.gone && (
+        <div className="gone" role="status">
+          <span className="cut">
+            {t("已归档")} · {state.gone.title}
+          </span>
+          <button type="button" onClick={() => bringBack(state.gone!.session)}>
+            {t("撤销")}
+          </button>
+        </div>
+      )}
       <button type="button" className="row strong" onClick={() => openSettings()}>
         <Icon name="gear" />
         {t("设置")}

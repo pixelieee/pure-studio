@@ -84,7 +84,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false }
       await call("Input.insertText", { text });
     },
     key: async (key, modifiers = 0) => {
-      const code = key === "Enter" ? 13 : key.toUpperCase().charCodeAt(0);
+      const code = key === "Enter" ? 13 : key === "Escape" ? 27 : key.toUpperCase().charCodeAt(0);
       const extra = key === "Enter" && !modifiers ? { text: "\r" } : {};
       await call("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, modifiers, ...extra });
       await call("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code, modifiers });

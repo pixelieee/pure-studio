@@ -64,10 +64,11 @@ test("a command that does not exist ends with a reason", async (t) => {
 test("settings: wrong fields get their default, a damaged file too", (t) => {
   const file = path.join(folder(t), "settings.json");
   const here = path.resolve("a");
-  assert.deepEqual(checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en" }), {
+  assert.deepEqual(checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en", archived: ["a", 1, "a"] }), {
     projects: [here],
     theme: "system",
     lang: "en",
+    archived: ["a"],
   });
   writeSettings(file, checkSettings({ theme: "dark" }));
   assert.equal(readSettings(file).theme, "dark");

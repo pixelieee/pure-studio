@@ -1,9 +1,10 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
-import { type ReactNode, StrictMode, useEffect, useMemo } from "react";
+import { type ReactNode, StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Asks } from "./asks.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { Find } from "./find.tsx";
 import { Icon, IconButton, type IconName } from "./icons.tsx";
 import { press } from "./keys.ts";
 import { Entry, Menu } from "./menu.tsx";
@@ -12,9 +13,70 @@ import { Count, Review, total } from "./review.tsx";
 import { Welcome } from "./services.tsx";
 import { Settings, SettingsNav } from "./settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
-import { addProject, begin, front, newTask, now, review, type State, toggleSide, type, useStore } from "./store.ts";
+import {
+  addProject,
+  archive,
+  begin,
+  front,
+  newTask,
+  now,
+  rename,
+  restful,
+  review,
+  type State,
+  type Task,
+  toggleSide,
+  type,
+  useStore,
+} from "./store.ts";
 import { Talk } from "./talk.tsx";
 import { translator, type Word } from "./words.ts";
+
+/** The name of the task in front, with what can be done to the whole task. */
+function Title({ task }: { task: Task }): ReactNode {
+  const { t } = useWords();
+  const [naming, setNaming] = useState(false);
+  const session = task.state?.session;
+  if (naming)
+    return (
+      <input
+        className="name"
+        aria-label={t("任务的名字")}
+        defaultValue={task.title}
+        ref={(i) => i?.select()}
+        onBlur={(e) => {
+          setNaming(false);
+          void rename(task.id, e.currentTarget.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Escape") e.currentTarget.value = task.title;
+          if (e.key !== "Escape" && e.key !== "Enter") return;
+          e.preventDefault();
+          e.currentTarget.blur();
+        }}
+      />
+    );
+  // An unsaved task has no name of its own yet, and nothing to put away.
+  if (!session) return <span className="cut">{task.title}</span>;
+  return (
+    <Menu label={t("任务")} text={<span className="cut">{task.title}</span>} className="title">
+      {(close) => (
+        <>
+          <Entry
+            name={t("改名")}
+            on={false}
+            pick={() => {
+              close();
+              setNaming(true);
+            }}
+          />
+          {restful(task) && <Entry name={t("归档")} on={false} pick={() => archive(session, task.title)} />}
+        </>
+      )}
+    </Menu>
+  );
+}
 
 function Header({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -31,7 +93,7 @@ function Header({ state }: { state: State }): ReactNode {
         <>
           <span className="crumb">{baseName(task.project)}</span>
           <span className="crumb thin">/</span>
-          <span className="cut">{task.title}</span>
+          <Title key={task.id} task={task} />
           <span className="fill" />
           {!state.review && (
             <button type="button" className="round changes" aria-label={t("查看改动")} title={t("查看改动")} onClick={() => void review()}>
@@ -179,6 +241,7 @@ function App(): ReactNode {
           <Stage state={state} />
         </main>
       </div>
+      {state.finding && <Find state={state} />}
     </WordsContext>
   );
 }

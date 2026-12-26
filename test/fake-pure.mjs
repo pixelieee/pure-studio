@@ -22,6 +22,7 @@ const store = process.argv.includes("--save") && process.env.FAKE_STORE;
 if (store)
   for (const f of fs.readdirSync(store).filter((f) => f.endsWith(".json")))
     sessions.push(JSON.parse(fs.readFileSync(path.join(store, f), "utf8")));
+const elsewhere = [{ id: "e1", cwd: "elsewhere", title: "别处的任务", model: "fake-1", updated: Date.now() - 86_400_000 }];
 sessions.sort((a, b) => b.updated - a.updated); // the latest first, as pure lists them
 const usage = { inputTokens: 1, outputTokens: 1 };
 // With FAKE_KEYS, a file, there is no provider until one is set up; the file is where the key "is kept".
@@ -143,7 +144,10 @@ input.on("line", (line) => {
         ],
       });
     case "sessions":
-      return reply({ type: "sessions", sessions });
+      return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });
+    case "rename":
+      state.title = m.title;
+      return reply(state);
     case "open": {
       const meta = sessions.find((s) => s.id === m.id);
       if (!meta) return reply({ type: "error", message: "no such session" });

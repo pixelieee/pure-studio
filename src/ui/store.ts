@@ -58,6 +58,10 @@ export interface State {
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
   review: Pane | null;
+  /** The search box is open. */
+  finding: boolean;
+  /** The session archived a moment ago, while that can be taken back at once. */
+  gone: { session: string; title: string } | null;
 }
 
 let state: State = {
@@ -75,6 +79,8 @@ let state: State = {
   side: true,
   settings: null,
   review: null,
+  finding: false,
+  gone: null,
 };
 const listeners = new Set<() => void>();
 const set = (change: Partial<State>) => {
@@ -109,6 +115,7 @@ async function warm(project: string): Promise<void> {
   set({ fresh: null });
   await window.studio.start(mine.id, project);
   if (project) void list(mine.id, project);
+  for (const p of state.boot?.settings.projects ?? []) if (p !== project && !state.saved[p]) void list(mine.id, p, true);
   try {
     const fresh = await stateOf(mine.id);
     if (spare === mine) set({ fresh });
@@ -117,10 +124,11 @@ async function warm(project: string): Promise<void> {
 }
 
 /** An agent from before `sessions` answers with an error; the sidebar then shows this window's tasks only. */
-async function list(id: string, project: string): Promise<void> {
+async function list(id: string, project: string, elsewhere = false): Promise<void> {
   try {
-    const { sessions } = await window.studio.ask(id, { type: "sessions" });
-    if (Array.isArray(sessions)) set({ saved: { ...state.saved, [project]: sessions as SessionMeta[] } });
+    const { sessions, cwd } = await window.studio.ask(id, { type: "sessions", ...(elsewhere && { cwd: project }) });
+    // Without `cwd` in its answer it can only list its own project.
+    if (Array.isArray(sessions) && (cwd || !elsewhere)) set({ saved: { ...state.saved, [project]: sessions as SessionMeta[] } });
   } catch {}
 }
 
@@ -248,10 +256,57 @@ export function show(id: string): void {
   change(id, (t) => ({ ...t, unread: false }));
 }
 
+/** Give a task another name, in the agent's own list too. */
+export async function rename(id: string, name: string): Promise<void> {
+  const task = taskOf(id);
+  const title = name.replace(/\s+/g, " ").trim();
+  if (!task || !title || title === task.title) return;
+  change(id, (t) => ({ ...t, title }));
+  set({ trouble: "" });
+  try {
+    await awake(task);
+    const s = await ask(id, { type: "rename", title });
+    change(id, (t) => ({ ...t, state: s, title: s.title || title }));
+    void list(id, task.project);
+  } catch (e) {
+    change(id, (t) => ({ ...t, title: task.title }));
+    set({ trouble: reason(e) });
+  }
+}
+
+/** Whether a task can be archived: it is saved, and nothing goes on in it. */
+export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running;
+
+const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state.boot?.settings.archived ?? []) });
+
+/** Put a session out of sight. The search still finds it, and opening it brings it back. */
+export function archive(session: string, title: string): void {
+  const task = state.tasks.find((t) => t.state?.session === session);
+  if (task && !restful(task)) return;
+  setArchived((ids) => [...ids.filter((i) => i !== session), session]);
+  const gone = { session, title };
+  set({ gone });
+  setTimeout(() => state.gone === gone && set({ gone: null }), 8000);
+  if (!task) return;
+  if (task.live) void window.studio.stop(task.id);
+  marks.delete(task.id);
+  // Its last list may be older than its last message.
+  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated: Date.now() };
+  const others = (state.saved[task.project] ?? []).filter((s) => s.id !== session);
+  set({ tasks: state.tasks.filter((t) => t !== task), saved: { ...state.saved, [task.project]: [meta, ...others] } });
+  if (state.open === task.id) newTask(task.project);
+}
+
+export function bringBack(session: string): void {
+  setArchived((ids) => ids.filter((i) => i !== session));
+  set({ gone: null });
+}
+
 /** Go on with a saved session: a process of its own, and the conversation it saved. */
 export async function openSaved(meta: SessionMeta, project: string): Promise<void> {
   const known = state.tasks.find((t) => t.state?.session === meta.id);
   if (known) return show(known.id);
+  if (state.boot?.settings.archived.includes(meta.id)) bringBack(meta.id);
   const id = `t${++count}`;
   await window.studio.start(id, project);
   try {
@@ -418,6 +473,8 @@ export async function review(of: Pane["of"] = front(state)?.files ? "task" : "al
   if (state.open === task.id && !state.settings) set({ review: { of, files } });
 }
 
+export const find = (): void => set({ finding: true });
+export const closeFind = (): void => set({ finding: false });
 export const closeReview = (): void => set({ review: null });
 export const toggleSide = (): void => set({ side: !state.side });
 export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null });

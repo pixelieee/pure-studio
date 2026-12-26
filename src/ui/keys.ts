@@ -1,5 +1,5 @@
 // The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
-import { closeReview, front, interrupt, leaveSettings, newTask, openSettings, review, type State, toggleSide } from "./store.ts";
+import { closeReview, find, front, interrupt, leaveSettings, newTask, openSettings, review, type State, toggleSide } from "./store.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
@@ -12,6 +12,7 @@ export interface Shortcut {
 
 export const ANYWHERE: Shortcut[] = [
   { name: "新任务", keys: ["Ctrl", "N"], run: () => newTask() },
+  { name: "搜索", keys: ["Ctrl", "K"], run: () => find() },
   { name: "收起或展开侧栏", keys: ["Ctrl", "B"], run: (s) => !s.settings && toggleSide() },
   {
     name: "查看改动",

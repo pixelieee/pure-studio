@@ -1,0 +1,140 @@
+// Ctrl+K: one box that finds a task in any project, archived ones too, and everything the window can do.
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useWords } from "./context.ts";
+import { Icon, type IconName } from "./icons.tsx";
+import { baseName } from "./sidebar.tsx";
+import { addProject, closeFind, front, newTask, openSaved, openSettings, review, type State, save, show } from "./store.ts";
+import { age, type T } from "./words.ts";
+
+interface Hit {
+  key: string;
+  name: string;
+  /** Said in grey behind the name, and searched too. */
+  note: string;
+  icon?: IconName;
+  run: () => void;
+}
+
+/** Tasks shown while nothing is typed, and at most. */
+const RECENT = 6;
+const MOST = 40;
+
+function tasks(state: State, t: T, lang: "zh" | "en"): Hit[] {
+  const { projects, archived } = state.boot!.settings;
+  const here = new Set(state.tasks.map((k) => k.state?.session));
+  const away = new Set(archived);
+  const time = Date.now();
+  const saved = projects
+    .flatMap((p) => (state.saved[p] ?? []).filter((s) => !here.has(s.id)).map((s) => ({ s, p })))
+    .sort((a, b) => Number(away.has(a.s.id)) - Number(away.has(b.s.id)) || b.s.updated - a.s.updated);
+  return [
+    ...state.tasks.toReversed().map((k) => ({ key: k.id, name: k.title, note: baseName(k.project), run: () => show(k.id) })),
+    ...saved.map(({ s, p }) => ({
+      key: s.id,
+      name: s.title,
+      note: `${baseName(p)} · ${away.has(s.id) ? t("已归档") : age(s.updated, time, lang)}`,
+      run: () => void openSaved(s, p),
+    })),
+  ];
+}
+
+function commands(state: State, t: T): Hit[] {
+  const one = (name: string, icon: IconName, run: () => void, note = ""): Hit => ({ key: name, name, icon, note, run });
+  return [
+    one(t("新任务"), "plus", () => newTask(), "Ctrl N"),
+    ...(front(state) ? [one(t("查看改动"), "right", () => void review(), "Ctrl Shift D")] : []),
+    one(t("打开文件夹"), "folder", () => void addProject()),
+    one(t("通用"), "sliders", () => openSettings("general"), t("设置")),
+    one(t("模型和权限"), "cube", () => openSettings("models"), t("设置")),
+    one(t("快捷键"), "keys", () => openSettings("keys"), t("设置")),
+    one(t("浅色"), "eye", () => save({ theme: "light" }), t("主题")),
+    one(t("深色"), "eye", () => save({ theme: "dark" }), t("主题")),
+  ];
+}
+
+/** Every word typed has to be there; a name that begins with the text comes first. */
+function matching(hits: Hit[], text: string): Hit[] {
+  const typed = text.trim().toLowerCase();
+  const words = typed.split(/\s+/);
+  const found = hits.filter((h) => words.every((w) => `${h.name} ${h.note}`.toLowerCase().includes(w)));
+  const first = (h: Hit) => h.name.toLowerCase().startsWith(typed);
+  return [...found.filter(first), ...found.filter((h) => !first(h))];
+}
+
+export function Find({ state }: { state: State }): ReactNode {
+  const { t, lang } = useWords();
+  const box = useRef<HTMLDialogElement>(null);
+  const [text, setText] = useState("");
+  const [at, setAt] = useState(0);
+  useEffect(() => box.current?.showModal(), []);
+  const found = matching(tasks(state, t, lang), text).slice(0, text.trim() ? MOST : RECENT);
+  const doing = matching(commands(state, t), text);
+  const all = [...found, ...doing];
+  const pick = (hit: Hit | undefined) => {
+    if (!hit) return;
+    closeFind();
+    hit.run();
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (step && all.length) {
+      const next = (at + step + all.length) % all.length;
+      setAt(next);
+      document.getElementById(`hit${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") pick(all[at]);
+    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) closeFind();
+    else return;
+    e.preventDefault();
+  };
+  const rows = (hits: Hit[], from: number) =>
+    hits.map((h, i) => (
+      // The box keeps the focus and has the keys; the pointer needs only the click.
+      // biome-ignore lint/a11y/useKeyWithClickEvents: see above
+      // biome-ignore lint/a11y/useFocusableInteractive: see above
+      <div
+        key={h.key}
+        id={`hit${from + i}`}
+        role="option"
+        className="hit"
+        aria-selected={from + i === at}
+        onMouseMove={() => setAt(from + i)}
+        onClick={() => pick(h)}
+      >
+        {h.icon && <Icon name={h.icon} />}
+        <span className="cut">{h.name}</span>
+        <small>{h.note}</small>
+      </div>
+    ));
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: a click beside the box closes it; the key for that is Esc
+    <dialog ref={box} className="find" aria-label={t("搜索")} onClose={closeFind} onClick={(e) => e.target === box.current && closeFind()}>
+      <div>
+        <label>
+          <Icon name="find" />
+          <input
+            role="combobox"
+            aria-label={t("搜索")}
+            aria-expanded="true"
+            aria-controls="hits"
+            aria-activedescendant={all.length ? `hit${at}` : undefined}
+            placeholder={t("搜索任务和命令")}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setAt(0);
+            }}
+            onKeyDown={key}
+          />
+        </label>
+        <div id="hits" role="listbox" aria-label={t("搜索")} className="scroll">
+          {!!found.length && <h6>{t("任务")}</h6>}
+          {rows(found, 0)}
+          {!!doing.length && <h6>{t("命令")}</h6>}
+          {rows(doing, found.length)}
+          {!all.length && <p>{t("没有找到")}</p>}
+        </div>
+      </div>
+    </dialog>
+  );
+}
