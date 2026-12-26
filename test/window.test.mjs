@@ -172,6 +172,47 @@ test("selected words can be quoted in the next message", async () => {
   await app.see(".mine", "which again");
 });
 
+test("the workers of a swarm: who waits and who failed is seen, and nothing hides the picture", async () => {
+  await start("swarm it");
+  await app.see(".mates .row", "parser");
+  const signs = () => app.run('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()');
+  assert.equal(await signs(), "完成,失败了,待确认");
+  assert.equal(await app.run('document.querySelectorAll(".mates .spin").length'), 1);
+  await app.click(".mates .row", "docs");
+  await app.see(".near.is-failed", "503");
+  await app.see(".hand", "review");
+  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 5);
+  await app.click(".hand", "test-fixes");
+  await app.see(".near.is-waiting", "等你决定");
+  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 5);
+  assert.equal(await app.run('!!document.querySelector(".replay")'), false);
+});
+
+test("the replay ends as the swarm did: the failure stays one", async () => {
+  await app.click(".ask .main");
+  await app.see(".replay");
+  await app.gone(".mates .spin");
+  const go = (to) =>
+    app.run(`(() => {
+      const r = document.querySelector(".replay input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(r, ${to});
+      r.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+  await go("0");
+  await app.see(".hand.is-working", "parser");
+  assert.equal(await app.run('document.querySelectorAll(".graph .hand").length'), 2);
+  await go("r.max");
+  await app.see(".hand.is-failed", "docs");
+  assert.equal(await app.run('document.querySelectorAll(".hand.is-done").length'), 3);
+  await app.click(".tabs button", "改动");
+  await app.see(".files");
+  await app.gone(".graph");
+  await app.click(".tabs button", "协作");
+  await app.see(".hand.is-failed", "docs");
+  await app.click(".review [aria-label=关闭]");
+  await app.gone(".review");
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");

@@ -1,7 +1,8 @@
 // Projects and their tasks: the open ones first, then the saved ones. A row says only what needs saying.
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import type { SessionMeta } from "../shared/protocol.ts";
 import { useWords } from "./context.ts";
+import { Sign } from "./crew.tsx";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
 import {
   addProject,
@@ -9,6 +10,7 @@ import {
   bringBack,
   find,
   newTask,
+  openCrew,
   openSaved,
   openSettings,
   restful,
@@ -56,6 +58,20 @@ function Open({ task, on, when }: { task: Task; on: boolean; when: string }): Re
   );
 }
 
+/** The workers of a task, under it while they are news: as long as it runs, and while it is in front. */
+function Crewmates({ task, picked }: { task: Task; picked: string | null }): ReactNode {
+  return (
+    <div className="mates">
+      {task.swarm.workers.map((w) => (
+        <button key={w.name} type="button" className="row" aria-current={picked === w.name} onClick={() => openCrew(task.id, w.name)}>
+          <span className="cut">{w.name}</span>
+          <Sign state={w.state} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Project({ state, path, now }: { state: State; path: string; now: number }): ReactNode {
   const { t, lang } = useWords();
   const [all, setAll] = useState(false);
@@ -83,7 +99,12 @@ function Project({ state, path, now }: { state: State; path: string; now: number
         <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       {open.toReversed().map((k) => (
-        <Open key={k.id} task={k} on={state.open === k.id} when={when(k.state?.session)} />
+        <Fragment key={k.id}>
+          <Open task={k} on={state.open === k.id} when={when(k.state?.session)} />
+          {k.swarm.workers.length > 0 && !k.swarm.over && (k.thread.running || state.open === k.id) && (
+            <Crewmates task={k} picked={state.open === k.id ? state.crew : null} />
+          )}
+        </Fragment>
       ))}
       {(all ? saved : saved.slice(0, RECENT)).map((s) => (
         <Line key={s.id} session={s.id} title={s.title}>

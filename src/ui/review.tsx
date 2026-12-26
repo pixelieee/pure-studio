@@ -3,10 +3,11 @@ import { memo, type ReactNode, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { rows } from "./diff.ts";
-import { Icon, IconButton } from "./icons.tsx";
+import { Icon } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
-import { closeReview, type Pane, review } from "./store.ts";
+import { type Pane, review, type Task } from "./store.ts";
+import { Top } from "./tabs.tsx";
 import type { Word } from "./words.ts";
 
 /** Files past this many changed lines start folded. */
@@ -96,12 +97,12 @@ const SCOPES: [Pane["of"], Word][] = [
 ];
 
 /** `both`: the task's own changes are known, so there is something to choose. */
-export function Review({ pane, both }: { pane: Pane; both: boolean }): ReactNode {
+export function Review({ pane, both, task }: { pane: Pane; both: boolean; task: Task }): ReactNode {
   const { t } = useWords();
   const title = t(SCOPES.find(([of]) => of === pane.of)![1]);
   return (
     <aside className="review" aria-label={t("改动")}>
-      <div className="top">
+      <Top task={task} on="changes">
         {both ? (
           <Menu label={t("改动")} text={title} className="name">
             {(close) =>
@@ -122,9 +123,7 @@ export function Review({ pane, both }: { pane: Pane; both: boolean }): ReactNode
           <span className="name">{title}</span>
         )}
         {pane.files.length > 0 && <Count {...total(pane.files)} />}
-        <span className="fill" />
-        <IconButton name="x" label={t("关闭")} onClick={closeReview} />
-      </div>
+      </Top>
       <div className="files scroll">
         {pane.files.length ? pane.files.map((f) => <File key={f.path} file={f} />) : <p className="none">{t("没有改动")}</p>}
       </div>

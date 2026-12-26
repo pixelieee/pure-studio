@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { swarm } from "./fake-swarm.mjs";
 
 const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);
 const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
@@ -78,6 +79,15 @@ function prompt(content) {
   if (content.includes("which")) {
     text(`${state.session} ${state.model} ${state.mode}`);
     return done();
+  }
+  if (content.includes("swarm") || content.includes("dozen")) {
+    const goOn = swarm(out, content.includes("dozen"));
+    after = (allow) => {
+      goOn(allow);
+      text("解析和测试改好了，`docs` 没有做完：它连不上模型。");
+      done();
+    };
+    return;
   }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });

@@ -1453,6 +1453,320 @@ kbd {
   min-height: 0;
   padding: 0 12px 20px;
 }
+/* The workers of a task. Each state has its own shape as well as its colour. */
+.tabs {
+  flex: none;
+  margin-left: -8px;
+  padding: 2px;
+  display: flex;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.tabs button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+.sign {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink3);
+}
+.sign.is-failed {
+  color: var(--bad);
+}
+.sign.is-failed .icon {
+  stroke-width: 2.2;
+}
+.sign.is-waiting::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--hotbg);
+}
+.sign.is-stopped::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ink3);
+}
+.crew .map {
+  flex: none;
+  max-height: 62%;
+  padding: 6px 8px 14px 18px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+.graph {
+  position: relative;
+}
+.graph > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.graph path.is-working {
+  stroke: var(--acc);
+  stroke-opacity: 0.6;
+}
+.graph path.is-waiting {
+  stroke: var(--hot);
+  stroke-dasharray: 3 5;
+}
+.graph path.is-failed {
+  stroke: var(--bad);
+  stroke-dasharray: 3 5;
+}
+.hand {
+  position: absolute;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+  text-align: left;
+  transition:
+    box-shadow var(--quick),
+    left var(--side) var(--ease),
+    top var(--side) var(--ease);
+}
+.hand:hover {
+  background: linear-gradient(var(--hov), var(--hov)), var(--raise);
+}
+/* A white tile on white: a hair of shadow holds it. */
+.hand img {
+  filter: drop-shadow(0 1px 1.5px rgba(20, 22, 26, 0.22));
+}
+.hand > span:last-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hand b {
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: var(--mid);
+}
+.hand small {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--ink3);
+}
+.hand:is(.is-done, .is-stopped) b {
+  color: var(--ink2);
+}
+.hand.is-working {
+  box-shadow:
+    0 0 0 1px var(--acc),
+    var(--lift);
+}
+.hand.is-waiting {
+  background: linear-gradient(var(--hotbg), var(--hotbg)), var(--raise);
+  box-shadow: 0 0 0 1.5px var(--hot);
+}
+.hand.is-failed {
+  background: linear-gradient(var(--del), var(--del)), var(--raise);
+  box-shadow: 0 0 0 1.5px var(--bad);
+}
+.hand.is-waiting small {
+  color: var(--hot);
+}
+.hand.is-failed small {
+  color: var(--bad);
+}
+.hand[aria-pressed="true"]:not(.lead) {
+  outline: 2px solid var(--ink2);
+  outline-offset: 3px;
+}
+/* A message on its way, once. */
+.bead {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acc);
+  opacity: 0;
+  animation: travel 0.7s var(--ease);
+}
+.bead.from {
+  animation-direction: reverse;
+}
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+}
+.replay {
+  height: 34px;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.replay input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--ink3) var(--at), var(--line) var(--at)) center / 100% 3px no-repeat;
+}
+.replay input::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--solid);
+}
+.crew .files {
+  padding: 0 18px 20px;
+  border-top: 1px solid var(--line);
+}
+.crew h2 {
+  margin: 16px 0 2px;
+  font-size: 13px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
+.near {
+  padding-top: 8px;
+}
+.near .title {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.near .role {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.near .title b {
+  font-weight: var(--mid);
+}
+.near > p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 21px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.near.is-failed > p {
+  color: var(--bad);
+}
+.near.is-waiting > p {
+  color: var(--hot);
+}
+.did {
+  max-height: 190px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--up);
+}
+.did > div:not(:last-child) {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.did .mono {
+  flex: 1;
+  color: var(--ink2);
+}
+.passed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passed > li {
+  padding: 11px 0 12px;
+  border-bottom: 1px solid var(--soft);
+}
+.passed > li:last-child {
+  border: 0;
+}
+.passed .who {
+  display: flex;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink3);
+}
+.passed .who b {
+  font-weight: var(--mid);
+  color: var(--ink);
+}
+.passed time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.passed .prose {
+  font-size: 13.5px;
+  line-height: 22px;
+  gap: 8px;
+}
+.passed .short {
+  max-height: 88px;
+  overflow: hidden;
+}
+.passed .more {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.passed .more:hover {
+  color: var(--ink);
+}
+/* Workers under their task. */
+.mates {
+  margin-bottom: 4px;
+}
+.mates .row {
+  height: 28px;
+  margin-bottom: 1px;
+  padding-left: 47px;
+  font-size: 13px;
+}
+.mates .cut {
+  flex: 1;
+  text-align: left;
+}
 .none {
   padding: 6px;
   color: var(--ink3);
