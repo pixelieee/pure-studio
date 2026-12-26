@@ -49,6 +49,7 @@ export const ANYWHERE: Shortcut[] = [
 export const IN_TASK: Shortcut[] = [
   { name: "发送", keys: ["Enter"] },
   { name: "换行", keys: ["Shift", "Enter"] },
+  { name: "引用文件", keys: ["@"] },
   { name: "允许一次", keys: ["Ctrl", "Enter"] },
   {
     name: "停止",

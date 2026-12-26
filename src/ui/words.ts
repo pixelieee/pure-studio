@@ -182,6 +182,7 @@ const EN = {
   启动不了: "Cannot start",
   设置: "Settings",
   旧任务: "Earlier",
+  引用文件: "Name a file",
 } as const;
 
 export type Word = keyof typeof EN;
