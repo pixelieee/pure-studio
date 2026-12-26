@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answered, apply, EMPTY, ended, sent } from "../src/ui/thread.ts";
+import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
 const run = (...events) =>
@@ -126,4 +126,26 @@ test("a process that dies ends the task and says why; one we stopped does not", 
   const t = run(user("hi"));
   assert.deepEqual([ended(t, "crash").items.at(-1).detail, ended(t, "crash").running], ["crash", false]);
   assert.equal(ended(t, "").items.length, 1);
+});
+
+test("a turn is what was said, the work, and the words after it", () => {
+  const items = [
+    { kind: "user", id: 1, text: "a" },
+    { kind: "text", id: 2, text: "first" },
+    { kind: "steps", id: 3, steps: [] },
+    { kind: "note", id: 4, tone: "plain", note: "retry", detail: "" },
+    { kind: "text", id: 5, text: "answer" },
+    { kind: "end", id: 6, took: 1, edited: true },
+    { kind: "user", id: 7, text: "b" },
+    { kind: "steps", id: 8, steps: [] },
+    { kind: "note", id: 9, tone: "plain", note: "interrupted", detail: "" },
+  ];
+  const ids = (l) => l.map((i) => i.id);
+  assert.deepEqual(
+    turns(items).map((t) => [t.user.id, ids(t.work), ids(t.answer), ids(t.notes), t.end?.id]),
+    [
+      [1, [2, 3, 4], [5], [], 6],
+      [7, [8], [], [9], undefined],
+    ],
+  );
 });

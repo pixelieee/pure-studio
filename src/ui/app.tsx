@@ -8,7 +8,7 @@ import { Icon, IconButton, type IconName } from "./icons.tsx";
 import { press } from "./keys.ts";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
-import { Review } from "./review.tsx";
+import { Count, Review, total } from "./review.tsx";
 import { Welcome } from "./services.tsx";
 import { Settings, SettingsNav } from "./settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
@@ -33,7 +33,12 @@ function Header({ state }: { state: State }): ReactNode {
           <span className="crumb thin">/</span>
           <span className="cut">{task.title}</span>
           <span className="fill" />
-          {!state.review && <IconButton name="right" label={t("查看改动")} onClick={() => void review()} />}
+          {!state.review && (
+            <button type="button" className="round changes" aria-label={t("查看改动")} title={t("查看改动")} onClick={() => void review()}>
+              {!!task.files?.length && <Count {...total(task.files)} />}
+              <Icon name="right" />
+            </button>
+          )}
         </>
       )}
     </header>
@@ -67,7 +72,7 @@ function Fresh({ state }: { state: State }): ReactNode {
       </div>
     );
   return (
-    <div className="fresh work">
+    <div className="fresh begin">
       <h1>{t("接下来做什么")}</h1>
       <div className="frame">
         <div className="where">
@@ -141,7 +146,7 @@ function Stage({ state }: { state: State }): ReactNode {
         </div>
       </section>
       <Motion on={!!state.review} kind="slide">
-        <Review files={state.review ?? []} />
+        {state.review && <Review pane={state.review} both={!!task.files} />}
       </Motion>
     </>
   );

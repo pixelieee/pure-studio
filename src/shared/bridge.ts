@@ -46,6 +46,9 @@ export interface Bridge {
   /** Send a request and wait for its reply; rejects with the agent's error message. */
   ask(task: string, message: Record<string, unknown>): Promise<Record<string, unknown>>;
   stop(task: string): Promise<void>;
-  changes(project: string): Promise<FileChange[]>;
+  /** Remember the project as it is now; "" where git can't. */
+  mark(project: string): Promise<string>;
+  /** What changed since a mark of this run, or without one since the last commit. */
+  changes(project: string, since?: string): Promise<FileChange[]>;
   onNews(listener: (news: TaskNews[]) => void): () => void;
 }

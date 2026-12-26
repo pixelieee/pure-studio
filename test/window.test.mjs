@@ -34,7 +34,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "ask,boot,changes,onNews,pickProject,save,send,start,stop",
+    "ask,boot,changes,mark,onNews,pickProject,save,send,start,stop",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.equal(await app.run("window.open('file:///C:/') === null"), true);

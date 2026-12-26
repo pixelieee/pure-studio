@@ -1,23 +1,25 @@
 // The conversation: what was said, what the agent did (folded), and how each task ended.
-import { memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
-import { Icon, type IconName, Spinner } from "./icons.tsx";
+import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
+import { Count, FileName, total } from "./review.tsx";
 import { review } from "./store.ts";
-import type { Item, Note, Step, Thread } from "./thread.ts";
+import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { duration, tally, type Word } from "./words.ts";
 
-const VERBS: Record<string, [Word, IconName]> = {
-  read: ["读取", "copy"],
-  ls: ["读取", "folder"],
-  edit: ["修改", "pen"],
-  write: ["新建", "pen"],
-  shell: ["运行", "term"],
-  grep: ["查找", "next"],
-  glob: ["查找", "next"],
+const VERBS: Record<string, Word> = {
+  read: "读取",
+  ls: "读取",
+  edit: "修改",
+  write: "新建",
+  shell: "运行",
+  grep: "查找",
+  glob: "查找",
 };
-export const verbOf = (tool: string): [Word, IconName] => VERBS[tool] ?? ["使用", "gear"];
+const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 
 const NOTES: Record<Note, Word> = {
   failed: "失败了",
@@ -31,18 +33,20 @@ const NOTES: Record<Note, Word> = {
 function StepRow({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
-  const [verb, icon] = verbOf(step.tool);
   return (
     <div>
-      <button type="button" className={`step ${step.state}`} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Icon name={icon} size={15} />
-        <span>{t(verb)}</span>
+      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>{t(verbOf(step.tool))}</span>
         <span className="mono cut">{step.what || step.tool}</span>
         {step.state === "running" && <Spinner label={t("运行中")} />}
-        {step.state === "failed" && <span className="bad">{t("失败了")}</span>}
+        {step.state === "failed" && <span className="bad">{t(step.refused ? "没有允许" : "失败了")}</span>}
+        <Icon name="next" size={14} />
       </button>
       <Motion on={open} kind="grow">
-        <pre className="output">{step.output.trim() || t("没有输出")}</pre>
+        <pre className="output">
+          {step.tool === "shell" && <b>{step.what}</b>}
+          {step.output.trim() || t("没有输出")}
+        </pre>
       </Motion>
     </div>
   );
@@ -55,10 +59,7 @@ function Steps({ steps }: { steps: Step[] }): ReactNode {
   if (!over.length) return null; // the line at the end, or the question, tells what is under way
   return (
     <div>
-      <button type="button" className="fold" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>{tally(over, lang)}</span>
-        <Icon name="next" size={14} />
-      </button>
+      <Fold text={tally(over, lang)} open={open} toggle={() => setOpen(!open)} />
       <Motion on={open} kind="grow">
         <div className="steps">
           {steps.map((s) => (
@@ -70,11 +71,16 @@ function Steps({ steps }: { steps: Step[] }): ReactNode {
   );
 }
 
-const Row = memo(function Row({ item, reply, live }: { item: Item; reply: string; live: boolean }): ReactNode {
-  const { t, lang } = useWords();
+const Fold = ({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }): ReactNode => (
+  <button type="button" className="fold" onClick={toggle} aria-expanded={open}>
+    <span>{text}</span>
+    <Icon name="next" size={14} />
+  </button>
+);
+
+const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {
+  const { t } = useWords();
   switch (item.kind) {
-    case "user":
-      return <p className="mine">{item.text}</p>;
     case "text":
       return <Prose text={item.text} live={live} />;
     case "steps":
@@ -86,20 +92,93 @@ const Row = memo(function Row({ item, reply, live }: { item: Item; reply: string
           {item.detail && <span>{item.detail}</span>}
         </p>
       );
-    case "end":
-      return (
-        <div className="end">
-          {item.took > 0 && <span>{duration(item.took, lang)}</span>}
-          {item.edited && (
-            <button type="button" className="link" onClick={() => void review()}>
-              {t("查看改动")}
-            </button>
-          )}
-          {reply && <CopyButton text={reply} />}
-        </div>
-      );
+    default:
+      return null; // what the user said and the end are drawn by the turn
   }
 });
+
+/** Files shown on the card before the rest is only counted. */
+const SHOWN = 6;
+
+/** What the turn changed, at its end. */
+function Changed({ files }: { files: FileChange[] }): ReactNode {
+  const { t, lang } = useWords();
+  const more = files.length - SHOWN;
+  const open = () => void review("task");
+  return (
+    <section className="changed" aria-label={t("改动")}>
+      <div className="sum">
+        <span>{lang === "zh" ? `改了 ${files.length} 个文件` : `${files.length} ${files.length === 1 ? "file" : "files"} changed`}</span>
+        <Count {...total(files)} />
+        <span className="fill" />
+        <button type="button" className="plain" onClick={open}>
+          {t("查看改动")}
+        </button>
+      </div>
+      <div>
+        {files.slice(0, SHOWN).map((f) => (
+          <button key={f.path} type="button" className="touched" onClick={open}>
+            <FileName path={f.path} />
+            <Count added={f.added} removed={f.removed} />
+          </button>
+        ))}
+        {more > 0 && <p>{lang === "zh" ? `还有 ${more} 个` : `${more} more`}</p>}
+      </div>
+    </section>
+  );
+}
+
+const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** One thing asked and what came of it. While it runs all of it shows; then the work folds and the answer stays. */
+const TurnView = memo(
+  function TurnView({ turn, live }: { turn: Turn; live: boolean }): ReactNode {
+    const { lang } = useWords();
+    const [open, setOpen] = useState(false);
+    const { user, work, answer, notes, end } = turn;
+    const steps = work.flatMap((i) => (i.kind === "steps" ? i.steps : []));
+    const said = answer.map((i) => (i.kind === "text" ? i.text : "")).join("\n\n");
+    const last = answer.at(-1);
+    return (
+      <>
+        {user && <p className="mine">{user.text}</p>}
+        {!live && steps.length > 0 && (
+          <Fold
+            text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang)}
+            open={open}
+            toggle={() => setOpen(!open)}
+          />
+        )}
+        <Motion on={live || open || !steps.length} kind="grow">
+          <div className="work">
+            {work.map((i) => (
+              <Row key={i.id} item={i} live={false} />
+            ))}
+          </div>
+        </Motion>
+        {answer.map((i) => (
+          <Row key={i.id} item={i} live={live && i === last} />
+        ))}
+        {notes.map((i) => (
+          <Row key={i.id} item={i} live={false} />
+        ))}
+        {end?.files && <Changed files={end.files} />}
+        {end && said && (
+          <div className="end">
+            <CopyButton text={said} />
+          </div>
+        )}
+      </>
+    );
+  },
+  (a, b) =>
+    a.live === b.live &&
+    a.turn.user === b.turn.user &&
+    a.turn.end === b.turn.end &&
+    sameItems(a.turn.work, b.turn.work) &&
+    sameItems(a.turn.answer, b.turn.answer) &&
+    sameItems(a.turn.notes, b.turn.notes),
+);
 
 /** One line while a task runs: what it does at this moment, and for how long the task has been going. */
 function Now({ thread }: { thread: Thread }): ReactNode {
@@ -114,7 +193,7 @@ function Now({ thread }: { thread: Thread }): ReactNode {
   return (
     <div className="now">
       <span className="beat" aria-hidden="true" />
-      <span>{t(step ? verbOf(step.tool)[0] : end?.kind === "text" ? "在写" : "在想")}</span>
+      <span>{t(step ? verbOf(step.tool) : end?.kind === "text" ? "在写" : "在想")}</span>
       {step && <span className="mono cut">{step.what || step.tool}</span>}
       {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
     </div>
@@ -128,13 +207,12 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
   const { items, queued, running, asks } = thread;
-  const end = items.at(-1);
+  const all = useMemo(() => turns(items), [items]);
   // Stay at the end while the reader is there; leave them alone when they scrolled up.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the conversation grows
   useLayoutEffect(() => {
     if (pinned.current && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [items, queued, asks]);
-  const text = items.findLast((i) => i.kind === "text");
   return (
     <div
       className="talk scroll"
@@ -145,9 +223,9 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
       }}
     >
       <div className="column">
-        {items.map((i) => (
-          <div key={i.id} className={i.id < seen ? "item" : "item rise"}>
-            <Row item={i} reply={i === end && text?.kind === "text" ? text.text : ""} live={running && i === end} />
+        {all.map((turn, i) => (
+          <div key={turn.id} className={turn.id < seen ? "item" : "item rise"}>
+            <TurnView turn={turn} live={running && i === all.length - 1} />
           </div>
         ))}
         {running && !asks.length && <Now thread={thread} />}

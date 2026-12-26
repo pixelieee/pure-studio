@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
-import { type Ask, answered, apply, EMPTY, ended, sent, type Thread } from "./thread.ts";
+import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
   interface Window {
@@ -22,6 +22,14 @@ export interface Task {
   /** It finished while another task was in front. */
   unread: boolean;
   draft: string;
+  /** What it changed since it was opened here; null where that can't be told. */
+  files: FileChange[] | null;
+}
+
+/** The review pane: what this task changed, or everything that is not committed. */
+export interface Pane {
+  of: "task" | "all";
+  files: FileChange[];
 }
 
 export type Page = "general" | "keys" | "models";
@@ -49,7 +57,7 @@ export interface State {
   side: boolean;
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
-  review: FileChange[] | null;
+  review: Pane | null;
 }
 
 let state: State = {
@@ -145,7 +153,7 @@ function onNews(news: TaskNews[]): void {
     // Known as soon as it is saved: should the process die now, the conversation can still be opened.
     if (!after.state?.session && after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) void refresh(n.task);
     if (before.thread.running && !after.thread.running) {
-      if (state.review && state.open === n.task) void review();
+      void tell(n.task);
       if (after.live) {
         void refresh(n.task).then(() => {
           void list(n.task, after.project);
@@ -154,6 +162,29 @@ function onNews(news: TaskNews[]): void {
       }
     }
   }
+}
+
+/** The project before a task's first message, and before its latest one. */
+const marks = new Map<string, { first: Promise<string>; latest: Promise<string> }>();
+
+/** Remember the project before a message goes out. It does not wait: the model needs longer than git. */
+function mark({ id, project }: { id: string; project: string }): void {
+  const latest = window.studio.mark(project).catch(() => "");
+  marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
+}
+
+/** Say at the end of a turn what it changed. */
+async function tell(id: string): Promise<void> {
+  const task = taskOf(id);
+  const mine = marks.get(id);
+  if (!task || !mine) return;
+  const [first, latest] = await Promise.all([mine.first, mine.latest]);
+  if (!first || !latest) return;
+  const end = task.thread.items.findLast((i) => i.kind === "end");
+  const last = await window.studio.changes(task.project, latest);
+  const files = first === latest ? last : await window.studio.changes(task.project, first);
+  change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
+  if (state.review && state.open === id) await review(state.review.of);
 }
 
 /** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
@@ -233,7 +264,9 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
     const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
     const thread = { ...apply(EMPTY, lines), running: false };
-    set({ tasks: [...state.tasks, { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "" }] });
+    set({
+      tasks: [...state.tasks, { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", files: null }],
+    });
     show(id);
   } catch (e) {
     set({ trouble: reason(e) });
@@ -253,6 +286,7 @@ export async function submit(): Promise<void> {
   if (!text) return;
   set({ trouble: "" });
   if (now) {
+    if (!now.thread.running) mark(now);
     change(now.id, (t) => ({ ...t, draft: "", thread: sent(t.thread, text) }));
     try {
       await awake(now);
@@ -266,12 +300,16 @@ export async function submit(): Promise<void> {
   if (!project) return;
   if (spare?.project !== project) await warm(project);
   const id = spare!.id;
+  mark({ id, project });
   const { fresh } = state;
   spare = null;
   const title = text.replace(/\s+/g, " ").slice(0, 80);
   set({
     draft: "",
-    tasks: [...state.tasks, { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "" }],
+    tasks: [
+      ...state.tasks,
+      { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "", files: null },
+    ],
   });
   bringUp(id);
   window.studio.send(id, { type: "prompt", content: text });
@@ -372,9 +410,12 @@ export function answer(task: string, ask: Ask, answers: string[][] | null): void
   change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
 }
 
-export async function review(): Promise<void> {
-  const project = front(state)?.project;
-  if (project) set({ review: await window.studio.changes(project) });
+export async function review(of: Pane["of"] = front(state)?.files ? "task" : "all"): Promise<void> {
+  const task = front(state);
+  if (!task) return;
+  const since = of === "task" ? await marks.get(task.id)?.first : undefined;
+  const files = await window.studio.changes(task.project, since);
+  if (state.open === task.id && !state.settings) set({ review: { of, files } });
 }
 
 export const closeReview = (): void => set({ review: null });

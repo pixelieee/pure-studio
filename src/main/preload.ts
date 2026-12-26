@@ -10,7 +10,8 @@ const bridge: Bridge = {
   send: (task, message) => ipcRenderer.send("send", task, message),
   ask: (task, message) => ipcRenderer.invoke("ask", task, message),
   stop: (task) => ipcRenderer.invoke("stop", task),
-  changes: (project) => ipcRenderer.invoke("changes", project),
+  mark: (project) => ipcRenderer.invoke("mark", project),
+  changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
   onNews: (listener) => {
     const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
     ipcRenderer.on("news", on);

@@ -1,9 +1,10 @@
 // The main process: one window without Node, and the calls it may make (shared/bridge.ts).
+import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from "electron";
 import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
-import { changesOf } from "./changes.ts";
+import { changesOf, Snapshots } from "./changes.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Tasks } from "./tasks.ts";
 
@@ -19,6 +20,9 @@ const file = path.join(app.getPath("userData"), "settings.json");
 let settings = readSettings(file);
 let window: BrowserWindow | null = null;
 const launch = agentLaunch(process.resourcesPath, process.env);
+// Snapshots serve this run only: what earlier runs left goes.
+const kept = path.join(app.getPath("userData"), "snapshots");
+const snapshots = new Snapshots(path.join(kept, String(process.pid)));
 const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
 
 const colours = () =>
@@ -113,7 +117,12 @@ handle("pickProject", async () => {
 handle("start", (task, dir) => running().start(text(task), dir === "" ? app.getPath("userData") : project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));
-handle("changes", (dir) => changesOf(project(dir)));
+handle("mark", (dir) => snapshots.take(project(dir)));
+handle("changes", (dir, since) => {
+  if (since === undefined) return changesOf(project(dir));
+  if (!/^[0-9a-f]{40,64}$/.test(text(since))) throw new Error("expected a snapshot");
+  return snapshots.since(project(dir), text(since));
+});
 ipcMain.on("send", (e, task, m) => {
   if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));
 });
@@ -138,8 +147,10 @@ app.on("before-quit", (e) => {
 });
 
 // Not a top-level await: Electron is ready only after this module has run to its end.
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   // Copying is a click of the user's; everything else a page may ask for is refused.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, answer) => answer(permission === "clipboard-sanitized-write"));
   open();
+  const old = (await fs.promises.readdir(kept).catch(() => [])).filter((d) => d !== String(process.pid));
+  await Promise.allSettled(old.map((d) => fs.promises.rm(path.join(kept, d), { recursive: true, force: true })));
 });

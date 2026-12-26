@@ -1,4 +1,5 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
+import type { FileChange } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
 
 /** One thing the agent did with a tool. */
@@ -18,7 +19,19 @@ export type Item =
   | { kind: "text"; id: number; text: string }
   | { kind: "steps"; id: number; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
-  | { kind: "end"; id: number; took: number; edited: boolean };
+  | { kind: "end"; id: number; took: number; edited: boolean; files?: FileChange[] };
+
+/** What was said, the work that followed, and how it came out. */
+export interface Turn {
+  id: number;
+  user?: Extract<Item, { kind: "user" }>;
+  /** Everything before the answer: steps, and words between them. */
+  work: Item[];
+  /** The words after the last step. */
+  answer: Item[];
+  notes: Item[];
+  end?: Extract<Item, { kind: "end" }>;
+}
 
 export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended";
 
@@ -166,3 +179,27 @@ export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: [...t.
 
 /** An answer goes out: its card leaves at once. */
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });
+
+/** The files a task changed, at its end. */
+export const changed = (t: Thread, end: number, files: FileChange[]): Thread => ({
+  ...t,
+  items: t.items.map((i) => (i.id === end && i.kind === "end" ? { ...i, files } : i)),
+});
+
+/** The conversation by turns: each begins with something the user said. */
+export function turns(items: readonly Item[]): Turn[] {
+  const out: Turn[] = [];
+  for (const item of items) {
+    if (item.kind === "user" || !out.length) out.push({ id: item.id, work: [], answer: [], notes: [] });
+    const turn = out.at(-1)!;
+    if (item.kind === "user") turn.user = item;
+    else if (item.kind === "end") turn.end = item;
+    else if (item.kind === "text") turn.answer.push(item);
+    else if (item.kind === "note" && item.note !== "retry") turn.notes.push(item);
+    else {
+      turn.work.push(...turn.answer, item);
+      turn.answer = [];
+    }
+  }
+  return out;
+}

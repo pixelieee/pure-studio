@@ -204,8 +204,22 @@ textarea:focus-visible {
 }
 .scroll {
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+}
+/* Quiet bars without arrows; the page keeps their room, so nothing moves when one appears. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--line) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink3);
+}
+::-webkit-scrollbar-corner {
+  background: none;
 }
 .ok {
   color: var(--ok);
@@ -528,7 +542,7 @@ kbd {
   color: var(--ink2);
   font-size: 15px;
 }
-.work {
+.begin {
   justify-content: flex-start;
   gap: 0;
   padding: 21vh 28px 28px;
@@ -579,24 +593,26 @@ kbd {
   flex-direction: column;
 }
 .talk {
+  scrollbar-gutter: stable both-edges;
   flex: 1;
   min-height: 0;
   padding: 28px 28px 20px;
   user-select: text;
 }
 .column {
-  max-width: 720px;
+  max-width: 740px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
 }
 /* Rows out of sight are not laid out or drawn, so a long conversation costs what is on screen. */
 .item {
   content-visibility: auto;
-  contain-intrinsic-size: auto 80px;
+  contain-intrinsic-size: auto 240px;
   display: flex;
   flex-direction: column;
+  gap: 14px;
   margin: 0 -8px;
   padding: 0 8px;
 }
@@ -698,7 +714,6 @@ kbd {
 .code pre {
   padding: 12px 16px;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .code .round {
   position: absolute;
@@ -752,29 +767,128 @@ kbd {
 [aria-expanded="true"] > .icon {
   transform: rotate(90deg);
 }
-.step > .icon {
-  transform: none !important;
-}
+/* What it did, one line each, in one box: the verb is quiet, what it was done to is not. */
 .steps {
-  margin: 6px 0 2px 5px;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
+  margin: 6px 0 2px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.steps > div + div {
+  border-top: 1px solid var(--soft);
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.work:empty {
+  display: none;
 }
 .step {
   width: 100%;
-  min-height: 30px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 0;
+}
+.step > span:first-child {
+  flex: none;
+  font-size: 13px;
+}
+.step .cut {
+  flex: 0 1 auto;
+  color: var(--ink);
+}
+.step > .icon {
+  margin-left: -2px;
+}
+.step:hover {
+  background: var(--hov);
 }
 .output {
-  max-height: 260px;
-  margin: 4px 0 8px;
-  padding: 10px 14px;
-  border-radius: 10px;
+  max-height: 300px;
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--soft);
   background: var(--up);
   color: var(--ink2);
   overflow: auto;
-  scrollbar-width: thin;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.output b {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: inherit;
+  color: var(--ink);
+}
+.output b::before {
+  content: "$ ";
+  color: var(--ink3);
+}
+.changed {
+  border-radius: 14px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+  overflow: hidden;
+}
+.sum {
+  height: 48px;
+  padding: 0 8px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--mid);
+}
+.sum + div {
+  padding: 5px;
+  border-top: 1px solid var(--soft);
+}
+.sum + div > p {
+  padding: 6px 11px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.touched {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.touched:hover {
+  background: var(--hov);
+}
+.kind {
+  width: 20px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--hov);
+  color: var(--ink3);
+  font:
+    600 8.5px / 1 "Geist Mono",
+    monospace;
+}
+.kind:empty {
+  visibility: hidden;
+}
+.kind.blue {
+  color: var(--acc);
+}
+.kind.gold {
+  color: var(--hot);
+}
+.changes {
+  width: auto;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .now {
   min-height: 26px;
@@ -835,21 +949,17 @@ kbd {
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
 }
-.link {
-  font-size: 13px;
-  color: var(--acc);
-}
-.link:hover {
-  text-decoration: underline;
+.end {
+  margin-top: -8px;
 }
 .end .round {
-  margin-left: -6px;
+  margin-left: -8px;
 }
 
 .foot {
   flex: none;
   width: 100%;
-  max-width: 776px;
+  max-width: 796px;
   margin: 0 auto;
   padding: 0 28px 20px;
   display: flex;
@@ -961,7 +1071,6 @@ kbd {
   border-radius: 10px;
   background: var(--bg);
   overflow: auto;
-  scrollbar-width: thin;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1018,6 +1127,8 @@ kbd {
 }
 .count {
   flex: none;
+  display: flex;
+  gap: 8px;
 }
 .files {
   flex: 1;
@@ -1077,6 +1188,7 @@ kbd {
 }
 .lines td:first-child {
   width: 48px;
+  min-width: 48px;
   padding: 0 8px;
   text-align: right;
   color: var(--ink3);
@@ -1490,4 +1602,13 @@ kbd {
   transform-origin: top right;
   position-area: bottom span-left;
   position-try-fallbacks: top span-left;
+}
+.top .pick {
+  margin-left: -8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.top .menu {
+  position-area: bottom span-right;
+  transform-origin: top left;
 }

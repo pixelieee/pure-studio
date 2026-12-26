@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { AgentProcess } from "../src/main/agent-process.ts";
-import { changesOf } from "../src/main/changes.ts";
+import { changesOf, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
 import { parseLine } from "../src/shared/protocol.ts";
 
@@ -104,4 +104,41 @@ test("changes: edited, new, deleted and binary files, with names as they are", a
       ["新 文件.txt", 1, 0],
     ],
   );
+});
+
+test("a snapshot tells what changed since, from what was there before, and leaves the repository alone", async (t) => {
+  const dir = folder(t);
+  const own = folder(t);
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8" });
+  const put = (name, text) => fs.writeFileSync(path.join(dir, name), text);
+  git("init", "-q");
+  put("a.txt", "one\n");
+  put("gone.txt", "x\n");
+  git("add", ".");
+  git("commit", "-qm", "first");
+  put("a.txt", "one\nmine\n");
+  put("mine.txt", "not committed\n");
+  const count = () => git("count-objects", "-v") + git("status", "--porcelain");
+  const before = count();
+  const s = new Snapshots(own);
+  const tree = await s.take(dir);
+  assert.match(tree, /^[0-9a-f]{40,64}$/);
+  assert.deepEqual(await s.since(dir, tree), []);
+  assert.equal(count(), before);
+  put("a.txt", "one\nmine\ntheirs\n");
+  put("new.txt", "a\nb\n");
+  put("big.bin", "x".repeat(2 * 1024 * 1024));
+  fs.rmSync(path.join(dir, "gone.txt"));
+  const files = await s.since(dir, tree);
+  assert.deepEqual(
+    files.map((f) => [f.path, f.added, f.removed]),
+    [
+      ["a.txt", 1, 0],
+      ["gone.txt", 0, 1],
+      ["new.txt", 2, 0],
+    ],
+  );
+  assert.deepEqual(fs.readdirSync(own), ["objects"], "the copies of the index are gone");
+  assert.equal(await s.take(folder(t)), "", "no repository, no snapshot");
 });
