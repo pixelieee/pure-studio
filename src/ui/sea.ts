@@ -13,7 +13,7 @@ const PICTURE = { width: 842, height: 52, end: 90 };
 const SLOW_MS = 45;
 /** How long the window's speed is averaged; its place arrives in jumps. */
 const SMOOTH_S = 0.045;
-/** A window that is this many px further or wider in one frame was put there by the system, not dragged. */
+/** A window that is this many px wider in one frame was put there by the system, not dragged. */
 const JUMP = 160;
 /** The water feels that as a push of so many px per second. Further than FAR it only came back from the taskbar. */
 const [SHOVE, FAR] = [1100, 9000];
@@ -149,6 +149,7 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
   const middle = (): [number, number] => [window.screenX + window.outerWidth / 2, window.screenY + window.outerHeight / 2];
   /** The window's place, its speed, and the speed that the water knows of; to the right and down. */
   let place = middle();
+  let outer = window.outerWidth;
   let [speed, felt] = [
     [0, 0],
     [0, 0],
@@ -196,7 +197,8 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     const moved = place.map((p, i) => p - before[i]!);
     if (seconds > 0) {
       const way = Math.hypot(...moved);
-      const put = way > JUMP;
+      const put = Math.abs(window.outerWidth - outer) > JUMP || way > FAR;
+      outer = window.outerWidth;
       if (put && way < FAR) water.push((moved[0]! / way) * SHOVE, (moved[1]! / way) * SHOVE);
       speed = speed.map((s, i) => s + ((put ? 0 : moved[i]! / seconds) - s) * Math.min(1, seconds / SMOOTH_S));
       water.push(speed[0]! - felt[0]!, speed[1]! - felt[1]!);
@@ -220,6 +222,7 @@ export function startSea(canvas: HTMLCanvasElement, word: Element): () => void {
     if (frame || pause || over || !glass) return;
     last = performance.now();
     place = middle();
+    outer = window.outerWidth;
     next();
   };
 
