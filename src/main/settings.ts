@@ -5,6 +5,7 @@ import { type Settings, SIZES } from "../shared/bridge.ts";
 
 const DEFAULTS: Settings = {
   projects: [],
+  folded: [],
   theme: "system",
   lang: "system",
   archived: [],
@@ -35,6 +36,7 @@ export function checkSettings(v: unknown): Settings {
     projects: Array.isArray(o.projects)
       ? [...new Set(o.projects.filter((p): p is string => typeof p === "string" && path.isAbsolute(p)))]
       : [],
+    folded: ids(o.folded),
     theme: one(o.theme, ["system", "light", "dark"], DEFAULTS.theme),
     lang: one(o.lang, ["system", "zh", "en"], DEFAULTS.lang),
     archived: ids(o.archived),

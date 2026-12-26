@@ -125,6 +125,12 @@ export function pin(session: string, on: boolean): void {
   save({ pinned: on ? [session, ...others] : others });
 }
 
+/** Fold the tasks of a project away in the sidebar, or show them again. */
+export function fold(path: string): void {
+  const folded = state.boot?.settings.folded ?? [];
+  save({ folded: folded.includes(path) ? folded.filter((p) => p !== path) : [...folded, path] });
+}
+
 /** Whether a project can be removed: nothing runs in it. */
 export const idle = (s: State, project: string): boolean => !s.tasks.some((t) => t.project === project && t.thread.running);
 
@@ -138,7 +144,7 @@ export function removeProject(path: string): void {
   const next = state.project === path ? (projects[0] ?? null) : state.project;
   const inFront = mine.some((t) => t.id === state.open);
   set({ tasks: state.tasks.filter((t) => t.project !== path), saved, project: next });
-  save({ projects });
+  save({ projects, folded: state.boot.settings.folded.filter((p) => p !== path) });
   if (inFront) newTask(next);
   else if (spare?.project === path) void warm(next ?? "");
 }

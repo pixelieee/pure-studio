@@ -1,13 +1,14 @@
 // Pinned tasks, tasks with something going on, and the projects with theirs (side-order.ts says what stands where).
 // A row says only what needs saying.
-import { type ReactNode, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { SessionMeta } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
+import { Motion } from "../parts/motion.tsx";
 import { restful, type State, type Task } from "../state/state.ts";
-import { addProject, archive, bringBack, idle, newTask, openSaved, removeProject, show } from "../state/tasks.ts";
+import { addProject, archive, bringBack, fold, idle, newTask, openSaved, show } from "../state/tasks.ts";
 import { openCrew, openSettings } from "../state/view.ts";
 import { age } from "../words.ts";
 import { useGlide } from "./glide.ts";
@@ -161,21 +162,28 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
   const [all, setAll] = useState(false);
   const old = rows.filter((r) => r.old).length;
   const free = idle(state, path);
+  const folded = state.boot!.settings.folded.includes(path);
+  const more = (e: MouseEvent<HTMLElement>) => openMenu(e, projectActions(t, path, free));
   return (
     <section>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}
-      <div className="project" title={path} data-glide={path} onContextMenu={(e) => openMenu(e, projectActions(t, path, free))}>
-        <Icon name="folder" size={15} />
-        <span className="cut">{baseName(path)}</span>
-        {free && <IconButton name="x" size={13} label={t("移除项目（文件不动）")} className="small" onClick={() => removeProject(path)} />}
+      <div className="project" title={path} data-glide={path} onContextMenu={more}>
+        <button type="button" className="fold" aria-expanded={!folded} onClick={() => fold(path)}>
+          <Icon name="folder" size={15} />
+          <Icon name="down" size={15} />
+          <span className="cut">{baseName(path)}</span>
+        </button>
+        <IconButton name="more" size={14} label={t("更多")} className="small" onClick={more} />
         <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
-      <Rows rows={all ? rows : rows.filter((r) => !r.old)} state={state} now={now} />
-      {!all && old > 0 && (
-        <button type="button" className="row faint" data-glide={`${path}/old`} onClick={() => setAll(true)}>
-          {t("旧任务")} {old}
-        </button>
-      )}
+      <Motion on={!folded} kind="grow">
+        <Rows rows={all ? rows : rows.filter((r) => !r.old)} state={state} now={now} />
+        {!all && old > 0 && (
+          <button type="button" className="row faint" data-glide={`${path}/old`} onClick={() => setAll(true)}>
+            {t("旧任务")} {old}
+          </button>
+        )}
+      </Motion>
     </section>
   );
 }

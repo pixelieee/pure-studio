@@ -14,6 +14,8 @@ export interface Settings {
   projects: string[];
   theme: Theme;
   lang: Lang;
+  /** Projects whose tasks are folded away in the sidebar. */
+  folded: string[];
   /** Sessions put out of sight; the agent's files stay as they are. */
   archived: string[];
   /** Sessions that stand above the projects, the latest pinned first. */

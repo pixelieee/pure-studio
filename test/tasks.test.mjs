@@ -112,15 +112,20 @@ test("clicking a saved task again while it opens does not open it twice, and who
 test("a project is removed with its tasks, but not while one of them runs", async () => {
   const other = fs.mkdtempSync(path.join(os.tmpdir(), "other-"));
   const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh", theme: "dark" } });
-  const cross = `([...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(project)})?.querySelector('[aria-label^="移除项目"]') ?? null)`;
+  const more = `[...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(project)}).querySelector('[aria-label="更多"]')`;
   try {
     await own.type("wait here");
     await own.key("Enter");
     await own.see(".now");
-    await own.is(`${cross} === null`, true);
+    await own.run(`${more}.click()`);
+    await own.see(".context .entry", "复制路径");
+    await own.is("[...document.querySelectorAll('.context .entry')].some(e => e.textContent.includes('移除项目'))", false);
+    await own.key("Escape");
+    await own.gone(".context");
     await own.key("Escape");
     await own.gone(".now");
-    await own.run(`${cross}.click()`);
+    await own.run(`${more}.click()`);
+    await own.click(".context .entry", "移除项目");
     await own.gone("nav .row", "wait here");
     await own.see("h1", "接下来做什么");
     await own.see(".where", path.basename(other));
@@ -131,6 +136,17 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
     await own.close();
     fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
+});
+
+test("a project folds, and is found folded again", async () => {
+  await app.see("nav .row", "整理导入顺序");
+  await app.click(".project .fold");
+  await app.gone("nav .row", "整理导入顺序");
+  await app.until("the fold in the file", () => app.settings().folded.length === 1);
+  await app.is("document.querySelector('.project .fold').getAttribute('aria-expanded')", "false");
+  await app.click(".project .fold");
+  await app.see("nav .row", "整理导入顺序");
+  await app.until("no fold in the file", () => app.settings().folded.length === 0);
 });
 
 test("a running task can be stopped", async () => {

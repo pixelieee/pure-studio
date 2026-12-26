@@ -43,8 +43,35 @@ nav section {
   color: var(--ink);
   font-weight: var(--mid);
 }
-.project > .icon {
+/* A press on its name folds it. The arrow stands where the folder does, while the pointer is there. */
+.fold {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: inherit;
+}
+.fold:active {
+  transform: none;
+}
+.fold .icon {
   color: var(--ink3);
+  transition: transform var(--shut) var(--ease);
+}
+.fold .icon:nth-child(2),
+.project:hover .fold .icon:first-child,
+.fold:focus-visible .icon:first-child {
+  display: none;
+}
+.project:hover .fold .icon:nth-child(2),
+.fold:focus-visible .icon:nth-child(2) {
+  display: block;
+}
+.fold[aria-expanded="false"] .icon:nth-child(2) {
+  transform: rotate(-90deg);
 }
 .small {
   width: 26px;
