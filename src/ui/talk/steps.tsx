@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
-import { Icon, type IconName, Swap } from "../parts/icons.tsx";
+import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Lines } from "../review/lines.tsx";
 import { Count } from "../review/review.tsx";
@@ -61,7 +61,7 @@ function Result({ step }: { step: Step }): ReactNode {
   );
 }
 
-function StepRow({ step }: { step: Step }): ReactNode {
+export function StepRow({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const [verb, what] = told(step, t);
@@ -77,6 +77,7 @@ function StepRow({ step }: { step: Step }): ReactNode {
           <span className={step.what ? "mono cut" : "cut"}>{what}</span>
         )}
         {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
+        {step.state === "running" && <Spinner label={t("运行中")} />}
         {step.state === "failed" && <span className={step.refused ? "" : "bad"}>{t(step.refused ? "已拒绝" : "失败")}</span>}
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
           <Icon name="next" size={14} />
@@ -122,10 +123,16 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
       : tally(over, lang);
   const failed = over.length > 1 ? over.filter((s) => s.state === "failed" && !s.refused).length : 0;
   const took = thoughts.reduce((sum, i) => sum + i.took, 0);
-  const thought = took >= 1000 ? `${t("思考")} ${duration(took, lang)}` : thoughts.length && !over.length ? t("思考") : "";
+  const thought = thoughts.length > 0 && (!over.length || took >= 1000) ? t("思考") : "";
   return (
     <div className="run">
-      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        type="button"
+        className="step"
+        title={thought && took >= 1000 ? `${t("思考")} ${duration(took, lang)}` : undefined}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
         <Swap name={sign(over)} size={15} />
         <span className="cut">{[thought, done].filter(Boolean).join(" · ")}</span>
         {(failed > 0 || (one?.state === "failed" && over.length === 1)) && (

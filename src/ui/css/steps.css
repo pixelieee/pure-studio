@@ -239,6 +239,33 @@
   color: var(--ink3);
   font-size: 13.5px;
 }
+.now:enabled:hover,
+.now[aria-expanded="true"] {
+  color: var(--ink);
+}
+.now > .icon {
+  margin-left: -3px;
+  opacity: 0.55;
+  transition:
+    transform var(--shut) var(--state),
+    opacity var(--shut) var(--state);
+}
+.now:is(:hover, [aria-expanded="true"]) > .icon {
+  opacity: 1;
+}
+.sofar {
+  max-height: 260px;
+  margin: 4px 0 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sofar > div + div {
+  border-top: 1px solid var(--soft);
+}
+.sofar .step {
+  min-height: 34px;
+}
 .now .cut {
   flex: 0 1 auto;
   color: var(--ink2);

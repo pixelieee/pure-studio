@@ -8,7 +8,7 @@ openShared();
 test("the workers of a swarm: who waits and who failed is seen, and nothing hides the picture", async () => {
   await start("swarm it");
   await app.see(".mates .row", "parser");
-  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败了,待确认");
+  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败,待确认");
   await app.is('document.querySelectorAll(".mates .spin").length', 1);
   // The same in the conversation, where a row opens the worker beside it.
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
@@ -96,7 +96,7 @@ test("a message that the stopped task never got says so, for good", async () => 
   await app.see(".missed", "任务已停止，这条未执行");
   await app.type("which now");
   await app.key("Enter");
-  await app.see(".end");
+  await app.see(".item:last-child .end");
   await app.is("document.querySelectorAll('.missed').length", 1);
   assert.deepEqual(await app.run("[...document.querySelectorAll('.mine')].map(e => e.textContent)"), [
     "wait for the words",

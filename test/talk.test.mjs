@@ -166,6 +166,19 @@ test("the card shows what an edit would change, and a long command stays in it",
   }
 });
 
+test("the line of a running task opens to every step so far, and closes again", async () => {
+  await start("steps");
+  await app.see(".now", "npm test");
+  await app.click(".now");
+  await app.is('[...document.querySelectorAll(".sofar .step")].map((e) => e.textContent).join()', "读取config.ts,运行npm test");
+  await app.click(".sofar .over");
+  await app.see(".sofar .output", "export const a = 1;");
+  await app.click(".now");
+  await app.gone(".sofar");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+});
+
 test("what the user opened while a task ran stays open when it is over", async () => {
   await start("看一眼");
   await app.see(".ask .once");

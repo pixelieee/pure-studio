@@ -59,7 +59,7 @@ test("a worker that works is written to and stopped alone, and says what it does
   await app.click('.send[aria-label="停止这个 agent"]');
   await app.see(".leave");
   await reads("已停止");
-  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败了,待确认,已停止");
+  await app.is('[...document.querySelectorAll(".mates .sign")].map(e => e.getAttribute("aria-label")).join()', "完成,失败,待确认,已停止");
 });
 
 test("the question of a worker can be answered in its conversation", async () => {
