@@ -5,13 +5,19 @@ import os from "node:os";
 import path from "node:path";
 import electron from "electron";
 
-export async function openApp({ agent, settings = {}, env = {} }) {
+/** `motion`: leave the animations on, for a test about them; the others do not wait for any. */
+export async function openApp({ agent, settings = {}, env = {}, motion = false }) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
   fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
   const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;
   const child = spawn(
     electron,
-    [".", "--remote-debugging-port=0", "--force-prefers-reduced-motion", "--disable-features=CalculateNativeWinOcclusion"],
+    [
+      ".",
+      "--remote-debugging-port=0",
+      ...(motion ? ["--force-prefers-no-reduced-motion"] : ["--force-prefers-reduced-motion"]),
+      "--disable-features=CalculateNativeWinOcclusion",
+    ],
     {
       env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },
       stdio: ["ignore", "ignore", "pipe"],

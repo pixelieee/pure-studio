@@ -3,12 +3,13 @@
 import { memo, type ReactNode, useState } from "react";
 import { useWords } from "./context.ts";
 import { IconButton } from "./icons.tsx";
+import { Ink } from "./ink.tsx";
 import { type Block, blocks, type Inline } from "./markdown.ts";
 
-function Span({ part }: { part: Inline }): ReactNode {
+function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
   switch (part.kind) {
     case "text":
-      return part.text;
+      return live ? <Ink text={part.text} /> : part.text;
     case "strong":
       return <strong>{spans(part.parts)}</strong>;
     case "em":
@@ -23,7 +24,9 @@ function Span({ part }: { part: Inline }): ReactNode {
       );
   }
 }
-const spans = (parts: Inline[]): ReactNode => parts.map((p, i) => <Span key={i} part={p} />);
+/** Only the last part of what is being written can still grow. */
+const spans = (parts: Inline[], live = false): ReactNode =>
+  parts.map((p, i) => <Span key={i} part={p} live={live && i === parts.length - 1} />);
 
 export function CopyButton({ text }: { text: string }): ReactNode {
   const { t } = useWords();
@@ -38,19 +41,20 @@ export function CopyButton({ text }: { text: string }): ReactNode {
   );
 }
 
-function One({ block }: { block: Block }): ReactNode {
+function One({ block, live = false }: { block: Block; live?: boolean }): ReactNode {
   switch (block.kind) {
     case "p":
-      return <p>{spans(block.parts)}</p>;
+      return <p>{spans(block.parts, live)}</p>;
     case "h":
       return block.level < 3 ? <h3>{spans(block.parts)}</h3> : <h4>{spans(block.parts)}</h4>;
     case "list": {
       const items = block.items.map((item, i) => {
         // A plain line in a list is no paragraph of its own.
+        const last = live && i === block.items.length - 1;
         return (
           <li key={i}>
             {item.map((b, j) =>
-              b.kind === "p" && j === 0 ? <span key="0">{spans(b.parts)}</span> : <One key={`${j}${b.kind}`} block={b} />,
+              b.kind === "p" && j === 0 ? <span key="0">{spans(b.parts, last)}</span> : <One key={`${j}${b.kind}`} block={b} live={last} />,
             )}
           </li>
         );
@@ -94,9 +98,15 @@ function One({ block }: { block: Block }): ReactNode {
   }
 }
 
-const many = (list: Block[]): ReactNode => list.map((b, i) => <Same key={`${i}${b.kind}`} block={b} source={JSON.stringify(b)} />);
-const Same = memo(One as (p: { block: Block; source: string }) => ReactNode, (a, b) => a.source === b.source);
+/** The block before the last one stays live too: its last words may still be fading. */
+const many = (list: Block[], live = false): ReactNode =>
+  list.map((b, i) => <Same key={`${i}${b.kind}`} block={b} source={JSON.stringify(b)} live={live && i >= list.length - 2} />);
+const Same = memo(
+  One as (p: { block: Block; source: string; live: boolean }) => ReactNode,
+  (a, b) => a.source === b.source && a.live === b.live,
+);
 
-export const Prose = memo(function Prose({ text }: { text: string }): ReactNode {
-  return <div className="prose">{many(blocks(text))}</div>;
+/** `live`: the text is still being written. */
+export const Prose = memo(function Prose({ text, live = false }: { text: string; live?: boolean }): ReactNode {
+  return <div className="prose">{many(blocks(text), live)}</div>;
 });

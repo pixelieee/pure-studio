@@ -70,13 +70,13 @@ function Steps({ steps }: { steps: Step[] }): ReactNode {
   );
 }
 
-const Row = memo(function Row({ item, reply }: { item: Item; reply: string }): ReactNode {
+const Row = memo(function Row({ item, reply, live }: { item: Item; reply: string; live: boolean }): ReactNode {
   const { t, lang } = useWords();
   switch (item.kind) {
     case "user":
       return <p className="mine">{item.text}</p>;
     case "text":
-      return <Prose text={item.text} />;
+      return <Prose text={item.text} live={live} />;
     case "steps":
       return <Steps steps={item.steps} />;
     case "note":
@@ -147,7 +147,7 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
       <div className="column">
         {items.map((i) => (
           <div key={i.id} className={i.id < seen ? "item" : "item rise"}>
-            <Row item={i} reply={i === end && text?.kind === "text" ? text.text : ""} />
+            <Row item={i} reply={i === end && text?.kind === "text" ? text.text : ""} live={running && i === end} />
           </div>
         ))}
         {running && !asks.length && <Now thread={thread} />}

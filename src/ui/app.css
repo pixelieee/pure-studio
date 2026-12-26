@@ -41,8 +41,12 @@
   --weight: 400;
   --mid: 500;
   --big: 600;
-  --quick: 0.14s;
-  --move: 0.24s;
+  /* Paces, after what other agent apps ship: what goes is quicker than what comes. */
+  --quick: 0.1s;
+  --open: 0.2s;
+  --shut: 0.15s;
+  --side: 0.24s;
+  --menu: 0.12s;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   interpolate-size: allow-keywords;
 }
@@ -292,7 +296,7 @@ header .cut {
 }
 .corner {
   width: 88px;
-  transition: width var(--move) var(--ease);
+  transition: width var(--side) var(--ease);
 }
 .corner.wide {
   width: 264px;
@@ -313,19 +317,21 @@ header .cut {
 .grow,
 .slide {
   overflow: clip;
-  transition:
-    height var(--move) var(--ease),
-    width var(--move) var(--ease),
-    opacity var(--move) var(--ease);
 }
 .grow {
   height: auto;
+  transition:
+    height var(--open) var(--ease),
+    opacity var(--open) var(--ease);
 }
 .slide {
   width: auto;
   flex: none;
   display: flex;
   justify-content: flex-end;
+  transition:
+    width var(--side) var(--ease),
+    opacity var(--side) var(--ease);
 }
 @starting-style {
   .grow {
@@ -340,6 +346,7 @@ header .cut {
 .grow.leaving {
   height: 0;
   opacity: 0;
+  transition-duration: var(--shut), 0.07s;
 }
 .slide.leaving {
   width: 0;
@@ -349,12 +356,12 @@ header .cut {
   transition: none;
 }
 .rise {
-  animation: rise var(--move) var(--ease);
+  animation: rise 0.16s var(--ease);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 .send > * {
@@ -380,7 +387,7 @@ main {
   overflow: hidden;
 }
 main {
-  transition: margin var(--move) var(--ease);
+  transition: margin var(--side) var(--ease);
 }
 main.full {
   margin-left: 8px;
@@ -690,7 +697,7 @@ select {
 }
 .fold .icon,
 .head .icon {
-  transition: transform var(--move) var(--ease);
+  transition: transform var(--open) var(--ease);
 }
 [aria-expanded="true"] > .icon {
   transform: rotate(90deg);
@@ -725,6 +732,16 @@ select {
   align-items: center;
   gap: 10px;
   color: var(--ink3);
+  /* A task that ends at once shows no line that flashes by. */
+  animation: appear 0.2s 0.2s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.ink {
+  animation: appear 0.2s ease-out;
 }
 .now .cut {
   flex: 0 1 auto;
@@ -1101,9 +1118,23 @@ select {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
+  /* Nothing moves; short fades stay, so a change does not jump. */
+  :root {
+    --open: 0s;
+    --shut: 0s;
+    --side: 0s;
+  }
+  .rise {
+    animation-name: appear;
+  }
+  .spin {
+    border-color: currentColor;
+    animation: beat 2s ease-in-out infinite;
+  }
+  button:active,
+  .menu,
+  .send > * {
+    transform: none !important;
   }
 }
 
@@ -1168,24 +1199,27 @@ select {
     top span-left,
     bottom span-left;
   opacity: 0;
-  transform: translateY(4px);
+  transform: scale(0.98);
+  transform-origin: bottom left;
   transition:
-    opacity var(--quick),
-    transform var(--quick) var(--ease),
-    display var(--quick) allow-discrete,
-    overlay var(--quick) allow-discrete;
+    opacity 0.08s,
+    transform 0.08s,
+    display 0.08s allow-discrete,
+    overlay 0.08s allow-discrete;
 }
 .menu:popover-open {
   opacity: 1;
   transform: none;
+  transition-duration: var(--menu);
 }
 @starting-style {
   .menu:popover-open {
     opacity: 0;
-    transform: translateY(4px);
+    transform: scale(0.98);
   }
 }
 .where .menu {
+  transform-origin: top;
   position-area: bottom;
   position-try-fallbacks: top;
 }

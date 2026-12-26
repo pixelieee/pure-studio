@@ -41,6 +41,7 @@ function prompt(content) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
   }
+  if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   text("先看一下现在怎么读配置。");
   say({ type: "tool_call", id: "1", name: "read", input: { path: "src/config.ts" } });
