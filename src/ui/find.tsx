@@ -95,12 +95,12 @@ function useTalks(text: string): TalkHit[] {
 }
 
 /** Without the signs of Markdown, which nobody reads in one line. */
-const bare = (text: string): string => text.replace(/\*\*|`+|^\s*(#{1,6}|[-*>])\s+/g, "");
+const bare = (text: string): string => text.replace(/\*\*|`+/g, "");
 
 /** The line with the words that were searched for marked in it. */
 function Marked({ line, marks }: Pick<TalkHit, "line" | "marks">): ReactNode {
   const parts: ReactNode[] = [];
-  let at = 0;
+  let at = /^\s*(#{1,6}|[-*>])\s+/.exec(line)?.[0].length ?? 0;
   for (const [from, to] of marks) {
     parts.push(bare(line.slice(at, from)), <mark key={from}>{line.slice(from, to)}</mark>);
     at = to;
