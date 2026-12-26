@@ -247,6 +247,15 @@ textarea:focus-visible {
   background: var(--hov);
   color: var(--ink);
 }
+.round:disabled {
+  background: none;
+  color: var(--ink3);
+  cursor: default;
+}
+.round.swarm[aria-pressed="true"] {
+  background: var(--here);
+  color: var(--acc);
+}
 .main,
 .plain {
   height: 32px;

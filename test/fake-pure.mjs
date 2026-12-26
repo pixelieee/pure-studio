@@ -22,6 +22,7 @@ const state = {
   title: "",
   contextWindow: 200000,
   stats: { context: 0 },
+  ...(!old && { swarm: false }),
 };
 const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", model: "fake-1", updated: Date.now() - 7_200_000 }];
 // Where "saved" tasks go: a folder that the test names, one file each.
@@ -170,6 +171,11 @@ input.on("line", (line) => {
       if (m.model === "fake/gone") return reply({ type: "error", message: "no such model" });
       if (m.model) state.model = m.model.replace(/^fake\//, "");
       Object.assign(state, m.effort && { effort: m.effort }, m.mode && { mode: m.mode });
+      if (m.swarm !== undefined) {
+        if (old) return reply({ type: "error", message: 'unknown field "swarm"' });
+        if (running) return reply({ type: "error", message: "busy" });
+        state.swarm = m.swarm;
+      }
       return reply(state);
     case "providers":
       return reply({
@@ -202,7 +208,7 @@ input.on("line", (line) => {
     case "open": {
       const meta = sessions.find((s) => s.id === m.id);
       if (!meta) return reply({ type: "error", message: "no such session" });
-      Object.assign(state, { session: meta.id, title: meta.title });
+      Object.assign(state, { session: meta.id, title: meta.title }, !old && { swarm: false });
       return reply({
         type: "opened",
         state,

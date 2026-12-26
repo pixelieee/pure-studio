@@ -506,7 +506,9 @@ function awake(task: Task): Promise<void> {
     const s = task.state;
     if (s?.session) {
       await ask(task.id, { type: "open", id: s.session });
-      if (s.provider && s.model) await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode });
+      const swarm = s.swarm ? { swarm: true } : {}; // opening a conversation turned it off
+      if (s.provider && s.model)
+        await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode, ...swarm });
     }
     change(task.id, (t) => ({ ...t, live: true }));
   };
@@ -520,7 +522,7 @@ export const reason = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '\w+': (Error: )?/, "");
 
 /** Change how the task in front works, or the next one when none is. */
-export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode }): Promise<void> {
+export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode; swarm?: boolean }): Promise<void> {
   const task = front(state);
   const id = task?.id ?? spare?.id;
   if (!id) return;

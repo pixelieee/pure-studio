@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "./context.ts";
 import { Icon, IconButton } from "./icons.tsx";
-import { ModelPicker, ModePicker } from "./pickers.tsx";
+import { ModelPicker, ModePicker, SwarmSwitch } from "./pickers.tsx";
 import { Quotes } from "./quote.tsx";
 import { addPictures, dropPicture, front, interrupt, type State, submit, type, unquote } from "./store.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -73,6 +73,7 @@ export function Composer({ state }: { state: State }): ReactNode {
           </span>
         )}
         <span className="fill" />
+        {agent && <SwarmSwitch agent={agent} running={running} />}
         {agent && <ModePicker agent={agent} />}
         <button
           type="button"

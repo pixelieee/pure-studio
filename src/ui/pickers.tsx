@@ -2,7 +2,7 @@
 import { type ReactNode, useState } from "react";
 import type { AgentState, Effort, Mode, ModelEntry } from "../shared/protocol.ts";
 import { useWords } from "./context.ts";
-import type { IconName } from "./icons.tsx";
+import { Icon, type IconName } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { configure, loadModels } from "./store.ts";
 import type { Word } from "./words.ts";
@@ -39,6 +39,26 @@ export function ModePicker({ agent }: { agent: AgentState }): ReactNode {
         ))
       }
     </Menu>
+  );
+}
+
+/** Whether it may give work to other agents. Nothing for a pure without the switch. */
+export function SwarmSwitch({ agent, running }: { agent: AgentState; running: boolean }): ReactNode {
+  const { t } = useWords();
+  if (agent.swarm === undefined) return null;
+  const { swarm } = agent;
+  return (
+    <button
+      type="button"
+      className="round swarm"
+      aria-label={t("协作")}
+      aria-pressed={swarm}
+      title={t(running ? "任务结束后才能开关协作" : swarm ? "协作已打开：它会把活分给几个 agent" : "协作：让它把活分给几个 agent")}
+      disabled={running}
+      onClick={() => void configure({ swarm: !swarm })}
+    >
+      <Icon name="crew" />
+    </button>
   );
 }
 
