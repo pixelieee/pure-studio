@@ -8,7 +8,7 @@ import { UNOPENED } from "../pane/tree.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
-import { marks } from "./marks.ts";
+import { firstMark, marks } from "./marks.ts";
 import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
@@ -45,10 +45,13 @@ export async function suggest(id: string): Promise<void> {
   const wanted = state.boot?.settings.hints;
   if (!wanted || !allowed(before)) return;
   // Nothing is asked of git for a task that changed nothing.
-  const open = wanted.tidy && before.files?.length ? await window.studio.changes(before.project).catch(() => null) : null;
+  const first = wanted.tidy && before.files?.length ? await firstMark(id) : "";
+  const ask = (since?: string) => window.studio.changes(before.project, since).catch(() => null);
+  // What it changed is read again: undone is not committed.
+  const [mine, open] = first ? await Promise.all([ask(first), ask()]) : [null, null];
   const task = taskOf(id); // it may have gone on meanwhile
   if (!allowed(task)) return;
-  const committed = !!open && allCommitted(task.files, open);
+  const committed = !!open && allCommitted(mine, open);
   const hint = hintFor(task.thread, { committed, percent: wanted.long ? (fullness(task.state, task.packed)?.percent ?? 0) : 0 });
   if (!hint) return;
   change(id, (t) => ({ ...t, hint }));

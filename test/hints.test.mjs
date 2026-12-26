@@ -69,6 +69,11 @@ test("in the window: after the commit, once for a task, and never again when it 
     fs.writeFileSync(path.join(project, "a.txt"), "b\n");
     await app.click(".ask .once");
     await app.see(".review .file", "a.txt");
+    // Undone is not committed either, and what was undone can come back.
+    await app.click(".deal .plain", "全部撤销");
+    await app.click(".sure .main", "撤销");
+    await app.click(".deal .gone button", "恢复");
+    await app.see(".review .file", "a.txt");
     await app.is("document.querySelectorAll('.hinted').length", 0);
     git("commit", "-qam", "b");
     await app.run("dispatchEvent(new Event('focus'))");
