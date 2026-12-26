@@ -168,7 +168,7 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
     <section>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}
       <div className="project" title={path} data-glide={path} onContextMenu={more}>
-        <button type="button" className="fold" aria-expanded={!folded} onClick={() => fold(path)}>
+        <button type="button" className="folder" aria-expanded={!folded} onClick={() => fold(path)}>
           <Icon name="folder" size={15} />
           <Icon name="down" size={15} />
           <span className="cut">{baseName(path)}</span>

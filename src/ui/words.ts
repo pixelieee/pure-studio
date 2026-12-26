@@ -161,6 +161,7 @@ const EN = {
   等你确认: "Needs you",
   引用: "Quote",
   去掉引用: "Remove quote",
+  回到最新: "Go to the latest",
   改名: "Rename",
   归档: "Archive",
   已归档: "Archived",

@@ -4,7 +4,7 @@ import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
 import { FileLink, FileName } from "../pane/file-name.tsx";
-import { Icon, Spinner } from "../parts/icons.tsx";
+import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { wordsOf } from "../review/notes.ts";
 import { Count, total } from "../review/review.tsx";
@@ -281,6 +281,8 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
   const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  /** The reader is far from the end. */
+  const [away, setAway] = useState(false);
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
   const { items, queued, asides, running, asks } = thread;
@@ -322,9 +324,13 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
     b.addEventListener("scrollend", settle, { signal });
     for (const taken of ["wheel", "pointerdown", "keydown"]) addEventListener(taken, () => over.abort(), { signal });
   }, []);
-  // Stay at the end while the reader is there; leave them alone when they scrolled up.
+  // Stay at the end while the reader is there; leave them alone when they scrolled up. Who says something wants to see it.
+  const said = all.filter((turn) => turn.user).length + queued.length + asides.length;
+  const before = useRef(said);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the conversation grows
   useLayoutEffect(() => {
+    if (said > before.current) pinned.current = true;
+    before.current = said;
     if (pinned.current && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [items, queued, asides, asks]);
   // What opens above the message box takes its room from here.
@@ -345,7 +351,9 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
         ref={box}
         onScroll={(e) => {
           const b = e.currentTarget;
-          pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
+          const left = b.scrollHeight - b.scrollTop - b.clientHeight;
+          pinned.current = left < 60;
+          setAway(left > b.clientHeight / 2);
           look();
         }}
       >
@@ -372,6 +380,15 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
             ))}
         </div>
       </div>
+      {away && (
+        <IconButton
+          name="arrowDown"
+          size={16}
+          label={t("回到最新")}
+          className="newest"
+          onClick={() => box.current!.scrollTo({ top: box.current!.scrollHeight, behavior: "smooth" })}
+        />
+      )}
     </div>
   );
 });

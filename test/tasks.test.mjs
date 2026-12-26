@@ -140,11 +140,11 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
 
 test("a project folds, and is found folded again", async () => {
   await app.see("nav .row", "整理导入顺序");
-  await app.click(".project .fold");
+  await app.click(".project .folder");
   await app.gone("nav .row", "整理导入顺序");
   await app.until("the fold in the file", () => app.settings().folded.length === 1);
-  await app.is("document.querySelector('.project .fold').getAttribute('aria-expanded')", "false");
-  await app.click(".project .fold");
+  await app.is("document.querySelector('.project .folder').getAttribute('aria-expanded')", "false");
+  await app.click(".project .folder");
   await app.see("nav .row", "整理导入顺序");
   await app.until("no fold in the file", () => app.settings().folded.length === 0);
 });

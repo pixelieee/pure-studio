@@ -40,7 +40,27 @@ test("selected words go out with the comment written beside them", async () => {
   await app.see(".mine", "which again");
 });
 
+test("who scrolled away finds back to the end, and is taken there by a message of their own", async () => {
+  await start("long");
+  await app.see(".end");
+  await app.is("document.querySelector('.talk').scrollHeight > 50000", true);
+  const end = "(b => b.scrollHeight - b.scrollTop - b.clientHeight < 60)(document.querySelector('.talk'))";
+  await app.is(end, true);
+  await app.run("document.querySelector('.talk').scrollTop = 0");
+  await app.click(".newest");
+  await app.gone(".newest");
+  await app.is(end, true);
+  await app.run("document.querySelector('.talk').scrollTop = 0");
+  await app.see(".newest");
+  await app.type("which came next");
+  await app.key("Enter");
+  await app.gone(".newest");
+  await app.is(end, true);
+});
+
 test("a half-written comment waits with its task", async () => {
+  await start("which to go on with");
+  await app.see(".end");
   await app.run(
     "getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))",
   );
