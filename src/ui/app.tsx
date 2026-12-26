@@ -39,7 +39,7 @@ import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
 import { front, now, type State, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
-import { canGo, closePane, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Checklist } from "./talk/checklist.tsx";
@@ -195,7 +195,6 @@ function Stage({ state, narrow }: { state: State; narrow: boolean }): ReactNode 
           </div>
         )}
       </section>
-      {open && narrow && <button type="button" className="beyond" tabIndex={-1} aria-label={t("关闭右侧栏")} onClick={closePane} />}
       {open && !narrow && !task.pane!.wide && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
       <Motion on={open} kind="slide">
         {open && <SidePane state={state} task={task} />}

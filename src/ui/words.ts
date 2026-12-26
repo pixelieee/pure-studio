@@ -90,7 +90,6 @@ const EN = {
   产出: "Files made",
   后台: "Running",
   右侧栏的宽度: "Width of the side pane",
-  关闭右侧栏: "Close the side pane",
   占满宽度: "Full width",
   还原宽度: "Back to half",
   打开: "Open",

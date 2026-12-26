@@ -57,36 +57,27 @@ main {
 .covers:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
   display: none;
 }
-/* No room beside the conversation: it lies over it, down to the message box. A click on what is left of it closes it. */
+/* No room beside the conversation: it lies over it, down to the message box. */
 .narrow .foot {
   anchor-name: --foot;
+  /* For the upper edge of the message box. */
+  padding-top: 8px;
 }
 .narrow .slide:has(> .review) {
   position: absolute;
   z-index: 2;
   inset: 0 0 anchor(--foot top) auto;
-  overflow-clip-margin: 24px;
 }
 .narrow .review {
-  width: calc(100cqw - 48px);
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 0 0 12px;
-  box-shadow: -4px 0 24px rgb(0 0 0 / 0.08);
+  width: 100cqw;
+  border-left: 0;
 }
 .narrow .widen {
   display: none;
 }
-.narrow:has(.beyond) .view {
+.narrow .view {
   /* biome-ignore lint/correctness/noUnknownProperty: newer than the linter's list */
   interactivity: inert;
-}
-.beyond {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 anchor(--foot top);
-  /* What is left of the words beside the pane is no text to read. */
-  background: color-mix(in srgb, var(--bg) 75%, transparent);
-  cursor: default;
 }
 /* Under the tabs: which changes, or which file. */
 .sub {

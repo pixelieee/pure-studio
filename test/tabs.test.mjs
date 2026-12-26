@@ -242,12 +242,13 @@ test("its edge is dragged, and a double click brings the usual width back", asyn
   await app.until("no width to be kept", () => app.settings().pane === 0);
 });
 
-test("without room beside the conversation it lies over it, above the message box, until Escape or a click beside it", async () => {
+test("without room beside the conversation it lies over it, above the message box, with nothing of it left beside, until Escape", async () => {
   await app.call("Emulation.setDeviceMetricsOverride", { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
   await app.see("main.narrow");
   const free =
     "document.querySelector('.review').getBoundingClientRect().left - document.querySelector('main').getBoundingClientRect().left";
-  await app.is(free, 48);
+  await app.is(free, 0);
+  await app.is("document.querySelector('.review').offsetWidth === document.querySelector('main').clientWidth", true);
   await app.is(
     "document.querySelector('.review').getBoundingClientRect().bottom <= document.querySelector('.foot').getBoundingClientRect().top + 1",
     true,
@@ -261,11 +262,7 @@ test("without room beside the conversation it lies over it, above the message bo
   await app.is("document.activeElement.id", "message");
   await app.key("B", 2 + 8);
   await app.see(".review");
-  const [x, y] = await app.run(
-    "(() => { const r = document.querySelector('.beyond').getBoundingClientRect(); return [r.x + 20, r.y + 200]; })()",
-  );
-  await mouse("mousePressed", x, y);
-  await mouse("mouseReleased", x, y);
+  await app.click("header .changes");
   await app.gone(".review");
   await app.run("(() => { const m = document.querySelector('#message'); m.focus(); m.select(); })()");
   await app.key("Delete");
