@@ -1,8 +1,10 @@
 // Quoting: select words in the conversation, and a button beside them puts them above the message box. They go out at
 // the head of the message as a Markdown quote, so the model and a reopened task have them too.
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import { NotesSaid } from "./comments.tsx";
 import { useWords } from "./context.ts";
 import { Icon, IconButton } from "./icons.tsx";
+import { notesIn } from "./notes.ts";
 import { quotesOf } from "./quotes.ts";
 import { quote } from "./store.ts";
 
@@ -11,6 +13,8 @@ const MOST = 4000;
 
 /** What the user said: their quotes small above their words. */
 export function Said({ message }: { message: string }): ReactNode {
+  const notes = notesIn(message);
+  if (notes) return <NotesSaid notes={notes} />;
   const { quotes, text } = quotesOf(message);
   return (
     <>

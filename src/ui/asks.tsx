@@ -3,8 +3,8 @@ import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useSt
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
 import { Icon } from "./icons.tsx";
+import { Lines } from "./lines.tsx";
 import { Motion } from "./motion.tsx";
-import { Lines } from "./review.tsx";
 import { answer, approve, type Task } from "./store.ts";
 import type { Ask } from "./thread.ts";
 

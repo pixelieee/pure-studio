@@ -182,6 +182,9 @@ const EN = {
   启动不了: "Cannot start",
   设置: "Settings",
   旧任务: "Earlier",
+  评论: "Comment",
+  写评论: "Write a comment",
+  删除评论: "Delete comment",
 } as const;
 
 export type Word = keyof typeof EN;

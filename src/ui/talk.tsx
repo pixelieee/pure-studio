@@ -5,9 +5,9 @@ import { useWords } from "./context.ts";
 import { FileLink, FileName } from "./file-name.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
+import { wordsOf } from "./notes.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import { QuoteButton, Said } from "./quote.tsx";
-import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
 import { Asides, Reply } from "./reply.tsx";
 import { Count, total } from "./review.tsx";
@@ -335,7 +335,7 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
   return (
     <div className="view" ref={view}>
       <QuoteButton within={view} />
-      <Rail said={all.map((turn) => (turn.user ? quotesOf(turn.user.text).text || turn.user.text : ""))} here={here} go={go} />
+      <Rail said={all.map((turn) => (turn.user ? wordsOf(turn.user.text) : ""))} here={here} go={go} />
       <div
         className="talk scroll"
         ref={box}

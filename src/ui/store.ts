@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { asked, leftOver, replied, unanswered } from "./asides.ts";
+import type { Note } from "./notes.ts";
 import { noticeOf } from "./notices.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
@@ -41,6 +42,8 @@ export interface Task {
   tab?: Tab;
   /** What the pane shows of the project's files. */
   tree: Tree;
+  /** Comments on lines of its changes, until they are sent. */
+  notes?: Note[];
 }
 
 /** What the pane beside a task can show. */
@@ -134,7 +137,7 @@ const subscribe = (l: () => void) => {
 export const now = (): State => state;
 export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
 
-const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
+export const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
 /** The project of the task in front. Its reader is drawn again only when that is another one. */
 export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => front(state)?.project);
@@ -272,7 +275,7 @@ async function tell(id: string): Promise<void> {
   const last = await window.studio.changes(task.project, latest);
   const files = first === latest ? last : await window.studio.changes(task.project, first);
   change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
-  if (state.review && state.open === id) await load(task, state.review.of);
+  if (state.review && state.open === id) await load(task, wanted);
 }
 
 /** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
@@ -478,20 +481,11 @@ export async function submit(): Promise<void> {
   const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
-  const message = { type: "prompt", content: text, ...forAgent(pictures) };
-  set({ trouble: "" });
-  if (now?.thread.running && !silent) return interject(now, text, pictures);
   if (now) {
-    if (!now.thread.running) mark(now);
-    change(now.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: sent(t.thread, text) }));
-    try {
-      await awake(now);
-      window.studio.send(now.id, message);
-    } catch (e) {
-      change(now.id, (t) => ({ ...t, draft: now.draft, quotes: now.quotes, pictures, thread: ended(t.thread, reason(e)) }));
-    }
-    return;
+    const { draft, quotes } = now;
+    return say(now, text, pictures, { draft: "", quotes: [], pictures: [] }, { draft, quotes, pictures: now.pictures });
   }
+  set({ trouble: "" });
   const project = state.project;
   if (!project) return;
   if (spare?.project !== project) await warm(project);
@@ -524,7 +518,21 @@ export async function submit(): Promise<void> {
     ],
   });
   bringUp(id);
-  window.studio.send(id, message);
+  window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
+}
+
+/** Say something to a task, whether it runs or not. `gone`: the task without what is sent; `back`: with it again, when that failed. */
+export async function say(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>, back: Partial<Task>): Promise<void> {
+  set({ trouble: "" });
+  if (task.thread.running && !silent) return interject(task, text, pictures, gone);
+  if (!task.thread.running) mark(task);
+  change(task.id, (t) => ({ ...t, ...gone, thread: sent(t.thread, text) }));
+  try {
+    await awake(task);
+    window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
+  } catch (e) {
+    change(task.id, (t) => ({ ...t, ...back, thread: ended(t.thread, reason(e)) }));
+  }
 }
 
 /** This agent is from before `aside`: a message sent while it works waits its turn. */
@@ -532,9 +540,9 @@ let silent = false;
 let asideCount = 0;
 
 /** Send a message while a task runs: it is answered at once, and the task gets it too. */
-async function interject(task: Task, text: string, pictures: readonly string[]): Promise<void> {
+async function interject(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>): Promise<void> {
   const mine = ++asideCount;
-  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text) }));
+  change(task.id, (t) => ({ ...t, ...gone, thread: asked(t.thread, mine, text) }));
   try {
     await awake(task);
     const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
@@ -676,10 +684,15 @@ export async function review(of: Pane["of"] = front(state)?.files ? "task" : "al
   turnTo(task, "changes");
   await load(task, of);
 }
+/** Which changes were asked for last. Git may answer an earlier question later. */
+let wanted: Pane["of"] = "all";
+let loads = 0;
 async function load({ id, project }: Task, of: Pane["of"]): Promise<void> {
+  wanted = of;
+  const mine = ++loads;
   const since = of === "task" ? await marks.get(id)?.first : undefined;
   const files = await window.studio.changes(project, since);
-  if (state.open === id && !state.settings) set({ review: { of, files } });
+  if (mine === loads && state.open === id && !state.settings) set({ review: { of, files } });
 }
 
 function turnTo(task: Task, tab: Tab, crew: string | null = null): void {
