@@ -45,7 +45,10 @@ function open(): void {
       spellcheck: false,
     },
   });
-  window.once("ready-to-show", () => window?.show());
+  // Tests run while somebody works: their windows stay off the screen and never take the keyboard.
+  const aside = !!process.env.PURE_STUDIO_ASIDE;
+  if (aside) window.setPosition(-4000, 0);
+  window.once("ready-to-show", () => (aside ? window?.showInactive() : window?.show()));
   window.on("closed", () => {
     window = null;
   });

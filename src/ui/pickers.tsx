@@ -1,0 +1,106 @@
+// The choices in the message box: what the agent may do unasked, and which model works, how hard.
+import { type ReactNode, useState } from "react";
+import type { AgentState, Effort, Mode, ModelEntry } from "../shared/protocol.ts";
+import { useWords } from "./context.ts";
+import { Entry, Menu } from "./menu.tsx";
+import { configure, loadModels } from "./store.ts";
+import type { Word } from "./words.ts";
+
+const MODES: [Mode, Word, Word][] = [
+  ["ask", "每次都问我", "改文件和运行命令前先问"],
+  ["accept-edits", "自动改文件", "改文件不问，运行命令前先问"],
+  ["plan", "只做计划", "只读，不动任何东西"],
+  ["auto", "全自动", "改文件、运行命令都不问，受保护的文件除外"],
+];
+const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
+/** With more models than this, a field to search them. */
+const MANY = 8;
+
+const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
+
+export function ModePicker({ agent }: { agent: AgentState }): ReactNode {
+  const { t } = useWords();
+  const now = MODES.find(([m]) => m === agent.mode) ?? MODES[0]!;
+  return (
+    <Menu label={t("它能自己做什么")} text={t(now[1])} className={agent.mode === "auto" ? "hot" : ""}>
+      {(close) =>
+        MODES.map(([mode, name, note]) => (
+          <Entry
+            key={mode}
+            name={t(name)}
+            note={t(note)}
+            on={mode === agent.mode}
+            pick={() => {
+              close();
+              void configure({ mode });
+            }}
+          />
+        ))
+      }
+    </Menu>
+  );
+}
+
+function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+  const { t } = useWords();
+  const [find, setFind] = useState("");
+  if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
+  const words = find.toLowerCase().split(/\s+/);
+  const shown = models.filter((m) => words.every((w) => `${m.provider} ${m.id} ${m.name ?? ""}`.toLowerCase().includes(w)));
+  const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);
+  const providers = [...new Set(shown.map((m) => m.provider))];
+  return (
+    <>
+      {models.length > MANY && (
+        <input type="text" placeholder={t("找模型")} aria-label={t("找模型")} value={find} onChange={(e) => setFind(e.target.value)} />
+      )}
+      <div className="list scroll">
+        {providers.map((p) => (
+          <section key={p} aria-label={p}>
+            <h6>{p}</h6>
+            {shown
+              .filter((m) => m.provider === p)
+              .map((m) => (
+                <Entry
+                  key={m.id}
+                  name={m.name ?? short(m.id)}
+                  on={m === now}
+                  pick={() => {
+                    close();
+                    void configure({ model: `${m.provider}/${m.id}` });
+                  }}
+                />
+              ))}
+          </section>
+        ))}
+        {!shown.length && <p className="hint">{t("没有找到")}</p>}
+      </div>
+      {!!now?.efforts?.length && (
+        <div className="effort">
+          <span>{t("思考强度")}</span>
+          <div className="seg" role="radiogroup" aria-label={t("思考强度")}>
+            {now.efforts.map((e) => (
+              <button key={e} type="button" role="radio" aria-checked={e === agent.effort} onClick={() => void configure({ effort: e })}>
+                {t(EFFORTS[e])}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ModelPicker({ agent, models, running }: { agent: AgentState; models: ModelEntry[] | null; running: boolean }): ReactNode {
+  const { t } = useWords();
+  return (
+    <Menu
+      label={t(running ? "任务结束后才能换模型" : "模型")}
+      text={short(agent.model ?? "")}
+      disabled={running}
+      onOpen={() => void loadModels()}
+    >
+      {(close) => <Models agent={agent} models={models} close={close} />}
+    </Menu>
+  );
+}

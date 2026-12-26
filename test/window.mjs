@@ -9,10 +9,14 @@ export async function openApp({ agent, settings = {}, env = {} }) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
   fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
   const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;
-  const child = spawn(electron, [".", "--remote-debugging-port=0", "--force-prefers-reduced-motion"], {
-    env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  const child = spawn(
+    electron,
+    [".", "--remote-debugging-port=0", "--force-prefers-reduced-motion", "--disable-features=CalculateNativeWinOcclusion"],
+    {
+      env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },
+      stdio: ["ignore", "ignore", "pipe"],
+    },
+  );
   let log = "";
   const base = await new Promise((resolve, reject) => {
     child.stderr.setEncoding("utf8").on("data", (d) => {

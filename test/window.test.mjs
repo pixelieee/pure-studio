@@ -40,6 +40,15 @@ test("the page has no Node and no way out", async () => {
   assert.match(await app.run("location.href"), /index\.html$/);
 });
 
+test("our own type and colours are in place", async () => {
+  await app.see("textarea");
+  const style = (selector, name) => app.run(`getComputedStyle(document.querySelector("${selector}")).${name}`);
+  for (const selector of ["body", "nav button", "textarea"]) assert.match(await style(selector, "fontFamily"), /^Geist/, selector);
+  assert.equal(await style("body", "backgroundColor"), "rgb(28, 30, 35)");
+  assert.equal(await style("body", "color"), "rgb(241, 243, 246)");
+  assert.equal(await app.run("document.fonts.ready.then(f => [...f].filter(x => x.status === 'loaded').length > 0)"), true);
+});
+
 test("a task: the message, the question, the answer and the end", async () => {
   await start("修一下配置");
   await app.see(".mine", "修一下配置");
@@ -50,6 +59,31 @@ test("a task: the message, the question, the answer and the end", async () => {
   await app.see(".end");
   await app.gone(".ask");
   assert.equal(await app.run("document.querySelectorAll('.mine').length"), 1);
+});
+
+test("mode and model are chosen in the message box, for this task and for the next one", async () => {
+  await app.key("n", 2);
+  await app.see(".pick", "fake-1");
+  await app.click(".pick", "每次都问我");
+  await app.click(".entry", "只做计划");
+  await app.see(".pick", "只做计划");
+  await app.click(".pick", "fake-1");
+  await app.click(".menu .seg button", "高");
+  await app.see(".seg [aria-checked=true]", "高");
+  await app.click(".entry", "Fake 2");
+  await app.see(".pick", "fake-2");
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  assert.equal(await app.run("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled"), true);
+  await app.click(".pick", "只做计划");
+  await app.click(".entry", "全自动");
+  await app.see(".pick.hot", "全自动");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.click(".pick", "fake-2");
+  await app.click(".entry", "gone");
+  await app.see(".trouble", "no such model");
 });
 
 test("a saved task opens with its conversation", async () => {

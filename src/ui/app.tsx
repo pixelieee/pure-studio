@@ -5,6 +5,7 @@ import { Asks } from "./asks.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { Icon, IconButton } from "./icons.tsx";
+import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import { Review } from "./review.tsx";
 import { Settings } from "./settings.tsx";
@@ -54,13 +55,32 @@ function Fresh({ state }: { state: State }): ReactNode {
       <h1>{t("接下来做什么")}</h1>
       <div className="where">
         <Icon name="folder" size={15} />
-        <select aria-label={t("打开文件夹")} value={state.project ?? ""} onChange={(e) => newTask(e.target.value)}>
-          {projects.map((p) => (
-            <option key={p} value={p}>
-              {baseName(p)}
-            </option>
-          ))}
-        </select>
+        <Menu label={t("项目")} text={baseName(state.project ?? "")}>
+          {(close) => (
+            <>
+              {projects.map((p) => (
+                <Entry
+                  key={p}
+                  name={baseName(p)}
+                  note={p}
+                  on={p === state.project}
+                  pick={() => {
+                    close();
+                    newTask(p);
+                  }}
+                />
+              ))}
+              <Entry
+                name={t("打开文件夹")}
+                on={false}
+                pick={() => {
+                  close();
+                  void addProject();
+                }}
+              />
+            </>
+          )}
+        </Menu>
       </div>
       <Composer state={state} />
     </div>

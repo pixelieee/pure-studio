@@ -1,7 +1,7 @@
 // The window's state and everything that changes it. Components read it with useStore and call these functions.
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
-import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../shared/protocol.ts";
+import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, SessionMeta } from "../shared/protocol.ts";
 import { type Ask, answered, apply, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
@@ -34,8 +34,12 @@ export interface State {
   /** Saved sessions by project, newest first. */
   saved: Record<string, SessionMeta[]>;
   draft: string;
-  /** The model a new task starts with, as the last process said. */
-  model: string;
+  /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
+  fresh: AgentState | null;
+  /** Every model that can be chosen; null until a menu asked for them. */
+  models: ModelEntry[] | null;
+  /** Why the last thing the user asked for did not happen. */
+  trouble: string;
   side: boolean;
   settings: boolean;
   review: FileChange[] | null;
@@ -48,7 +52,9 @@ let state: State = {
   project: null,
   saved: {},
   draft: "",
-  model: "",
+  fresh: null,
+  models: null,
+  trouble: "",
   side: true,
   settings: false,
   review: null,
@@ -78,8 +84,13 @@ async function warm(project: string): Promise<void> {
   const mine = { id: `t${++count}`, project };
   spare = mine;
   if (old) void window.studio.stop(old.id);
+  set({ fresh: null });
   await window.studio.start(mine.id, project);
-  await list(mine.id, project);
+  void list(mine.id, project);
+  try {
+    const fresh = await stateOf(mine.id);
+    if (spare === mine) set({ fresh });
+  } catch {}
 }
 
 /** An agent from before `sessions` answers with an error; the sidebar then shows this window's tasks only. */
@@ -101,8 +112,6 @@ export async function begin(): Promise<void> {
 function onNews(news: TaskNews[]): void {
   for (const n of news) {
     if (n.task === spare?.id && n.ended !== undefined) spare = null;
-    const ready = n.lines.find((l) => l.kind === "reply" && l.type === "ready");
-    if (ready?.kind === "reply" && typeof ready.body.model === "string") set({ model: ready.body.model });
     const before = taskOf(n.task);
     if (!before) continue;
     change(n.task, (t) => {
@@ -123,9 +132,11 @@ function onNews(news: TaskNews[]): void {
   }
 }
 
+const stateOf = async (id: string) => (await window.studio.ask(id, { type: "state" })) as unknown as AgentState;
+
 async function refresh(id: string): Promise<void> {
   try {
-    const s = (await window.studio.ask(id, { type: "state" })) as unknown as AgentState;
+    const s = await stateOf(id);
     change(id, (t) => ({ ...t, state: s, title: s.title || t.title }));
   } catch {}
 }
@@ -170,7 +181,8 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     const thread = { ...apply(EMPTY, lines), running: false };
     set({ tasks: [...state.tasks, { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "" }] });
     show(id);
-  } catch {
+  } catch (e) {
+    set({ trouble: reason(e) });
     void window.studio.stop(id);
   }
 }
@@ -185,6 +197,7 @@ export async function submit(): Promise<void> {
   const now = front(state);
   const text = (now ? now.draft : state.draft).trim();
   if (!text) return;
+  set({ trouble: "" });
   if (now) {
     change(now.id, (t) => ({ ...t, draft: "", thread: sent(t.thread, text) }));
     if (!now.live) await revive(now);
@@ -194,12 +207,13 @@ export async function submit(): Promise<void> {
   if (!project) return;
   if (spare?.project !== project) await warm(project);
   const id = spare!.id;
+  const { fresh } = state;
   spare = null;
   const title = text.replace(/\s+/g, " ").slice(0, 80);
   set({
     draft: "",
     open: id,
-    tasks: [...state.tasks, { id, project, title, thread: sent(EMPTY, text), state: null, live: true, unread: false, draft: "" }],
+    tasks: [...state.tasks, { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "" }],
   });
   window.studio.send(id, { type: "prompt", content: text });
 }
@@ -209,6 +223,35 @@ async function revive(task: Task): Promise<void> {
   await window.studio.start(task.id, task.project);
   change(task.id, (t) => ({ ...t, live: true }));
   if (task.state?.session) await window.studio.ask(task.id, { type: "open", id: task.state.session }).catch(() => {});
+}
+
+/** The words of an error from the main process, without the name of the call that Electron puts before them. */
+const reason = (e: unknown): string =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '\w+': (Error: )?/, "");
+
+/** Change how the task in front works, or the next one when none is. */
+export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode }): Promise<void> {
+  const id = state.open ?? spare?.id;
+  if (!id) return;
+  set({ trouble: "" });
+  try {
+    const next = (await window.studio.ask(id, { type: "set", ...patch })) as unknown as AgentState;
+    if (taskOf(id)) change(id, (t) => ({ ...t, state: next }));
+    else set({ fresh: next });
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
+}
+
+export async function loadModels(): Promise<void> {
+  const id = state.open ?? spare?.id;
+  if (!id) return;
+  try {
+    const { models } = await window.studio.ask(id, { type: "models" });
+    if (Array.isArray(models)) set({ models: models as ModelEntry[] });
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
 }
 
 export const interrupt = (): void => {

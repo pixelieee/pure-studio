@@ -74,6 +74,20 @@ input.on("line", (line) => {
       return done("interrupted");
     case "state":
       return reply(state);
+    case "set":
+      if (m.model === "fake/gone") return reply({ type: "error", message: "no such model" });
+      if (m.model) state.model = m.model.replace(/^fake\//, "");
+      Object.assign(state, m.effort && { effort: m.effort }, m.mode && { mode: m.mode });
+      return reply(state);
+    case "models":
+      return reply({
+        type: "models",
+        models: [
+          { provider: "fake", id: "fake-1", efforts: ["low", "medium", "high"] },
+          { provider: "fake", id: "fake-2", name: "Fake 2", efforts: [] },
+          { provider: "fake", id: "gone", efforts: [] },
+        ],
+      });
     case "sessions":
       return reply({ type: "sessions", sessions });
     case "open": {
