@@ -64,3 +64,12 @@ test("a service of one's own: its address, then one of its models", async () => 
   assert.deepEqual([second.provider, second.model], ["mine", "own-1"]);
   assert.doesNotMatch(JSON.stringify(app.settings()), /good/, "the app keeps no key");
 });
+
+test("a service that could not be saved says so, and shows as the one in use", async () => {
+  await app.click(".service .plain", "");
+  await fill("key", "unsaved");
+  await app.click(".form .main");
+  await app.see(".form .trouble", "in use, but not saved");
+  await app.click("nav .row", "返回");
+  await app.see(".pick", "half-way");
+});

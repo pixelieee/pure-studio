@@ -599,7 +599,13 @@ export async function modelsOf(provider: string): Promise<ModelEntry[]> {
 
 /** Set a service up and use it from now on. False: it is set up, but a model has to be chosen first. */
 export async function setUp(service: { provider: string; key?: string; api?: string; baseURL?: string; model?: string }): Promise<boolean> {
-  const fresh = await ask(await atHand(), { type: "setup", ...service, save: true });
+  const id = await atHand();
+  const fresh = await ask(id, { type: "setup", ...service, save: true }).catch(async (e) => {
+    // It may have come half way, such as in use but not saved: show what is.
+    set({ fresh: await stateOf(id).catch(() => state.fresh), models: null });
+    await loadProviders();
+    throw e;
+  });
   set({ fresh, models: null });
   await loadProviders();
   // The other processes still have the old key; they read the new one when they start again.

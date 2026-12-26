@@ -204,6 +204,10 @@ input.on("line", (line) => {
       });
     case "setup": {
       if (m.key === "bad") return reply({ type: "error", message: "that is no key" });
+      if (m.key === "unsaved") {
+        Object.assign(state, { provider: m.provider, model: "half-way" });
+        return reply({ type: "error", message: "in use, but not saved" });
+      }
       const model = m.model ?? { openai: "gpt" }[m.provider];
       if (!model) own = m.provider;
       else Object.assign(state, { provider: m.provider, model });
