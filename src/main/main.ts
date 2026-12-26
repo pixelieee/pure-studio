@@ -1,7 +1,7 @@
 // The main process: one window without Node, and the calls it may make (shared/bridge.ts).
 import fs from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, nativeTheme, session, shell } from "electron";
 import type { Boot } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
@@ -138,10 +138,28 @@ ipcMain.on("send", (e, task, m) => {
   if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));
 });
 
-app.on("second-instance", () => {
+/** What was told about each task and is still there: the next one takes its place. */
+const told = new Map<string, Notification>();
+ipcMain.on("notify", (e, task, title, body) => {
+  if (e.senderFrame !== window?.webContents.mainFrame || !settings.notify || window?.isFocused()) return;
+  if (process.env.PURE_STUDIO_ASIDE) return; // tests don't disturb whoever is at the machine
+  const id = text(task);
+  told.get(id)?.close();
+  const n = new Notification({ title: text(title).slice(0, 100), body: text(body).slice(0, 200), silent: true });
+  told.set(id, n);
+  n.on("close", () => told.get(id) === n && told.delete(id));
+  n.on("click", () => {
+    front();
+    window?.webContents.send("called", id);
+  });
+  n.show();
+});
+
+function front(): void {
   if (window?.isMinimized()) window.restore();
   window?.focus();
-});
+}
+app.on("second-instance", front);
 app.on("window-all-closed", () => app.quit());
 app.on("activate", () => {
   if (!window && app.isReady()) open();

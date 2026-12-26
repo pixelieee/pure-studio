@@ -2527,3 +2527,30 @@ header .menu {
   position-area: bottom span-right;
   transform-origin: top left;
 }
+
+/* On or off. */
+.switch {
+  flex: none;
+  width: 36px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--line);
+  transition: background var(--quick);
+}
+.switch::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--quick) var(--ease);
+}
+.switch[aria-checked="true"] {
+  background: var(--acc);
+}
+.switch[aria-checked="true"]::before {
+  transform: translateX(14px);
+}

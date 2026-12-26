@@ -86,7 +86,7 @@ const THEMES: [Theme, Word][] = [
 
 function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
-  const { theme, lang } = state.boot!.settings;
+  const { theme, lang, notify } = state.boot!.settings;
   // A language is named in itself, so whoever needs it can find it.
   const langs: [Lang, string][] = [
     ["system", t("跟随系统")],
@@ -97,6 +97,17 @@ function General({ state }: { state: State }): ReactNode {
     <div className="card">
       <Choice name={t("界面语言")} value={lang} options={langs} pick={(v) => save({ lang: v })} />
       <Choice name={t("主题")} value={theme} options={THEMES.map(([v, w]) => [v, t(w)])} pick={(v) => save({ theme: v })} />
+      <div className="setting">
+        <span>{t("做完或等我时通知")}</span>
+        <button
+          type="button"
+          role="switch"
+          className="switch"
+          aria-label={t("做完或等我时通知")}
+          aria-checked={notify}
+          onClick={() => save({ notify: !notify })}
+        />
+      </div>
     </div>
   );
 }

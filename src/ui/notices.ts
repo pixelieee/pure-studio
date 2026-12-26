@@ -1,0 +1,22 @@
+// When the user is told about a task while they look elsewhere: it waits for them, or it is over.
+import type { Item, Thread } from "./thread.ts";
+import type { Word } from "./words.ts";
+
+/** What to say about a task after news of it, or null. `detail` is in the agent's words. */
+export function noticeOf(before: Thread, after: Thread): { what: Word; detail: string } | null {
+  const ask = after.asks.at(-1);
+  if (ask && !before.asks.some((a) => a.id === ask.id))
+    return { what: "等你确认", detail: ask.kind === "approve" ? ask.what || ask.tool : (ask.questions[0]?.question ?? "") };
+  if (!before.running || after.running) return null;
+  const since = after.items.slice(before.items.length ? before.items.length - 1 : 0);
+  const failed = since.find((i): i is Extract<Item, { kind: "note" }> => i.kind === "note" && i.tone === "bad");
+  if (failed) return { what: "失败了", detail: failed.detail };
+  // The user stopped it: they know.
+  if (since.some((i) => i.kind === "note" && i.note === "interrupted")) return null;
+  const said = after.items.findLast((i) => i.kind === "text");
+  return { what: "做完了", detail: said?.kind === "text" ? plain(said.text) : "" };
+}
+
+/** The first line of an answer, without its marks. */
+const plain = (text: string): string =>
+  (text.split("\n").find((l) => /[\p{L}\p{N}]/u.test(l) && !l.startsWith("```")) ?? "").replace(/^[#>\-*\s]+|[*`]/g, "").trim();
