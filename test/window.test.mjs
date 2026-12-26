@@ -102,6 +102,57 @@ test("a running task can be stopped", async () => {
   await app.gone(".now");
 });
 
+test("the steps of a task lie on the message box, and what was not finished stays so", async () => {
+  await start("steps");
+  await app.see(".gist", "1/4坏文件用默认值 · 补一个测试");
+  assert.equal(await app.run("document.querySelectorAll('.step, .todos li').length"), 0);
+  await app.click(".gist");
+  await app.see(".todos li.done", "找到读配置的地方");
+  await app.see(".todos li.active", "补一个测试");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.see(".todos li.pending", "补一个测试");
+  assert.equal(await app.run("document.querySelectorAll('.todos li.done').length"), 1);
+  await app.type("which now");
+  await app.key("Enter");
+  await app.gone(".todos");
+});
+
+test("a message sent while a task runs is answered at once, and the task goes on", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.type("到哪了？");
+  await app.key("Enter");
+  await app.see(".reply", "跑完就改");
+  await app.see(".item .mine", "到哪了？");
+  await app.see(".now");
+  assert.equal(await app.run("[...document.querySelectorAll('.mine')].filter(e => e.textContent.includes('到哪了')).length"), 1);
+  assert.equal(await app.run("document.querySelector('.talk').textContent.includes('notice')"), false);
+  await app.type("mute");
+  await app.key("Enter");
+  await app.see(".item .mine", "mute");
+  await app.gone(".waiting");
+  assert.equal(await app.run("document.querySelectorAll('.reply').length"), 1);
+  await app.click(".send");
+  await app.see(".note", "已停止");
+});
+
+test("an older pure still works: no checklist, and a message waits its turn", async () => {
+  const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
+  try {
+    await older.see(".pick", "fake-1");
+    await older.type("wait");
+    await older.key("Enter");
+    await older.see(".now", "npm test");
+    await older.type("which one");
+    await older.key("Enter");
+    await older.see(".prose", "fake-1");
+    assert.equal(await older.run("document.querySelectorAll('.reply, .waiting').length"), 0);
+  } finally {
+    await older.close();
+  }
+});
+
 test("a failure is told once, in the agent's words", async () => {
   await start("fail");
   await app.see(".note.bad", "no such model");

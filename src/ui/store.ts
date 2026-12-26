@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
+import { asked, replied, unanswered } from "./asides.ts";
 import { withQuotes } from "./quotes.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
@@ -382,6 +383,7 @@ export async function submit(): Promise<void> {
   const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
   if (!text) return;
   set({ trouble: "" });
+  if (now?.thread.running && !silent) return interject(now, text);
   if (now) {
     if (!now.thread.running) mark(now);
     change(now.id, (t) => ({ ...t, draft: "", quotes: [], thread: sent(t.thread, text) }));
@@ -410,6 +412,36 @@ export async function submit(): Promise<void> {
   });
   bringUp(id);
   window.studio.send(id, { type: "prompt", content: text });
+}
+
+/** This agent is from before `aside`: a message sent while it works waits its turn. */
+let silent = false;
+let asideCount = 0;
+
+/** Send a message while a task runs: it is answered at once, and the task gets it too. */
+async function interject(task: Task, text: string): Promise<void> {
+  const mine = ++asideCount;
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], thread: asked(t.thread, mine, text) }));
+  try {
+    await awake(task);
+    const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true });
+    change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, String(reply.text ?? "")) }));
+  } catch (e) {
+    const why = reason(e);
+    const old = why.startsWith("unknown type");
+    if (old) silent = true;
+    const { thread } = taskOf(task.id) ?? {};
+    if (!thread) return;
+    // Without an answer the task has the message all the same, unless there was no task or no such request.
+    const waits = thread.asides.some((a) => a.id === mine);
+    const again = waits && (old || why === "nothing is running");
+    if (again && !thread.running) mark(task);
+    change(task.id, (t) => {
+      const rest = unanswered(t.thread, mine);
+      return { ...t, thread: waits ? sent(rest, text) : rest };
+    });
+    if (again) window.studio.send(task.id, { type: "prompt", content: text });
+  }
 }
 
 /** Make sure that a task has its process, with its saved conversation and the choices made for it. */

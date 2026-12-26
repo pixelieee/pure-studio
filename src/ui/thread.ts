@@ -1,6 +1,8 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 import type { FileChange } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
+import { type Aside, takenIn, wordsOf } from "./asides.ts";
+import { type Todo, todosOf } from "./todos.ts";
 
 /** One thing the agent did with a tool. */
 export interface Step {
@@ -15,7 +17,8 @@ export interface Step {
 }
 
 export type Item =
-  | { kind: "user"; id: number; text: string }
+  /** `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. */
+  | { kind: "user"; id: number; text: string; aside?: number; reply?: string | null }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; text: string; began: number; took: number }
@@ -47,6 +50,10 @@ export interface Thread {
   asks: Ask[];
   /** Sent, not taken in by the agent yet. */
   queued: string[];
+  /** Sent while the task runs, not taken in yet, answered at once. */
+  asides: Aside[];
+  /** The agent's checklist of this task. */
+  todos: Todo[] | null;
   running: boolean;
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
@@ -54,7 +61,7 @@ export interface Thread {
   next: number;
 }
 
-export const EMPTY: Thread = { items: [], asks: [], queued: [], running: false, began: 0, edited: false, next: 1 };
+export const EMPTY: Thread = { items: [], asks: [], queued: [], asides: [], todos: null, running: false, began: 0, edited: false, next: 1 };
 
 /** The most of a tool's output kept for the fold: its end, where commands say how they went. */
 const OUTPUT = 8000;
@@ -124,12 +131,13 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
   const end = last(t);
   switch (e.type) {
     case "user": {
-      // Only the first text is the user's; what follows it is pure's note to the model (in plan mode).
-      const text = typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? "");
+      const fresh = e.steer ? {} : { began: time, edited: false, todos: null };
+      const text = wordsOf(e.content);
+      if (text === null) return { ...t, ...(t.running ? {} : fresh), running: true };
       const at = t.queued.indexOf(text);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
-      const fresh = e.steer ? {} : { began: time, edited: false };
-      return add({ ...t, ...fresh, queued, running: true }, { kind: "user", text });
+      const [rest, reply] = at < 0 ? takenIn(t, text) : [t, {}];
+      return add({ ...rest, ...fresh, queued, running: true }, { kind: "user", text, ...reply });
     }
     case "thinking":
       if (!e.delta) return t;
@@ -139,6 +147,9 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
     case "tool_call": {
+      const todos = e.name === "checklist" ? todosOf(e.input) : null;
+      // Not a step of the work; words after it begin a new paragraph.
+      if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
       const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "" };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
@@ -188,7 +199,9 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
 
 /** The thread once its process is gone. `why` is empty when it was asked to stop. */
 export const ended = (t: Thread, why: string): Thread =>
-  why ? stop(add({ ...t, queued: [] }, { kind: "note", tone: "bad", note: "ended", detail: why })) : stop({ ...t, queued: [] });
+  why
+    ? stop(add({ ...t, queued: [], asides: [] }, { kind: "note", tone: "bad", note: "ended", detail: why }))
+    : stop({ ...t, queued: [], asides: [] });
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: [...t.queued, text], running: true });

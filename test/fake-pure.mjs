@@ -3,6 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 
+// With FAKE_OLD it is a pure from before the checklist and `aside`.
+const old = !!process.env.FAKE_OLD;
+if (old && process.argv.includes("--checklist")) {
+  process.stderr.write("pure: Unknown option '--checklist'\n");
+  process.exit(2);
+}
 const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);
 const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
 const state = {
@@ -29,14 +35,23 @@ const usage = { inputTokens: 1, outputTokens: 1 };
 const keys = process.env.FAKE_KEYS;
 let own = "";
 if (keys) Object.assign(state, fs.existsSync(keys) ? { provider: "openai", model: "gpt" } : { provider: null, model: null });
+let running = false;
 let after; // what an answer goes on to
 
 const text = (words) => {
   for (const delta of words.match(/[\s\S]{1,12}/g)) say({ type: "text", delta });
 };
-const done = (stopReason = "end_turn") => say({ type: "done", stopReason, usage });
+const done = (stopReason = "end_turn") => {
+  running = false;
+  say({ type: "done", stopReason, usage });
+};
+const list = (id, ...steps) => {
+  say({ type: "tool_call", id, name: "checklist", input: { steps: steps.map(([text, status]) => ({ text, status })) } });
+  say({ type: "tool_result", id, name: "checklist", output: "Shown.", isError: false });
+};
 
 function prompt(content) {
+  running = true;
   state.session ??= `p${process.pid}`;
   state.title ||= content.slice(0, 40);
   const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
@@ -47,6 +62,7 @@ function prompt(content) {
     process.exit(3);
   }
   if (content.includes("fail")) {
+    running = false;
     say({ type: "failure", message: "no such model" });
     out({ type: "error", message: "no such model", retryable: false });
     return;
@@ -79,6 +95,15 @@ function prompt(content) {
     text(`${state.session} ${state.model} ${state.mode}`);
     return done();
   }
+  if (content.includes("steps")) {
+    text("先找到读配置的地方。");
+    list("l1", ["找到读配置的地方", "active"], ["坏文件用默认值", "pending"], ["补一个测试", "pending"], ["跑全部测试", "pending"]);
+    say({ type: "tool_call", id: "1", name: "read", input: { path: "src/config.ts" } });
+    say({ type: "tool_result", id: "1", name: "read", output: "export const a = 1;", isError: false });
+    text("在 `src/config.ts`，现在补默认值。");
+    list("l2", ["找到读配置的地方", "done"], ["坏文件用默认值", "active"], ["补一个测试", "active"], ["跑全部测试", "pending"]);
+    return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
+  }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   say({ type: "thinking", delta: "配置坏了就启动不了。" });
@@ -109,6 +134,15 @@ input.on("line", (line) => {
   switch (m.type) {
     case "prompt":
       return prompt(m.content);
+    case "aside": {
+      if (old) break;
+      if (!running) return reply({ type: "error", message: "nothing is running" });
+      const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";
+      const notice = { type: "text", text: `<notice source="reply">\nYou already replied: ${text}\n</notice>` };
+      if (text) reply({ type: "aside", text, tools: [] });
+      else reply({ type: "error", message: "no route" });
+      return say({ type: "user", content: [...(text ? [notice] : []), { type: "text", text: m.content }], steer: true });
+    }
     case "approve":
       return after?.(m.allow);
     case "interrupt":
@@ -162,9 +196,8 @@ input.on("line", (line) => {
         ],
       });
     }
-    default:
-      return reply({ type: "error", message: `unknown type ${m.type}` });
   }
+  return reply({ type: "error", message: `unknown type: ${m.type}` });
 });
 input.on("close", () => {
   if (store && state.session) fs.writeFileSync(path.join(store, `${state.session}.ended`), "");
