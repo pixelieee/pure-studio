@@ -68,6 +68,15 @@ async function remove(cwd: string, file: string): Promise<void> {
   } catch {} // not empty: it stays
 }
 
+/** Whether the lines of a file end as on Unix, told from its beginning. */
+async function endsPlain(file: string): Promise<boolean> {
+  for await (const part of fs.createReadStream(file, { end: 65_535, highWaterMark: 65_536 })) {
+    const text = (part as Buffer).toString("latin1");
+    return text.includes("\n") && !text.includes("\r\n");
+  }
+  return false;
+}
+
 export class Undo {
   private readonly dir: string;
   private readonly snapshots: Snapshots;
@@ -114,7 +123,14 @@ export class Undo {
       const staged = since ? this.snapshots.stagedAt(since) : "HEAD";
       if (staged) await setIndex(git, env, staged, paths);
       for (const p of leaving) await remove(cwd, p);
-      await this.write(git, env, since ?? "HEAD", back);
+      // Git would turn the line ends of files that never had others, and then call them changed.
+      const plain = new Set<string>();
+      for (const f of files) {
+        const thing = kept.things.get(f.path);
+        if (f.was && thing?.kind === "file" && (await endsPlain(thing.copy))) plain.add(f.from ?? f.path);
+      }
+      await this.write(git, env, since ?? "HEAD", new Set([...back].filter((p) => !plain.has(p))));
+      await this.write(git, env, since ?? "HEAD", plain, ["-c", "core.autocrlf=false", "-c", "core.eol=lf"]);
       for (const p of paths) kept.left.set(p, await print(path.join(cwd, p)));
     } catch (e) {
       if (!kept) return { kind: "failed", why: wordsOf(e) };
@@ -177,14 +193,20 @@ export class Undo {
     return { kind: "file", copy };
   }
 
-  /** Write files of a tree as git would when it checks them out: with its line ends, links and filters. */
-  private async write(git: Git, objects: Record<string, string>, tree: string, files: ReadonlySet<string>): Promise<void> {
+  /** Write files of a tree as git would when it checks them out: with its line ends, links and filters. `how`: settings for it. */
+  private async write(
+    git: Git,
+    objects: Record<string, string>,
+    tree: string,
+    files: ReadonlySet<string>,
+    how: readonly string[] = [],
+  ): Promise<void> {
     if (!files.size) return;
     const index = path.join(this.dir, `index-${randomUUID()}`);
     const env = { ...objects, GIT_INDEX_FILE: index };
     try {
       await git(["read-tree", tree], { env });
-      await git(["checkout-index", "-f", "-q", "-z", "--stdin"], { env, input: listed(files) });
+      await git([...how, "checkout-index", "-f", "-q", "-z", "--stdin"], { env, input: listed(files) });
     } finally {
       await fs.promises.rm(index, { force: true });
     }

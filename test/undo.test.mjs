@@ -129,6 +129,23 @@ test("one file goes back, the others stay", async (t) => {
   assert.deepEqual(p.all().files, { ...rest, "old name.txt": START["old name.txt"] });
 });
 
+test("a file keeps the line ends it had, also where git would write others", async (t) => {
+  const p = project(t, { "a.txt": "one\ntwo\n", "b.txt": "b\r\n" }, { crlf: true });
+  const mark = await p.snapshots.take(p.dir);
+  const before = p.all();
+  p.put("a.txt", "one\nchanged\n");
+  p.put("b.txt", "changed\r\n");
+  for (const since of [mark, undefined]) {
+    const after = p.all();
+    const shown = since ? await p.snapshots.since(p.dir, since) : await changesOf(p.dir);
+    const done = await p.undo.undo(p.dir, shown, since);
+    assert.equal(done.kind, "done");
+    assert.deepEqual(p.all(), before);
+    assert.equal((await p.undo.takeBack(p.dir, done.back)).kind, "done");
+    assert.deepEqual(p.all(), after);
+  }
+});
+
 test("to the last commit: also what is staged, new files, and line ends as git writes them", async (t) => {
   const p = project(t, { "a.txt": "one\r\ntwo\r\n", "b.txt": "b\r\n", "c.txt": "c\r\n" }, { crlf: true });
   const before = p.all();
