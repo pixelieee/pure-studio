@@ -2,7 +2,7 @@
 import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
-import { put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
+import { drop, put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
 import { addPictures } from "./messages.ts";
 import { reason, set, state, type Task } from "./state.ts";
@@ -11,9 +11,9 @@ import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.
 let pages = 0;
 
 /** A tab for an address, or one that waits for it. What it shows is asked for when it comes into view. */
-export const webTab = (url = ""): Tab => ({
+export const webTab = (url = "", id = `web ${++pages}`): Tab => ({
   kind: "web",
-  id: `web ${++pages}`,
+  id,
   now: { url, title: "", loading: false, back: false, forward: false },
 });
 
@@ -52,19 +52,33 @@ export function onPage(news: PageNews): void {
     const task = ownerOf(page);
     if (task) setPane(task.id, (p) => ({ ...p, row: p.row.map((t) => (t.kind === "web" && t.id === page ? { ...t, now } : t)) }));
   } else if (news.kind === "open") opened(news);
+  else if (news.kind === "closed") closed(news);
   else if (news.kind === "download")
     set({ trouble: `${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}` });
   else pressInPage(news.key, state);
 }
 
+/** Take away the tab of a page that closed itself. The one that opened it comes to the front in its place. */
+function closed({ page, opener }: PageNews & { kind: "closed" }): void {
+  const task = ownerOf(page);
+  if (!task) return;
+  setPane(task.id, (p) => {
+    const rest = drop(p, (id) => id === page);
+    const back = opener && p.used[0] === page && tabOf(rest, opener);
+    return back ? { ...put(rest, back), open: p.open } : rest;
+  });
+}
+
 /** A link was clicked that wants a tab. One of a page gets it beside that page, and in front only where that one is. */
-function opened({ address, from, behind }: PageNews & { kind: "open" }): void {
+function opened({ address, from, behind, page }: PageNews & { kind: "open" }): void {
   const task = from && ownerOf(from);
   if (!task) {
-    openWeb(address);
+    if (page) window.studio.actPage(page, "close");
+    else openWeb(address);
     return;
   }
-  const tab = webTab(address);
+  const tab = webTab(address, page);
+  if (page) begun.add(page);
   setPane(task.id, (p) => {
     const more = putBehind(p, tab, from);
     return behind || p.used[0] !== from ? more : put(more, tab);

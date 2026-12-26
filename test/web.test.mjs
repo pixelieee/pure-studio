@@ -67,11 +67,11 @@ test("an address opens in a tab that goes by the title of the page, and the page
   await page.run("window.open('/unasked')");
   await clickIn(page, "#next");
   await app.see(front, "Page /next");
-  await app.click(".steers [aria-label=后退]");
+  await app.click(".sheet:not([hidden]) .steers [aria-label=后退]");
   await app.see(front, "Page /one");
-  await app.click(".steers [aria-label=前进]");
+  await app.click(".sheet:not([hidden]) .steers [aria-label=前进]");
   await app.see(front, "Page /next");
-  await app.click(".steers [aria-label=后退]");
+  await app.click(".sheet:not([hidden]) .steers [aria-label=后退]");
   await app.see(front, "Page /one");
 });
 
@@ -106,7 +106,6 @@ test("a page opens another one as a tab, and only after a click", async () => {
   const tried = (n) => app.until("the second page to be asked for", async () => (await page.run("window.tried")) === n);
   await clickIn(page, "#tab", 2);
   await tried(1);
-  const names = "[...document.querySelectorAll('.tab')].map(e => e.textContent + (e.matches('[data-on]') ? '*' : ''))";
   const waits = `localhost:${port}/tab`;
   await app.is(names, ["Page /one*", waits]);
   assert.ok(!asked.includes("/tab"), "a tab behind loads when it is looked at");
@@ -180,8 +179,73 @@ test("a menu over a page is seen: a picture stands in for the page until it clos
   await app.gone(".webpage img");
 });
 
+/** A button in a page that does this when it is clicked. */
+const button = (page, id, does) =>
+  page.run(`document.body.insertAdjacentHTML("afterbegin", '<button id="${id}">${id}</button>');
+    document.querySelector("#${id}").onclick = () => { ${does} }; true`);
+const names = "[...document.querySelectorAll('.tab')].map(e => e.textContent + (e.matches('[data-on]') ? '*' : ''))";
+
+test("a sign-in in a page of its own tells the one that asked for it, which waits, and closes itself", async () => {
+  await start("which sign-in");
+  await app.see(".end");
+  await app.key("t", 2);
+  await go(at("/other"));
+  await app.key("t", 2);
+  await go(at("/shop"));
+  await app.see(front, "Page /shop");
+  const shop = await inSight("/shop");
+  await shop.run("window.told = ''; addEventListener('message', e => { told = e.data })");
+  // It asks for more than it has itself.
+  await button(
+    shop,
+    "enter",
+    "window.w = open('/who', 'who', 'popup,width=400,height=500,nodeIntegration=yes,contextIsolation=no,webviewTag=yes')",
+  );
+  await clickIn(shop, "#enter");
+  await app.is(names, ["Page /other", "Page /shop", "Page /who*"]);
+  await app.is(address, `localhost:${port}/who`);
+  const who = await inSight("/who");
+  assert.equal(
+    await who.run(
+      "[typeof studio, typeof require, typeof process, document.createElement('webview') instanceof HTMLUnknownElement || !('src' in document.createElement('webview'))].join()",
+    ),
+    "undefined,undefined,undefined,true",
+  );
+  assert.equal(await who.run("Notification.requestPermission()"), "denied");
+  // Another page is looked at and left again. Once that one has ended, the shop was out of sight for longer.
+  await app.click(".tab [role=tab]", "/other");
+  await inSight("/other");
+  await app.click(".tab [role=tab]", "/who");
+  await app.until("the other one to end", async () => !(await app.pages()).some((url) => url.endsWith("/other")));
+  await who.run("opener.postMessage('signed in', '*')");
+  await app.until("the word of it", async () => (await shop.run("told")) === "signed in");
+  await who.run("setTimeout(() => close()); true");
+  await app.is(names, ["Page /other", "Page /shop*"]);
+  assert.equal(await shop.run("w.closed"), true);
+});
+
+test("what a page writes into one it opened is never seen under the address of another", async () => {
+  const shop = await inSight("/shop");
+  await button(shop, "empty", "window.w = open('about:blank', 'later', 'popup'); w.document.write('<title>Bank</title>')");
+  await clickIn(shop, "#empty");
+  await app.until(
+    "a tab without an address",
+    async () => (await app.run(address)) === "" && (await app.run("document.querySelectorAll('.tab').length")) === 3,
+  );
+  await shop.run(`w.location = "/later"; true`);
+  await app.see(front, "Page /later");
+  await app.is(address, `localhost:${port}/later`);
+  const later = await inSight("/later");
+  await shop.run("w.location = 'about:blank'; true");
+  await app.is(address, "");
+  await app.until("it out of sight", async () => (await later.run("document.visibilityState")) === "hidden");
+  await app.key("w", 2);
+  await app.is(names, ["Page /other", "Page /shop*"]);
+  assert.equal(await shop.run("w.closed"), true);
+});
+
 test("a picture of the page goes into the message", async () => {
-  await app.click(".steers [aria-label=截图到消息]");
+  await app.click(".sheet:not([hidden]) .steers [aria-label=截图到消息]");
   await app.see(".thumbs");
   await app.is("document.querySelector('.thumbs img').naturalWidth > 100", true);
   await app.is("document.activeElement.id", "message");
@@ -196,7 +260,7 @@ test("a server that is not there is named, and tried again", async () => {
   await app.see(".lost", "没有服务在这个地址运行");
   await app.see(".lost", `127.0.0.1:${late}`);
   await new Promise((r) => other.listen(late, "127.0.0.1", r));
-  await app.click(".lost button", "重新加载");
+  await app.click(".sheet:not([hidden]) .lost button", "重新加载");
   await app.see(front, "Late");
   other.closeAllConnections();
   other.close();

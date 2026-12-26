@@ -1,7 +1,16 @@
 // The web pages in the tabs of the pane. What they show is not ours and may be hostile, so each is a view of its own that
 // the main process holds: a sandboxed process without Node and without our preload, so that `window.studio` does not
 // exist in it, and with storage of its own. The window only says which page goes where, and hears how it stands.
-import { type BrowserWindow, type Input, type Session, session, type WebContents, WebContentsView } from "electron";
+import {
+  type BrowserWindow,
+  type Input,
+  type Session,
+  session,
+  type WebContents,
+  WebContentsView,
+  type WebPreferences,
+  type WindowOpenHandlerResponse,
+} from "electron";
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
 import { failureOf, keyOf } from "./page-names.ts";
@@ -14,6 +23,17 @@ const MANY = 3;
 const RECENT = 5000;
 /** The corners of a page, as its place in the window has them (css/web.css). */
 const ROUND = 8;
+
+/** What a page may do with this computer: nothing. Each is said, so that a page cannot ask for more for one it opens. */
+const FENCED: WebPreferences = {
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+  webviewTag: false,
+  spellcheck: false,
+  // A page that asks again and again can be made to stop.
+  safeDialogs: true,
+};
 
 type History = Parameters<WebContents["navigationHistory"]["restore"]>[0];
 
@@ -32,6 +52,8 @@ interface Page {
   history?: History | undefined;
   /** Runs while it is out of sight. */
   timer?: ReturnType<typeof setTimeout> | undefined;
+  /** The page that opened it and is told how it went, as for a sign-in. While one of the two is seen, both stay. */
+  opener?: Page | undefined;
   /** When it was last seen, and last clicked or typed in. */
   seen: number;
   touched: number;
@@ -45,6 +67,7 @@ export class Pages {
   private readonly tell: (news: PageNews) => void;
   private readonly dress: (page: WebContents) => void;
   private readonly unseen: number;
+  private popups = 0;
   private kept: Session | undefined;
   /** The keys that stay the window's while a page has the keyboard, by the names of `keyOf`. */
   keys: ReadonlySet<string> = new Set();
@@ -68,12 +91,12 @@ export class Pages {
     const page = this.all.get(id) ?? { id, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0 };
     this.all.set(id, page);
     page.history = undefined;
+    this.say(page, { url: address, loading: true, failed: undefined });
+    page.take = take;
     page.view ??= this.make(page);
     const { webContents } = page.view;
-    this.say(page, { url: address, loading: true, failed: undefined });
     // How it ends is told by the events below.
     webContents.loadURL(address).catch(() => {});
-    page.take = take;
     if (page.ready) this.show(page);
   }
 
@@ -158,16 +181,17 @@ export class Pages {
     if (had) this.window()?.webContents.focus();
     page.seen = Date.now();
     this.rest(page);
-    const hidden = [...this.all.values()].filter((p) => p.view && !p.at && !this.sounds(p));
+    const hidden = [...this.all.values()].filter((p) => p.view && !p.at && !this.stays(p));
     for (const p of hidden.sort((a, b) => b.seen - a.seen).slice(MANY)) this.giveUp(p);
   }
 
-  private sounds = ({ view }: Page): boolean => !!view?.webContents.isCurrentlyAudible();
+  /** What plays is listened to; and a page waits for the one it opened, as that one needs it. */
+  private stays = (page: Page): boolean =>
+    !!page.view?.webContents.isCurrentlyAudible() || [...this.all.values()].some((p) => p.at && (p.opener === page || page.opener === p));
 
   private rest(page: Page): void {
     clearTimeout(page.timer);
-    // What plays is listened to.
-    page.timer = setTimeout(() => (this.sounds(page) ? this.rest(page) : this.giveUp(page)), this.unseen);
+    page.timer = setTimeout(() => (this.stays(page) ? this.rest(page) : this.giveUp(page)), this.unseen);
     page.timer.unref();
   }
 
@@ -191,7 +215,7 @@ export class Pages {
     page.history = undefined;
     const load = () => webContents.loadURL(page.now.url).catch(() => {});
     if (history) webContents.navigationHistory.restore(history).catch(load);
-    else void load();
+    else if (page.now.url) void load();
   }
 
   private end(page: Page): void {
@@ -199,11 +223,17 @@ export class Pages {
     if (!view) return;
     page.view = undefined;
     page.ready = false;
-    const had = view.webContents.isFocused();
+    // Neither finds the other any more.
+    page.opener = undefined;
+    for (const p of this.all.values()) if (p.opener === page) p.opener = undefined;
     const window = this.window();
     window?.contentView.removeChildView(view);
+    // It is gone already when the page closed itself.
+    const contents = view.webContents as WebContents | undefined;
+    if (!contents || contents.isDestroyed()) return;
+    const had = contents.isFocused();
     // A view that is only taken away would keep its process.
-    view.webContents.close();
+    contents.close();
     if (had) window?.webContents.focus();
   }
 
@@ -232,30 +262,46 @@ export class Pages {
     return kept;
   }
 
-  private make(page: Page): WebContentsView {
-    const view = new WebContentsView({
-      webPreferences: {
-        session: this.storage(),
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-        webviewTag: false,
-        spellcheck: false,
-        // A page that asks again and again can be made to stop.
-        safeDialogs: true,
-      },
-    });
+  /** `contents`: those that Chromium made for a page that another one opened; they came with the same fence. */
+  private make(page: Page, contents?: WebContents): WebContentsView {
+    const view = new WebContentsView(contents ? { webContents: contents } : { webPreferences: { ...FENCED, session: this.storage() } });
     view.setVisible(false);
     view.setBorderRadius(ROUND);
     this.window()?.contentView.addChildView(view);
     this.dress(view.webContents);
-    this.listen(page, view.webContents);
+    this.listen(page, view);
     return view;
   }
 
-  private listen(page: Page, contents: WebContents): void {
+  /**
+   * A page that another one opened as a window of its own, which is how one signs in with an account of somewhere else.
+   * It gets a tab too, with its address, but the two can talk to each other as in any browser.
+   */
+  private popup(opener: Page, address: string): WindowOpenHandlerResponse {
+    return {
+      action: "allow",
+      // It is ours to end.
+      outlivesOpener: true,
+      overrideBrowserWindowOptions: { webPreferences: FENCED },
+      createWindow: (options) => {
+        const { webContents } = options as { webContents?: WebContents };
+        if (!webContents) throw new Error("a page without contents");
+        const id = `popup ${++this.popups}`;
+        const now = { ...BLANK, url: address, loading: !!address };
+        const page: Page = { id, now, ready: false, take: true, seen: Date.now(), touched: 0, opener };
+        this.all.set(id, page);
+        page.view = this.make(page, webContents);
+        this.tell({ kind: "open", address, from: opener.id, page: id });
+        this.tell({ kind: "now", page: id, now: page.now });
+        return webContents;
+      },
+    };
+  }
+
+  private listen(page: Page, view: WebContentsView): void {
     /** Events of a view that was given up are old news. */
-    const on = (f: () => void) => () => page.view?.webContents === contents && f();
+    const on = (f: () => void) => () => page.view === view && f();
+    const { webContents: contents } = view;
     const { navigationHistory: history } = contents;
     const steps = () => ({ back: history.canGoBack(), forward: history.canGoForward() });
     contents.on(
@@ -268,15 +314,23 @@ export class Pages {
     );
     contents.on("did-navigate", (_, url) =>
       on(() => {
-        // What stands in for a page that did not open is told as a failure.
-        if (!isWeb(url)) return;
+        if (!isWeb(url)) {
+          // What stands in for a page that did not open is told as a failure. Any other may be written by the page that
+          // opened this one, and must not be seen under the address that was here before.
+          if (!url.startsWith("chrome-error:")) {
+            page.ready = false;
+            page.view?.setVisible(false);
+            this.say(page, { url: "", title: "", failed: undefined, ...steps() });
+          }
+          return;
+        }
         // The title of a page that is there again is not told again.
         this.say(page, { url, title: url === page.now.url ? page.now.title : "", failed: undefined, ...steps() });
         page.ready = true;
         this.show(page);
       })(),
     );
-    contents.on("did-navigate-in-page", (_, url, main) => main && on(() => this.say(page, { url, ...steps() }))());
+    contents.on("did-navigate-in-page", (_, url, main) => main && isWeb(url) && on(() => this.say(page, { url, ...steps() }))());
     contents.on("page-title-updated", (_, title) => on(() => this.say(page, { title: title.slice(0, 200) }))());
     contents.on("did-fail-load", (_, code, _words, url, main) => {
       const failed = main && failureOf(code);
@@ -298,13 +352,23 @@ export class Pages {
     });
     // Never a window of its own: that would be a page without an address in sight. One that was just clicked gets a tab.
     contents.setWindowOpenHandler(({ url, disposition }) => {
-      if (isWeb(url) && Date.now() - page.touched < RECENT) {
-        // One click, one page.
-        page.touched = 0;
-        this.tell({ kind: "open", address: url, from: page.id, ...(disposition === "background-tab" && { behind: true as const }) });
-      }
+      const popup = disposition === "new-window";
+      // A sign-in often opens an empty one, and sends it to its address then.
+      if (Date.now() - page.touched >= RECENT || !(isWeb(url) || (popup && url === "about:blank"))) return { action: "deny" };
+      // One click, one page.
+      page.touched = 0;
+      if (popup) return this.popup(page, isWeb(url) ? url : "");
+      this.tell({ kind: "open", address: url, from: page.id, ...(disposition === "background-tab" && { behind: true as const }) });
       return { action: "deny" };
     });
+    contents.on(
+      "destroyed",
+      on(() => {
+        const { opener } = page;
+        this.close(page);
+        this.tell({ kind: "closed", page: page.id, ...(opener && { opener: opener.id }) });
+      }),
+    );
     contents.on("before-input-event", (e, input) => this.key(page, e, input));
   }
 

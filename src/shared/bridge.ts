@@ -174,8 +174,13 @@ export interface PageNow {
 /** What is told of the pages, each by the name that the window gave it. */
 export type PageNews =
   | { kind: "now"; page: string; now: PageNow }
-  /** An address wants a tab: from a link of the window, or `from` a page. `behind`: the page stays in front. */
-  | { kind: "open"; address: string; from?: string; behind?: true }
+  /**
+   * An address wants a tab: from a link of the window, or `from` a page. `behind`: that one stays in front. `page`: it
+   * is there already, by this name, and may have no address yet.
+   */
+  | { kind: "open"; address: string; from?: string; behind?: true; page?: string }
+  /** A page has closed itself. `opener`: the one that opened it, which waits for that. */
+  | { kind: "closed"; page: string; opener?: string }
   /** Something was to be downloaded, which does not happen here. */
   | { kind: "download"; address: string }
   /** One of the window's keys was pressed in a page. */

@@ -93,22 +93,28 @@ function Steers({ id, now }: { id: string; now: PageNow }): ReactNode {
 function Address({ id, url }: { id: string; url: string }): ReactNode {
   const { t } = useWords();
   const field = useRef<HTMLInputElement>(null);
+  const [here, setHere] = useState(false);
+  /** Null until something is written: until then the field goes with the page. */
   const [typed, setTyped] = useState<string | null>(null);
+  const waits = useRef(false);
   const [wrong, setWrong] = useState(false);
-  // A new tab waits for its address.
+  // A tab without an address waits for one, unless its page gets there by itself.
   useEffect(() => {
     if (!url) field.current?.focus();
+    else if (waits.current) field.current?.blur();
+    waits.current = !url;
   }, [url]);
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && typed) {
-      const address = addressOf(typed);
+    const text = typed ?? url;
+    if (e.key === "Enter" && text) {
+      const address = addressOf(text);
       if (!address) return setWrong(true);
       e.currentTarget.blur();
       visit(id, address, true);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      if (typed !== url && url) return setTyped(url);
+      if (text !== url && url) return setTyped(null);
       if (url) window.studio.actPage(id, "focus");
       else document.getElementById("message")?.focus();
     }
@@ -121,14 +127,15 @@ function Address({ id, url }: { id: string; url: string }): ReactNode {
       placeholder={t("输入网址")}
       spellCheck={false}
       aria-invalid={wrong || undefined}
-      value={typed ?? shortOf(url)}
+      value={typed ?? (here ? url : shortOf(url))}
       onFocus={(e: FocusEvent<HTMLInputElement>) => {
         const { target } = e;
-        setTyped(url);
+        setHere(true);
         // After the click that led here has set its caret; and select() would bring the keyboard back once it has left.
         requestAnimationFrame(() => document.activeElement === target && target.value === url && target.select());
       }}
       onBlur={() => {
+        setHere(false);
         setTyped(null);
         setWrong(false);
       }}
