@@ -53,6 +53,8 @@ export async function openApp({ agent, settings = {}, env = {} }) {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? "failed in the page");
     return result.result.value;
   };
+  // The address is there before the page is: wait until our script has drawn something.
+  await until("the app", () => run("!!document.querySelector('#root > *')"));
   const has = (selector, text = "") =>
     run(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e => e.textContent.includes(${JSON.stringify(text)}))`);
   return {
