@@ -47,9 +47,11 @@ export interface Swarm {
   frames: Frame[];
   /** The user asked for something new since: the next worker begins a new picture. */
   over: boolean;
+  /** What kind of agent each worker was started as, from the calls that start them. */
+  roles: Record<string, string>;
 }
 
-export const ALONE: Swarm = { workers: [], messages: [], frames: [], over: false };
+export const ALONE: Swarm = { workers: [], messages: [], frames: [], over: false, roles: {} };
 
 const STEPS = 200;
 const FRAMES = 600;
@@ -71,12 +73,11 @@ const keep = (s: Swarm, time: number): Swarm => ({
   frames: [...s.frames, { time, workers: s.workers, messages: s.messages.length }].slice(-FRAMES),
 });
 
-function start(before: Swarm, name: string, time: number, roles: Map<string, string>): Swarm {
-  const old = before.workers.find((w) => w.name === name);
-  const s = before.over ? ALONE : before;
+function start(before: Swarm, name: string, time: number): Swarm {
+  const s = before.over ? { ...ALONE, roles: before.roles } : before;
   const fresh: Worker = {
     name,
-    role: roles.get(name) ?? old?.role ?? (/^(.+)#\d+$/.exec(name)?.[1] || ""),
+    role: before.roles[name] ?? (/^(.+)#\d+$/.exec(name)?.[1] || ""),
     state: "working",
     task: "",
     steps: [],
@@ -99,22 +100,20 @@ const settle = (w: Worker, id: string): Worker => {
 /** The swarm after these lines. */
 export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
   let s = before;
-  /** The roles of workers about to start, from the calls that start them. */
-  const roles = new Map<string, string>();
   for (const l of lines) {
     if (l.kind !== "event") continue;
     const { event: e, time } = l;
     if (l.agent === LEAD) {
       if (e.type === "user" && !e.steer && s.workers.length) s = { ...s, over: true };
       if (e.type === "tool_call" && e.name === "agent" && typeof e.input.name === "string" && typeof e.input.role === "string")
-        roles.set(e.input.name, e.input.role);
+        s = { ...s, roles: { ...s.roles, [e.input.name]: e.input.role } };
       if (e.type === "done" || e.type === "failure") s = halted(s, time);
       continue;
     }
     const name = nameOf(l.agent);
     const own = l.agent === `${LEAD}/${name}`;
     if (e.type === "subagent_start") {
-      if (own && e.path === l.agent) s = start(s, name, time, roles);
+      if (own && e.path === l.agent) s = start(s, name, time);
       continue;
     }
     const w = s.workers.find((x) => x.name === name);

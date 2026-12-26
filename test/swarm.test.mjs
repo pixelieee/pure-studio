@@ -12,8 +12,8 @@ const by = (name, event) => ev(`agent/${name}`, event);
 const states = (s) => Object.fromEntries(s.workers.map((w) => [w.name, w.state]));
 
 test("a worker: its role and task, what it does, and its report", () => {
-  let s = follow(ALONE, [
-    lead({ type: "tool_call", id: "1", name: "agent", input: { name: "parser", task: "fix it", role: "general" } }),
+  let s = follow(ALONE, [lead({ type: "tool_call", id: "1", name: "agent", input: { name: "parser", task: "fix it", role: "general" } })]);
+  s = follow(s, [
     start("parser"),
     by("parser", { type: "user", content: "fix it" }),
     by("parser", { type: "text", delta: "Looking." }),
