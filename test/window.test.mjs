@@ -58,7 +58,7 @@ test("a task: the message, the question, the answer and the end", async () => {
   await app.see(".mine", "修一下配置");
   await app.see(".ask .what", "npm test");
   await app.see("nav .wait", "待确认");
-  await app.click(".ask .main");
+  await app.click(".ask .once");
   await app.see(".prose", "测试全部通过");
   await app.see(".end");
   await app.gone(".ask");
@@ -310,7 +310,7 @@ test("in a narrow window the pane leaves what waits for the user in view", async
 });
 
 test("the replay ends as the swarm did: the failure stays one", async () => {
-  await app.click(".ask .main");
+  await app.click(".ask .once");
   await app.see(".replay");
   await app.gone(".mates .spin");
   const go = (to) =>
@@ -418,7 +418,7 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   );
   put("data.bin", Buffer.from([0, 1, 2]));
   await start("读一下");
-  await app.click(".ask .main");
+  await app.click(".ask .once");
   await app.see(".end");
   await app.click(".item:last-child .fold");
   await app.click(".work .fold", "读取");
@@ -589,6 +589,49 @@ test("the search runs commands too, and its keys stay in it", async () => {
   await app.key("Escape");
   await app.click(".send");
   await app.gone(".now");
+});
+
+test("a question is answered by its keys: for good, or no with what to do instead", async () => {
+  await start("修一下别的");
+  await app.see(".ask .way:focus", "允许一次");
+  assert.deepEqual(await app.run("[...document.querySelectorAll('.way')].map(e => e.textContent)"), [
+    "1允许一次",
+    "2本任务里都允许npm test",
+    "3不允许",
+  ]);
+  await app.until("the card takes keys", async () => {
+    await app.key("2");
+    return app.run("!document.querySelector('.ask:not(.leaving *)')");
+  });
+  await app.see(".prose", "以后不再问");
+  assert.equal(await app.run("document.activeElement.id"), "message");
+  await start("再修一下");
+  await app.click(".ask .no");
+  await app.see(".way input:focus");
+  await app.call("Input.insertText", { text: "先别跑测试" });
+  await app.key("Enter");
+  await app.see(".prose", "好，没有运行。先别跑测试");
+  // What is being written is not taken for an answer.
+  await start("写到一半");
+  await app.see(".ask .way:focus");
+  await app.key("x");
+  assert.equal(await app.run("document.activeElement.id"), "message");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+});
+
+test("a row at rest under the pointer shows its whole name and project", async () => {
+  const [x, y] = await app.run(
+    "(() => { const r = document.querySelector('nav .line').getBoundingClientRect(); return [r.x + 60, r.y + 15]; })()",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.see(".peek:popover-open b");
+  assert.equal(
+    await app.run("document.querySelector('.peek b').textContent"),
+    await app.run("document.querySelector('nav .line .cut').textContent"),
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 700, y: 5 });
+  await app.gone(".peek");
 });
 
 test("the language and the look change at once and are kept", async () => {

@@ -139,11 +139,11 @@ function prompt(content, images = []) {
     "改好了 `src/config.ts`，坏掉的文件现在会用默认值。\n\n- 缺字段：补默认值\n- 读不懂：保留原文件\n\n```ts\nexport const load = () => ({ ...DEFAULTS });\n```\n\n跑一遍测试确认。",
   );
   say({ type: "tool_call", id: "3", name: "shell", input: { command: "npm test" } });
-  say({ type: "approval_request", id: "3", name: "shell", input: { command: "npm test" }, permission: "exec" });
-  after = (allow) => {
+  say({ type: "approval_request", id: "3", name: "shell", input: { command: "npm test" }, permission: "exec", always: "npm test" });
+  after = (allow, { always, reason }) => {
     say({ type: "approval", id: "3", allow });
     say({ type: "tool_result", id: "3", name: "shell", output: allow ? "12 pass" : "denied", isError: !allow });
-    text(allow ? "测试全部通过。" : "好，没有运行。");
+    text(allow ? `测试全部通过。${always ? "以后不再问。" : ""}` : `好，没有运行。${reason ?? ""}`);
     done();
   };
 }
@@ -182,7 +182,7 @@ input.on("line", (line) => {
       return reply({ type: "worker", name: m.name, role: "general", state: m.type === "stop_worker" ? "stopped" : "working" });
     }
     case "approve":
-      return after?.(m.allow);
+      return after?.(m.allow, m);
     case "interrupt":
       return done("interrupted");
     case "state":

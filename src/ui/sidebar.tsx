@@ -7,6 +7,7 @@ import { type Action, openMenu } from "./context-menu.tsx";
 import { Sign } from "./crew.tsx";
 import { useGlide } from "./glide.ts";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
+import { usePeek } from "./peek.tsx";
 import { projectActions, savedActions, taskActions } from "./side-actions.ts";
 import { type Order, order, type Row } from "./side-order.ts";
 import {
@@ -32,19 +33,25 @@ export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boo
 function Line({
   session,
   title,
+  project,
+  stands,
   actions,
   children,
 }: {
   session: string | null | undefined;
   title: string;
+  project: string;
+  stands: string;
   actions: () => Action[];
   children: ReactNode;
 }): ReactNode {
   const { t } = useWords();
+  const { on, card } = usePeek(title, baseName(project), stands);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the row inside is the control; this only adds its menu
-    <div className="line" title={title} onContextMenu={(e) => openMenu(e, actions())}>
+    <div className="line" {...on} onContextMenu={(e) => openMenu(e, actions())}>
       {children}
+      {card}
       {session && <IconButton name="archive" size={15} label={t("归档")} className="small" onClick={() => archive(session, title)} />}
       <IconButton name="more" size={15} label={t("更多")} className="small" onClick={(e) => openMenu(e, actions())} />
     </div>
@@ -53,8 +60,15 @@ function Line({
 
 function Open({ task, on, when, pinned = false }: { task: Task; on: boolean; when: string; pinned?: boolean }): ReactNode {
   const { t } = useWords();
+  const stands = task.thread.asks.length ? t("待确认") : task.thread.running ? t("运行中") : when;
   return (
-    <Line session={restful(task) ? task.state?.session : null} title={task.title} actions={() => taskActions(t, task, pinned)}>
+    <Line
+      session={restful(task) ? task.state?.session : null}
+      title={task.title}
+      project={task.project}
+      stands={stands}
+      actions={() => taskActions(t, task, pinned)}
+    >
       <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
         <span className="cut">{task.title}</span>
         <span className="tail">
@@ -77,7 +91,13 @@ function Open({ task, on, when, pinned = false }: { task: Task; on: boolean; whe
 function Saved({ meta, project, now, pinned = false }: { meta: SessionMeta; project: string; now: number; pinned?: boolean }): ReactNode {
   const { t, lang } = useWords();
   return (
-    <Line session={meta.id} title={meta.title} actions={() => savedActions(t, meta, project, pinned)}>
+    <Line
+      session={meta.id}
+      title={meta.title}
+      project={project}
+      stands={age(meta.updated, now, lang)}
+      actions={() => savedActions(t, meta, project, pinned)}
+    >
       <button type="button" className="row" onClick={() => void openSaved(meta, project)}>
         <span className="cut">{meta.title}</span>
         <span className="tail age">{age(meta.updated, now, lang)}</span>

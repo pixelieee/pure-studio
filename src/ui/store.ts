@@ -611,9 +611,16 @@ export const interrupt = (): void => {
   if (state.open) window.studio.send(state.open, { type: "interrupt" });
 };
 
-export function approve(task: string, ask: Ask, allow: boolean): void {
-  window.studio.send(task, { type: "approve", id: ask.id, allow });
+/** Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. */
+export function approve(task: string, ask: Ask, allow: boolean, more: { always?: true; reason?: string } = {}): void {
+  window.studio.send(task, { type: "approve", id: ask.id, allow, ...more });
   change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
+  // Allowing all edits is a mode of its own: show it.
+  if (more.always)
+    void stateOf(task).then(
+      (now) => change(task, (t) => ({ ...t, state: now })),
+      () => {},
+    );
 }
 
 /** Answers per question, or null to let the agent decide. */

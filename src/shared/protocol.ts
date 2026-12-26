@@ -20,7 +20,15 @@ export type AgentEvent =
   | { type: "tool_call"; id: string; name: string; input: Record<string, unknown> }
   | { type: "tool_output"; id: string; delta: string }
   | { type: "tool_result"; id: string; name: string; output: string | Block[]; isError: boolean }
-  | { type: "approval_request"; id: string; name: string; input: Record<string, unknown>; permission: string; reason?: string }
+  | {
+      type: "approval_request";
+      id: string;
+      name: string;
+      input: Record<string, unknown>;
+      permission: string;
+      reason?: string;
+      always?: string;
+    }
   | { type: "approval"; id: string; allow: boolean }
   | { type: "question_request"; id: string; questions: Question[] }
   /** A sub-agent or a worker of a swarm; its own events come with `agent` set to its path. */

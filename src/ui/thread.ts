@@ -45,7 +45,7 @@ export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "e
 
 /** Something only the user can decide; the task waits. */
 export type Ask =
-  | { kind: "approve"; id: string; agent: string; tool: string; what: string; permission: string; reason: string }
+  | { kind: "approve"; id: string; agent: string; tool: string; what: string; permission: string; reason: string; always: string }
   | { kind: "question"; id: string; agent: string; questions: Question[] };
 
 export interface Thread {
@@ -122,7 +122,16 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       ...t,
       asks: [
         ...t.asks,
-        { kind: "approve", id: e.id, agent, tool: e.name, what: whatOf(e.input), permission: e.permission, reason: e.reason ?? "" },
+        {
+          kind: "approve",
+          id: e.id,
+          agent,
+          tool: e.name,
+          what: whatOf(e.input),
+          permission: e.permission,
+          reason: e.reason ?? "",
+          always: e.always ?? "",
+        },
       ],
     };
   if (e.type === "question_request") return { ...t, asks: [...t.asks, { kind: "question", id: e.id, agent, questions: e.questions }] };

@@ -106,7 +106,10 @@ for (const theme of ["light", "dark"])
       await app.see(".ask");
       await look("a question");
       await point("nav .row", "整理导入顺序", ["nav .row", "write"]);
-      await app.click(".ask .main");
+      await app.click(".ask .no");
+      await app.see(".way input:focus");
+      await look("no, and what to do instead");
+      await app.click(".ask .once");
       await app.gone(".ask");
       await look("a task");
       await app.run(

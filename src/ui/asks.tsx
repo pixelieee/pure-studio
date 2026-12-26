@@ -1,5 +1,5 @@
 // The card for what only the user can decide. One at a time: the first that came.
-import { type ReactNode, useEffect, useState } from "react";
+import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { Icon } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
@@ -8,10 +8,39 @@ import type { Ask } from "./thread.ts";
 
 const from = (agent: string) => (agent === "agent" ? "" : agent.replace(/^agent\//, ""));
 
+/** How long a card that has just come takes no key: one that was meant for the message box must not answer it. */
+const SETTLE_MS = 600;
+
+const message = () => document.querySelector<HTMLTextAreaElement>("#message");
+
 function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approve" }> }): ReactNode {
   const { t } = useWords();
+  const card = useRef<HTMLElement>(null);
+  const [born] = useState(() => performance.now());
+  const [no, setNo] = useState(false);
   const title =
     ask.tool === "shell" ? "允许运行这条命令吗？" : ask.permission === "write" ? "允许修改这个文件吗？" : "允许使用这个工具吗？";
+  const done = (...what: [allow: boolean, more?: { always?: true; reason?: string }]) => {
+    if (card.current?.contains(document.activeElement)) message()?.focus();
+    approve(task.id, ask, ...what);
+  };
+  const ways = [
+    { key: "once", text: t("允许一次"), run: () => done(true) },
+    ...(ask.always
+      ? [
+          // An edit's "always" covers all edits, not a rule one could read.
+          ask.permission === "write"
+            ? { key: "always", text: t("本任务里都允许修改文件"), run: () => done(true, { always: true }) }
+            : { key: "always", text: t("本任务里都允许"), rule: ask.always, run: () => done(true, { always: true }) },
+        ]
+      : []),
+    { key: "no", text: t("不允许"), run: () => setNo(true) },
+  ];
+  // The keys go to the card, unless something is being written.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector("button")?.focus();
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.repeat) approve(task.id, ask, true);
@@ -19,8 +48,23 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, [task.id, ask]);
+  const keys = (e: KeyDown<HTMLElement>) => {
+    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    const rows = [...card.current!.querySelectorAll<HTMLElement>(".way")];
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (step) {
+      e.preventDefault();
+      rows.at((rows.indexOf(document.activeElement as HTMLElement) + step) % rows.length)?.focus();
+    } else if (/^[1-9]$/.test(e.key) || e.key === "Enter" || e.key === " ") {
+      if (e.repeat || performance.now() - born < SETTLE_MS) e.preventDefault();
+      else if (e.key !== "Enter" && e.key !== " ") {
+        e.preventDefault();
+        ways[Number(e.key) - 1]?.run();
+      }
+    } else if (e.key.length === 1) message()?.focus(); // the user writes a message: the key goes there
+  };
   return (
-    <section className="ask" aria-label={t("待确认")}>
+    <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
       <div className="title">
         <span className="badge">
           <Icon name={ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"} />
@@ -30,13 +74,46 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
       </div>
       <pre className="what">{ask.what || ask.tool}</pre>
       {ask.reason && <p className="why">{ask.reason}</p>}
-      <div className="buttons">
-        <button type="button" className="plain" onClick={() => approve(task.id, ask, false)}>
-          {t("拒绝")}
-        </button>
-        <button type="button" className="main" title="Ctrl+Enter" onClick={() => approve(task.id, ask, true)}>
-          {t("允许一次")}
-        </button>
+      <div className="ways">
+        {ways.map(({ key, text, run, ...way }, i) =>
+          key === "no" && no ? (
+            <form
+              key={key}
+              className="way"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const reason = String(new FormData(e.currentTarget).get("reason")).trim();
+                done(false, reason ? { reason } : {});
+              }}
+            >
+              <kbd>{i + 1}</kbd>
+              <input
+                // biome-ignore lint/a11y/noAutofocus: the user has just asked for it
+                autoFocus
+                name="reason"
+                autoComplete="off"
+                aria-label={t("不允许，告诉它怎么做")}
+                placeholder={t("不允许，告诉它怎么做")}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  e.stopPropagation();
+                  setNo(false);
+                }}
+              />
+              <button type="submit" className="plain">
+                {t("不允许")}
+              </button>
+            </form>
+          ) : (
+            <button key={key} type="button" className={`way ${key}`} onClick={run}>
+              <kbd>{i + 1}</kbd>
+              <span className="cut">
+                {text}
+                {"rule" in way && <code>{way.rule}</code>}
+              </span>
+            </button>
+          ),
+        )}
       </div>
     </section>
   );
