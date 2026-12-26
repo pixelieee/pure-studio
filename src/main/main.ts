@@ -319,6 +319,7 @@ const place = (v: unknown): PagePlace => {
   return { x: x!, y: y!, width: width!, height: height! };
 };
 handle("placePage", (page, at) => pages.place(text(page), at === null ? null : place(at)));
+handle("picturePage", async (page) => (await pages.picture(text(page)))?.toPNG() ?? null);
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
 handle("openOutside", (url) => openOutside(text(url)));

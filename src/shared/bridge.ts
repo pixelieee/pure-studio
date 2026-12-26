@@ -239,7 +239,8 @@ export interface Bridge {
   actPage(page: string, what: PageAct): void;
   /** Lay a page over this place of the window, or take it out of sight. It lies above everything the window draws. */
   placePage(page: string, place: PagePlace | null): Promise<void>;
-  /** What can be seen of a page, as a data URL that stands in for it. Null when nothing can. */
+  /** What can be seen of a page: as a PNG to send, or as a data URL that stands in for it. Null when nothing can. */
+  picturePage(page: string): Promise<Uint8Array | null>;
   stillPage(page: string): Promise<string | null>;
   /** The keys that stay the window's while a page has the keyboard, such as "Ctrl+W". */
   keepKeys(keys: string[]): void;

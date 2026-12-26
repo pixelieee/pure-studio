@@ -172,6 +172,13 @@ test("a menu over a page is seen: a picture stands in for the page until it clos
   await app.gone(".webpage img");
 });
 
+test("a picture of the page goes into the message", async () => {
+  await app.click(".steers [aria-label=截图到消息]");
+  await app.see(".thumbs");
+  await app.is("document.querySelector('.thumbs img').naturalWidth > 100", true);
+  await app.is("document.activeElement.id", "message");
+});
+
 test("a server that is not there is named, and tried again", async () => {
   const other = http.createServer((_, a) => a.end("<title>Late</title>"));
   await new Promise((r) => other.listen(0, "127.0.0.1", r));

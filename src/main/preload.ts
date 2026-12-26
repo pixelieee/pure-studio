@@ -35,6 +35,7 @@ const bridge: Bridge = {
   goPage: (page, address, take) => ipcRenderer.invoke("goPage", page, address, take),
   actPage: (page, what) => ipcRenderer.send("actPage", page, what),
   placePage: (page, place) => ipcRenderer.invoke("placePage", page, place),
+  picturePage: (page) => ipcRenderer.invoke("picturePage", page),
   stillPage: (page) => ipcRenderer.invoke("stillPage", page),
   keepKeys: (keys) => ipcRenderer.send("keepKeys", keys),
   onPage: (listener) => {

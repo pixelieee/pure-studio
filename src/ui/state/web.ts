@@ -1,11 +1,12 @@
-// The web pages in the pane: opening one, and what the main process tells of them.
+// The web pages in the pane: opening one, what the main process tells of them, and taking a picture of one along.
 import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
 import { put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
+import { addPictures } from "./messages.ts";
 import { reason, set, state, type Task } from "./state.ts";
-import { inView, paneOf, putTab, setPane, tabInFront } from "./view.ts";
+import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
 
 let pages = 0;
 
@@ -68,6 +69,16 @@ function opened({ address, from, behind }: PageNews & { kind: "open" }): void {
     const more = putBehind(p, tab, from);
     return behind || p.used[0] !== from ? more : put(more, tab);
   });
+}
+
+/** Put a picture of what can be seen of a page into the next message. */
+export async function sendPicture(id: string): Promise<void> {
+  const png = await window.studio.picturePage(id).catch(() => null);
+  if (!png) return set({ trouble: translator(langOf(state.boot))("无法截取这个页面") });
+  await addPictures([new File([png as BlobPart], "page.png", { type: "image/png" })]);
+  // It is to be seen there.
+  if (inView()?.pane?.wide) toggleWide();
+  document.getElementById("message")?.focus();
 }
 
 /** Give the keyboard to the address of the page in front. */
