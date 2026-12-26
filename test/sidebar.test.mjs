@@ -167,7 +167,7 @@ test("the search runs commands too, and its keys stay in it", async () => {
 });
 
 test("a row at rest under the pointer shows its whole name and project", async () => {
-  // The task has just ended, and the rows may still find their places: the pointer follows the first one.
+  // The task has just ended, and another row may take the place of the one under the pointer.
   let step = 0;
   await app.until("the card", async () => {
     const [x, y] = await app.run(
@@ -180,6 +180,12 @@ test("a row at rest under the pointer shows its whole name and project", async (
     await app.run("document.querySelector('.peek b').textContent"),
     await app.run("document.querySelector('nav .line .cut').textContent"),
   );
+  // The card keeps no key for itself, and goes with the first one.
+  await app.key("k", 2);
+  await app.see(".find");
+  await app.gone(".peek");
+  await app.key("Escape");
+  await app.gone(".find");
   await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 700, y: 5 });
   await app.gone(".peek");
 });

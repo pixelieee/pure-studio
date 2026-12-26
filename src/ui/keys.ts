@@ -164,9 +164,11 @@ export const isTerminalKey = (e: KeyboardEvent): boolean => ANYWHERE.some((k) =>
  * their keys. The list over the message box takes only those it needs.
  */
 export function press(e: KeyboardEvent, s: State): void {
-  // A card that is only a hint holds no key but the one that closes it.
+  // A card that is only a hint holds no key but the one that closes it, and that of a row not even this one.
   const holds =
-    e.key === "Escape" ? ":popover-open:not(.offers), dialog[open]" : ":popover-open:not([popover=hint], .offers), dialog[open]";
+    e.key === "Escape"
+      ? ":popover-open:not(.offers, .peek), dialog[open]"
+      : ":popover-open:not([popover=hint], .offers, .peek), dialog[open]";
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
   const hit = [...ANYWHERE, ...ON_TASK, ...IN_TASK].find((k) => k.run && pressed(e, k.keys) && (k.when?.(s) ?? true));
   if (!hit) return;

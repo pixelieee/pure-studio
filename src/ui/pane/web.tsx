@@ -174,7 +174,9 @@ function usePlace(box: RefObject<HTMLDivElement | null>, id: string, shown: bool
       );
       if (over === covered.current) return;
       covered.current = over;
+      gone.disconnect();
       if (over) {
+        gone.observe(document.body, { childList: true, subtree: true });
         const picture = await window.studio.stillPage(id).catch(() => null);
         if (left || !covered.current) return;
         if (picture) setStill(picture);
@@ -184,9 +186,12 @@ function usePlace(box: RefObject<HTMLDivElement | null>, id: string, shown: bool
         if (!covered.current) setStill("");
       }
     };
+    // What is taken out of the window while it is open, as the search is, tells nobody that it closed.
+    const gone = new MutationObserver(() => void look());
     document.addEventListener("toggle", look, true);
     return () => {
       left = true;
+      gone.disconnect();
       covered.current = false;
       sizes.disconnect();
       document.removeEventListener("toggle", look, true);
