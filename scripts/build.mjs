@@ -1,0 +1,31 @@
+// Builds the app into dist/: the main process, the preload bridge (sandboxed, so CommonJS) and the window.
+import fs from "node:fs";
+import { build } from "esbuild";
+
+fs.rmSync("dist", { recursive: true, force: true });
+const common = { bundle: true, sourcemap: true, logLevel: "warning", target: "es2023" };
+await Promise.all([
+  build({ ...common, entryPoints: ["src/main/main.ts"], outfile: "dist/main.js", platform: "node", format: "esm", external: ["electron"] }),
+  build({
+    ...common,
+    entryPoints: ["src/main/preload.ts"],
+    outfile: "dist/preload.cjs",
+    platform: "node",
+    format: "cjs",
+    external: ["electron"],
+  }),
+  build({
+    ...common,
+    entryPoints: ["src/ui/app.tsx"],
+    outfile: "dist/app.js",
+    platform: "browser",
+    format: "esm",
+    jsx: "automatic",
+    minify: true,
+    define: { "process.env.NODE_ENV": '"production"' },
+  }),
+]);
+for (const file of ["index.html", "app.css"]) fs.copyFileSync(`src/ui/${file}`, `dist/${file}`);
+for (const file of ["icon.svg", "icon.png"]) fs.copyFileSync(`assets/${file}`, `dist/${file}`);
+for (const face of ["geist", "geist-mono"])
+  fs.copyFileSync(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`, `dist/${face}.woff2`);

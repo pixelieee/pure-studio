@@ -2,7 +2,24 @@
 
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
-**Status: just started.** There is no app to run yet.
+**Status: early.** It opens projects, runs tasks, asks before commands and edits, shows the changes and restores
+sessions. There is no installer yet.
+
+## Run it
+
+Node 22.18 or later, and a built checkout of `pure-agent` that is set up with a key (`pure` asks for one).
+
+```
+npm run setup
+npm start
+```
+
+`PURE_STUDIO_AGENT` names the agent to run: the path of `packages/code/dist/main.js` in that checkout.
+
+| Command | Does |
+|---|---|
+| `npm run check` | Lint, format and types |
+| `npm test` | Builds, then every test, with a stand-in for the agent |
 
 ## How it fits together
 
@@ -13,6 +30,13 @@ The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a cod
 
 The app is Electron with a React interface. It starts one `pure --rpc` process per open session and talks to it
 in JSON lines over standard input and output. It does not import the agent's code.
+
+| Folder | Holds |
+|---|---|
+| `src/main` | The window, one agent process per open task, git changes, the app's own settings |
+| `src/shared` | The protocol's types and the calls the window may make |
+| `src/ui` | The interface: `thread.ts` turns the agent's lines into a conversation, `store.ts` holds the state |
+| `test` | Tests; `fake-pure.mjs` stands in for the agent |
 
 You bring your own API key. There is no account and no sign-in.
 

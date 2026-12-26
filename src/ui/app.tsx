@@ -1,0 +1,140 @@
+// The window: title bar, sidebar, the task in front, and the review pane beside it.
+import { type ReactNode, StrictMode, useEffect, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import { Asks } from "./asks.tsx";
+import { Composer } from "./composer.tsx";
+import { useWords, WordsContext } from "./context.ts";
+import { Icon, IconButton } from "./icons.tsx";
+import { Motion } from "./motion.tsx";
+import { Review } from "./review.tsx";
+import { Settings } from "./settings.tsx";
+import { baseName, Sidebar } from "./sidebar.tsx";
+import { addProject, begin, front, newTask, review, type State, toggleSide, useStore } from "./store.ts";
+import { Talk } from "./talk.tsx";
+import { translator } from "./words.ts";
+
+function Header({ state }: { state: State }): ReactNode {
+  const { t } = useWords();
+  const task = front(state);
+  return (
+    <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
+      <div className={state.side ? "corner wide" : "corner"}>
+        {!!state.boot?.settings.projects.length && <IconButton name="side" label={t("侧栏（Ctrl+B）")} onClick={toggleSide} />}
+        {!state.side && !!state.boot?.settings.projects.length && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
+      </div>
+      {task && !state.settings && (
+        <>
+          <span className="crumb">{baseName(task.project)}</span>
+          <span className="crumb thin">/</span>
+          <span className="cut">{task.title}</span>
+          <span className="fill" />
+          {!state.review && <IconButton name="right" label={t("查看改动")} onClick={() => void review()} />}
+        </>
+      )}
+    </header>
+  );
+}
+
+function Fresh({ state }: { state: State }): ReactNode {
+  const { t } = useWords();
+  const projects = state.boot?.settings.projects ?? [];
+  if (!projects.length)
+    return (
+      <div className="fresh">
+        <img src="icon.svg" alt="" width="96" height="96" />
+        <h1>Pure Studio</h1>
+        <p>{t("打开一个文件夹就能开始。")}</p>
+        <button type="button" className="main" onClick={() => void addProject()}>
+          {t("打开文件夹")}
+        </button>
+      </div>
+    );
+  return (
+    <div className="fresh">
+      <h1>{t("接下来做什么")}</h1>
+      <div className="where">
+        <Icon name="folder" size={15} />
+        <select aria-label={t("打开文件夹")} value={state.project ?? ""} onChange={(e) => newTask(e.target.value)}>
+          {projects.map((p) => (
+            <option key={p} value={p}>
+              {baseName(p)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Composer state={state} />
+    </div>
+  );
+}
+
+function Stage({ state }: { state: State }): ReactNode {
+  const { t } = useWords();
+  const task = front(state);
+  if (state.boot?.problem)
+    return (
+      <div className="fresh">
+        <h1>{t("启动不了")}</h1>
+        <p>{state.boot.problem}</p>
+      </div>
+    );
+  if (state.settings) return <Settings state={state} />;
+  if (!task) return <Fresh state={state} />;
+  return (
+    <>
+      <section className="front" aria-label={task.title}>
+        <Talk key={task.id} thread={task.thread} />
+        <div className="foot">
+          <Asks task={task} />
+          <Composer state={state} />
+        </div>
+      </section>
+      <Motion on={!!state.review} kind="slide">
+        <Review files={state.review ?? []} />
+      </Motion>
+    </>
+  );
+}
+
+function App(): ReactNode {
+  const state = useStore();
+  const { settings, locale } = state.boot ?? {};
+  const lang = settings?.lang === "zh" || settings?.lang === "en" ? settings.lang : (locale ?? "zh").startsWith("zh") ? "zh" : "en";
+  const words = useMemo(() => ({ t: translator(lang), lang }) as const, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      const run = { b: toggleSide, n: () => newTask() }[e.key.toLowerCase()];
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+  if (!state.boot) return null;
+  // Before the first project there is nothing to list.
+  const side = state.side && state.boot.settings.projects.length > 0;
+  return (
+    <WordsContext value={words}>
+      <Header state={state} />
+      <div className="body">
+        <Motion on={side} kind="slide">
+          <Sidebar state={state} />
+        </Motion>
+        <main className={side ? "" : "full"}>
+          <Stage state={state} />
+        </main>
+      </div>
+    </WordsContext>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+void begin();

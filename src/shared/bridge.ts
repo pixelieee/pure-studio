@@ -1,0 +1,51 @@
+// What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
+import type { AgentLine } from "./protocol.ts";
+
+export type Theme = "system" | "light" | "dark";
+export type Lang = "system" | "zh" | "en";
+
+/** The app's own settings, kept in its data folder. The agent's settings stay with the agent. */
+export interface Settings {
+  projects: string[];
+  theme: Theme;
+  lang: Lang;
+}
+
+export interface Boot {
+  settings: Settings;
+  locale: string;
+  platform: string;
+  /** Why no agent can be started, or null. */
+  problem: string | null;
+}
+
+export interface FileChange {
+  path: string;
+  /** Unified diff text of this file, without the header; empty for a binary file. */
+  diff: string;
+  added: number;
+  removed: number;
+}
+
+/** Lines of one task's process, in order. `ended` is the last thing said about a task. */
+export interface TaskNews {
+  task: string;
+  lines: AgentLine[];
+  ended?: string;
+}
+
+export interface Bridge {
+  boot(): Promise<Boot>;
+  save(settings: Settings): Promise<void>;
+  /** Ask for a folder; its path, or null when dismissed. */
+  pickProject(): Promise<string | null>;
+  /** Start a process in a project. Its lines arrive through onNews. */
+  start(task: string, project: string): Promise<void>;
+  /** Send a message that has no reply (prompt, steer, approve, answer, interrupt). */
+  send(task: string, message: Record<string, unknown>): void;
+  /** Send a request and wait for its reply; rejects with the agent's error message. */
+  ask(task: string, message: Record<string, unknown>): Promise<Record<string, unknown>>;
+  stop(task: string): Promise<void>;
+  changes(project: string): Promise<FileChange[]>;
+  onNews(listener: (news: TaskNews[]) => void): () => void;
+}

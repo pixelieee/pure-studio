@@ -1,0 +1,99 @@
+// Stands in for `pure --rpc` in tests: speaks its lines, with replies chosen by the words of the prompt.
+import fs from "node:fs";
+import readline from "node:readline";
+
+const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);
+const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
+const state = {
+  type: "state",
+  provider: "fake",
+  model: "fake-1",
+  effort: "medium",
+  mode: "ask",
+  session: null,
+  title: "",
+  contextWindow: 200000,
+  stats: { context: 0 },
+};
+const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", model: "fake-1", updated: Date.now() - 7_200_000 }];
+const usage = { inputTokens: 1, outputTokens: 1 };
+let after; // what an answer goes on to
+
+const text = (words) => {
+  for (const delta of words.match(/[\s\S]{1,12}/g)) say({ type: "text", delta });
+};
+const done = (stopReason = "end_turn") => say({ type: "done", stopReason, usage });
+
+function prompt(content) {
+  state.session = "s2";
+  state.title ||= content.slice(0, 40);
+  say({ type: "user", content });
+  if (content.includes("crash")) {
+    process.stderr.write("out of luck\n");
+    process.exit(3);
+  }
+  if (content.includes("fail")) {
+    say({ type: "failure", message: "no such model" });
+    out({ type: "error", message: "no such model", retryable: false });
+    return;
+  }
+  if (content.includes("long")) {
+    for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
+    return done();
+  }
+  if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
+  text("先看一下现在怎么读配置。");
+  say({ type: "tool_call", id: "1", name: "read", input: { path: "src/config.ts" } });
+  say({ type: "tool_result", id: "1", name: "read", output: "export const a = 1;", isError: false });
+  say({ type: "tool_call", id: "2", name: "edit", input: { path: "src/config.ts" } });
+  say({ type: "tool_result", id: "2", name: "edit", output: "ok", isError: false });
+  text(
+    "改好了 `src/config.ts`，坏掉的文件现在会用默认值。\n\n- 缺字段：补默认值\n- 读不懂：保留原文件\n\n```ts\nexport const load = () => ({ ...DEFAULTS });\n```\n\n跑一遍测试确认。",
+  );
+  say({ type: "tool_call", id: "3", name: "shell", input: { command: "npm test" } });
+  say({ type: "approval_request", id: "3", name: "shell", input: { command: "npm test" }, permission: "exec" });
+  after = (allow) => {
+    say({ type: "approval", id: "3", allow });
+    say({ type: "tool_result", id: "3", name: "shell", output: allow ? "12 pass" : "denied", isError: !allow });
+    text(allow ? "测试全部通过。" : "好，没有运行。");
+    done();
+  };
+}
+
+out({ type: "ready", provider: "fake", model: "fake-1", cwd: process.cwd() });
+const input = readline.createInterface({ input: process.stdin });
+input.on("line", (line) => {
+  const m = JSON.parse(line);
+  const reply = (body) => out({ ...body, ...(m.req === undefined ? {} : { req: m.req }) });
+  switch (m.type) {
+    case "prompt":
+      return prompt(m.content);
+    case "approve":
+      return after?.(m.allow);
+    case "interrupt":
+      return done("interrupted");
+    case "state":
+      return reply(state);
+    case "sessions":
+      return reply({ type: "sessions", sessions });
+    case "open": {
+      const meta = sessions.find((s) => s.id === m.id);
+      if (!meta) return reply({ type: "error", message: "no such session" });
+      Object.assign(state, { session: meta.id, title: meta.title });
+      return reply({
+        type: "opened",
+        state,
+        events: [
+          { type: "user", content: "整理导入" },
+          { type: "text", delta: "整理好了。" },
+          { type: "done", stopReason: "end_turn", usage },
+        ],
+      });
+    }
+    default:
+      return reply({ type: "error", message: `unknown type ${m.type}` });
+  }
+});
+input.on("close", () => {
+  if (process.env.FAKE_MARK) fs.writeFileSync(process.env.FAKE_MARK, "saved");
+});

@@ -1,0 +1,162 @@
+// A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
+import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
+
+/** One thing the agent did with a tool. */
+export interface Step {
+  id: string;
+  tool: string;
+  /** What it was done to: a path, a command, a pattern. */
+  what: string;
+  state: "running" | "done" | "failed";
+  output: string;
+}
+
+export type Item =
+  | { kind: "user"; id: number; text: string }
+  | { kind: "text"; id: number; text: string }
+  | { kind: "steps"; id: number; steps: Step[] }
+  | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
+  | { kind: "end"; id: number; took: number; edited: boolean };
+
+export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended";
+
+/** Something only the user can decide; the task waits. */
+export type Ask =
+  | { kind: "approve"; id: string; agent: string; tool: string; what: string; permission: string; reason: string }
+  | { kind: "question"; id: string; agent: string; questions: Question[] };
+
+export interface Thread {
+  items: Item[];
+  asks: Ask[];
+  /** Sent, not taken in by the agent yet. */
+  queued: string[];
+  running: boolean;
+  /** When the running task began (the agent's clock), and whether it changed files. */
+  began: number;
+  edited: boolean;
+  next: number;
+}
+
+export const EMPTY: Thread = { items: [], asks: [], queued: [], running: false, began: 0, edited: false, next: 1 };
+
+/** The most of a tool's output kept for the fold: its end, where commands say how they went. */
+const OUTPUT = 8000;
+const LEAD = "agent";
+
+const textOf = (c: string | { type: string; text?: string }[]): string =>
+  typeof c === "string" ? c : c.map((b) => (b.type === "text" ? (b.text ?? "") : "")).join("");
+
+/** What a call works on, in a few words, from the input fields pure's tools and MCP tools use. */
+export function whatOf(input: Record<string, unknown>): string {
+  for (const k of ["path", "file_path", "command", "pattern", "query", "url", "name", "task", "prompt"])
+    if (typeof input[k] === "string" && input[k]) return input[k];
+  return "";
+}
+
+/** An item before it has its number. A plain Omit would lose the union. */
+type NewItem = Item extends infer I ? (I extends Item ? Omit<I, "id"> : never) : never;
+const add = (t: Thread, item: NewItem): Thread => ({ ...t, items: [...t.items, { ...item, id: t.next } as Item], next: t.next + 1 });
+const last = (t: Thread) => t.items[t.items.length - 1];
+const swapLast = (t: Thread, item: Item): Thread => ({ ...t, items: [...t.items.slice(0, -1), item] });
+
+/** The thread with one step changed; the step may be in any of the last items, calls run side by side. */
+function step(t: Thread, id: string, change: (s: Step) => Step): Thread {
+  const at = t.items.findLastIndex((i) => i.kind === "steps" && i.steps.some((s) => s.id === id));
+  const item = t.items[at];
+  if (item?.kind !== "steps") return t;
+  const items = [...t.items];
+  items[at] = { ...item, steps: item.steps.map((s) => (s.id === id ? change(s) : s)) };
+  return { ...t, items };
+}
+
+/** The words for how a task stopped, when it did not simply finish. */
+const STOPS: Record<string, Note> = {
+  interrupted: "interrupted",
+  max_turns: "limit",
+  max_tokens: "limit",
+  timeout: "limit",
+  refusal: "refused",
+  blocked: "refused",
+};
+
+function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread {
+  // Workers and sub-agents: the window shows what they ask; their own steps belong to the swarm view.
+  if (e.type === "approval_request")
+    return {
+      ...t,
+      asks: [
+        ...t.asks,
+        { kind: "approve", id: e.id, agent, tool: e.name, what: whatOf(e.input), permission: e.permission, reason: e.reason ?? "" },
+      ],
+    };
+  if (e.type === "question_request") return { ...t, asks: [...t.asks, { kind: "question", id: e.id, agent, questions: e.questions }] };
+  if (e.type === "approval") return { ...t, asks: t.asks.filter((a) => a.id !== e.id) };
+  if (agent !== LEAD) return t;
+  const end = last(t);
+  switch (e.type) {
+    case "user": {
+      const text = textOf(e.content);
+      const at = t.queued.indexOf(text);
+      const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
+      const fresh = e.steer ? {} : { began: time, edited: false };
+      return add({ ...t, ...fresh, queued, running: true }, { kind: "user", text });
+    }
+    case "text":
+      return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
+    case "tool_call": {
+      const s: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "" };
+      const edited = t.edited || e.name === "write" || e.name === "edit" || e.name === "shell";
+      return end?.kind === "steps"
+        ? { ...swapLast(t, { ...end, steps: [...end.steps, s] }), edited }
+        : add({ ...t, edited }, { kind: "steps", steps: [s] });
+    }
+    case "tool_output":
+      return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
+    case "tool_result": {
+      const done = step(t, e.id, (s) => ({ ...s, state: e.isError ? "failed" : "done", output: textOf(e.output).slice(-OUTPUT) }));
+      return { ...done, asks: done.asks.filter((a) => a.id !== e.id) };
+    }
+    case "retry":
+      return end?.kind === "note" && end.note === "retry" ? t : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });
+    case "failure":
+      return stop(add(t, { kind: "note", tone: "bad", note: "failed", detail: e.message }));
+    case "done": {
+      const why = STOPS[e.stopReason];
+      const noted = why ? add(t, { kind: "note", tone: "plain", note: why, detail: "" }) : t;
+      return stop(add(noted, { kind: "end", took: t.began && time ? time - t.began : 0, edited: t.edited }));
+    }
+    default:
+      return t; // thinking, and types newer than this window
+  }
+}
+
+/** Nothing runs any more: open steps ended with it, and nobody waits for an answer. */
+function stop(t: Thread): Thread {
+  const items = t.items.map((i) =>
+    i.kind === "steps" && i.steps.some((s) => s.state === "running")
+      ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "failed" as const } : s)) }
+      : i,
+  );
+  return { ...t, items, asks: [], running: false };
+}
+
+/** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */
+export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
+  let next = t;
+  for (const l of lines) {
+    if (l.kind === "event") next = onEvent(next, l.event, l.agent, l.time);
+    else if (l.type === "error" && next.running && last(next)?.kind !== "note")
+      next = stop(add(next, { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }));
+  }
+  return next;
+}
+
+/** The thread once its process is gone. `why` is empty when it was asked to stop. */
+export const ended = (t: Thread, why: string): Thread =>
+  why ? stop(add({ ...t, queued: [] }, { kind: "note", tone: "bad", note: "ended", detail: why })) : stop({ ...t, queued: [] });
+
+/** The message goes out: it shows as waiting until the agent takes it in. */
+export const sent = (t: Thread, text: string): Thread => ({ ...t, queued: [...t.queued, text], running: true });
+
+/** An answer goes out: its card leaves at once. */
+export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });

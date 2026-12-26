@@ -1,0 +1,94 @@
+// Opens the built app with a data folder of its own and drives it through Chromium's debugging port.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import electron from "electron";
+
+export async function openApp({ agent, settings = {}, env = {} }) {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
+  fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
+  const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;
+  const child = spawn(electron, [".", "--remote-debugging-port=0", "--force-prefers-reduced-motion"], {
+    env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let log = "";
+  const base = await new Promise((resolve, reject) => {
+    child.stderr.setEncoding("utf8").on("data", (d) => {
+      log += d;
+      const m = /DevTools listening on ws:\/\/([^/]+)/.exec(log);
+      if (m) resolve(`http://${m[1]}`);
+    });
+    child.on("exit", (code) => reject(new Error(`the app ended with ${code}: ${log}`)));
+  });
+  const until = async (what, f) => {
+    const end = Date.now() + 15_000;
+    for (;;) {
+      const v = await f();
+      if (v) return v;
+      if (Date.now() > end) throw new Error(`timed out: ${what}`);
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  };
+  const page = await until("a page", async () =>
+    (await (await fetch(`${base}/json`)).json()).find((t) => t.type === "page" && t.url.endsWith("index.html")),
+  );
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener("open", r));
+  let id = 0;
+  const waiting = new Map();
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    waiting.get(m.id)?.(m);
+    waiting.delete(m.id);
+  });
+  const call = (method, params = {}) =>
+    new Promise((r) => {
+      waiting.set(++id, r);
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const run = async (expression) => {
+    const { result } = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? "failed in the page");
+    return result.result.value;
+  };
+  const has = (selector, text = "") =>
+    run(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e => e.textContent.includes(${JSON.stringify(text)}))`);
+  return {
+    run,
+    call,
+    pid: child.pid,
+    see: (selector, text) => until(`${selector} "${text ?? ""}"`, () => has(selector, text)),
+    gone: (selector, text) => until(`no ${selector}`, async () => !(await has(selector, text))),
+    click: async (selector, text = "") => {
+      await until(`${selector} "${text}" to click`, () => has(selector, text));
+      await run(
+        `[...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.includes(${JSON.stringify(text)})).click()`,
+      );
+    },
+    type: async (text) => {
+      await run("document.querySelector('textarea').focus()");
+      await call("Input.insertText", { text });
+    },
+    key: async (key, modifiers = 0) => {
+      const code = key === "Enter" ? 13 : key.toUpperCase().charCodeAt(0);
+      const extra = key === "Enter" && !modifiers ? { text: "\r" } : {};
+      await call("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, modifiers, ...extra });
+      await call("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code, modifiers });
+    },
+    shot: async (file) => {
+      const { result } = await call("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(file, Buffer.from(result.data, "base64"));
+    },
+    /** Close the window as a user would, and wait until the app is gone. */
+    close: async () => {
+      const exit = new Promise((r) => child.once("exit", r));
+      void run("window.close()").catch(() => {});
+      await exit;
+      ws.close();
+      fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    },
+    settings: () => JSON.parse(fs.readFileSync(path.join(data, "settings.json"), "utf8")),
+  };
+}

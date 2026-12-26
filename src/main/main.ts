@@ -1,0 +1,141 @@
+// The main process: one window without Node, and the calls it may make (shared/bridge.ts).
+import path from "node:path";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from "electron";
+import type { Boot } from "../shared/bridge.ts";
+import { agentLaunch } from "./agent-launch.ts";
+import { changesOf } from "./changes.ts";
+import { checkSettings, readSettings, writeSettings } from "./settings.ts";
+import { Tasks } from "./tasks.ts";
+
+const PAGE = path.join(import.meta.dirname, "index.html");
+const BAR = 44;
+
+if (process.env.PURE_STUDIO_DATA) app.setPath("userData", process.env.PURE_STUDIO_DATA);
+if (!app.requestSingleInstanceLock()) app.quit();
+// Windows groups windows and finds their icon in the taskbar by this name.
+app.setAppUserModelId("dev.pure-agent.studio");
+
+const file = path.join(app.getPath("userData"), "settings.json");
+let settings = readSettings(file);
+let window: BrowserWindow | null = null;
+const launch = agentLaunch(process.resourcesPath, process.env);
+const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
+
+const colours = () =>
+  nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
+
+function open(): void {
+  nativeTheme.themeSource = settings.theme;
+  window = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 720,
+    minHeight: 480,
+    show: false,
+    title: "Pure Studio",
+    icon: path.join(import.meta.dirname, "icon.png"),
+    backgroundColor: colours().color,
+    titleBarStyle: "hidden",
+    ...(process.platform === "darwin" ? {} : { titleBarOverlay: { ...colours(), height: BAR } }),
+    webPreferences: {
+      preload: path.join(import.meta.dirname, "preload.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+    },
+  });
+  window.once("ready-to-show", () => window?.show());
+  window.on("closed", () => {
+    window = null;
+  });
+  // The window shows one page of ours. Links open in the browser, and only web links.
+  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  void window.loadFile(PAGE);
+}
+
+nativeTheme.on("updated", () => {
+  if (process.platform !== "darwin") window?.setTitleBarOverlay({ ...colours(), height: BAR });
+});
+
+/** Answer calls from our own page only. Arguments are checked by each handler. */
+function handle(name: string, answer: (...args: unknown[]) => unknown): void {
+  ipcMain.handle(name, (e, ...args) => {
+    if (e.senderFrame !== window?.webContents.mainFrame) throw new Error("not allowed");
+    return answer(...args);
+  });
+}
+const text = (v: unknown): string => {
+  if (typeof v !== "string") throw new Error("expected text");
+  return v;
+};
+const message = (v: unknown): Record<string, unknown> => {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) throw new Error("expected a message");
+  return v as Record<string, unknown>;
+};
+/** Only folders the user picked: the window can't start an agent anywhere else. */
+const project = (v: unknown): string => {
+  if (!settings.projects.includes(text(v))) throw new Error("not one of your projects");
+  return text(v);
+};
+const running = (): Tasks => {
+  if (!tasks) throw new Error("problem" in launch ? launch.problem : "");
+  return tasks;
+};
+
+handle(
+  "boot",
+  (): Boot => ({ settings, locale: app.getLocale(), platform: process.platform, problem: "problem" in launch ? launch.problem : null }),
+);
+handle("save", (v) => {
+  // Projects are added by pickProject; from here they can only be removed or reordered.
+  const next = checkSettings(v);
+  settings = { ...next, projects: next.projects.filter((p) => settings.projects.includes(p)) };
+  nativeTheme.themeSource = settings.theme;
+  writeSettings(file, settings);
+});
+handle("pickProject", async () => {
+  const picked = window && (await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] }));
+  const dir = picked?.filePaths[0];
+  if (!dir) return null;
+  settings = checkSettings({ ...settings, projects: [dir, ...settings.projects] });
+  writeSettings(file, settings);
+  return dir;
+});
+handle("start", (task, dir) => running().start(text(task), project(dir)));
+handle("ask", (task, m) => running().ask(text(task), message(m)));
+handle("stop", (task) => running().stop(text(task)));
+handle("changes", (dir) => changesOf(project(dir)));
+ipcMain.on("send", (e, task, m) => {
+  if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));
+});
+
+app.on("second-instance", () => {
+  if (window?.isMinimized()) window.restore();
+  window?.focus();
+});
+app.on("window-all-closed", () => app.quit());
+app.on("activate", () => {
+  if (!window && app.isReady()) open();
+});
+// Let every agent save its session before the app is gone.
+let saved = false;
+app.on("before-quit", (e) => {
+  if (saved || !tasks) return;
+  e.preventDefault();
+  void tasks.stopAll().finally(() => {
+    saved = true;
+    app.quit();
+  });
+});
+
+// Not a top-level await: Electron is ready only after this module has run to its end.
+void app.whenReady().then(() => {
+  // Copying is a click of the user's; everything else a page may ask for is refused.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, answer) => answer(permission === "clipboard-sanitized-write"));
+  open();
+});

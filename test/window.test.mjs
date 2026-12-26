@@ -1,0 +1,96 @@
+// The built app in a real window, with a stand-in for the agent.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { openApp } from "./window.mjs";
+
+const agent = path.join(import.meta.dirname, "fake-pure.mjs");
+const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
+const mark = path.join(project, "mark");
+let app;
+
+before(async () => {
+  app = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_MARK: mark } });
+});
+after(async () => {
+  await app.close();
+  const saved = fs.existsSync(mark);
+  fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  assert.ok(saved, "every agent gets to save before the app is gone");
+});
+
+const start = async (text) => {
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.type(text);
+  await app.key("Enter");
+};
+
+test("the page has no Node and no way out", async () => {
+  assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
+    "undefined",
+    "undefined",
+    "ask,boot,changes,onNews,pickProject,save,send,start,stop",
+  ]);
+  assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
+  assert.equal(await app.run("window.open('file:///C:/') === null"), true);
+  await app.run("location.href = 'https://example.com/'; new Promise(r => requestAnimationFrame(r))");
+  assert.match(await app.run("location.href"), /index\.html$/);
+});
+
+test("a task: the message, the question, the answer and the end", async () => {
+  await start("修一下配置");
+  await app.see(".mine", "修一下配置");
+  await app.see(".ask .what", "npm test");
+  await app.see("nav .wait", "待确认");
+  await app.click(".ask .main");
+  await app.see(".prose", "测试全部通过");
+  await app.see(".end");
+  await app.gone(".ask");
+  assert.equal(await app.run("document.querySelectorAll('.mine').length"), 1);
+});
+
+test("a saved task opens with its conversation", async () => {
+  await app.click("nav .row", "整理导入顺序");
+  await app.see(".prose", "整理好了");
+  assert.equal(await app.run("document.querySelector('nav [aria-current=true]').textContent"), "整理导入顺序");
+});
+
+test("a running task can be stopped", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.gone(".now");
+});
+
+test("a failure is told once, in the agent's words", async () => {
+  await start("fail");
+  await app.see(".note.bad", "no such model");
+  assert.equal(await app.run("document.querySelectorAll('.note').length"), 1);
+});
+
+test("one task's process dies: it says so, the others stay, and the next message starts it again", async () => {
+  await start("crash");
+  await app.see(".note.bad", "out of luck");
+  assert.ok((await app.run("document.querySelectorAll('nav .row').length")) > 4);
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+});
+
+test("the language and the look change at once and are kept", async () => {
+  await app.click("nav .row", "设置");
+  await app.click(".seg button", "English");
+  await app.see("h1", "Settings");
+  await app.click(".seg button", "Light");
+  assert.equal(
+    await app.run(
+      "new Promise(r => { const m = matchMedia('(prefers-color-scheme: light)'); if (m.matches) r(true); m.onchange = () => r(m.matches); })",
+    ),
+    true,
+  );
+  assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en" });
+});

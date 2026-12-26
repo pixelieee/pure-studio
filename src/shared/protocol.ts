@@ -1,0 +1,77 @@
+// The lines `pure --rpc` writes, as far as the window uses them (pure-agent: packages/code/docs/json-and-rpc.md).
+// Lines come from another process: parseLine checks the envelope, and readers ignore types they do not know.
+
+export type Mode = "ask" | "accept-edits" | "plan" | "auto";
+export type Effort = "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+
+export interface Question {
+  question: string;
+  header: string;
+  options: { label: string; description?: string }[];
+  multiSelect?: boolean;
+}
+
+type Block = { type: string; text?: string };
+
+/** An event of the conversation. */
+export type AgentEvent =
+  | { type: "user"; content: string | Block[]; steer?: boolean }
+  | { type: "thinking" | "text"; delta: string }
+  | { type: "tool_call"; id: string; name: string; input: Record<string, unknown> }
+  | { type: "tool_output"; id: string; delta: string }
+  | { type: "tool_result"; id: string; name: string; output: string | Block[]; isError: boolean }
+  | { type: "approval_request"; id: string; name: string; input: Record<string, unknown>; permission: string; reason?: string }
+  | { type: "approval"; id: string; allow: boolean }
+  | { type: "question_request"; id: string; questions: Question[] }
+  | { type: "retry"; reason: string }
+  | { type: "failure"; message: string }
+  | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };
+
+/** The state of a session's process: answers `state`, `set`, `rename`, and part of `opened`. */
+export interface AgentState {
+  provider: string | null;
+  model: string | null;
+  effort: Effort;
+  mode: Mode;
+  session: string | null;
+  title: string;
+  contextWindow: number | null;
+  stats: { context: number };
+}
+
+export interface SessionMeta {
+  id: string;
+  cwd: string;
+  title: string;
+  model: string;
+  updated: number;
+}
+
+export interface ModelEntry {
+  provider: string;
+  id: string;
+  name?: string;
+  efforts?: Effort[];
+}
+
+/** One line of output: an event of an agent, or an answer to a request. */
+export type AgentLine =
+  | { kind: "event"; agent: string; time: number; event: AgentEvent }
+  | { kind: "reply"; type: string; req?: number; body: Record<string, unknown> };
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A line of output, or undefined when it is not one of ours. */
+export function parseLine(line: string): AgentLine | undefined {
+  let v: unknown;
+  try {
+    v = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  if (!isObject(v)) return undefined;
+  if (isObject(v.event) && typeof v.event.type === "string")
+    return { kind: "event", agent: String(v.agent ?? "agent"), time: Number(v.time) || 0, event: v.event as AgentEvent };
+  if (typeof v.type !== "string") return undefined;
+  return { kind: "reply", type: v.type, ...(typeof v.req === "number" ? { req: v.req } : {}), body: v };
+}

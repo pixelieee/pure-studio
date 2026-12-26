@@ -1,0 +1,35 @@
+{
+  "name": "pure-studio",
+  "productName": "Pure Studio",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The desktop app for pure-agent.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "setup": "npm ci --ignore-scripts && node node_modules/electron/install.js",
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "check": "biome check && tsc --noEmit",
+    "test": "npm run build && node --test --test-timeout=60000 test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@fontsource-variable/geist": "6.0.0",
+    "@fontsource-variable/geist-mono": "6.0.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

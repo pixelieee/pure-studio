@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { answered, apply, EMPTY, ended, sent } from "../src/ui/thread.ts";
+
+const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
+const run = (...events) =>
+  apply(
+    EMPTY,
+    events.map((e) => (e.kind ? e : ev(e))),
+  );
+const user = (content, more) => ({ type: "user", content, ...more });
+const call = (id, name, input) => ({ type: "tool_call", id, name, input });
+
+test("text pieces join; tool calls between texts gather in one fold", () => {
+  const t = run(
+    user("hi"),
+    { type: "text", delta: "a" },
+    { type: "text", delta: "b" },
+    call("1", "read", { path: "x.ts" }),
+    call("2", "shell", { command: "ls" }),
+    {
+      type: "text",
+      delta: "c",
+    },
+  );
+  assert.deepEqual(
+    t.items.map((i) => (i.kind === "steps" ? i.steps.map((s) => s.what) : i.text)),
+    ["hi", "ab", ["x.ts", "ls"], "c"],
+  );
+  assert.equal(new Set(t.items.map((i) => i.id)).size, 4);
+});
+
+test("calls that run side by side each get their own result", () => {
+  const t = run(user("hi"), call("1", "read", {}), call("2", "read", {}), {
+    type: "tool_result",
+    id: "1",
+    name: "read",
+    output: "no",
+    isError: true,
+  });
+  assert.deepEqual(
+    t.items[1].steps.map((s) => s.state),
+    ["failed", "running"],
+  );
+});
+
+test("a sent message waits until the agent takes it in, once", () => {
+  const waiting = sent(sent(EMPTY, "go"), "go");
+  assert.deepEqual([waiting.queued, waiting.running, waiting.items.length], [["go", "go"], true, 0]);
+  const t = apply(waiting, [ev(user([{ type: "text", text: "go" }]))]);
+  assert.deepEqual([t.queued, t.items[0].text], [["go"], "go"]);
+});
+
+test("a question goes when it is answered, by us, by a rule or by the result", () => {
+  const req = { type: "approval_request", id: "1", name: "shell", input: { command: "rm x" }, permission: "exec" };
+  const t = run(user("hi"), call("1", "shell", { command: "rm x" }), req);
+  assert.equal(t.asks[0].what, "rm x");
+  assert.equal(answered(t, "1").asks.length, 0);
+  assert.equal(apply(t, [ev({ type: "approval", id: "1", allow: false })]).asks.length, 0);
+  assert.equal(apply(t, [ev({ type: "tool_result", id: "1", name: "shell", output: "", isError: false })]).asks.length, 0);
+});
+
+test("a worker's question is shown with its name, its own steps are not", () => {
+  const t = run(
+    user("hi"),
+    ev(call("w:1", "shell", { command: "ls" }), "agent/审查"),
+    ev({ type: "approval_request", id: "w:1", name: "shell", input: { command: "ls" }, permission: "exec" }, "agent/审查"),
+  );
+  assert.equal(t.items.length, 1);
+  assert.equal(t.asks[0].agent, "agent/审查");
+});
+
+test("the end: how long it took, and whether files may have changed", () => {
+  const t = apply(EMPTY, [
+    ev(user("hi"), "agent", 1000),
+    ev(call("1", "edit", { path: "a" })),
+    ev({ type: "done", stopReason: "end_turn", usage: {} }, "agent", 5000),
+  ]);
+  assert.deepEqual(t.items.at(-1), { kind: "end", id: 3, took: 4000, edited: true });
+  assert.equal(t.running, false);
+  assert.equal(run(user("hi"), { type: "done", stopReason: "interrupted", usage: {} }).items[1].note, "interrupted");
+});
+
+test("a failed task says so once, though pure prints it twice", () => {
+  const t = apply(run(user("hi"), call("1", "shell", {})), [
+    ev({ type: "failure", message: "no route" }),
+    { kind: "reply", type: "error", body: { message: "no route" } },
+  ]);
+  assert.deepEqual(
+    t.items.filter((i) => i.kind === "note").map((i) => i.detail),
+    ["no route"],
+  );
+  assert.equal(t.items[1].steps[0].state, "failed");
+});
+
+test("a process that dies ends the task and says why; one we stopped does not", () => {
+  const t = run(user("hi"));
+  assert.deepEqual([ended(t, "crash").items.at(-1).detail, ended(t, "crash").running], ["crash", false]);
+  assert.equal(ended(t, "").items.length, 1);
+});
