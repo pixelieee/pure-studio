@@ -115,7 +115,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
       return <Steps steps={item.steps} />;
     case "note":
       return (
-        <p className={`note ${item.tone}`} role={item.tone === "bad" ? "alert" : undefined}>
+        <p className={item.tone === "bad" ? "note bad" : "note"} role={item.tone === "bad" ? "alert" : undefined}>
           {t(NOTES[item.note])}
           {item.detail && <span>{item.detail}</span>}
         </p>
