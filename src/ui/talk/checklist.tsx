@@ -16,7 +16,7 @@ function List({ todos, running }: { todos: Todo[]; running: boolean }): ReactNod
   return (
     <section className="todos" aria-label={t("步骤")}>
       <button type="button" className="gist" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="count">
+        <span className="tally">
           {done}/{todos.length}
         </span>
         <span className="cut">{text || t("做完了")}</span>

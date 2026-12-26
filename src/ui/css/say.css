@@ -10,6 +10,7 @@
   gap: 10px;
 }
 .say {
+  anchor-name: --say; /* the list of offers stands on it */
   border-radius: 20px;
   background: var(--raise);
   box-shadow:
@@ -134,7 +135,7 @@
 .gist[aria-expanded="true"] > .icon {
   transform: rotate(90deg);
 }
-.count {
+.tally {
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
 }

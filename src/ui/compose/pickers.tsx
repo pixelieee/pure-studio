@@ -27,7 +27,7 @@ function Modes({ now, scope, pick }: { now: Mode; scope: Word; pick: (mode: Mode
   const [sure, setSure] = useState(false);
   if (sure)
     return (
-      <div className="sure">
+      <div className="auto-ask">
         <b>{t("开启全自动？")}</b>
         <p>{t("它会直接运行命令，不再问你。改受保护的文件时仍会问。")}</p>
         <p>{t(scope)}</p>

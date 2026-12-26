@@ -45,11 +45,6 @@
   color: var(--ink2);
   font-size: 13px;
 }
-.buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
 /* What a row of the sidebar has no room for. */
 .peek {
   position: fixed;

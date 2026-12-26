@@ -115,8 +115,8 @@ test("what a new task may do is chosen once, and full auto is asked about first"
   await app.click("nav .row", "Permissions");
   await app.click(".setting .pick", "Ask every time");
   await app.click(".menu .entry", "Full auto");
-  await app.see(".sure", "Every new task will start this way.");
-  await app.click(".sure button", "Cancel");
+  await app.see(".auto-ask", "Every new task will start this way.");
+  await app.click(".auto-ask button", "Cancel");
   await app.is("document.querySelector('.setting .pick').textContent", "Ask every time");
   await app.click(".menu .entry", "Plan only");
   await app.click("nav .row", "Back");

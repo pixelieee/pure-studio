@@ -1,0 +1,19 @@
+// The style sheets as files.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { test } from "node:test";
+
+test("a class has its rule in one style sheet only, so that no part of the window dresses another", () => {
+  const dir = new URL("../src/ui/css/", import.meta.url);
+  const where = new Map();
+  for (const file of fs.readdirSync(dir)) {
+    const text = fs.readFileSync(new URL(file, dir), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    // Not those in a media query, which change what stands elsewhere, nor what several classes share.
+    for (const [, name] of text.matchAll(/(?<!,\n)^\.([\w-]+) \{/gm)) where.set(name, new Set(where.get(name)).add(file));
+  }
+  assert.ok(where.size > 50);
+  assert.deepEqual(
+    [...where].filter(([, files]) => files.size > 1).map(([name, files]) => `.${name} in ${[...files].join(", ")}`),
+    [],
+  );
+});

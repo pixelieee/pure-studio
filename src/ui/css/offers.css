@@ -1,7 +1,4 @@
 /* The list over the message box, as wide as the box; its rows are those of the search. And the menu of its plus. */
-.say {
-  anchor-name: --say;
-}
 .offers {
   position: fixed;
   position-anchor: --say;

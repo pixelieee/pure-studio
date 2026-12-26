@@ -49,6 +49,8 @@
   flex: none;
   display: flex;
   gap: 8px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
 }
 .files {
   flex: 1;
