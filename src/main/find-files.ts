@@ -18,14 +18,17 @@ const split = (out: string) => out.split("\0").filter(Boolean);
 /** The files that git tracks or would track, without links, and those that differ from the last commit, the latest first. */
 async function fromGit(project: string): Promise<{ all: string[]; changed: string[] }> {
   const git = gitIn(project);
-  const [tracked, status, way] = await Promise.all([
+  const asked = [
     git(["ls-files", "-z", "--cached", "--stage"]),
     // It only looks: without the lock it leaves the index as it is.
     git(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames", "--ignore-submodules=all", "--", "."], {
       env: { GIT_OPTIONAL_LOCKS: "0" },
     }),
     git(["rev-parse", "--show-prefix"]),
-  ]);
+  ] as const;
+  // Where one fails the others end first: a running git holds on to the folder.
+  await Promise.allSettled(asked);
+  const [tracked, status, way] = await Promise.all(asked);
   // "100644 <hash> 0\t<path>": other modes are links and repositories inside this one.
   const files = split(tracked).flatMap((l) => (l.startsWith("100") ? [l.slice(l.indexOf("\t") + 1)] : []));
   // "?? <path>", from the top of the repository; the project may be a folder in it. One that ends with a slash is a
