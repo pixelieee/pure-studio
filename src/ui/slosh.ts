@@ -6,19 +6,20 @@
 
 /** At how many places the surface is told. */
 export const PLACES = 128;
-const WAVES = 44;
+const WAVES = 24;
 /** Heavy enough to look like water in a tank as wide as the window: it swings there and back in about 1.5 s. */
 const GRAVITY = 6800;
 const DEPTH = 380;
 /** The part of the tank's motion that the water feels. All of it would throw the water out of the window. */
 const FEEL = 0.15;
-/** How soon the longest wave dies down, per second, and how much sooner each shorter one does. */
-const [DRAG, DRAG_MORE] = [0.38, 0.1];
-/** From this steepness on waves break: they lose height, the short ones within a moment, and leave a chop so high. */
+/** How soon the longest wave dies down, per second, and what thick water adds to that: it soon smooths ripples out. */
+const [DRAG, THICK] = [0.38, 2200];
+/** From this steepness on waves break: they lose height, the short ones within a moment. */
 const BREAKS = 0.55;
-const CHOP = 13;
-/** How much of a jolt goes into small waves that nobody can foresee. */
-const SPLASH = 0.35;
+/** A jolt reaches the water over about so many seconds. All at once it would make it tremble. */
+const REACH = 0.09;
+/** How much of a jolt goes into middling waves that nobody can foresee. */
+const SPLASH = 0.03;
 /** Higher waves are drawn smaller as a whole, so that they keep their shape and come no higher than this. */
 const TOP = 120;
 /** How high the water stands in the middle when the walls are suddenly twice as far apart. */
@@ -37,6 +38,11 @@ export class Slosh {
   readonly #pace = new Float64Array(WAVES);
   readonly #seen = new Float32Array(2 * PLACES);
   readonly #random: () => number;
+  /** What the water has yet to feel of the tank's motion, to the right and downwards. */
+  #owed: [number, number] = [0, 0];
+  /** Which way this pull throws each wave. Another pull, another way. */
+  readonly #whim = new Float64Array(WAVES);
+  #pulled = 0;
   #width = 0;
 
   /** `random` gives numbers from 0 to 1. */
@@ -58,7 +64,21 @@ export class Slosh {
 
   /** The tank got faster by so many px per second, to the right and downwards. The water stays behind. */
   push(right: number, down: number): void {
-    const jolt = SPLASH * FEEL * Math.hypot(right, down);
+    this.#owed[0] += right;
+    this.#owed[1] += down;
+  }
+
+  step(seconds: number): void {
+    const part = 1 - Math.exp(-seconds / REACH);
+    const [right, down] = [this.#owed[0] * part, this.#owed[1] * part];
+    this.#owed = [this.#owed[0] - right, this.#owed[1] - down];
+    // The pull is nothing when it ends or turns round, so nobody sees the waves get another way there.
+    const way = Math.abs(right) < 0.5 ? 0 : Math.sign(right);
+    if (way !== this.#pulled) {
+      this.#pulled = way;
+      for (const n of waves) this.#whim[n - 1] = n > 3 ? (this.#random() - 0.5) / n : 0;
+    }
+    const breaking = Math.max(0, this.#steepness() - BREAKS);
     for (const n of waves) {
       const i = n - 1;
       const pace = this.#pace[i]!;
@@ -66,21 +86,12 @@ export class Slosh {
       const share = n % 2 ? (4 * this.#width) / (GRAVITY * (Math.PI * n) ** 2) : 0;
       // Moved upwards the water weighs more, and the waves that are there swing harder. Still water stays still.
       const weight = this.#high[i]! / GRAVITY;
-      const chance = n > 5 ? (jolt * (this.#random() - 0.5) * 6) / n : 0;
-      this.#rise[i]! += pace * pace * FEEL * (share * right + weight * down) + chance * pace * 0.2;
-    }
-  }
-
-  step(seconds: number): void {
-    const breaking = Math.max(0, this.#steepness() - BREAKS);
-    const chop = CHOP * Math.min(1, breaking) * Math.sqrt(seconds * 60);
-    for (const n of waves) {
-      const i = n - 1;
-      const [high, rise, pace] = [this.#high[i]!, this.#rise[i]!, this.#pace[i]!];
-      const fade = Math.exp(-seconds * (DRAG + DRAG_MORE * (n - 1) + breaking * n));
+      const high = this.#high[i]!;
+      const rise = this.#rise[i]! + pace * FEEL * (pace * (share * right + weight * down) + SPLASH * this.#whim[i]! * Math.abs(right) * 6);
+      const fade = Math.exp(-seconds * (DRAG + THICK * ((n * Math.PI) / this.#width) ** 2 + breaking * n));
       const [cos, sin] = [Math.cos(pace * seconds), Math.sin(pace * seconds)];
       this.#high[i] = fade * (high * cos + (rise / pace) * sin);
-      this.#rise[i] = fade * (rise * cos - high * pace * sin) + (n > 4 ? ((this.#random() - 0.5) * chop * pace * 5) / n : 0);
+      this.#rise[i] = fade * (rise * cos - high * pace * sin);
     }
   }
 
@@ -138,6 +149,9 @@ export class Slosh {
 
   /** Nothing is left to see. */
   get still(): boolean {
-    return waves.every((n) => Math.hypot(this.#high[n - 1]!, this.#rise[n - 1]! / this.#pace[n - 1]!) < STILL / Math.sqrt(n));
+    return (
+      Math.hypot(...this.#owed) < 5 &&
+      waves.every((n) => Math.hypot(this.#high[n - 1]!, this.#rise[n - 1]! / this.#pace[n - 1]!) < STILL / Math.sqrt(n))
+    );
   }
 }

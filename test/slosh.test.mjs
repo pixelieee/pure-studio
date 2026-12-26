@@ -31,7 +31,8 @@ test("a steady speed moves nothing, nor does lifting still water, and a stop swi
   const w = new Slosh(() => 0.5);
   run(w, 1);
   w.push(0, -900);
-  assert.ok(w.still);
+  run(w, 0.8);
+  assert.ok(surface(w).every((h) => h === 0) && w.still);
   w.push(-600, 0);
   run(w, 0.35);
   assert.ok(surface(w)[right] > 8 && surface(w)[left] < -8);
@@ -42,10 +43,36 @@ test("long waves run faster than short ones, so the same pull twice looks differ
   w.push(900, 0);
   run(w, 0.4);
   const first = surface(w);
-  run(w, 3);
+  run(w, 1);
   w.push(900, 0);
   run(w, 0.4);
-  assert.ok(Math.max(...surface(w).map((h, i) => Math.abs(h - first[i]))) > 4);
+  const apart = Math.max(...surface(w).map((h, i) => Math.abs(h - first[i])));
+  assert.ok(apart > 4, `${apart}`);
+});
+
+test("a window pulled by jerks makes waves, but the water does not tremble", () => {
+  const w = new Slosh(chance());
+  const seen = [];
+  let speed = 0;
+  // Its place is known at every other frame only: now it stands, now it goes twice as fast.
+  for (let n = 0; n < 240; n++) {
+    const next = n % 60 < 12 && n % 2 ? (n % 120 < 60 ? 6000 : -6000) : 0;
+    const smooth = speed + (next - speed) * 0.37;
+    w.push(smooth - speed, 0);
+    speed = smooth;
+    w.step(1 / 60);
+    seen.push(surface(w));
+  }
+  let [jerk, bumps, count] = [0, 0, 0];
+  for (let n = 1; n < seen.length - 1; n++)
+    for (let i = 1; i < PLACES - 1; i++) {
+      jerk += (seen[n + 1][i] - 2 * seen[n][i] + seen[n - 1][i]) ** 2;
+      if ((seen[n][i] - seen[n][i - 1]) * (seen[n][i + 1] - seen[n][i]) < 0) bumps++;
+      count++;
+    }
+  assert.ok(Math.max(...seen.flat()) > 40);
+  assert.ok(Math.sqrt(jerk / count) < 1, `${Math.sqrt(jerk / count)} px a frame`);
+  assert.ok(bumps / seen.length < 6, `${bumps / seen.length} bumps`);
 });
 
 test("high waves have sharp crests and wide troughs", () => {
