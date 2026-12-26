@@ -1,6 +1,6 @@
 // The project's files in the pane: its tree, and one file to read. What it shows is read again when the agent may have
 // changed something, and when the user comes back to the window.
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileContent, Folder } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { openMenu } from "./context-menu.tsx";
@@ -8,6 +8,7 @@ import { FileName, fileActions, Kind } from "./file-name.tsx";
 import { Icon, IconButton } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { Prose } from "./prose.tsx";
+import { useSource } from "./source.ts";
 import { foldFolder, openFile, type Task } from "./store.ts";
 import type { Item } from "./thread.ts";
 import type { Tree } from "./tree.ts";
@@ -190,21 +191,24 @@ function Content({ file, path }: { file: FileContent | "closed"; path: string })
           <Prose text={file.text} />
         </div>
       ) : (
-        <Source text={file.text} />
+        <Source text={file.text} path={path} />
       );
   }
 }
 
 /** Text with its line numbers: two blocks beside each other, so that a long file is not a thousand elements. */
-function Source({ text }: { text: string }): ReactNode {
+function Source({ text, path }: { text: string; path: string }): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+  const pre = useRef<HTMLPreElement>(null);
+  useSource(box, pre, text, path);
   const numbers = useMemo(() => {
     const count = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
     return Array.from({ length: Math.max(1, count) }, (_, i) => i + 1).join("\n");
   }, [text]);
   return (
-    <div className="source scroll">
+    <div ref={box} className="source scroll">
       <pre aria-hidden="true">{numbers}</pre>
-      <pre>{text}</pre>
+      <pre ref={pre}>{text}</pre>
     </div>
   );
 }

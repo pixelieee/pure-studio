@@ -1,0 +1,63 @@
+/* How full the context is: the ring in the message box and its card. Faint until it is worth a look. */
+.usage circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.usage circle:first-child {
+  opacity: 0.32;
+}
+.usage circle:last-child {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dasharray var(--open) var(--ease);
+}
+.usage svg {
+  opacity: 0.75;
+}
+.usage:hover svg,
+.usage.half svg,
+.usage.high svg {
+  opacity: 1;
+}
+.usage.half {
+  color: var(--ink);
+}
+.usage.high {
+  color: var(--hot);
+}
+.menu.used {
+  width: 252px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 24px;
+  transform-origin: bottom right;
+  position-area: top span-left;
+}
+.used dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.used dd {
+  margin: 0;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.used b {
+  margin-left: 8px;
+  font-weight: var(--mid);
+}
+.used .plain {
+  width: 100%;
+  margin-top: 10px;
+  text-align: center;
+}
+.used .plain:disabled {
+  background: none;
+  color: var(--ink3);
+  cursor: default;
+}

@@ -527,6 +527,49 @@ test("a file named in a step opens in the pane, and the way back leads to its pl
   await app.gone(".review");
 });
 
+test("code has its colours: in an answer, in a change and in a file, however long", async () => {
+  const colour = (selector, text) =>
+    app.run(
+      `getComputedStyle([...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent === ${JSON.stringify(text)})).color`,
+    );
+  await start("读一下");
+  await app.see(".code .c-word", "export");
+  const word = await colour(".code .c-word", "export");
+  assert.notEqual(word, await app.run("getComputedStyle(document.querySelector('.code pre')).color"));
+  await app.is("document.querySelector('.code pre').textContent", "export const load = () => ({ ...DEFAULTS });");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+  await start("change");
+  await app.see(".ask .add .c-name", "reduce");
+  assert.equal(await colour(".ask .add .c-word", "return"), word);
+  await app.click(".ask .once");
+  await app.gone(".ask");
+
+  // Of a file only what is in sight is coloured, in the one text that it is.
+  const line = "export const a = 'x'; // 注\n";
+  fs.writeFileSync(path.join(project, "long.ts"), line.repeat(30_000));
+  await app.key("n", 2);
+  await start("读一下");
+  await app.click(".ask .once");
+  await app.see(".end");
+  await app.click("header .changes");
+  await app.click(".tabs button", "文件");
+  await app.click(".leaf", "long.ts");
+  await app.see(".source pre", "export");
+  const places = "(CSS.highlights.get('c-string') ? [...CSS.highlights.get('c-string')] : [])";
+  const first = `${places}.map(p => p.startOffset)[0]`;
+  await app.is(first, 17);
+  await app.run("document.querySelector('.source').scrollTop = 1e9");
+  await app.until("the colours of the end", async () => (await app.run(first)) > 29_000 * line.length);
+  assert.equal(await app.run(`${places}.every(p => p.startContainer.data.slice(p.startOffset, p.endOffset) === "'x'")`), true);
+  assert.ok((await app.run(`${places}.length`)) < 1000);
+  await app.is("document.querySelector('.source pre:last-child').childNodes.length", 1);
+  await app.click(".review [aria-label=返回]");
+  await app.is("CSS.highlights.size", 0);
+  await app.click("header .changes");
+  await app.gone(".review");
+});
+
 test("a new task gets a short name, a second try when there was none, and the user's name stays", async () => {
   await start("please name me soon, whatever else I may say in this long first message");
   await app.see("nav .row", "短名 soon");

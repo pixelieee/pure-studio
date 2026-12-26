@@ -2,6 +2,7 @@
 import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
+import { Failure } from "./failure.tsx";
 import { FileLink, FileName } from "./file-name.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
@@ -159,8 +160,9 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
     case "text":
       return <Prose text={item.text} live={live} />;
     case "note":
+      if (item.tone === "bad") return <Failure note={item} />;
       return (
-        <p className={item.tone === "bad" ? "note bad" : "note"} role={item.tone === "bad" ? "alert" : undefined}>
+        <p className="note">
           {t(NOTES[item.note])}
           {item.detail && <span>{item.detail}</span>}
         </p>

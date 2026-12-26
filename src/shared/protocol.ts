@@ -47,7 +47,8 @@ export interface AgentState {
   session: string | null;
   title: string;
   contextWindow: number | null;
-  stats: { context: number };
+  /** `context`: the size of the last request and its answer. The others count the conversation; `input` holds what came from the cache. */
+  stats: { context: number; input?: number; output?: number; cacheRead?: number };
   /** Whether it may give work to other agents. Absent in a pure from before the switch. */
   swarm?: boolean;
 }

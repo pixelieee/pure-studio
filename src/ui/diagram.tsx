@@ -1,6 +1,7 @@
 // A diagram a model wrote, as Mermaid or as SVG. It is shown as an image: nothing in it runs, loads or becomes part
 // of the page. What can't be drawn stays the code it was.
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Code } from "./code.tsx";
 import { useWords } from "./context.ts";
 import { IconButton } from "./icons.tsx";
 import { CopyButton } from "./prose.tsx";
@@ -59,7 +60,7 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
           <img src={src} alt={t("图")} onError={failed} />
         </button>
       ) : (
-        <pre>{text}</pre>
+        <Code text={text} lang={kind} />
       )}
       <div className="tools">
         {src && <IconButton name={code ? "eye" : "code"} label={t(code ? "看图" : "看代码")} size={15} onClick={() => setCode(!code)} />}
@@ -84,7 +85,7 @@ export function Page({ text }: { text: string }): ReactNode {
   const [shown, setShown] = useState(false);
   return (
     <div className={`code ${shown ? "drawing" : ""}`}>
-      {shown ? <iframe title={t("网页")} sandbox="" srcDoc={text} /> : <pre>{text}</pre>}
+      {shown ? <iframe title={t("网页")} sandbox="" srcDoc={text} /> : <Code text={text} lang="html" />}
       <div className="tools">
         <IconButton name={shown ? "code" : "eye"} label={t(shown ? "看代码" : "看图")} size={15} onClick={() => setShown(!shown)} />
         <CopyButton text={text} />

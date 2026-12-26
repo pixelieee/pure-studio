@@ -1,6 +1,7 @@
 // The changes, file by file: of the task in front, or everything since the last commit.
 import { memo, type ReactNode, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
+import { useRows } from "./code.tsx";
 import { useWords } from "./context.ts";
 import { type Row, rows } from "./diff.ts";
 import { FileName } from "./file-name.tsx";
@@ -14,11 +15,12 @@ import type { Word } from "./words.ts";
 const LONG = 400;
 const SIGN = { add: "+", del: "−", same: "" } as const;
 
-/** The rows of a change. */
-export function Lines({ rows }: { rows: readonly Row[] }): ReactNode {
+/** The rows of a change in a file. */
+export function Lines({ rows, path }: { rows: readonly Row[]; path: string }): ReactNode {
   const { lang } = useWords();
+  const { box, textOf } = useRows<HTMLTableElement>(rows, path);
   return (
-    <table>
+    <table ref={box}>
       <tbody>
         {rows.map((r, i) =>
           r.kind === "gap" ? (
@@ -29,7 +31,7 @@ export function Lines({ rows }: { rows: readonly Row[] }): ReactNode {
             <tr key={i} className={r.kind}>
               <td>{r.line || ""}</td>
               <td>{SIGN[r.kind]}</td>
-              <td>{r.text}</td>
+              <td>{textOf(i, r.text)}</td>
             </tr>
           ),
         )}
@@ -53,7 +55,7 @@ const File = memo(function File({ file }: { file: FileChange }): ReactNode {
       <Motion on={open} kind="grow">
         <div className="lines scroll">
           {!file.diff && <p>{t("二进制文件")}</p>}
-          <Lines rows={rows(file.diff)} />
+          <Lines rows={rows(file.diff)} path={file.path} />
         </div>
       </Motion>
     </section>

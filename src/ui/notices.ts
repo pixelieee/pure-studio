@@ -1,10 +1,11 @@
 // When the user is told about a task while they look elsewhere: it waits for them, or it is over.
 import type { Notice } from "../shared/bridge.ts";
+import { causeOf } from "./failures.ts";
 import type { Item, Thread } from "./thread.ts";
 import type { Word } from "./words.ts";
 
-/** What to say about a task after news of it, or null. `detail` is in the agent's words. */
-export function noticeOf(before: Thread, after: Thread): { about: Notice; what: Word; detail: string } | null {
+/** What to say about a task after news of it, or null. `detail` is in the agent's words; `says` is ours for it. */
+export function noticeOf(before: Thread, after: Thread): { about: Notice; what: Word; detail: string; says?: Word } | null {
   const ask = after.asks.at(-1);
   if (ask && !before.asks.some((a) => a.id === ask.id))
     return {
@@ -15,7 +16,10 @@ export function noticeOf(before: Thread, after: Thread): { about: Notice; what: 
   if (!before.running || after.running) return null;
   const since = after.items.slice(before.items.length ? before.items.length - 1 : 0);
   const failed = since.find((i): i is Extract<Item, { kind: "note" }> => i.kind === "note" && i.tone === "bad");
-  if (failed) return { about: "over", what: "失败了", detail: failed.detail };
+  if (failed) {
+    const cause = failed.note === "failed" ? causeOf(failed.detail) : null;
+    return { about: "over", what: "失败了", detail: failed.detail, ...(cause && { says: cause.says }) };
+  }
   // The user stopped it: they know.
   if (since.some((i) => i.kind === "note" && i.note === "interrupted")) return null;
   const said = after.items.findLast((i) => i.kind === "text");

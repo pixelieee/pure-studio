@@ -2,6 +2,7 @@
 // that streams in costs one block per frame, not the whole of it.
 
 import { memo, type ReactNode, useState } from "react";
+import { Code } from "./code.tsx";
 import { useWords } from "./context.ts";
 import { copyText } from "./copy.ts";
 import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
@@ -70,7 +71,7 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
       if (!live && isPage(block.lang, block.text)) return <Page text={block.text} />;
       return (
         <div className="code">
-          <pre>{block.text}</pre>
+          <Code text={block.text} lang={block.lang} />
           <div className="tools">
             <CopyButton text={block.text} />
           </div>

@@ -26,8 +26,9 @@ const state = {
   // There from the start, as in pure; it is saved with the first message. Not the process id: the system uses those again.
   session: randomUUID(),
   title: "",
-  contextWindow: 200000,
-  stats: { context: 0 },
+  // With FAKE_UNLISTED it is not known before the model lists are read, as in pure.
+  contextWindow: process.env.FAKE_UNLISTED ? null : 200000,
+  stats: { tasks: 0, turns: 0, input: 0, output: 0, cacheRead: 0, context: 0 },
   ...(!old && { swarm: false }),
 };
 const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", model: "fake-1", updated: Date.now() - 7_200_000 }];
@@ -73,6 +74,19 @@ function prompt(content, images = []) {
     text(`照 ${content.slice("/skill:".length)} 的步骤做完了。`);
     return done();
   }
+  // "fill 57": a request that fills 57 % of the context, and a step after it.
+  const fill = Number(/fill (\d+)/.exec(content)?.[1] ?? 0);
+  if (fill) {
+    const context = fill * 2000;
+    const { stats: s } = state;
+    state.stats = { ...s, input: s.input + context, output: s.output + 950, cacheRead: s.cacheRead + context * 0.8, context };
+    say({ type: "tool_call", id: "f", name: "read", input: { path: "src/config.ts" } });
+    say({ type: "tool_result", id: "f", name: "read", output: "export const a = 1;", isError: false });
+    if (!content.includes("wait")) {
+      text("看完了。");
+      return done();
+    }
+  }
   if (content.includes("shot")) {
     say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });
     say({ type: "tool_result", id: "s1", name: "screenshot", output: seen, isError: false });
@@ -83,10 +97,12 @@ function prompt(content, images = []) {
     process.stderr.write("out of luck\n");
     process.exit(3);
   }
+  // "fail: openai: 401 …" fails with these words.
   if (content.includes("fail")) {
+    const message = /fail: (.+)/.exec(content)?.[1] ?? "no such model";
     running = false;
-    say({ type: "failure", message: "no such model" });
-    out({ type: "error", message: "no such model", retryable: false });
+    say({ type: "failure", message });
+    out({ type: "error", message, retryable: false });
     return;
   }
   if (content.includes("think")) {
@@ -245,7 +261,24 @@ input.on("line", (line) => {
       if (m.save && keys) fs.appendFileSync(keys, `${JSON.stringify(m)}\n`);
       return reply(state);
     }
+    case "compact": {
+      if (old) break;
+      if (running) return reply({ type: "error", message: "busy" });
+      if (!state.stats.context) return reply({ type: "error", message: "nothing to compact yet" });
+      // The state goes on naming the last request until there is another.
+      const packed = () => reply({ type: "compacted", before: state.stats.context, after: 21002, state });
+      // The test says when, by a file.
+      const { FAKE_PACK } = process.env;
+      if (!FAKE_PACK) return packed();
+      const wait = setInterval(() => {
+        if (!fs.existsSync(FAKE_PACK)) return;
+        clearInterval(wait);
+        packed();
+      }, 20);
+      return;
+    }
     case "models":
+      state.contextWindow = 200000;
       if (own) return reply({ type: "models", models: [{ provider: own, id: "own-1", efforts: [] }] });
       return reply({
         type: "models",
