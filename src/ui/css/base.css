@@ -106,10 +106,10 @@ pre,
 :focus-visible {
   outline: none;
 }
-/* The ring is for who walks with Tab (app.tsx). Chromium also draws it after a click, once any key was pressed. */
+/* A soft ring, and the ground a little darker, whatever colour it has: for who walks with Tab (app.tsx). Chromium also draws it after a click, once any key was pressed. */
 :where([data-tab]) :focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 1px;
+  outline: 3px solid var(--ring);
+  background-image: linear-gradient(var(--here), var(--here));
 }
 textarea:focus-visible {
   outline: none;

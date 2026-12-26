@@ -55,6 +55,10 @@ test("the ring around what has the focus is for the Tab key, not for a click", a
   await app.is(ring, "none");
   await app.key("Tab");
   await app.is(ring, "solid");
+  // Soft, and of no colour.
+  await app.is("getComputedStyle(document.activeElement).outlineWidth", "3px");
+  const [r, g, b, a] = (await app.run("getComputedStyle(document.activeElement).outlineColor")).match(/[\d.]+/g).map(Number);
+  assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 8 && a < 0.5, [r, g, b, a].join());
   await app.run("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))");
   await app.is(ring, "none");
 });

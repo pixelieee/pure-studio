@@ -99,7 +99,8 @@
 .ideas {
   flex: none;
   height: 34px;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 3px; /* the ring of the one that the keys are at */
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

@@ -106,7 +106,7 @@
   outline: none;
 }
 :where([data-tab]) .over:focus-visible::after {
-  outline: 2px solid var(--acc);
+  outline: 3px solid var(--ring);
 }
 .link {
   position: relative;

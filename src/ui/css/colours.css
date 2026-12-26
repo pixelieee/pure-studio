@@ -29,6 +29,8 @@
   --ink2: #47474c;
   --ink3: #67676d;
   --read: var(--ink);
+  /* Around what the keys are at. */
+  --ring: rgba(23, 23, 26, 0.17);
   /* The water of the logo, dark enough to read. */
   --acc: #0a70b8;
   --chip: var(--ink2);
@@ -109,6 +111,7 @@
     --ink2: #c8c8cc;
     --ink3: #9b9ba2;
     --read: #e2e2e5;
+    --ring: rgba(255, 255, 255, 0.25);
     --acc: #6dbdf5;
     --chip: var(--ink2);
     --chipbg: rgba(255, 255, 255, 0.09);
