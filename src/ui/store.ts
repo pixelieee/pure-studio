@@ -1,7 +1,17 @@
 // The window's state and everything that changes it. Components read it with useStore and call these functions.
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
-import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
+import type {
+  AgentEvent,
+  AgentLine,
+  AgentState,
+  Effort,
+  Mode,
+  ModelEntry,
+  ProviderEntry,
+  SessionMeta,
+  SkillEntry,
+} from "../shared/protocol.ts";
 import { asked, leftOver, replied, unanswered } from "./asides.ts";
 import { noticeOf } from "./notices.ts";
 import { forAgent, MOST, picturesOf } from "./pictures.ts";
@@ -92,6 +102,8 @@ export interface State {
   trail: Trail;
   /** The session archived a moment ago, while that can be taken back at once. */
   gone: { session: string; title: string } | null;
+  /** The skills of one place (see `placeOf`), as last read. */
+  skills: { of: string; list: SkillEntry[] } | null;
 }
 
 let state: State = {
@@ -116,6 +128,7 @@ let state: State = {
   finding: false,
   trail: { past: [], here: { open: null, project: null, settings: null }, next: [] },
   gone: null,
+  skills: null,
 };
 /** No pane, and nothing left of what it showed. */
 const CLOSED = { tab: null, review: null, crew: null } as const;
@@ -476,7 +489,9 @@ function setPictures(id: string | null, f: (p: string[]) => string[]): void {
 export async function submit(): Promise<void> {
   const now = front(state);
   if (now && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
-  const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
+  const words = (now ? now.draft : state.draft).trim();
+  const quotes = now?.quotes ?? [];
+  const text = withQuotes(quotes, words);
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
   const message = { type: "prompt", content: text, ...forAgent(pictures) };
@@ -636,6 +651,24 @@ export async function loadModels(): Promise<void> {
   } catch (e) {
     set({ trouble: reason(e) });
   }
+}
+
+/** What the message box writes to: a task, or a project for the next one. */
+export const placeOf = (s: State): string => s.open ?? s.project ?? "";
+
+/** Read the skills of the process that the message box writes to. A pure that has no such request has none. */
+export async function loadSkills(): Promise<void> {
+  const of = placeOf(state);
+  const task = front(state);
+  const id = task?.id ?? spare?.id;
+  if (!id) return;
+  try {
+    if (task) await awake(task);
+    const { skills } = await window.studio.ask(id, { type: "skills" });
+    if (!Array.isArray(skills)) return;
+    const list = (skills as SkillEntry[]).filter((k) => typeof k?.name === "string" && typeof k.description === "string");
+    set({ skills: { of, list } });
+  } catch {}
 }
 
 /** The process that waits for the next task, for what concerns no task in particular. */

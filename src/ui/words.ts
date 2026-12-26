@@ -188,6 +188,7 @@ const EN = {
   顺便问一句: "Ask a side question",
   不进入对话: "Not part of the conversation",
   没有回答: "No answer",
+  技能: "Skills",
   打开协作: "Turn swarm on",
   关闭协作: "Turn swarm off",
   "把活分给几个 agent": "Shares the work among agents",

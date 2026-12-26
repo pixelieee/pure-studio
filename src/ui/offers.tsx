@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } 
 import { type Command, type CommandGroup, fitting } from "./commands.ts";
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
+import { loadSkills } from "./store.ts";
 import { endOf, mention, type Token, tokenAt } from "./token.ts";
 
 interface Offer {
@@ -76,11 +77,11 @@ export interface Offers {
 }
 
 /** A command: its name, what it does where the name does not say it, and the word that finds it. */
-const CommandRow = ({ name, note = "", id }: Command): ReactNode => (
+const CommandRow = ({ name, note = "", id, own }: Command): ReactNode => (
   <>
     <span className="base">{name}</span>
     <span className="dir cut">{note}</span>
-    <small>/{id}</small>
+    {!own && <small>/{id}</small>}
   </>
 );
 
@@ -113,7 +114,10 @@ export function useOffers(
     if (now.start !== token?.start) setFound(null);
     setToken(now);
     setAt(0);
-    if (now.sign === "/") return;
+    if (now.sign === "/") {
+      if (!token) void loadSkills();
+      return;
+    }
     const answer = window.studio.findFiles(project, now.text).catch(() => []);
     asked.current = answer;
     void answer.then((files) => {

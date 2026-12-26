@@ -183,10 +183,12 @@ test("the commands of a task: its name, its changes, away with it, and a new one
   await app.click(".offers .hit", "查看改动");
   await app.see(".review");
   await app.type("/rename");
+  await app.is(ids, ["/rename"]);
   await app.key("Enter");
   await app.is("document.activeElement.className", "name");
   await app.key("Escape");
   await app.type("/arch");
+  await app.is(ids, ["/archive"]);
   await app.key("Enter");
   await app.see("h1", "接下来做什么");
 });
@@ -227,4 +229,41 @@ test("a side question is answered beside the conversation, and is given back whe
   await app.see(".trouble", "没有回答");
   await app.is(text, "/btw mute");
   await app.is("document.querySelectorAll('.mine.side').length", 1);
+});
+
+test("skills are one more group: chosen by name, they take words and start the message", async () => {
+  await fresh();
+  await app.type("/");
+  await app.see(".offers h6", "技能");
+  await app.is("[...document.querySelectorAll('.offers h6')].map(e => e.textContent)", ["命令", "技能"]);
+  await app.is("[...document.querySelectorAll('.offers section:last-child .base')].map(e => e.textContent)", ["release-notes", "deploy"]);
+  await app.type("notes");
+  await app.is(names, ["release-notes"]);
+  await app.gone(".offers h6");
+  await app.key("Enter");
+  await app.is(text, "/skill:release-notes ");
+  await app.type("1.2");
+  await app.key("Enter");
+  await app.see(".prose", "照 release-notes 1.2 的步骤做完了");
+  await app.see(".mine", "/skill:release-notes 1.2");
+});
+
+test("while a task runs no skill is offered, and an older pure has none", async () => {
+  await fresh();
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  await app.type("/");
+  await app.see(".offers .hit", "顺便问一句");
+  await app.gone(".offers h6");
+  const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
+  try {
+    await older.see(".pick", "fake-1");
+    await older.type("/");
+    await older.is(ids, ["/plan"]);
+    await older.is("window.studio.ask('t1', { type: 'skills' }).catch(e => e.message.includes('unknown type'))", true);
+    await older.is("document.querySelectorAll('.offers h6, .trouble').length", 0);
+  } finally {
+    await older.close();
+  }
 });

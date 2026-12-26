@@ -68,6 +68,10 @@ function prompt(content, images = []) {
   save();
   const seen = images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
   say({ type: "user", content: seen.length ? [...seen, ...(content ? [{ type: "text", text: content }] : [])] : content });
+  if (content.startsWith("/skill:")) {
+    text(`照 ${content.slice("/skill:".length)} 的步骤做完了。`);
+    return done();
+  }
   if (content.includes("shot")) {
     say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });
     say({ type: "tool_result", id: "s1", name: "screenshot", output: seen, isError: false });
@@ -249,6 +253,18 @@ input.on("line", (line) => {
           { provider: "fake", id: "fake-2", name: "Fake 2", efforts: [] },
           { provider: "fake", id: "gone", efforts: [] },
         ],
+      });
+    case "skills":
+      if (old) break;
+      return reply({
+        type: "skills",
+        skills: [
+          { name: "release-notes", description: "根据提交写更新日志", source: "project", userInvocable: true },
+          { name: "house-style", description: "Only for the model", source: "user", userInvocable: false },
+          { name: "deploy", description: "Build, check and put the site online. ".repeat(6), source: "user", userInvocable: true },
+        ],
+        loadable: true,
+        problems: [],
       });
     case "sessions":
       return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });

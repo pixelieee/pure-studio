@@ -186,6 +186,7 @@ test("quotes go out at the head of a message and are found there again", () => {
   assert.deepEqual(quotesOf(message), { quotes, text: "why?\n> mine" });
   assert.deepEqual(quotesOf(withQuotes(["only"], "")), { quotes: ["only"], text: "" });
   assert.deepEqual(quotesOf("a > b"), { quotes: [], text: "a > b" });
+  assert.equal(withQuotes(["only"], "/skill:deploy it"), "/skill:deploy it\n\n> only", "a skill is found at the start only");
 });
 
 const list = (id, ...steps) => call(id, "checklist", { steps: steps.map(([text, status]) => ({ text, status })) });

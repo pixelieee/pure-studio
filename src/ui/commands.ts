@@ -1,6 +1,6 @@
 // What "/" at the start of a message offers: things that the window or the agent can do for this task, or for the next
 // one. A pure that can't do one of them does not offer it.
-import { archive, configure, front, newTask, restful, review, type State, startNaming } from "./store.ts";
+import { archive, configure, front, newTask, placeOf, restful, review, type State, startNaming } from "./store.ts";
 import type { T } from "./words.ts";
 
 export interface Command {
@@ -9,6 +9,8 @@ export interface Command {
   name: string;
   /** Only where the name does not say it. */
   note?: string;
+  /** Its name is its word, which is not said twice. */
+  own?: true;
   /** Without it the command takes words: it goes into the box, and they are typed after it. */
   run?: () => void;
 }
@@ -39,7 +41,17 @@ export function commandsFor(state: State, t: T): CommandGroup[] {
     session && restful(task!) && { id: "archive", name: t("归档"), run: () => archive(session, task!.title) },
     task && { id: "new", name: t("新任务"), run: () => newTask() },
   ];
-  return [{ name: t("命令"), commands: all.filter((c) => !!c) }];
+  // A skill is a task of its own: it waits until nothing runs.
+  const skills = state.skills?.of === placeOf(state) && !task?.thread.running ? state.skills.list : [];
+  return [
+    { name: t("命令"), commands: all.filter((c) => !!c) },
+    {
+      name: t("技能"),
+      commands: skills
+        .filter((s) => s.userInvocable !== false)
+        .map((s) => ({ id: `skill:${s.name}`, name: s.name, note: s.description, own: true as const })),
+    },
+  ];
 }
 
 /** Those that fit what is typed after the "/", by the word or by the name. */
