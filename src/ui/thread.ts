@@ -29,7 +29,8 @@ export type Item =
   | { kind: "thought"; id: number; text: string; began: number; took: number }
   | { kind: "steps"; id: number; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
-  | { kind: "end"; id: number; took: number; edited: boolean; files?: FileChange[] };
+  /** `at`: when, in ms; a conversation opened again does not say. */
+  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[] };
 
 /** What was said, the work that followed, and how it came out. */
 export interface Turn {
@@ -201,7 +202,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
     case "done": {
       const why = STOPS[e.stopReason];
       const noted = why ? add(t, { kind: "note", tone: "plain", note: why, detail: "" }) : t;
-      return stop(add(noted, { kind: "end", took: t.began && time ? time - t.began : 0, edited: t.edited }));
+      return stop(add(noted, { kind: "end", at: time, took: t.began && time ? Math.max(1, time - t.began) : 0, edited: t.edited }));
     }
     default:
       return t; // types newer than this window

@@ -14,7 +14,7 @@ import { Count, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
-import { duration, tally, type Word } from "./words.ts";
+import { clock, duration, tally, type Word } from "./words.ts";
 
 const VERBS: Record<string, Word> = {
   read: "读取",
@@ -212,6 +212,7 @@ const TurnView = memo(
     const steps = work.flatMap((i) => (i.kind === "steps" ? i.steps : []));
     const said = answer.map((i) => (i.kind === "text" ? i.text : "")).join("\n\n");
     const last = answer.at(-1);
+    const took = end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : "";
     return (
       <>
         {user?.pictures && <Thumbs pictures={user.pictures} />}
@@ -221,13 +222,7 @@ const TurnView = memo(
           </p>
         )}
         {(user?.missed || user?.reply !== undefined) && <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} />}
-        {!live && work.length > 0 && (
-          <Fold
-            text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang) || t("过程")}
-            open={open}
-            toggle={() => setOpen(!open)}
-          />
-        )}
+        {!live && work.length > 0 && <Fold text={took || tally(steps, lang) || t("过程")} open={open} toggle={() => setOpen(!open)} />}
         <Motion on={live || open} kind="grow">
           <div className="work">
             <Rows items={work} live={live && !last} bare={!live} />
@@ -241,6 +236,8 @@ const TurnView = memo(
         {end && said && (
           <div className="end">
             <CopyButton text={said} />
+            {end.at > 0 && <time>{clock(end.at, Date.now(), lang)}</time>}
+            {!work.length && took && <span>{took}</span>}
           </div>
         )}
       </>

@@ -201,6 +201,13 @@ export function duration(ms: number, lang: "zh" | "en"): string {
   return m ? `${m}m ${s % 60}s` : `${s}s`;
 }
 
+/** The time of day, with the date when that is not today. */
+export function clock(at: number, now: number, lang: "zh" | "en"): string {
+  const [then, today] = [new Date(at), new Date(now)];
+  const day = then.toDateString() === today.toDateString() ? {} : ({ month: "short", day: "numeric" } as const);
+  return then.toLocaleString(lang === "zh" ? "zh-CN" : "en-GB", { ...day, hour: "2-digit", minute: "2-digit" });
+}
+
 /** How long ago, in the largest unit that fits. */
 export function age(then: number, now: number, lang: "zh" | "en"): string {
   const min = Math.floor((now - then) / 60_000);

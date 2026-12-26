@@ -5,7 +5,7 @@ import { noticeOf } from "../src/ui/notices.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 import { gist } from "../src/ui/todos.ts";
-import { tally } from "../src/ui/words.ts";
+import { clock, tally } from "../src/ui/words.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
 const run = (...events) =>
@@ -110,7 +110,7 @@ test("the end: how long it took, and whether files may have changed", () => {
     ev({ type: "tool_result", id: "1", name: "edit", output: "ok", isError: false }),
     ev({ type: "done", stopReason: "end_turn", usage: {} }, "agent", 5000),
   ]);
-  assert.deepEqual(t.items.at(-1), { kind: "end", id: 3, took: 4000, edited: true });
+  assert.deepEqual(t.items.at(-1), { kind: "end", id: 3, at: 5000, took: 4000, edited: true });
   assert.equal(t.running, false);
   assert.equal(run(user("hi"), { type: "done", stopReason: "interrupted", usage: {} }).items[1].note, "interrupted");
 });
@@ -127,6 +127,14 @@ test("a failed task says so once, though pure prints it twice", () => {
   assert.equal(t.items[1].steps[0].state, "failed");
 });
 
+test("when a turn ended: the time of day, and the date when that is not today", () => {
+  const at = new Date(2026, 11, 25, 9, 5).getTime();
+  assert.equal(clock(at, at + 60_000, "zh"), "09:05");
+  assert.equal(clock(at, at + 60_000, "en"), "09:05");
+  assert.match(clock(at, at + 86_400_000, "zh"), /12月25日.*09:05/);
+  assert.match(clock(at, at + 86_400_000, "en"), /25 Dec.*09:05/);
+});
+
 test("a process that dies ends the task and says why; one we stopped does not", () => {
   const t = run(user("hi"));
   assert.deepEqual([ended(t, "crash").items.at(-1).detail, ended(t, "crash").running], ["crash", false]);
@@ -140,7 +148,7 @@ test("a turn is what was said, the work, and the words after it", () => {
     { kind: "steps", id: 3, steps: [] },
     { kind: "note", id: 4, tone: "plain", note: "retry", detail: "" },
     { kind: "text", id: 5, text: "answer" },
-    { kind: "end", id: 6, took: 1, edited: true },
+    { kind: "end", id: 6, at: 1, took: 1, edited: true },
     { kind: "user", id: 7, text: "b" },
     { kind: "steps", id: 8, steps: [] },
     { kind: "note", id: 9, tone: "plain", note: "interrupted", detail: "" },

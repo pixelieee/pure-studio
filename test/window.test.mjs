@@ -515,6 +515,13 @@ test("a task can be renamed, archived, found again and brought back", async () =
   assert.deepEqual(app.settings().archived, []);
 });
 
+test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
+  await start("which time");
+  await app.see(".end");
+  assert.match(await app.run("document.querySelector('.end time').textContent"), /^\d\d:\d\d$/);
+  await app.see(".end span", "用时 1 秒");
+});
+
 test("a right click on a task names it, pins it and marks it unread", async () => {
   await start("which menu");
   await app.see(".end");
