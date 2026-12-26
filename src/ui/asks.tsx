@@ -1,8 +1,10 @@
 // The card for what only the user can decide. One at a time: the first that came.
 import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
+import { FileName } from "./file-name.tsx";
 import { Icon } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
+import { Lines } from "./review.tsx";
 import { answer, approve, type Task } from "./store.ts";
 import type { Ask } from "./thread.ts";
 
@@ -10,6 +12,9 @@ const from = (agent: string) => (agent === "agent" ? "" : agent.replace(/^agent\
 
 /** How long a card that has just come takes no key: one that was meant for the message box must not answer it. */
 const SETTLE_MS = 600;
+
+/** A command of several, or with a redirection: its rule is the whole text. The rule of a plain one also covers more arguments, so it is shown. */
+const CHAINED = /[|&;<>()$`\n]/;
 
 const message = () => document.querySelector<HTMLTextAreaElement>("#message");
 
@@ -31,7 +36,13 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
           // An edit's "always" covers all edits, not a rule one could read.
           ask.permission === "write"
             ? { key: "always", text: t("本任务里都允许修改文件"), run: () => done(true, { always: true }) }
-            : { key: "always", text: t("本任务里都允许"), rule: ask.always, run: () => done(true, { always: true }) },
+            : {
+                key: "always",
+                ...(ask.always === ask.what && CHAINED.test(ask.what)
+                  ? { text: t("本任务里都允许这条命令") }
+                  : { text: t("本任务里都允许"), rule: ask.always }),
+                run: () => done(true, { always: true }),
+              },
         ]
       : []),
     { key: "no", text: t("不允许"), run: () => setNo(true) },
@@ -39,7 +50,7 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
   // The keys go to the card, unless something is being written.
   useEffect(() => {
     const at = document.activeElement;
-    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector("button")?.focus();
+    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector<HTMLElement>(".way")?.focus();
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -72,7 +83,18 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
         {t(title)}
         {from(ask.agent) && <span className="who">{from(ask.agent)}</span>}
       </div>
-      <pre className="what">{ask.what || ask.tool}</pre>
+      {ask.change.length ? (
+        <div className="change">
+          <div className="file-row">
+            <FileName path={ask.what} link />
+          </div>
+          <div className="lines scroll">
+            <Lines rows={ask.change} />
+          </div>
+        </div>
+      ) : (
+        <pre className="what">{ask.what || ask.tool}</pre>
+      )}
       {ask.reason && <p className="why">{ask.reason}</p>}
       <div className="ways">
         {ways.map(({ key, text, run, ...way }, i) =>
@@ -107,7 +129,7 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
           ) : (
             <button key={key} type="button" className={`way ${key}`} onClick={run}>
               <kbd>{i + 1}</kbd>
-              <span className="cut">
+              <span>
                 {text}
                 {"rule" in way && <code>{way.rule}</code>}
               </span>

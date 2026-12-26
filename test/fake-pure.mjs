@@ -126,6 +126,24 @@ function prompt(content, images = []) {
     };
     return;
   }
+  const asks = (name, input, permission, always) => {
+    say({ type: "tool_call", id: "9", name, input });
+    say({ type: "approval_request", id: "9", name, input, permission, always });
+    after = (allow) => {
+      say({ type: "approval", id: "9", allow });
+      say({ type: "tool_result", id: "9", name, output: "ok", isError: !allow });
+      done();
+    };
+  };
+  if (content.includes("chain")) {
+    const command = `git diff && echo "--- README ---" && cat README.md && ${"echo a long one && ".repeat(8)}node --version`;
+    return asks("shell", { command }, "exec", content.includes("parts") ? `git diff, ${"echo, cat, node --version, ".repeat(8)}` : command);
+  }
+  if (content.includes("change")) {
+    const old = "export function total(items) {\n  return items.length;\n}\n";
+    const edits = [{ old_text: old, new_text: old.replace("items.length", "items.reduce((sum, i) => sum + i.price * i.count, 0)") }];
+    return asks("edit", { path: "src/cart.mjs", edits }, "write", "accept-edits");
+  }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   say({ type: "thinking", delta: "配置坏了就启动不了。" });

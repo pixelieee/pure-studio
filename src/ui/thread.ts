@@ -1,7 +1,9 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
+
 import type { FileChange } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../shared/protocol.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
+import { changeOf, type Row } from "./diff.ts";
 import { picturesIn } from "./pictures.ts";
 import { type Todo, todosOf } from "./todos.ts";
 
@@ -45,7 +47,17 @@ export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "e
 
 /** Something only the user can decide; the task waits. */
 export type Ask =
-  | { kind: "approve"; id: string; agent: string; tool: string; what: string; permission: string; reason: string; always: string }
+  | {
+      kind: "approve";
+      id: string;
+      agent: string;
+      tool: string;
+      what: string;
+      permission: string;
+      reason: string;
+      always: string;
+      change: Row[];
+    }
   | { kind: "question"; id: string; agent: string; questions: Question[] };
 
 export interface Thread {
@@ -131,6 +143,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
           permission: e.permission,
           reason: e.reason ?? "",
           always: e.always ?? "",
+          change: changeOf(e.name, e.input),
         },
       ],
     };

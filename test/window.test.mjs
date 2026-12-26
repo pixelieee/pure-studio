@@ -620,6 +620,32 @@ test("a question is answered by its keys: for good, or no with what to do instea
   await app.gone(".ask");
 });
 
+test("the card shows what an edit would change, and a long command stays in it", async () => {
+  await start("change it");
+  await app.see(".ask .del", "return items.length");
+  assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
+  await app.see(".ask .add", "items.reduce");
+  assert.equal(await app.run("document.querySelectorAll('.ask .same').length"), 2);
+  await app.see(".ask .always", "本任务里都允许修改文件");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+  for (const [text, always] of [
+    ["chain", "本任务里都允许这条命令"],
+    ["chain, in parts", "git diff, echo, cat"],
+  ]) {
+    await start(text);
+    await app.see(".ask .always", always);
+    assert.deepEqual(
+      await app.run(
+        "[...document.querySelectorAll('.way')].map(e => e.getBoundingClientRect().right <= e.closest('.ask').getBoundingClientRect().right)",
+      ),
+      [true, true, true],
+    );
+    await app.click(".ask .once");
+    await app.gone(".ask");
+  }
+});
+
 test("a row at rest under the pointer shows its whole name and project", async () => {
   const [x, y] = await app.run(
     "(() => { const r = document.querySelector('nav .line').getBoundingClientRect(); return [r.x + 60, r.y + 15]; })()",

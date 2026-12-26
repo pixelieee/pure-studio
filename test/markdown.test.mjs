@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rows } from "../src/ui/diff.ts";
+import { changeOf, rows } from "../src/ui/diff.ts";
 import { blocks, inline } from "../src/ui/markdown.ts";
 
 const plain = (parts) => parts.map((p) => p.text ?? plain(p.parts)).join("");
@@ -61,4 +61,21 @@ test("diff rows carry their line numbers and the lines left out", () => {
     ["same10a", "del11b", "add11c", "same12d"],
   );
   assert.deepEqual(r[5], { kind: "gap", hidden: 17 });
+});
+
+test("an edit that waits shows only what it changes", () => {
+  const told = (tool, input) => changeOf(tool, input).map((r) => `${{ same: " ", add: "+", del: "-" }[r.kind]}${r.text}`);
+  assert.deepEqual(told("edit", { edits: [{ old_text: "a\nb\nc\n", new_text: "a\nx\ny\nc\n" }] }), [" a", "-b", "+x", "+y", " c"]);
+  assert.deepEqual(
+    told("edit", {
+      edits: [
+        { old_text: "a\na", new_text: "a" },
+        { old_text: "b", new_text: "" },
+      ],
+    }),
+    [" a", "-a", "-b"],
+  );
+  assert.deepEqual(told("write", { content: "a\r\n\r\nb\r\n" }), ["+a", "+", "+b"]);
+  for (const input of [{}, { edits: "x" }, { edits: [null, 3, { old_text: 1 }] }]) assert.deepEqual(told("edit", input), []);
+  assert.deepEqual(told("shell", { command: "ls" }), []);
 });

@@ -2,7 +2,7 @@
 import { memo, type ReactNode, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
-import { rows } from "./diff.ts";
+import { type Row, rows } from "./diff.ts";
 import { FileName } from "./file-name.tsx";
 import { Icon } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
@@ -14,8 +14,32 @@ import type { Word } from "./words.ts";
 const LONG = 400;
 const SIGN = { add: "+", del: "−", same: "" } as const;
 
+/** The rows of a change. */
+export function Lines({ rows }: { rows: readonly Row[] }): ReactNode {
+  const { lang } = useWords();
+  return (
+    <table>
+      <tbody>
+        {rows.map((r, i) =>
+          r.kind === "gap" ? (
+            <tr key={i} className="gap">
+              <td colSpan={3}>{lang === "zh" ? `${r.hidden} 行未改动` : `${r.hidden} unchanged`}</td>
+            </tr>
+          ) : (
+            <tr key={i} className={r.kind}>
+              <td>{r.line || ""}</td>
+              <td>{SIGN[r.kind]}</td>
+              <td>{r.text}</td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </table>
+  );
+}
+
 const File = memo(function File({ file }: { file: FileChange }): ReactNode {
-  const { t, lang } = useWords();
+  const { t } = useWords();
   const [open, setOpen] = useState(file.added + file.removed <= LONG);
   return (
     <section className="file">
@@ -29,23 +53,7 @@ const File = memo(function File({ file }: { file: FileChange }): ReactNode {
       <Motion on={open} kind="grow">
         <div className="lines scroll">
           {!file.diff && <p>{t("二进制文件")}</p>}
-          <table>
-            <tbody>
-              {rows(file.diff).map((r, i) =>
-                r.kind === "gap" ? (
-                  <tr key={i} className="gap">
-                    <td colSpan={3}>{lang === "zh" ? `${r.hidden} 行未改动` : `${r.hidden} unchanged`}</td>
-                  </tr>
-                ) : (
-                  <tr key={i} className={r.kind}>
-                    <td>{r.line}</td>
-                    <td>{SIGN[r.kind]}</td>
-                    <td>{r.text}</td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
+          <Lines rows={rows(file.diff)} />
         </div>
       </Motion>
     </section>

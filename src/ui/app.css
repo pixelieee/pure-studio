@@ -185,6 +185,7 @@ h1 {
 }
 pre,
 .mono,
+.way code,
 .count,
 .lines {
   font:
@@ -1660,10 +1661,36 @@ kbd {
   margin-left: 6px;
 }
 
+/* What an edit would change. */
+.change {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.file-row {
+  height: 36px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--soft);
+}
+.change .lines {
+  max-height: min(260px, 32vh);
+  padding: 6px 0;
+  overflow: auto;
+}
+.change td:first-child {
+  width: 10px;
+  min-width: 10px;
+  padding: 0 4px 0 0;
+}
+
 /* The answers to choose from, each with its key. */
 .ways {
   margin: 0 -8px -8px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .way {
@@ -1675,6 +1702,15 @@ kbd {
   gap: 10px;
   border-radius: 10px;
   text-align: left;
+}
+/* A rule is shown whole, on more lines if need be: it says what will not be asked again. */
+button.way {
+  height: auto;
+  min-height: 36px;
+  padding: 8px;
+  align-items: flex-start;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 .way:hover {
   background: var(--pass);

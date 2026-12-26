@@ -28,6 +28,7 @@ const EN = {
   不允许: "Don't allow",
   "不允许，告诉它怎么做": "Don't allow, and say what to do",
   本任务里都允许: "Always allow in this task:",
+  本任务里都允许这条命令: "Always allow this command in this task",
   本任务里都允许修改文件: "Allow all edits in this task",
   回答: "Answer",
   "跳过，让它决定": "Skip, let it decide",
