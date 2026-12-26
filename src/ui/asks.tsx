@@ -89,7 +89,7 @@ function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approv
             <FileName path={ask.what} link />
           </div>
           <div className="lines scroll">
-            <Lines rows={ask.change} />
+            <Lines rows={ask.change} path={ask.what} />
           </div>
         </div>
       ) : (

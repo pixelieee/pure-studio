@@ -51,6 +51,12 @@
   --water: url(water.svg);
   --glassline: url(surface.svg);
   --glass: rgba(255, 255, 255, 0.45);
+  /* Code: words of the language, strings, numbers and values, names, notes. Readable on added and removed lines too. */
+  --code-word: #7a3f9d;
+  --code-string: #0b6670;
+  --code-number: #8a4f0a;
+  --code-name: #2358a5;
+  --code-note: #626a78;
   /* What programs in the terminal may colour with. */
   --sh-black: #15181e;
   --sh-red: #c42f25;
@@ -111,6 +117,11 @@
     --water: url(water-night.svg);
     --glassline: url(surface-night.svg);
     --glass: rgba(255, 255, 255, 0.1);
+    --code-word: #cfa6ea;
+    --code-string: #86cdd6;
+    --code-number: #e6bd7f;
+    --code-name: #93c0f2;
+    --code-note: #979eaa;
     --sh-black: #3a404b;
     --sh-red: #ff8d84;
     --sh-green: #7fdca8;
