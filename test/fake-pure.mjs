@@ -54,6 +54,8 @@ const usage = { inputTokens: 1, outputTokens: 1 };
 // With FAKE_KEYS, a file, there is no provider until one is set up; the file is where the key "is kept".
 const keys = process.env.FAKE_KEYS;
 let own = "";
+/** The key that was given last. */
+let key = "";
 if (keys) Object.assign(state, fs.existsSync(keys) ? { provider: "openai", model: "gpt" } : { provider: null, model: null });
 let running = false;
 let after; // what an answer goes on to
@@ -293,7 +295,18 @@ input.on("line", (line) => {
         type: "providers",
         providers: ["openai", "anthropic", own].filter(Boolean).map((name) => ({ name, configured: name === state.provider })),
       });
+    case "check_provider": {
+      if (old) break;
+      const said = { refused: { result: "key_refused", message: "401 no such key" }, listless: { result: "unknown" } }[key];
+      return reply({ type: "provider_check", name: m.name, ...(said ?? { result: "ok", models: 42 }) });
+    }
+    case "remove_provider":
+      if (old) break;
+      if (own === m.name) own = "";
+      Object.assign(state, { provider: "openai", model: "gpt" });
+      return reply({ type: "provider_removed", name: m.name, kept: [{ name: "FAKE_KEY", reason: "environment" }], state });
     case "setup": {
+      key = m.key ?? key;
       if (m.key === "bad") return reply({ type: "error", message: "openai: 401 that is no key" });
       if (m.key === "unsaved") {
         Object.assign(state, { provider: m.provider, model: "half-way" });

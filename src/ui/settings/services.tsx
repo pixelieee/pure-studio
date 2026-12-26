@@ -1,12 +1,36 @@
-// Model services on the settings page: which there are, and which have a key.
+// Model services on the settings page: which there are, which have a key, and whether it works.
 import { type ReactNode, useEffect, useState } from "react";
-import type { ProviderEntry } from "../../shared/protocol.ts";
+import type { ProviderCheck, ProviderEntry } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
+import { Spinner } from "../parts/icons.tsx";
+import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { loadProviders } from "../state/settings.ts";
-import type { State } from "../state/state.ts";
+import { Sure } from "../parts/sure.tsx";
+import { checkService, dropService, loadProviders } from "../state/settings.ts";
+import { reason, type State } from "../state/state.ts";
+import { CHECKS } from "../talk/failures.ts";
+import type { Word } from "../words.ts";
+import { Trouble } from "./extensions/parts.tsx";
 import { KeyForm } from "./key-form.tsx";
 import { SERVICES } from "./presets.ts";
+
+const modelsIn = (n: number, lang: "zh" | "en") => (lang === "zh" ? `${n} 个模型` : `${n} ${n === 1 ? "model" : "models"}`);
+
+/** How a service stands: with what came of a test, if there was one. */
+function Standing({ check, configured, models }: { check: ProviderCheck | null; configured: boolean; models: number }): ReactNode {
+  const { t, lang } = useWords();
+  const failed = check && CHECKS[check.result];
+  if (failed)
+    return (
+      <span className="hint bad" title={check.message}>
+        {t(failed.says)}
+      </span>
+    );
+  const count = check?.models || models;
+  const says: Word = !configured ? "未设置" : check?.result === "ok" ? "可以使用" : "已设置";
+  const tested = check?.result === "unknown" ? [t("它不提供模型列表，发一条消息才知道")] : [];
+  return <span className="hint">{[t(says), ...(configured && count ? [modelsIn(count, lang)] : []), ...tested].join(" · ")}</span>;
+}
 
 function Service({
   id,
@@ -21,24 +45,76 @@ function Service({
   models?: number;
 }): ReactNode {
   const { t, lang } = useWords();
-  const ready = lang === "zh" ? `${models} 个模型` : `${models} ${models === 1 ? "model" : "models"}`;
   const [open, setOpen] = useState(false);
+  const [going, setGoing] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [check, setCheck] = useState<ProviderCheck | null>(null);
+  const [trouble, setTrouble] = useState("");
   const close = () => setOpen(false);
+  const test = async () => {
+    setTesting(true);
+    setCheck(await checkService(id));
+    setTesting(false);
+  };
+  const drop = async () => {
+    setCheck(null);
+    try {
+      const left = (await dropService(id)).filter((k) => k.reason === "environment").map((k) => k.name);
+      if (left.length) setTrouble(`${t("环境变量里还有它的密钥，要在那里删：")}${left.join(", ")}`);
+    } catch (e) {
+      setTrouble(reason(e));
+    }
+  };
+  const entry = (name: Word, act: () => void, close: () => void) => (
+    <Entry
+      name={t(name)}
+      on={false}
+      pick={() => {
+        close();
+        setTrouble("");
+        act();
+      }}
+    />
+  );
   return (
     <div className="service">
       <div className="setting">
         <span>{title}</span>
         {!open && (
           <span className="right">
-            {id && <span className="hint">{!known?.configured ? t("未设置") : models ? ready : t("已设置")}</span>}
-            <button type="button" className="plain" onClick={() => setOpen(true)}>
-              {t(known?.configured ? "更换密钥" : "添加")}
-            </button>
+            {testing ? (
+              <Spinner label={t("正在测试")} />
+            ) : (
+              id && <Standing check={check} configured={!!known?.configured} models={models} />
+            )}
+            {known?.configured ? (
+              <Menu label={`${title} ${t("更多")}`} icon="more" bare>
+                {(close) => (
+                  <>
+                    {entry("测试", () => void test(), close)}
+                    {entry("更换密钥", () => setOpen(true), close)}
+                    {entry("移除", () => setGoing(true), close)}
+                  </>
+                )}
+              </Menu>
+            ) : (
+              <button type="button" className="plain" onClick={() => setOpen(true)}>
+                {t("添加")}
+              </button>
+            )}
           </span>
         )}
       </div>
+      <Trouble>{trouble}</Trouble>
       <Motion on={open} kind="grow">
-        <KeyForm id={id} known={!!known} done={close}>
+        <KeyForm
+          id={id}
+          known={!!known}
+          done={() => {
+            close();
+            setCheck(null);
+          }}
+        >
           {(ready) => (
             <div className="buttons">
               <button type="button" className="plain" onClick={close}>
@@ -51,6 +127,15 @@ function Service({
           )}
         </KeyForm>
       </Motion>
+      {going && (
+        <Sure
+          title={lang === "zh" ? `移除 ${title}？` : `Remove ${title}?`}
+          text={t("它的密钥会从这台电脑上删掉。对话都还在。")}
+          yes={t("移除")}
+          act={() => void drop()}
+          close={() => setGoing(false)}
+        />
+      )}
     </div>
   );
 }

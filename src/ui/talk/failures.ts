@@ -1,5 +1,6 @@
 // What went wrong with a task, told from the words of the model service, and what the user can do about it. Pure.
 // Only what the words say: a failure that is not known here keeps its own text.
+import type { ProviderCheck } from "../../shared/protocol.ts";
 import type { Word } from "../words.ts";
 
 /** `go-on`: the agent goes on from what it has. */
@@ -57,6 +58,16 @@ export function causeOf(message: string): Cause | null {
   if (status >= 500) return CAUSES.service;
   return status ? CAUSES.request : null;
 }
+
+/** What came of asking a service, in a few words; the ones that are no failure are not here. */
+export const CHECKS: Partial<Record<ProviderCheck["result"], { says: Word; field?: "key" | "baseURL" }>> = {
+  no_key: { says: "未设置" },
+  key_refused: { says: "密钥无效，请检查是否复制完整", field: "key" },
+  wrong_address: { says: "无法连接这个地址，请检查地址和网络", field: "baseURL" },
+  no_connection: { says: "无法连接，请检查网络" },
+  timed_out: { says: "模型服务响应超时" },
+  failed: { says: "模型服务出错" },
+};
 
 /** Why a key or an address was not taken, and which field it is about. Null for what is not known here. */
 export function refusalOf(message: string, own: boolean): { says: Word; field?: "key" | "baseURL" } | null {

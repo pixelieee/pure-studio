@@ -74,6 +74,21 @@ export interface ProviderEntry {
   configured: boolean;
 }
 
+/** What a service said when it was asked for its models with the key and the address that it has now. */
+export interface ProviderCheck {
+  /** `unknown`: it gives no list, which is no failure; only the first message will tell. */
+  result: "ok" | "unknown" | "no_key" | "key_refused" | "wrong_address" | "no_connection" | "timed_out" | "failed";
+  models?: number;
+  /** Its own words. */
+  message?: string;
+}
+
+/** What is still there of a service that was removed, such as a key in the environment. */
+export interface Kept {
+  name: string;
+  reason: "environment" | "shared";
+}
+
 /** Instructions kept under a name: a prompt that starts with "/skill:<name>" goes out with them. */
 export interface SkillEntry {
   name: string;

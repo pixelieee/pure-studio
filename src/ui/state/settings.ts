@@ -1,7 +1,7 @@
 // The settings of the window and of the agent, and the models it can use.
 import { type Settings, SIZES } from "../../shared/bridge.ts";
 import type { Config, ConfigPatch } from "../../shared/config.ts";
-import type { AgentState, Effort, Mode, ModelEntry, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
+import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
 import { ask, askAgent, atHand, awake, measure, renew, sized, spare, stateOf, warm } from "./processes.ts";
 import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
@@ -160,8 +160,47 @@ export async function modelsOf(provider: string): Promise<ModelEntry[]> {
   return Array.isArray(models) ? (models as ModelEntry[]).filter((m) => m.provider === provider) : [];
 }
 
-/** Set a service up and use it from now on. False: it is set up, but a model has to be chosen first. */
-export async function setUp(service: { provider: string; key?: string; api?: string; baseURL?: string; model?: string }): Promise<boolean> {
+/** Ask a service whether its key and address are right. Null with a pure that can't, and when nothing came back. */
+export const checkService = (name: string): Promise<ProviderCheck | null> =>
+  askAgent({ type: "check_provider", name }).then(
+    (r) => r as unknown as ProviderCheck,
+    () => null,
+  );
+
+/** A service that was set up and then said no. */
+export class Refusal extends Error {
+  readonly check: ProviderCheck;
+  constructor(check: ProviderCheck) {
+    super(check.message ?? "");
+    this.check = check;
+  }
+}
+
+/** Forget a service with its key. What is still there of it, which only the user can take away. */
+export async function dropService(name: string): Promise<Kept[]> {
+  const { kept, state: fresh } = await askAgent({ type: "remove_provider", name });
+  set({ fresh: fresh as AgentState, models: null });
+  await loadProviders();
+  renew();
+  return kept as Kept[];
+}
+
+/**
+ * Set a service up and use it from now on. False: it is set up, but a model has to be chosen first. Throws a
+ * `Refusal` when a new key or address is not right, before anything is done with it.
+ */
+export async function setUp({
+  typed = false,
+  ...service
+}: {
+  provider: string;
+  key?: string;
+  api?: string;
+  baseURL?: string;
+  model?: string;
+  /** The user wrote the address, so it may be wrong. */
+  typed?: boolean;
+}): Promise<boolean> {
   const id = await atHand();
   const fresh = await ask(id, { type: "setup", ...service, save: true }).catch(async (e) => {
     // It may have come half way, such as in use but not saved: show what is.
@@ -169,6 +208,11 @@ export async function setUp(service: { provider: string; key?: string; api?: str
     await loadProviders();
     throw e;
   });
+  if (service.key || service.baseURL) {
+    const check = await checkService(service.provider);
+    // Without a network a right address is not to be found either.
+    if (check?.result === "key_refused" || (check?.result === "wrong_address" && typed)) throw new Refusal(check);
+  }
   set({ fresh, models: null });
   await loadProviders();
   renew(); // the other processes still have the old key

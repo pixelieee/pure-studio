@@ -7,9 +7,9 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Seg } from "../parts/seg.tsx";
-import { modelsOf, setUp } from "../state/settings.ts";
+import { modelsOf, Refusal, setUp } from "../state/settings.ts";
 import { reason } from "../state/state.ts";
-import { refusalOf } from "../talk/failures.ts";
+import { CHECKS, refusalOf } from "../talk/failures.ts";
 import type { Word } from "../words.ts";
 import { APIS, SERVICES } from "./presets.ts";
 
@@ -42,34 +42,42 @@ function Field({
   );
 }
 
+/** Why something failed: the original words, and what the service said when it was asked. */
+interface Failure {
+  words: string;
+  check?: Refusal["check"];
+}
+
 /** Runs one thing at a time and keeps why it failed. */
-function useWork(): { busy: boolean; error: string; work: (f: () => Promise<void>) => Promise<void> } {
+function useWork(): { busy: boolean; error: Failure | null; work: (f: () => Promise<void>) => Promise<void> } {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Failure | null>(null);
   const work = async (f: () => Promise<void>) => {
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await f();
     } catch (e) {
-      setError(reason(e));
+      setError(e instanceof Refusal ? { words: e.message, check: e.check } : { words: reason(e) });
     }
     setBusy(false);
   };
   return { busy, error, work };
 }
 
+const plainly = ({ words, check }: Failure, own: boolean) => (check && CHECKS[check.result]) || refusalOf(words, own);
+
 /** Why a service was not taken: in a plain sentence, and the original words for who wants them. */
-function Refused({ error, own }: { error: string; own: boolean }): ReactNode {
+function Refused({ error, own }: { error: Failure; own: boolean }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
-  const says = refusalOf(error, own)?.says;
+  const says = plainly(error, own)?.says;
   return (
     <div className="refused">
       <p className="trouble" role="alert">
         <Icon name="alert" size={15} />
-        {says ? t(says) : error}
-        {says && (
+        {says ? t(says) : error.words}
+        {says && error.words && (
           <button type="button" className="words" aria-expanded={open} onClick={() => setOpen(!open)}>
             {t("详情")}
           </button>
@@ -77,7 +85,7 @@ function Refused({ error, own }: { error: string; own: boolean }): ReactNode {
       </p>
       {says && (
         <Motion on={open} kind="grow">
-          <p className="original mono">{error}</p>
+          <p className="original mono">{error.words}</p>
         </Motion>
       )}
     </div>
@@ -119,7 +127,7 @@ function FirstModel({ provider, done }: { provider: string; done: () => void }):
       )}
       {error && (
         <p className="trouble" role="alert">
-          {error}
+          {error.words}
         </p>
       )}
     </div>
@@ -147,7 +155,7 @@ export function KeyForm({
   const [choose, setChoose] = useState("");
   const { busy, error, work } = useWork();
   const box = useRef<HTMLFormElement>(null);
-  const refused = error ? refusalOf(error, !id) : null;
+  const refused = error ? plainly(error, !id) : null;
   const wrong = refused?.field;
   // What was refused is ready to be typed over.
   useEffect(() => {
@@ -166,7 +174,7 @@ export function KeyForm({
     const provider = id || get("name");
     const key = get("key");
     void work(async () => {
-      const inUse = await setUp({ provider, ...(key ? { key } : {}), ...address });
+      const inUse = await setUp({ provider, ...(key ? { key } : {}), ...address, typed: !id });
       form.reset();
       if (inUse) done();
       else setChoose(provider);

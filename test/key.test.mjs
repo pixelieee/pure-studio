@@ -55,6 +55,10 @@ test("the first page asks for a key; a refused one says why; then for a folder",
   );
   await app.click(".form .words");
   await app.see(".form .original", "that is no key");
+  // Taken, but the service says no when it is asked.
+  await fill("key", "refused");
+  await app.click(".form .main");
+  await app.see(".form .trouble", "密钥无效，请检查是否复制完整");
   await fill("key", "good");
   await app.click(".form .main");
   // Without a folder it is the same page as later on, and the folder is asked for in its place.
@@ -62,7 +66,10 @@ test("the first page asks for a key; a refused one says why; then for a folder",
   await app.see("nav .row", "设置");
   assert.deepEqual(
     setups().map(({ provider, key, save }) => [provider, key, save]),
-    [["openai", "good", true]],
+    [
+      ["openai", "refused", true],
+      ["openai", "good", true],
+    ],
   );
 });
 
@@ -79,14 +86,26 @@ test("a service of one's own: its address, then one of its models", async () => 
   await app.click(".form .entry", "own-1");
   await app.see(".service", "mine");
   await app.gone(".form");
-  const [, first, second] = setups();
+  const [, , first, second] = setups();
   assert.deepEqual([first.provider, first.api, first.baseURL, first.key], ["mine", "chat", "http://localhost:1/v1", undefined]);
   assert.deepEqual([second.provider, second.model], ["mine", "own-1"]);
   assert.doesNotMatch(JSON.stringify(app.settings()), /good/, "the app keeps no key");
 });
 
+test("a service is tested, and forgotten with its key after a question", async () => {
+  await app.click(".service [aria-label^='mine']");
+  await app.click(".menu .entry", "测试");
+  await app.see(".service", "可以使用 · 42 个模型");
+  await app.click(".service [aria-label^='mine']");
+  await app.click(".menu .entry", "移除");
+  await app.see(".sure", "移除 mine？");
+  await app.click(".sure .main", "移除");
+  await app.gone(".service", "mine");
+  await app.see(".service", "OpenAI");
+});
+
 test("a service that could not be saved says so, and shows as the one in use", async () => {
-  await app.click(".service .plain", "");
+  await app.click(".service .plain", "添加");
   await fill("key", "unsaved");
   await app.click(".form .main");
   await app.see(".form .trouble", "in use, but not saved");
