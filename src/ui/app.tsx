@@ -2,6 +2,7 @@
 import { type ReactNode, StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Asks } from "./asks.tsx";
+import { Checklist } from "./checklist.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { Find } from "./find.tsx";
@@ -210,6 +211,7 @@ function Stage({ state }: { state: State }): ReactNode {
         <Talk key={task.id} thread={task.thread} />
         <div className="foot">
           <Asks task={task} />
+          <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
           <Composer state={state} />
         </div>
       </section>

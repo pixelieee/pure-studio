@@ -54,6 +54,29 @@ test("a process that dies says why, and nobody waits for it for ever", async (t)
   await asked;
 });
 
+test("flags an older pure refuses are left out from then on, and nothing sent meanwhile is lost", async (t) => {
+  const launch = { command: process.execPath, args: [fake], optional: ["--checklist"], env: { ...process.env, FAKE_OLD: "1" } };
+  const cwd = folder(t);
+  const start = () => {
+    let p;
+    const end = new Promise((resolve) => {
+      p = new AgentProcess(launch, cwd, () => {}, resolve);
+    });
+    return { p, end };
+  };
+  const first = start();
+  assert.equal((await first.p.ask({ type: "state" })).model, "fake-1");
+  assert.deepEqual(launch.optional, []);
+  await first.p.stop();
+  assert.equal(await first.end, "");
+  // Another failure is not taken for that one.
+  launch.optional = ["--other"];
+  launch.args = ["no-such-file.mjs"];
+  const { end } = start();
+  assert.match(await end, /no-such-file/);
+  assert.deepEqual(launch.optional, ["--other"]);
+});
+
 test("a command that does not exist ends with a reason", async (t) => {
   const why = await new Promise(
     (resolve) => new AgentProcess({ command: "no-such-program", args: [], env: process.env }, folder(t), () => {}, resolve),

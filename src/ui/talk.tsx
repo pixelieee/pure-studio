@@ -8,6 +8,7 @@ import { CopyButton, Prose } from "./prose.tsx";
 import { QuoteButton, Said } from "./quote.tsx";
 import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
+import { Asides, Reply } from "./reply.tsx";
 import { Count, FileName, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
@@ -173,6 +174,7 @@ const TurnView = memo(
             <Said message={user.text} />
           </p>
         )}
+        {user?.reply !== undefined && <Reply text={user.reply} />}
         {!live && work.length > 0 && (
           <Fold
             text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang) || t("过程")}
@@ -238,7 +240,7 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
   const pinned = useRef(true);
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
-  const { items, queued, running, asks } = thread;
+  const { items, queued, asides, running, asks } = thread;
   const all = useMemo(() => turns(items), [items]);
   const column = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(0);
@@ -281,7 +283,16 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the conversation grows
   useLayoutEffect(() => {
     if (pinned.current && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [items, queued, asks]);
+  }, [items, queued, asides, asks]);
+  // What opens above the message box takes its room from here.
+  useEffect(() => {
+    const b = box.current!;
+    const watch = new ResizeObserver(() => {
+      if (pinned.current) b.scrollTop = b.scrollHeight;
+    });
+    watch.observe(b);
+    return () => watch.disconnect();
+  }, []);
   return (
     <div className="view" ref={view}>
       <QuoteButton within={view} />
@@ -302,6 +313,7 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
             </div>
           ))}
           {running && !asks.length && <Now thread={thread} />}
+          <Asides asides={asides} />
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">
               <Said message={q} />

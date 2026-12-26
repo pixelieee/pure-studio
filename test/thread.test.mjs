@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { asked, replied, unanswered } from "../src/ui/asides.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
+import { gist } from "../src/ui/todos.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
 const run = (...events) =>
@@ -173,4 +175,50 @@ test("quotes go out at the head of a message and are found there again", () => {
   assert.deepEqual(quotesOf(message), { quotes, text: "why?\n> mine" });
   assert.deepEqual(quotesOf(withQuotes(["only"], "")), { quotes: ["only"], text: "" });
   assert.deepEqual(quotesOf("a > b"), { quotes: [], text: "a > b" });
+});
+
+const list = (id, ...steps) => call(id, "checklist", { steps: steps.map(([text, status]) => ({ text, status })) });
+
+test("the checklist is the latest one, not a step, and goes with the next task", () => {
+  const t = run(
+    user("go"),
+    { type: "text", delta: "a" },
+    list("1", ["x", "active"], ["y", "pending"]),
+    list("2", ["x", "done"], ["y", "active"], ["z", "odd"], ["", "done"]),
+    { type: "tool_result", id: "2", name: "checklist", output: "Shown.", isError: false },
+    { type: "text", delta: "b" },
+  );
+  assert.deepEqual(
+    t.todos.map((s) => s.status),
+    ["done", "active", "pending"],
+  );
+  assert.deepEqual(gist(t.todos), { done: 1, text: "y" });
+  assert.deepEqual(
+    t.items.map((i) => i.text),
+    ["go", "a\n\nb"],
+  );
+  const after = apply(t, [ev(user("also", { steer: true })), ev({ type: "done", stopReason: "interrupted", usage: {} })]);
+  assert.deepEqual(after.todos, t.todos, "what was not finished stays so");
+  assert.equal(apply(after, [ev(user("next"))]).todos, null);
+  assert.equal(run(user("go"), call("1", "checklist", { steps: "no" })).todos, null);
+});
+
+test("a message sent while a task runs keeps its answer, whichever comes first", () => {
+  const going = asked(run(user("go")), 1, "how far?");
+  const notice = { type: "text", text: '<notice source="reply">\nYou already replied\n</notice>' };
+  const taken = ev(user([notice, { type: "text", text: "how far?" }], { steer: true }));
+  assert.equal(replied(going, 1, "half").asides[0].reply, "half");
+  const first = apply(replied(going, 1, "half"), [taken]);
+  const late = replied(apply(going, [taken]), 1, "half");
+  for (const t of [first, late]) {
+    assert.deepEqual([t.asides, t.items.length, t.items[1].text, t.items[1].reply], [[], 2, "how far?", "half"]);
+  }
+  const none = unanswered(apply(going, [taken]), 1);
+  assert.equal(none.items[1].reply, undefined);
+  assert.deepEqual([unanswered(going, 1).asides, ended(going, "crash").asides], [[], []]);
+});
+
+test("a notice alone is not something the user said", () => {
+  const t = run(user("go"), user([{ type: "text", text: '<notice source="swarm">\nw1 is done\n</notice>' }]));
+  assert.deepEqual([t.items.length, t.running], [1, true]);
 });
