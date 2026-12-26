@@ -17,15 +17,17 @@
   --up: #f5f7fa;
   --raise: #fff;
   --hov: rgba(24, 40, 72, 0.06);
+  --here: rgba(24, 40, 72, 0.085);
   --line: rgba(24, 40, 72, 0.12);
   --soft: rgba(24, 40, 72, 0.06);
   --ink: #15181e;
   --ink2: #434a56;
   --ink3: #626a78;
   --read: var(--ink);
-  --acc: #1d66f0;
-  --chip: #1a4fc0;
-  --chipbg: rgba(29, 102, 240, 0.085);
+  /* The water of the logo, dark enough to read. */
+  --acc: #0a70b8;
+  --chip: #2b313b;
+  --chipbg: rgba(24, 40, 72, 0.065);
   --hot: #935600;
   --hotbg: rgba(255, 170, 30, 0.2);
   --ok: #0f7a42;
@@ -61,15 +63,16 @@
     --up: #1f2228;
     --raise: #292d35;
     --hov: rgba(214, 226, 255, 0.085);
+    --here: rgba(214, 226, 255, 0.11);
     --line: rgba(214, 226, 255, 0.125);
     --soft: rgba(214, 226, 255, 0.07);
     --ink: #f1f3f6;
     --ink2: #c3c8d1;
     --ink3: #979eaa;
     --read: #dfe2e8;
-    --acc: #6aa3ff;
-    --chip: #b3cdff;
-    --chipbg: rgba(106, 163, 255, 0.15);
+    --acc: #6dbdf5;
+    --chip: #e3e7ed;
+    --chipbg: rgba(214, 226, 255, 0.1);
     --hot: #ffbf5e;
     --hotbg: rgba(255, 191, 94, 0.16);
     --ok: #6edb9f;
@@ -219,6 +222,10 @@ textarea:focus-visible {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--ink3);
 }
+/* Clear of the round corners of the page. */
+::-webkit-scrollbar-track {
+  margin: 12px 0;
+}
 ::-webkit-scrollbar-corner {
   background: none;
 }
@@ -309,16 +316,16 @@ header .cut {
 /* Its icons stand above those of the sidebar. */
 .corner {
   flex: none;
+  width: 88px;
   padding: 0 10px;
   display: flex;
+  align-items: center;
   gap: 2px;
-}
-.corner {
-  width: 88px;
   transition: width var(--side) var(--ease);
 }
 .corner.wide {
   width: 264px;
+  padding: 0 8px 0 16px;
 }
 .crumb {
   color: var(--ink3);
@@ -435,7 +442,10 @@ nav section {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  color: var(--ink);
+  font-weight: var(--mid);
+}
+.project > .icon {
   color: var(--ink3);
 }
 .small {
@@ -443,6 +453,37 @@ nav section {
   height: 26px;
   margin-left: -6px;
   opacity: 0;
+}
+/* The title over the projects. */
+.group {
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.group .round {
+  width: 28px;
+  height: 28px;
+  color: var(--ink3);
+}
+.group .round:hover {
+  color: var(--ink);
+}
+.brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: var(--big);
+  letter-spacing: -0.01em;
+}
+.brand img {
+  filter: drop-shadow(0 1px 1.5px rgba(20, 22, 26, 0.22));
 }
 .project:hover .small,
 .project:focus-within .small {
@@ -498,11 +539,8 @@ nav section {
   color: var(--ink);
 }
 .row[aria-current="true"] {
-  background: var(--raise);
+  background: var(--here);
   color: var(--ink);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--lift);
 }
 .row.strong {
   flex: none;

@@ -35,7 +35,7 @@ function Line({ session, title, children }: { session: string | null | undefined
   );
 }
 
-function Open({ task, on }: { task: Task; on: boolean }): ReactNode {
+function Open({ task, on, when }: { task: Task; on: boolean; when: string }): ReactNode {
   const { t } = useWords();
   return (
     <Line session={restful(task) ? task.state?.session : null} title={task.title}>
@@ -46,7 +46,10 @@ function Open({ task, on }: { task: Task; on: boolean }): ReactNode {
         ) : task.thread.running ? (
           <Spinner label={t("运行中")} />
         ) : (
-          task.unread && <span className="dot" />
+          <>
+            {when && <span className="age">{when}</span>}
+            {task.unread && <span className="dot" />}
+          </>
         )}
       </button>
     </Line>
@@ -59,7 +62,12 @@ function Project({ state, path, now }: { state: State; path: string; now: number
   const open = state.tasks.filter((k) => k.project === path);
   const shown = new Set(open.map((k) => k.state?.session));
   const away = new Set(state.boot!.settings.archived);
-  const saved = (state.saved[path] ?? []).filter((s: SessionMeta) => !shown.has(s.id) && !away.has(s.id));
+  const listed = state.saved[path] ?? [];
+  const when = (session?: string | null) => {
+    const meta = session && listed.find((s) => s.id === session);
+    return meta ? age(meta.updated, now, lang) : "";
+  };
+  const saved = listed.filter((s: SessionMeta) => !shown.has(s.id) && !away.has(s.id));
   return (
     <section>
       <div className="project" title={path}>
@@ -75,7 +83,7 @@ function Project({ state, path, now }: { state: State; path: string; now: number
         <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       {open.toReversed().map((k) => (
-        <Open key={k.id} task={k} on={state.open === k.id} />
+        <Open key={k.id} task={k} on={state.open === k.id} when={when(k.state?.session)} />
       ))}
       {(all ? saved : saved.slice(0, RECENT)).map((s) => (
         <Line key={s.id} session={s.id} title={s.title}>
@@ -112,12 +120,13 @@ export function Sidebar({ state }: { state: State }): ReactNode {
         </button>
       </div>
       <div className="projects scroll">
+        <div className="group">
+          {t("项目")}
+          <IconButton name="plus" size={15} label={t("添加项目")} onClick={() => void addProject()} />
+        </div>
         {state.boot!.settings.projects.map((p) => (
           <Project key={p} state={state} path={p} now={now} />
         ))}
-        <button type="button" className="row faint" onClick={() => void addProject()}>
-          {t("添加项目")}
-        </button>
       </div>
       {state.gone && (
         <div className="gone" role="status">

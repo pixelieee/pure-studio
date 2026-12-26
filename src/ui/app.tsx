@@ -85,6 +85,12 @@ function Header({ state }: { state: State }): ReactNode {
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
       <div className={state.side || state.settings ? "corner wide" : "corner"}>
+        {(state.side || state.settings) && (
+          <div className="brand">
+            <img src="icon.svg" alt="" width="22" height="22" />
+            <span className="cut">Pure Studio</span>
+          </div>
+        )}
         {tools && <IconButton name="side" label={t("侧栏（Ctrl+B）")} onClick={toggleSide} />}
         {!state.side && tools && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
       </div>

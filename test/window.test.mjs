@@ -91,7 +91,7 @@ test("mode and model are chosen in the message box, for this task and for the ne
 test("a saved task opens with its conversation", async () => {
   await app.click("nav .row", "整理导入顺序");
   await app.see(".prose", "整理好了");
-  assert.equal(await app.run("document.querySelector('nav [aria-current=true]').textContent"), "整理导入顺序");
+  assert.equal(await app.run("document.querySelector('nav [aria-current=true] .cut').textContent"), "整理导入顺序");
 });
 
 test("a running task can be stopped", async () => {
