@@ -1,4 +1,5 @@
 // Stands in for `pure --rpc` in tests: speaks its lines, with replies chosen by the words of the prompt.
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
@@ -21,7 +22,8 @@ const state = {
   model: "fake-1",
   effort: "medium",
   mode: "ask",
-  session: `p${process.pid}`, // there from the start, as in pure; it is saved with the first message
+  // There from the start, as in pure; it is saved with the first message. Not the process id: the system uses those again.
+  session: randomUUID(),
   title: "",
   contextWindow: 200000,
   stats: { context: 0 },
