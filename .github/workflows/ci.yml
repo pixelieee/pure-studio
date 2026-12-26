@@ -25,4 +25,7 @@ jobs:
           cache: npm
       - run: npm run setup
       - run: npm run check
+      # Its screen is 1024 px wide otherwise, and no window is larger than its screen.
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        shell: powershell
       - run: npm test
