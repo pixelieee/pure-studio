@@ -225,7 +225,8 @@ test("a sign-in in a page of its own tells the one that asked for it, which wait
   await app.until("the other one to end", async () => !(await app.pages()).some((url) => url.endsWith("/other")));
   await who.run("opener.postMessage('signed in', '*')");
   await app.until("the word of it", async () => (await shop.run("told")) === "signed in");
-  await who.run("setTimeout(() => close()); true");
+  // It may be gone before it can answer.
+  await who.run("close()").catch(() => {});
   await app.is(names, ["Page /other", "Page /shop*"]);
   assert.equal(await shop.run("w.closed"), true);
 });
