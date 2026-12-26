@@ -258,7 +258,6 @@ export function Services({ state }: { state: State }): ReactNode {
   const own = known.filter((p) => !SERVICES.some((s) => s.id === p.name));
   return (
     <section>
-      <h2>{t("模型服务")}</h2>
       <div className="card">
         {[...SERVICES, ...own.map((p) => ({ id: p.name, name: p.name }))].map((s) => (
           <Service key={s.id} id={s.id} title={s.name} known={known.find((p) => p.name === s.id)} />

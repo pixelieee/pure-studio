@@ -2,15 +2,16 @@
 import { type ReactNode, useState } from "react";
 import type { AgentState, Effort, Mode, ModelEntry } from "../shared/protocol.ts";
 import { useWords } from "./context.ts";
+import type { IconName } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { configure, loadModels } from "./store.ts";
 import type { Word } from "./words.ts";
 
-const MODES: [Mode, Word, Word][] = [
-  ["ask", "每次都问我", "改文件和运行命令前先问"],
-  ["accept-edits", "自动改文件", "改文件不问，运行命令前先问"],
-  ["plan", "只做计划", "只读，不动任何东西"],
-  ["auto", "全自动", "改文件、运行命令都不问，受保护的文件除外"],
+const MODES: [Mode, Word, Word, IconName][] = [
+  ["ask", "每次都问我", "改文件和运行命令前先问", "hand"],
+  ["accept-edits", "自动改文件", "改文件不问，运行命令前先问", "pen"],
+  ["plan", "只做计划", "只读，不动任何东西", "list"],
+  ["auto", "全自动", "改文件、运行命令都不问，受保护的文件除外", "bolt"],
 ];
 const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
 /** With more models than this, a field to search them. */
@@ -22,7 +23,7 @@ export function ModePicker({ agent }: { agent: AgentState }): ReactNode {
   const { t } = useWords();
   const now = MODES.find(([m]) => m === agent.mode) ?? MODES[0]!;
   return (
-    <Menu label={t("它能自己做什么")} text={t(now[1])} className={agent.mode === "auto" ? "hot" : ""}>
+    <Menu label={t("它能自己做什么")} text={t(now[1])} icon={now[3]} className={agent.mode === "auto" ? "hot" : ""}>
       {(close) =>
         MODES.map(([mode, name, note]) => (
           <Entry
@@ -112,7 +113,12 @@ export function ModelPicker({ agent, models, running }: { agent: AgentState; mod
   return (
     <Menu
       label={t(running ? "任务结束后才能换模型" : "模型")}
-      text={short(agent.model ?? "")}
+      text={
+        <>
+          {short(agent.model ?? "")}
+          {agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
+        </>
+      }
       disabled={running}
       onOpen={() => void loadModels()}
     >

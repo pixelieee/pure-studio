@@ -158,9 +158,11 @@ test("a task of an earlier window is there again, with its model", async () => {
 
 test("the language and the look change at once and are kept", async () => {
   await app.click("nav .row", "设置");
-  await app.click(".seg button", "English");
-  await app.see("h1", "Settings");
-  await app.click(".seg button", "Light");
+  await app.click(".pick", "中文");
+  await app.click(".menu .entry", "English");
+  await app.see("h1", "General");
+  await app.click(".pick", "Dark");
+  await app.click(".menu .entry", "Light");
   assert.equal(
     await app.run(
       "new Promise(r => { const m = matchMedia('(prefers-color-scheme: light)'); if (m.matches) r(true); m.onchange = () => r(m.matches); })",
@@ -168,4 +170,21 @@ test("the language and the look change at once and are kept", async () => {
     true,
   );
   assert.deepEqual({ ...app.settings(), projects: [] }, { projects: [], theme: "light", lang: "en" });
+});
+
+test("the settings have their own sidebar, and the way back leads to what was in front", async () => {
+  await app.see("nav .row", "Shortcuts");
+  assert.equal(await app.run("[...document.querySelectorAll('nav .row')].some(e => e.textContent.includes('New task'))"), false);
+  await app.click("nav .row", "Shortcuts");
+  await app.see(".setting", "Show or hide the sidebar");
+  await app.click("nav .row", "Back");
+  await app.see("nav .row", "New task");
+});
+
+test("a way to begin is written into the message box, not sent", async () => {
+  await app.click("nav .row", "New task");
+  await app.click(".ideas button", "uncommitted");
+  assert.equal(await app.run("document.querySelector('textarea').value"), "Review my uncommitted changes");
+  assert.equal(await app.run("document.activeElement.tagName"), "TEXTAREA");
+  await app.see("h1", "What's next?");
 });

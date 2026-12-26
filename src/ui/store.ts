@@ -24,6 +24,8 @@ export interface Task {
   draft: string;
 }
 
+export type Page = "general" | "keys" | "models";
+
 export interface State {
   boot: Boot | null;
   tasks: Task[];
@@ -45,7 +47,8 @@ export interface State {
   /** Why the last thing the user asked for did not happen. */
   trouble: string;
   side: boolean;
-  settings: boolean;
+  /** The settings page shown instead of a task, or null. */
+  settings: Page | null;
   review: FileChange[] | null;
 }
 
@@ -62,7 +65,7 @@ let state: State = {
   providers: null,
   trouble: "",
   side: true,
-  settings: false,
+  settings: null,
   review: null,
 };
 const listeners = new Set<() => void>();
@@ -74,6 +77,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+/** The state at this moment, for what is not drawn. */
+export const now = (): State => state;
 export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
 
 const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
@@ -173,7 +178,7 @@ function rest({ id }: Task): void {
 
 function bringUp(id: string): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, settings: false, review: null });
+  set({ open: id, settings: null, review: null });
   settle();
 }
 
@@ -203,7 +208,7 @@ export function save(patch: Partial<Settings>): void {
 }
 
 export function newTask(project = state.project): void {
-  set({ open: null, project, settings: false, review: null });
+  set({ open: null, project, settings: null, review: null });
   if (project && !state.boot?.problem) void warm(project);
 }
 
@@ -374,4 +379,5 @@ export async function review(): Promise<void> {
 
 export const closeReview = (): void => set({ review: null });
 export const toggleSide = (): void => set({ side: !state.side });
-export const toggleSettings = (): void => set({ settings: !state.settings, review: null });
+export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null });
+export const leaveSettings = (): void => set({ settings: null });

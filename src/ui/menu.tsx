@@ -1,7 +1,7 @@
 // A button with a menu above or below it. The browser does the work: `popover` closes it on a click outside or Esc,
 // and anchor positioning keeps it beside its button.
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
-import { Icon } from "./icons.tsx";
+import { Icon, type IconName } from "./icons.tsx";
 
 /** Up and down move between the entries, as in any menu. */
 function move(e: KeyboardEvent<HTMLElement>): void {
@@ -16,6 +16,7 @@ function move(e: KeyboardEvent<HTMLElement>): void {
 export function Menu({
   label,
   text,
+  icon,
   className = "",
   disabled = false,
   onOpen,
@@ -23,6 +24,7 @@ export function Menu({
 }: {
   label: string;
   text: ReactNode;
+  icon?: IconName;
   className?: string;
   disabled?: boolean;
   onOpen?: () => void;
@@ -42,6 +44,7 @@ export function Menu({
         popoverTarget={id}
         style={{ anchorName: anchor }}
       >
+        {icon && <Icon name={icon} size={15} />}
         {text}
         <Icon name="down" size={14} />
       </button>

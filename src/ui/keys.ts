@@ -1,0 +1,52 @@
+// The keyboard: one table for the window's shortcuts, the tooltips and the settings page that lists them.
+import { closeReview, front, interrupt, leaveSettings, newTask, openSettings, review, type State, toggleSide } from "./store.ts";
+import type { Word } from "./words.ts";
+
+export interface Shortcut {
+  name: Word;
+  /** As shown. "Ctrl" also answers to the command key of a Mac. */
+  keys: string[];
+  /** What it does anywhere in the window. Without it, the place where it works handles the key itself. */
+  run?: (s: State) => void;
+}
+
+export const ANYWHERE: Shortcut[] = [
+  { name: "新任务", keys: ["Ctrl", "N"], run: () => newTask() },
+  { name: "收起或展开侧栏", keys: ["Ctrl", "B"], run: (s) => !s.settings && toggleSide() },
+  {
+    name: "查看改动",
+    keys: ["Ctrl", "Shift", "D"],
+    run: (s) => (s.review ? closeReview() : front(s) && !s.settings && void review()),
+  },
+  { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
+];
+
+export const IN_TASK: Shortcut[] = [
+  { name: "发送", keys: ["Enter"] },
+  { name: "换行", keys: ["Shift", "Enter"] },
+  { name: "允许一次", keys: ["Ctrl", "Enter"] },
+  {
+    name: "停止",
+    keys: ["Esc"],
+    run: (s) => (s.settings ? leaveSettings() : front(s)?.thread.running && interrupt()),
+  },
+];
+
+const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
+  const key = keys.at(-1)!;
+  return (
+    (key === "Esc" ? "escape" : key.toLowerCase()) === e.key.toLowerCase() &&
+    (e.ctrlKey || e.metaKey) === keys.includes("Ctrl") &&
+    e.shiftKey === keys.includes("Shift") &&
+    !e.altKey
+  );
+};
+
+/** Run the shortcut for a key press, if there is one. An open menu, and typing in an input method, keep their keys. */
+export function press(e: KeyboardEvent, s: State): void {
+  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open")) return;
+  const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys));
+  if (!hit) return;
+  e.preventDefault();
+  hit.run!(s);
+}

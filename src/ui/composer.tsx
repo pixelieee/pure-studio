@@ -19,6 +19,7 @@ export function Composer({ state }: { state: State }): ReactNode {
     <div className="say">
       <textarea
         ref={box}
+        id="message"
         rows={1}
         className={task ? "" : "tall"}
         aria-label={t("消息")}
@@ -31,18 +32,14 @@ export function Composer({ state }: { state: State }): ReactNode {
         }}
       />
       <div className="bar">
-        {agent && (
-          <div className="picks">
-            <ModePicker agent={agent} />
-            <ModelPicker agent={agent} models={state.models} running={running} />
-          </div>
-        )}
+        {agent && <ModelPicker agent={agent} models={state.models} running={running} />}
         {state.trouble && (
           <span className="trouble cut" role="alert" title={state.trouble}>
             {state.trouble}
           </span>
         )}
         <span className="fill" />
+        {agent && <ModePicker agent={agent} />}
         <button
           type="button"
           className="send"

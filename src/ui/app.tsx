@@ -4,26 +4,29 @@ import { createRoot } from "react-dom/client";
 import { Asks } from "./asks.tsx";
 import { Composer } from "./composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
-import { Icon, IconButton } from "./icons.tsx";
+import { Icon, IconButton, type IconName } from "./icons.tsx";
+import { press } from "./keys.ts";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import { Review } from "./review.tsx";
 import { Welcome } from "./services.tsx";
-import { Settings } from "./settings.tsx";
+import { Settings, SettingsNav } from "./settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
-import { addProject, begin, front, newTask, review, type State, toggleSide, useStore } from "./store.ts";
+import { addProject, begin, front, newTask, now, review, type State, toggleSide, type, useStore } from "./store.ts";
 import { Talk } from "./talk.tsx";
-import { translator } from "./words.ts";
+import { translator, type Word } from "./words.ts";
 
 function Header({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const task = front(state);
+  const tools = !!state.boot?.settings.projects.length && !state.settings;
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
-      <div className={state.side ? "corner wide" : "corner"}>
-        {!!state.boot?.settings.projects.length && <IconButton name="side" label={t("侧栏（Ctrl+B）")} onClick={toggleSide} />}
-        {!state.side && !!state.boot?.settings.projects.length && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
+      <div className={state.side || state.settings ? "corner wide" : "corner"}>
+        {tools && <IconButton name="side" label={t("侧栏（Ctrl+B）")} onClick={toggleSide} />}
+        {!state.side && tools && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
       </div>
+      {state.settings && <span>{t("设置")}</span>}
       {task && !state.settings && (
         <>
           <span className="crumb">{baseName(task.project)}</span>
@@ -39,6 +42,13 @@ function Header({ state }: { state: State }): ReactNode {
 
 /** Nothing can be asked before there is a service to ask. */
 const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
+
+/** Ways to begin. A click writes one into the message box; it is not sent. */
+const IDEAS: [Word, IconName][] = [
+  ["带我看懂这个项目", "book"],
+  ["审查还没提交的改动", "eye"],
+  ["找一个不稳定的测试，查清原因", "find"],
+];
 
 function Fresh({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -57,38 +67,54 @@ function Fresh({ state }: { state: State }): ReactNode {
       </div>
     );
   return (
-    <div className="fresh">
+    <div className="fresh work">
       <h1>{t("接下来做什么")}</h1>
-      <div className="where">
-        <Icon name="folder" size={15} />
-        <Menu label={t("项目")} text={baseName(state.project ?? "")}>
-          {(close) => (
-            <>
-              {projects.map((p) => (
+      <div className="frame">
+        <div className="where">
+          <Menu label={t("项目")} text={baseName(state.project ?? "")} icon="folder">
+            {(close) => (
+              <>
+                {projects.map((p) => (
+                  <Entry
+                    key={p}
+                    name={baseName(p)}
+                    note={p}
+                    on={p === state.project}
+                    pick={() => {
+                      close();
+                      newTask(p);
+                    }}
+                  />
+                ))}
                 <Entry
-                  key={p}
-                  name={baseName(p)}
-                  note={p}
-                  on={p === state.project}
+                  name={t("打开文件夹")}
+                  on={false}
                   pick={() => {
                     close();
-                    newTask(p);
+                    void addProject();
                   }}
                 />
-              ))}
-              <Entry
-                name={t("打开文件夹")}
-                on={false}
-                pick={() => {
-                  close();
-                  void addProject();
-                }}
-              />
-            </>
-          )}
-        </Menu>
+              </>
+            )}
+          </Menu>
+        </div>
+        <Composer state={state} />
       </div>
-      <Composer state={state} />
+      <div className="ideas">
+        {IDEAS.map(([idea, icon]) => (
+          <button
+            key={idea}
+            type="button"
+            onClick={() => {
+              type(t(idea));
+              document.getElementById("message")?.focus();
+            }}
+          >
+            <Icon name={icon} />
+            {t(idea)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -103,7 +129,7 @@ function Stage({ state }: { state: State }): ReactNode {
         <p>{state.boot.problem}</p>
       </div>
     );
-  if (state.settings) return <Settings state={state} />;
+  if (state.settings) return <Settings state={state} page={state.settings} />;
   if (!task) return needsKey(state) ? <Welcome /> : <Fresh state={state} />;
   return (
     <>
@@ -130,25 +156,19 @@ function App(): ReactNode {
     document.documentElement.lang = lang;
   }, [lang]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      const run = { b: toggleSide, n: () => newTask() }[e.key.toLowerCase()];
-      if (!run) return;
-      e.preventDefault();
-      run();
-    };
+    const key = (e: KeyboardEvent) => press(e, now());
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const side = state.side && state.boot.settings.projects.length > 0 && !needsKey(state);
+  const side = !!state.settings || (state.side && state.boot.settings.projects.length > 0 && !needsKey(state));
   return (
     <WordsContext value={words}>
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">
-          <Sidebar state={state} />
+          {state.settings ? <SettingsNav page={state.settings} /> : <Sidebar state={state} />}
         </Motion>
         <main className={side ? "" : "full"}>
           <Stage state={state} />

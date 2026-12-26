@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import type { SessionMeta } from "../shared/protocol.ts";
 import { useWords } from "./context.ts";
 import { Icon, IconButton, Spinner } from "./icons.tsx";
-import { addProject, newTask, openSaved, type State, save, show, type Task, toggleSettings } from "./store.ts";
+import { addProject, newTask, openSaved, openSettings, type State, save, show, type Task } from "./store.ts";
 import { age } from "./words.ts";
 
 /** Saved tasks shown before "Earlier" is asked for. */
@@ -48,7 +48,7 @@ function Project({ state, path, now }: { state: State; path: string; now: number
         <IconButton name="plus" size={14} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       {open.toReversed().map((k) => (
-        <Open key={k.id} task={k} on={!state.settings && state.open === k.id} />
+        <Open key={k.id} task={k} on={state.open === k.id} />
       ))}
       {(all ? saved : saved.slice(0, RECENT)).map((s) => (
         <button key={s.id} type="button" className="row" onClick={() => void openSaved(s, path)}>
@@ -69,8 +69,8 @@ export function Sidebar({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const now = Date.now();
   return (
-    <nav>
-      <button type="button" className="row strong" aria-current={!state.open && !state.settings} onClick={() => newTask()}>
+    <nav aria-label={t("任务")}>
+      <button type="button" className="row strong" aria-current={!state.open} onClick={() => newTask()}>
         <Icon name="plus" />
         <span className="cut">{t("新任务")}</span>
         <kbd>Ctrl N</kbd>
@@ -83,7 +83,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
           {t("添加项目")}
         </button>
       </div>
-      <button type="button" className="row strong" aria-current={state.settings} onClick={toggleSettings}>
+      <button type="button" className="row strong" onClick={() => openSettings()}>
         <Icon name="gear" />
         {t("设置")}
       </button>

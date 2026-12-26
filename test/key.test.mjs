@@ -50,6 +50,7 @@ test("a service of one's own: its address, then one of its models", async () => 
   const later = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_KEYS: keys } });
   app = await app.close().then(() => later);
   await app.click("nav .row", "设置");
+  await app.click("nav .row", "模型服务");
   await app.see(".service", "已设置");
   await app.run("[...document.querySelectorAll('.service .plain')].at(-1).click()");
   await fill("name", "mine");
