@@ -8,6 +8,7 @@ import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
+import type { Packed } from "./tokens.ts";
 import { follow as followed, type Place, step, type Trail } from "./trail.ts";
 import { fold, look, type Tree, UNOPENED } from "./tree.ts";
 import { langOf, translator } from "./words.ts";
@@ -41,6 +42,10 @@ export interface Task {
   tab?: Tab;
   /** What the pane shows of the project's files. */
   tree: Tree;
+  /** Its conversation is being summarized, to make room. */
+  packing?: boolean;
+  /** What the last summary left. */
+  packed?: Packed;
 }
 
 /** What the pane beside a task can show. */
@@ -92,6 +97,8 @@ export interface State {
   trail: Trail;
   /** The session archived a moment ago, while that can be taken back at once. */
   gone: { session: string; title: string } | null;
+  /** This pure can summarize a conversation when it is asked to. */
+  packs: boolean;
 }
 
 let state: State = {
@@ -116,6 +123,7 @@ let state: State = {
   finding: false,
   trail: { past: [], here: { open: null, project: null, settings: null }, next: [] },
   gone: null,
+  packs: false,
 };
 /** No pane, and nothing left of what it showed. */
 const CLOSED = { tab: null, review: null, crew: null } as const;
@@ -161,7 +169,15 @@ async function warm(project: string): Promise<void> {
     const fresh = await stateOf(mine.id);
     if (spare === mine) set({ fresh });
   } catch {}
+  void probe(mine.id);
   set({ asked: true });
+}
+
+/** Whether this pure knows `compact`: one with no conversation has nothing to summarize, and says so when it does. */
+async function probe(id: string): Promise<void> {
+  if (state.packs || taskOf(id)) return;
+  const why = await window.studio.ask(id, { type: "compact" }).then(() => "", reason);
+  if (why === "nothing to compact yet") set({ packs: true });
 }
 
 /** Sessions of tasks that this window had open and put away. */
@@ -211,6 +227,9 @@ function onNews(news: TaskNews[]): void {
       };
     });
     const after = taskOf(n.task)!;
+    // A step ends with its result, and the numbers are those of the request before it.
+    if (after.live && n.lines.some((l) => l.kind === "event" && l.agent === "agent" && l.event.type === "tool_result"))
+      void measure(n.task);
     const notice = noticeOf(before.thread, after.thread);
     if (notice) window.studio.notify(n.task, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
     // Its first message is in, so it is saved.
@@ -286,7 +305,7 @@ const waking = new Map<string, Promise<void>>();
 
 /** End the processes of tasks that rest and are saved, but for the last few. */
 function settle(): void {
-  const idle = recent.map(taskOf).filter((t) => t?.live && t.id !== state.open && t.state?.session && !t.thread.running) as Task[];
+  const idle = recent.map(taskOf).filter((t) => t?.live && t.id !== state.open && restful(t)) as Task[];
   idle.slice(KEPT).forEach(rest);
 }
 
@@ -307,8 +326,55 @@ const stateOf = (id: string) => ask(id, { type: "state" });
 async function refresh(id: string): Promise<void> {
   try {
     const s = await stateOf(id);
-    change(id, (t) => ({ ...t, state: s, title: s.title || t.title }));
+    change(id, (t) => ({ ...t, state: sized(t.state, s), title: s.title || t.title }));
+    if (s.contextWindow === null) void measure(id);
   } catch {}
+}
+
+/** A process that read no model lists yet does not know the size of the window; it is the one we knew for the same model. */
+const sized = (before: AgentState | null, now: AgentState): AgentState =>
+  now.contextWindow === null && before?.model === now.model && before.provider === now.provider
+    ? { ...now, contextWindow: before.contextWindow }
+    : now;
+
+/** Tasks whose numbers are being read; true when they changed again meanwhile. */
+const measuring = new Map<string, boolean>();
+/** Tasks that were asked for the model lists, once each: these tell the size of the window. */
+const listed = new Set<string>();
+
+/** Read what the conversation has used, one request at a time however fast the steps come. */
+async function measure(id: string): Promise<void> {
+  if (!taskOf(id)) return;
+  if (measuring.has(id)) return void measuring.set(id, true);
+  do {
+    measuring.set(id, false);
+    try {
+      const s = await stateOf(id);
+      change(id, (t) => ({ ...t, state: t.state && { ...sized(t.state, s), title: t.state.title } }));
+      if (s.stats?.context && !taskOf(id)?.state?.contextWindow && !listed.has(id)) {
+        listed.add(id);
+        await window.studio.ask(id, { type: "models" });
+        measuring.set(id, true);
+      }
+    } catch {}
+  } while (measuring.get(id));
+  measuring.delete(id);
+}
+
+/** Summarize the conversation of a task, to make room in its context. */
+export async function compact(id: string): Promise<void> {
+  const task = taskOf(id);
+  if (!task || !restful(task)) return;
+  change(id, (t) => ({ ...t, packing: true }));
+  set({ trouble: "" });
+  try {
+    await awake(task);
+    const { after, state: s } = (await window.studio.ask(id, { type: "compact" })) as unknown as { after: number; state: AgentState };
+    change(id, (t) => ({ ...t, state: sized(t.state, s), ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }) }));
+  } catch (e) {
+    set({ trouble: reason(e) });
+  }
+  change(id, (t) => ({ ...t, packing: false }));
 }
 
 export async function addProject(): Promise<void> {
@@ -355,8 +421,8 @@ export async function rename(id: string, name: string): Promise<void> {
   }
 }
 
-/** Whether a task can be archived: it is saved, and nothing goes on in it. */
-export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running;
+/** Whether a task can be put away: it is saved, and nothing goes on in it. */
+export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running && !t.packing;
 
 const setArchived = (f: (ids: string[]) => string[]) => save({ archived: f(state.boot?.settings.archived ?? []) });
 
@@ -440,6 +506,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
       ],
     });
     show(id);
+    void measure(id);
   } catch (e) {
     set({ trouble: reason(e) });
     void window.studio.stop(id);
@@ -592,8 +659,9 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
   try {
     if (task) await awake(task);
     const next = await ask(id, { type: "set", ...patch });
-    if (taskOf(id)) change(id, (t) => ({ ...t, state: next }));
+    if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next) }));
     else set({ fresh: next });
+    if (next.contextWindow === null) void measure(id);
   } catch (e) {
     set({ trouble: reason(e) });
   }
@@ -643,7 +711,7 @@ export async function setUp(service: { provider: string; key?: string; api?: str
   set({ fresh, models: null });
   await loadProviders();
   // The other processes still have the old key; they read the new one when they start again.
-  for (const t of state.tasks) if (t.live && !t.thread.running && t.state?.session) rest(t);
+  for (const t of state.tasks) if (t.live && restful(t)) rest(t);
   return fresh.provider === service.provider;
 }
 
@@ -658,7 +726,7 @@ export function approve(task: string, ask: Ask, allow: boolean, more: { always?:
   // Allowing all edits is a mode of its own: show it.
   if (more.always)
     void stateOf(task).then(
-      (now) => change(task, (t) => ({ ...t, state: now })),
+      (now) => change(task, (t) => ({ ...t, state: sized(t.state, now) })),
       () => {},
     );
 }

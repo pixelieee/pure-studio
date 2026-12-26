@@ -6,6 +6,7 @@ import { ModelPicker, ModePicker, SwarmSwitch } from "./pickers.tsx";
 import { Quotes } from "./quote.tsx";
 import { addPictures, dropPicture, front, interrupt, type State, submit, type, unquote } from "./store.ts";
 import { Thumbs } from "./thumbs.tsx";
+import { Usage } from "./usage.tsx";
 
 export function Composer({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -73,6 +74,7 @@ export function Composer({ state }: { state: State }): ReactNode {
           </span>
         )}
         <span className="fill" />
+        {task && <Usage key={task.id} task={task} packs={state.packs} />}
         {agent && <SwarmSwitch agent={agent} running={running} />}
         {agent && <ModePicker agent={agent} />}
         <button

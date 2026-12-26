@@ -79,7 +79,9 @@ export const isTerminalKey = (e: KeyboardEvent): boolean => pressed(e, ["Ctrl", 
  * their keys.
  */
 export function press(e: KeyboardEvent, s: State): void {
-  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(":popover-open, dialog[open]")) return;
+  // A card that is only a hint holds no key but the one that closes it.
+  const holds = e.key === "Escape" ? ":popover-open, dialog[open]" : ":popover-open:not([popover=hint]), dialog[open]";
+  if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
   const hit = [...ANYWHERE, ...IN_TASK].find((k) => k.run && pressed(e, k.keys));
   if (!hit) return;
   e.preventDefault();
