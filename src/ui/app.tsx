@@ -1,29 +1,29 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
 import { type ReactNode, StrictMode, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { Asks } from "./asks.tsx";
-import { Checklist } from "./checklist.tsx";
-import { Composer } from "./composer.tsx";
+import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
-import { ContextMenu } from "./context-menu.tsx";
 import { Find } from "./find.tsx";
-import { Icon, IconButton, type IconName, Spinner } from "./icons.tsx";
 import { press } from "./keys.ts";
-import { Entry, Menu } from "./menu.tsx";
-import { Motion } from "./motion.tsx";
-import { SidePane } from "./pane.tsx";
-import { Count, total } from "./review.tsx";
-import { Welcome } from "./services.tsx";
+import { SidePane } from "./pane/pane.tsx";
+import { ContextMenu } from "./parts/context-menu.tsx";
+import { Icon, IconButton, type IconName, Spinner } from "./parts/icons.tsx";
+import { Entry, Menu } from "./parts/menu.tsx";
+import { Motion } from "./parts/motion.tsx";
+import { Count, total } from "./review/review.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
+import { Welcome } from "./settings/services.tsx";
 import { Settings } from "./settings/settings.tsx";
-import { baseName, Sidebar } from "./sidebar.tsx";
+import { baseName, Sidebar } from "./side/sidebar.tsx";
+import { Sea } from "./start/word.tsx";
 import { type } from "./state/messages.ts";
 import { begin } from "./state/news.ts";
 import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
 import { addProject, archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
 import { canGo, find, go, togglePane, toggleSide } from "./state/view.ts";
-import { Talk } from "./talk.tsx";
-import { Sea } from "./word.tsx";
+import { Asks } from "./talk/asks.tsx";
+import { Checklist } from "./talk/checklist.tsx";
+import { Talk } from "./talk/talk.tsx";
 import { langOf, translator, type Word } from "./words.ts";
 
 /** The name of the task in front, with what can be done to the whole task. */

@@ -1,10 +1,10 @@
 // The start of the window, and what comes from the agents by itself: their events, and the end of a turn.
 import type { FileChange, TaskNews } from "../../shared/bridge.ts";
-import { noticeOf } from "../notices.ts";
-import { follow, halted } from "../swarm.ts";
-import { apply, changed, ended } from "../thread.ts";
+import { follow, halted } from "../crew/swarm.ts";
+import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { marks } from "./marks.ts";
+import { noticeOf } from "./notices.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
 import { change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";

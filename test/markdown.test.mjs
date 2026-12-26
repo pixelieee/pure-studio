@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeOf, rows } from "../src/ui/diff.ts";
-import { blocks, inline } from "../src/ui/markdown.ts";
+import { changeOf, rows } from "../src/ui/review/diff.ts";
+import { blocks, inline } from "../src/ui/talk/markdown.ts";
 
 const plain = (parts) => parts.map((p) => p.text ?? plain(p.parts)).join("");
 

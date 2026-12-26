@@ -1,9 +1,9 @@
 // Ctrl+K: one box that finds a task in any project, archived ones too, and everything the window can do.
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
-import { Icon, type IconName } from "./icons.tsx";
+import { Icon, type IconName } from "./parts/icons.tsx";
 import { pagesFor } from "./settings/pages.ts";
-import { baseName } from "./sidebar.tsx";
+import { baseName } from "./side/sidebar.tsx";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { addProject, newTask, openSaved, show } from "./state/tasks.ts";

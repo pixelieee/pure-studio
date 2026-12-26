@@ -4,14 +4,14 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange } from "../../shared/bridge.ts";
 import type { Config } from "../../shared/config.ts";
 import type { AgentState, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
-import type { Hint } from "../hints.ts";
-import type { Note } from "../notes.ts";
-import type { Swarm } from "../swarm.ts";
-import type { Thread } from "../thread.ts";
-import type { Packed } from "../tokens.ts";
-import { follow as followed, type Trail } from "../trail.ts";
-import type { Tree } from "../tree.ts";
+import type { Packed } from "../compose/tokens.ts";
+import type { Swarm } from "../crew/swarm.ts";
+import type { Tree } from "../pane/tree.ts";
+import type { Note } from "../review/notes.ts";
+import type { Hint } from "../talk/hints.ts";
+import type { Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
+import { follow as followed, type Trail } from "./trail.ts";
 
 declare global {
   interface Window {

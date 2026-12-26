@@ -1,11 +1,10 @@
 // The settings, one page at a time. Only what works is listed.
 import { type ReactNode, useEffect, useRef } from "react";
+import { ModeMenu } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
 import { ANYWHERE, inTask, type Shortcut } from "../keys.ts";
-import { Entry, Menu } from "../menu.tsx";
-import { ModeMenu } from "../pickers.tsx";
-import { Services } from "../services.tsx";
-import { baseName } from "../sidebar.tsx";
+import { Entry, Menu } from "../parts/menu.tsx";
+import { baseName } from "../side/sidebar.tsx";
 import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
@@ -16,6 +15,7 @@ import { Hooks, InstructionFiles, Servers, Skills } from "./extensions.tsx";
 import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
 import { Group } from "./rows.tsx";
+import { Services } from "./services.tsx";
 
 function Access({ state }: { state: State }): ReactNode {
   const { t } = useWords();

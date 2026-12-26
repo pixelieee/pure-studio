@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { allCommitted, hintFor } from "../src/ui/hints.ts";
-import { EMPTY } from "../src/ui/thread.ts";
+import { allCommitted, hintFor } from "../src/ui/talk/hints.ts";
+import { EMPTY } from "../src/ui/talk/thread.ts";
 import { openApp } from "./window.mjs";
 
 const end = { kind: "end", id: 7, at: 1, took: 1, edited: true };

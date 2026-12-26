@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLACES, Slosh } from "../src/ui/slosh.ts";
+import { PLACES, Slosh } from "../src/ui/start/slosh.ts";
 
 /** Always the same small waves. */
 const chance = () => {

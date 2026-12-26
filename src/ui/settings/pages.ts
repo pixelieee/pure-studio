@@ -1,5 +1,5 @@
 // The table of the settings: the pages with their groups, and what can be searched for on each.
-import type { IconName } from "../icons.tsx";
+import type { IconName } from "../parts/icons.tsx";
 import type { Page } from "../state/state.ts";
 import type { T, Word } from "../words.ts";
 

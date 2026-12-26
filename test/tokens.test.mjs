@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cached, fullness, short } from "../src/ui/tokens.ts";
+import { cached, fullness, short } from "../src/ui/compose/tokens.ts";
 
 const agent = (context, contextWindow = 200_000) => ({ stats: { context }, contextWindow });
 

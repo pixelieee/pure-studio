@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rows } from "../src/ui/diff.ts";
-import { inOrder, messageOf, notesIn, place, wordsOf } from "../src/ui/notes.ts";
+import { rows } from "../src/ui/review/diff.ts";
+import { inOrder, messageOf, notesIn, place, wordsOf } from "../src/ui/review/notes.ts";
 
 const note = (id, kind, line, text, words, more) => ({ id, path: "src/a b.ts", kind, line, text, words, open: false, ...more });
 

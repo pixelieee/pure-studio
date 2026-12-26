@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { rows } from "../src/ui/diff.ts";
-import { Block, KINDS, Lexer, languageOf, rowsOf } from "../src/ui/lexer.ts";
+import { Block, KINDS, Lexer, languageOf, rowsOf } from "../src/ui/code/lexer.ts";
+import { rows } from "../src/ui/review/diff.ts";
 
 /** The pieces that have a colour, as "kind text". */
 const read = (name, text) => {

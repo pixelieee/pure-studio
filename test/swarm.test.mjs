@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALONE, at, CARD, follow, halted, plan, received, sending } from "../src/ui/swarm.ts";
+import { ALONE, at, CARD, follow, halted, plan, received, sending } from "../src/ui/crew/swarm.ts";
 
 let clock = 0;
 const ev = (agent, event) => ({ kind: "event", agent, time: ++clock, event });

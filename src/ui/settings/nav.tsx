@@ -1,7 +1,7 @@
 // The sidebar of the settings: a search, and the pages by group.
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
-import { Icon } from "../icons.tsx";
+import { Icon } from "../parts/icons.tsx";
 import type { Page } from "../state/state.ts";
 import { leaveSettings, openSettings } from "../state/view.ts";
 import { pagesFor, searched } from "./pages.ts";

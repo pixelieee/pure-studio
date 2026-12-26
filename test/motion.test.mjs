@@ -20,9 +20,15 @@ after(async () => {
 
 test("the sidebar leaves after its way out, and turns round when asked half-way", async () => {
   await app.see("nav");
+  // The page itself takes note: on a busy machine the way out can be over between two looks from here.
+  await app.run(`(() => {
+    window.left = false;
+    const look = () => { window.left ||= !!document.querySelector(".slide.leaving nav"); };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true });
+  })()`);
   await app.key("b", 2);
-  await app.see(".slide.leaving nav");
   await app.gone("nav");
+  assert.equal(await app.run("left"), true);
   await app.key("b", 2);
   await app.see(".slide:not(.leaving) nav");
   await app.key("b", 2);

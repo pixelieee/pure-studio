@@ -1,11 +1,11 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
-import { received, sending } from "../swarm.ts";
-import { type Place, step } from "../trail.ts";
-import { fold, look } from "../tree.ts";
+import { received, sending } from "../crew/swarm.ts";
+import { fold, look } from "../pane/tree.ts";
 import { firstMark, marks } from "./marks.ts";
 import { ask } from "./processes.ts";
 import { CLOSED, change, front, type Page, type Pane, reason, type State, set, state, type Tab, type Task, taskOf } from "./state.ts";
 import { newTask, show, suggest } from "./tasks.ts";
+import { type Place, step } from "./trail.ts";
 
 /** Whether a task works in a project, so that its files are not to be touched. */
 export const busy = (s: State, project: string): boolean => s.tasks.some((t) => t.project === project && t.thread.running);

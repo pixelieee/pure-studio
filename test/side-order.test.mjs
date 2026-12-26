@@ -1,9 +1,9 @@
 // The order of the sidebar's rows: what is news stands on top, and nothing moves under the user's hand.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { order } from "../src/ui/side-order.ts";
-import { ALONE } from "../src/ui/swarm.ts";
-import { EMPTY } from "../src/ui/thread.ts";
+import { ALONE } from "../src/ui/crew/swarm.ts";
+import { order } from "../src/ui/side/side-order.ts";
+import { EMPTY } from "../src/ui/talk/thread.ts";
 
 const settings = { projects: ["a", "b"], pinned: [], archived: [] };
 const meta = (id, updated) => ({ id, cwd: "a", title: id, model: "m", updated });

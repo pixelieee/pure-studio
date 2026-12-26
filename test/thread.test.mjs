@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { asked, leftOver, replied, unanswered } from "../src/ui/asides.ts";
-import { noticeOf } from "../src/ui/notices.ts";
-import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
-import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
-import { gist } from "../src/ui/todos.ts";
-import { transcript } from "../src/ui/transcript.ts";
+import { noticeOf } from "../src/ui/state/notices.ts";
+import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
+import { quotesOf, withQuotes } from "../src/ui/talk/quotes.ts";
+import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/talk/thread.ts";
+import { gist } from "../src/ui/talk/todos.ts";
+import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });

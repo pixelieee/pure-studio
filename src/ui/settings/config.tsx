@@ -2,9 +2,9 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Config, Setting } from "../../shared/config.ts";
 import type { Effort } from "../../shared/protocol.ts";
+import { EFFORTS, ModelList, short } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
-import { Menu } from "../menu.tsx";
-import { EFFORTS, ModelList, short } from "../pickers.tsx";
+import { Menu } from "../parts/menu.tsx";
 import { loadModels, saveConfig, setNextModel } from "../state/settings.ts";
 import type { State } from "../state/state.ts";
 import type { Word } from "../words.ts";

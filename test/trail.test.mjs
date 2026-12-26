@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { follow, step } from "../src/ui/trail.ts";
+import { follow, step } from "../src/ui/state/trail.ts";
 
 const task = (open) => ({ open, project: "p", settings: null });
 const fresh = (project = "p") => ({ open: null, project, settings: null });

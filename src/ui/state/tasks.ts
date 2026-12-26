@@ -1,10 +1,10 @@
 // The tasks and projects of the sidebar: open, name, pin, put away and bring back.
 import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
-import { allCommitted, hintFor } from "../hints.ts";
-import { ALONE } from "../swarm.ts";
-import { apply, EMPTY } from "../thread.ts";
-import { fullness } from "../tokens.ts";
-import { UNOPENED } from "../tree.ts";
+import { fullness } from "../compose/tokens.ts";
+import { ALONE } from "../crew/swarm.ts";
+import { UNOPENED } from "../pane/tree.ts";
+import { allCommitted, hintFor } from "../talk/hints.ts";
+import { apply, EMPTY } from "../talk/thread.ts";
 import { marks } from "./marks.ts";
 import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";

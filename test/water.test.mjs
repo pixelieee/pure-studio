@@ -13,5 +13,5 @@ test("the water of the new-task page is the logo's, and so is the shape of the w
     assert.doesNotMatch(day, /url\(#k\)/, "without the word");
   }
   const shape = / d="([^"]+)"/.exec(/<path fill="url\(#k\)[^>]*>/.exec(logo)[0])[1];
-  assert.ok(fs.readFileSync("src/ui/word.tsx", "utf8").includes(shape));
+  assert.ok(fs.readFileSync("src/ui/start/word.tsx", "utf8").includes(shape));
 });

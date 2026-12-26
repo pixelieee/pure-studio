@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { causeOf, remediesFor } from "../src/ui/failures.ts";
-import { noticeOf } from "../src/ui/notices.ts";
-import { apply, EMPTY } from "../src/ui/thread.ts";
+import { noticeOf } from "../src/ui/state/notices.ts";
+import { causeOf, remediesFor } from "../src/ui/talk/failures.ts";
+import { apply, EMPTY } from "../src/ui/talk/thread.ts";
 import { openApp } from "./window.mjs";
 
 test("the cause is told only from what the service said", () => {

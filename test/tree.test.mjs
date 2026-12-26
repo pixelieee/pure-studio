@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fold, fullPath, look, UNOPENED, within } from "../src/ui/tree.ts";
+import { fold, fullPath, look, UNOPENED, within } from "../src/ui/pane/tree.ts";
 
 test("a path an agent writes becomes a path in the project, or none", () => {
   const w = "C:\\work\\app";

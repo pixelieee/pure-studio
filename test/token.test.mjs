@@ -1,7 +1,7 @@
 // What in the message box is taken for the beginning of a file's name, and what is put in its place.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { endOf, mention, tokenAt } from "../src/ui/token.ts";
+import { endOf, mention, tokenAt } from "../src/ui/compose/token.ts";
 
 const at = (text) => {
   const caret = text.indexOf("|");

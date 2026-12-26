@@ -1,9 +1,9 @@
 // What the pages of the settings are made of: groups of rows, a choice, a switch.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
-import { IconButton } from "../icons.tsx";
-import { Entry, Menu } from "../menu.tsx";
-import { Seg } from "../seg.tsx";
+import { IconButton } from "../parts/icons.tsx";
+import { Entry, Menu } from "../parts/menu.tsx";
+import { Seg } from "../parts/seg.tsx";
 
 /** Rows that belong together. `foot`: what to know about all of them, only where the rows do not say it. */
 export function Group({ title, foot, children }: { title?: string; foot?: string; children: ReactNode }): ReactNode {

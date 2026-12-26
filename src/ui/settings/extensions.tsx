@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Hook, Instructions, Server, Skill } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
-import { Motion } from "../motion.tsx";
+import { Motion } from "../parts/motion.tsx";
 import type { Word } from "../words.ts";
 import { useAgent } from "./agent.ts";
 import { Group, Reveal } from "./rows.tsx";

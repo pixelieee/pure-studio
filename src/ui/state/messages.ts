@@ -1,10 +1,11 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
-import { asked, leftOver, replied, unanswered } from "../asides.ts";
-import { forAgent, MOST, picturesOf } from "../pictures.ts";
-import { withQuotes } from "../quotes.ts";
-import { ALONE } from "../swarm.ts";
-import { type Ask, answered, EMPTY, ended, sent } from "../thread.ts";
-import { UNOPENED } from "../tree.ts";
+
+import { ALONE } from "../crew/swarm.ts";
+import { UNOPENED } from "../pane/tree.ts";
+import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
+import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
+import { withQuotes } from "../talk/quotes.ts";
+import { type Ask, answered, EMPTY, ended, sent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";

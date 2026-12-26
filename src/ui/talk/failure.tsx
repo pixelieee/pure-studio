@@ -1,0 +1,87 @@
+// A task that went wrong: what happened in a plain sentence, the original words for who wants them, and what can be done.
+import { type ReactNode, useState } from "react";
+import { Models } from "../compose/pickers.tsx";
+import { useWords } from "../context.ts";
+import { Icon } from "../parts/icons.tsx";
+import { Menu } from "../parts/menu.tsx";
+import { Motion } from "../parts/motion.tsx";
+import { goOn } from "../state/messages.ts";
+import { compact, loadModels } from "../state/settings.ts";
+import { front, restful, type State, type Task, useStore } from "../state/state.ts";
+import { newTask } from "../state/tasks.ts";
+import { openSettings } from "../state/view.ts";
+import { causeOf, type Remedy, remediesFor } from "./failures.ts";
+import type { Item } from "./thread.ts";
+
+type Note = Extract<Item, { kind: "note" }>;
+
+/** `note` is a failure of the model service, or the end of the agent's process. */
+export function Failure({ note }: { note: Note }): ReactNode {
+  const { t } = useWords();
+  const [open, setOpen] = useState(false);
+  const cause = note.note === "failed" ? causeOf(note.detail) : null;
+  return (
+    <div className="failure">
+      <div className="wrong">
+        <p className="note bad" role="alert">
+          <Icon name="alert" size={15} />
+          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "失败了"))}
+        </p>
+        <Remedies note={note} />
+        {cause && (
+          <button type="button" className="words" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t("详情")}
+          </button>
+        )}
+      </div>
+      {!cause && note.detail && <p className="original">{note.detail}</p>}
+      <Motion on={open} kind="grow">
+        <p className="original mono">{note.detail}</p>
+      </Motion>
+    </div>
+  );
+}
+
+/** Only for the last thing that happened, while nothing runs. */
+function Remedies({ note }: { note: Note }): ReactNode {
+  const state = useStore();
+  const task = front(state);
+  if (!task || task.thread.items.at(-1) !== note || !(restful(task) || task.packing)) return null;
+  const cause = note.note === "failed" ? causeOf(note.detail) : null;
+  // The agent's process is no matter of the model.
+  const all = note.note === "ended" ? (["go-on"] as const) : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
+  return (
+    <div className="remedies">
+      {all.map((r) => (
+        <Offer key={r} remedy={r} task={task} state={state} />
+      ))}
+    </div>
+  );
+}
+
+function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: State }): ReactNode {
+  const { t } = useWords();
+  const button = (text: string, onClick: () => void) => (
+    <button type="button" disabled={!!task.packing} onClick={onClick}>
+      {text}
+    </button>
+  );
+  switch (remedy) {
+    case "go-on":
+      return button(t("继续"), () => void goOn(task.id));
+    case "key":
+      return button(t(task.state?.provider ? "更换密钥" : "模型服务"), () => openSettings("models"));
+    case "compact":
+      return button(t(task.packing ? "正在压缩对话" : "压缩对话"), () => void compact(task.id));
+    case "new-task":
+      return button(t("新任务"), () => newTask(task.project));
+    case "model":
+      return (
+        task.state && (
+          <Menu label={t("换个模型")} text={t("换个模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
+            {(close) => <Models agent={task.state!} models={state.models} close={close} only />}
+          </Menu>
+        )
+      );
+  }
+}
