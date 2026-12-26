@@ -46,6 +46,8 @@ export interface Task {
   packing?: boolean;
   /** What the last summary left. */
   packed?: Packed;
+  /** The key, the model or the conversation was changed since it failed. */
+  mended?: boolean;
 }
 
 /** What the pane beside a task can show. */
@@ -226,12 +228,15 @@ function onNews(news: TaskNews[]): void {
         unread: t.unread || (finished && state.open !== t.id),
       };
     });
+    // What was mended before this failure did not help.
+    if (before.thread.running && !taskOf(n.task)!.thread.running) change(n.task, (t) => ({ ...t, mended: outdated.has(t.id) }));
     const after = taskOf(n.task)!;
     // A step ends with its result, and the numbers are those of the request before it.
     if (after.live && n.lines.some((l) => l.kind === "event" && l.agent === "agent" && l.event.type === "tool_result"))
       void measure(n.task);
     const notice = noticeOf(before.thread, after.thread);
-    if (notice) window.studio.notify(n.task, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
+    const t = translator(langOf(state.boot));
+    if (notice) window.studio.notify(n.task, `${t(notice.what)} · ${after.title}`, notice.says ? t(notice.says) : notice.detail);
     // Its first message is in, so it is saved.
     if (after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) {
       // Known at once: should the process die now, the conversation can still be opened.
@@ -300,6 +305,8 @@ const KEPT = 2;
 let recent: string[] = [];
 /** Processes we asked to end, until they have. */
 const resting = new Map<string, Promise<void>>();
+/** Tasks that ran when a key was changed: their process has the old one until it starts again. */
+const outdated = new Set<string>();
 /** Processes on their way back. */
 const waking = new Map<string, Promise<void>>();
 
@@ -370,7 +377,12 @@ export async function compact(id: string): Promise<void> {
   try {
     await awake(task);
     const { after, state: s } = (await window.studio.ask(id, { type: "compact" })) as unknown as { after: number; state: AgentState };
-    change(id, (t) => ({ ...t, state: sized(t.state, s), ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }) }));
+    change(id, (t) => ({
+      ...t,
+      state: sized(t.state, s),
+      ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }),
+      mended: true,
+    }));
   } catch (e) {
     set({ trouble: reason(e) });
   }
@@ -594,6 +606,25 @@ export async function submit(): Promise<void> {
   window.studio.send(id, message);
 }
 
+/**
+ * Let a task that failed go on. What the user said and every finished step are in its conversation already, so that
+ * sending the message again would say it twice: the agent is told to continue. What is being typed stays.
+ */
+export async function goOn(id: string): Promise<void> {
+  const task = taskOf(id);
+  if (!task || !restful(task)) return;
+  const text = translator(langOf(state.boot))("继续");
+  set({ trouble: "" });
+  mark(task);
+  change(id, (t) => ({ ...t, thread: sent(t.thread, text) }));
+  try {
+    await awake(task);
+    window.studio.send(id, { type: "prompt", content: text });
+  } catch (e) {
+    change(id, (t) => ({ ...t, thread: ended(t.thread, reason(e)) }));
+  }
+}
+
 /** This agent is from before `aside`: a message sent while it works waits its turn. */
 let silent = false;
 let asideCount = 0;
@@ -628,7 +659,8 @@ async function interject(task: Task, text: string, pictures: readonly string[]):
 
 /** Make sure that a task has its process, with its saved conversation and the choices made for it. */
 function awake(task: Task): Promise<void> {
-  if (task.live) return Promise.resolve();
+  if (task.live && !task.thread.running && outdated.delete(task.id)) rest(task);
+  else if (task.live) return Promise.resolve();
   const revive = async () => {
     await resting.get(task.id);
     await window.studio.start(task.id, task.project);
@@ -659,7 +691,7 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
   try {
     if (task) await awake(task);
     const next = await ask(id, { type: "set", ...patch });
-    if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next) }));
+    if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next), mended: t.mended || !!patch.model }));
     else set({ fresh: next });
     if (next.contextWindow === null) void measure(id);
   } catch (e) {
@@ -711,7 +743,10 @@ export async function setUp(service: { provider: string; key?: string; api?: str
   set({ fresh, models: null });
   await loadProviders();
   // The other processes still have the old key; they read the new one when they start again.
-  for (const t of state.tasks) if (t.live && restful(t)) rest(t);
+  for (const t of state.tasks)
+    if (t.live && restful(t)) rest(t);
+    else if (t.live) outdated.add(t.id);
+  set({ tasks: state.tasks.map((t) => ({ ...t, mended: true })) });
   return fresh.provider === service.provider;
 }
 

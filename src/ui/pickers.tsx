@@ -98,7 +98,8 @@ export function ModelList({
   );
 }
 
-function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+/** The models to choose from, and how hard the chosen one thinks. */
+export function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
   const { t } = useWords();
   if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
   const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);

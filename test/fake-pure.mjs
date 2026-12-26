@@ -92,10 +92,12 @@ function prompt(content, images = []) {
     process.stderr.write("out of luck\n");
     process.exit(3);
   }
+  // "fail: openai: 401 …" fails with these words.
   if (content.includes("fail")) {
+    const message = /fail: (.+)/.exec(content)?.[1] ?? "no such model";
     running = false;
-    say({ type: "failure", message: "no such model" });
-    out({ type: "error", message: "no such model", retryable: false });
+    say({ type: "failure", message });
+    out({ type: "error", message, retryable: false });
     return;
   }
   if (content.includes("think")) {
