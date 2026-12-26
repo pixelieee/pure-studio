@@ -167,11 +167,15 @@ test("the search runs commands too, and its keys stay in it", async () => {
 });
 
 test("a row at rest under the pointer shows its whole name and project", async () => {
-  const [x, y] = await app.run(
-    "(() => { const r = document.querySelector('nav .line').getBoundingClientRect(); return [r.x + 60, r.y + 15]; })()",
-  );
-  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-  await app.see(".peek:popover-open b");
+  // The task has just ended, and the rows may still find their places: the pointer follows the first one.
+  let step = 0;
+  await app.until("the card", async () => {
+    const [x, y] = await app.run(
+      "(() => { const r = document.querySelector('nav .line').getBoundingClientRect(); return [r.x + 60, r.y + 15]; })()",
+    );
+    await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + (step++ % 2), y });
+    return app.run("!!document.querySelector('.peek:popover-open b')");
+  });
   assert.equal(
     await app.run("document.querySelector('.peek b').textContent"),
     await app.run("document.querySelector('nav .line .cut').textContent"),
