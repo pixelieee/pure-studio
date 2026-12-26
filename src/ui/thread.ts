@@ -17,6 +17,8 @@ export interface Step {
 export type Item =
   | { kind: "user"; id: number; text: string }
   | { kind: "text"; id: number; text: string }
+  /** What the model thought. `took` is 0 while it still thinks. */
+  | { kind: "thought"; id: number; text: string; began: number; took: number }
   | { kind: "steps"; id: number; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
   | { kind: "end"; id: number; took: number; edited: boolean; files?: FileChange[] };
@@ -56,6 +58,8 @@ export const EMPTY: Thread = { items: [], asks: [], queued: [], running: false, 
 
 /** The most of a tool's output kept for the fold: its end, where commands say how they went. */
 const OUTPUT = 8000;
+/** The most of one thought that is kept. */
+const THOUGHT = 40_000;
 const LEAD = "agent";
 
 const textOf = (c: string | { type: string; text?: string }[]): string =>
@@ -94,7 +98,14 @@ const STOPS: Record<string, Note> = {
   blocked: "refused",
 };
 
-function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread {
+/** The next word or step ends a thought. */
+function thoughtOver(t: Thread, time: number): Thread {
+  const end = last(t);
+  return end?.kind === "thought" && !end.took ? swapLast(t, { ...end, took: Math.max(1, time - end.began) }) : t;
+}
+
+function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Thread {
+  const t = agent === LEAD && e.type !== "thinking" ? thoughtOver(before, time) : before;
   // Workers and sub-agents: the window shows what they ask; their own steps belong to the swarm view.
   if (e.type === "approval_request")
     return {
@@ -120,6 +131,11 @@ function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread 
       const fresh = e.steer ? {} : { began: time, edited: false };
       return add({ ...t, ...fresh, queued, running: true }, { kind: "user", text });
     }
+    case "thinking":
+      if (!e.delta) return t;
+      return end?.kind === "thought" && !end.took
+        ? swapLast(t, { ...end, text: (end.text + e.delta).slice(-THOUGHT) })
+        : add(t, { kind: "thought", text: e.delta, began: time, took: 0 });
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
     case "tool_call": {
@@ -145,7 +161,7 @@ function onEvent(t: Thread, e: AgentEvent, agent: string, time: number): Thread 
       return stop(add(noted, { kind: "end", took: t.began && time ? time - t.began : 0, edited: t.edited }));
     }
     default:
-      return t; // thinking, and types newer than this window
+      return t; // types newer than this window
   }
 }
 
@@ -194,7 +210,7 @@ export function turns(items: readonly Item[]): Turn[] {
     const turn = out.at(-1)!;
     if (item.kind === "user") turn.user = item;
     else if (item.kind === "end") turn.end = item;
-    else if (item.kind === "text") turn.answer.push(item);
+    else if (item.kind === "text" || (item.kind === "thought" && turn.answer.length)) turn.answer.push(item);
     else if (item.kind === "note" && item.note !== "retry") turn.notes.push(item);
     else {
       turn.work.push(...turn.answer, item);

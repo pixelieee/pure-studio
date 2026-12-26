@@ -1,10 +1,11 @@
 // The conversation: what was said, what the agent did (folded), and how each task ended.
-import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
+import { Rail } from "./rail.tsx";
 import { Count, FileName, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
@@ -71,6 +72,28 @@ function Steps({ steps }: { steps: Step[] }): ReactNode {
   );
 }
 
+/** A thought: its last lines while it goes on, one line afterwards. */
+function Thought({ text, took, live }: { text: string; took: number; live: boolean }): ReactNode {
+  const { t, lang } = useWords();
+  const [open, setOpen] = useState(false);
+  if (live)
+    return (
+      <div className="thought live">
+        <Prose text={text} live />
+      </div>
+    );
+  return (
+    <div>
+      <Fold text={took > 1 ? t("想了") + duration(took, lang) : t("思考")} open={open} toggle={() => setOpen(!open)} />
+      <Motion on={open} kind="grow">
+        <div className="thought">
+          <Prose text={text} />
+        </div>
+      </Motion>
+    </div>
+  );
+}
+
 const Fold = ({ text, open, toggle }: { text: string; open: boolean; toggle: () => void }): ReactNode => (
   <button type="button" className="fold" onClick={toggle} aria-expanded={open}>
     <span>{text}</span>
@@ -83,6 +106,8 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
   switch (item.kind) {
     case "text":
       return <Prose text={item.text} live={live} />;
+    case "thought":
+      return <Thought text={item.text} took={item.took} live={live} />;
     case "steps":
       return <Steps steps={item.steps} />;
     case "note":
@@ -133,7 +158,7 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
 /** One thing asked and what came of it. While it runs all of it shows; then the work folds and the answer stays. */
 const TurnView = memo(
   function TurnView({ turn, live }: { turn: Turn; live: boolean }): ReactNode {
-    const { lang } = useWords();
+    const { t, lang } = useWords();
     const [open, setOpen] = useState(false);
     const { user, work, answer, notes, end } = turn;
     const steps = work.flatMap((i) => (i.kind === "steps" ? i.steps : []));
@@ -142,17 +167,17 @@ const TurnView = memo(
     return (
       <>
         {user && <p className="mine">{user.text}</p>}
-        {!live && steps.length > 0 && (
+        {!live && work.length > 0 && (
           <Fold
-            text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang)}
+            text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang) || t("过程")}
             open={open}
             toggle={() => setOpen(!open)}
           />
         )}
-        <Motion on={live || open || !steps.length} kind="grow">
+        <Motion on={live || open} kind="grow">
           <div className="work">
             {work.map((i) => (
-              <Row key={i.id} item={i} live={false} />
+              <Row key={i.id} item={i} live={live && !last && i === work.at(-1)} />
             ))}
           </div>
         </Motion>
@@ -208,39 +233,80 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
   const [seen] = useState(thread.next);
   const { items, queued, running, asks } = thread;
   const all = useMemo(() => turns(items), [items]);
+  const column = useRef<HTMLDivElement>(null);
+  const [here, setHere] = useState(0);
+  /** Turns are in order, so the one at the top is found by halving. */
+  const look = () => {
+    if (pinned.current) return setHere(all.length - 1); // at the end the last one counts, however short
+    const list = column.current!.children;
+    const top = box.current!.scrollTop + 120;
+    let [from, to] = [0, all.length - 1];
+    while (from < to) {
+      const mid = Math.ceil((from + to) / 2);
+      if ((list[mid] as HTMLElement).offsetTop <= top) from = mid;
+      else to = mid - 1;
+    }
+    setHere(from);
+  };
+  const go = useCallback((i: number) => {
+    const b = box.current!;
+    const turn = column.current!.children[i];
+    if (!turn) return;
+    pinned.current = false;
+    // A long way is not scrolled through: only its last screen moves.
+    const way = turn.getBoundingClientRect().top - b.getBoundingClientRect().top;
+    if (Math.abs(way) > 1.5 * b.clientHeight) b.scrollTop += way - Math.sign(way) * b.clientHeight;
+    turn.scrollIntoView({ block: "start", behavior: "smooth" });
+    // Turns that came into view on the way have their real height only now, so the place is set once more. The jump
+    // above ends a scroll too; and a reader who takes over is left alone.
+    const over = new AbortController();
+    const { signal } = over;
+    const settle = () => {
+      const off = turn.getBoundingClientRect().top - b.getBoundingClientRect().top;
+      if (Math.abs(off) > b.clientHeight / 2) return;
+      over.abort();
+      turn.scrollIntoView({ block: "start" });
+    };
+    b.addEventListener("scrollend", settle, { signal });
+    for (const taken of ["wheel", "pointerdown", "keydown"]) addEventListener(taken, () => over.abort(), { signal });
+  }, []);
   // Stay at the end while the reader is there; leave them alone when they scrolled up.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the conversation grows
   useLayoutEffect(() => {
     if (pinned.current && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [items, queued, asks]);
   return (
-    <div
-      className="talk scroll"
-      ref={box}
-      onScroll={(e) => {
-        const b = e.currentTarget;
-        pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
-      }}
-    >
-      <div className="column">
-        {all.map((turn, i) => (
-          <div key={turn.id} className={turn.id < seen ? "item" : "item rise"}>
-            <TurnView turn={turn} live={running && i === all.length - 1} />
-          </div>
-        ))}
-        {running && !asks.length && <Now thread={thread} />}
-        {(items.length ? queued : []).map((q, i) => (
-          <p key={i} className="mine waiting">
-            {q}
-            <span>{t("排队中")}</span>
-          </p>
-        ))}
-        {!items.length &&
-          queued.map((q) => (
-            <p key={q} className="mine">
+    <div className="view">
+      <Rail said={all.map((turn) => turn.user?.text ?? "")} here={here} go={go} />
+      <div
+        className="talk scroll"
+        ref={box}
+        onScroll={(e) => {
+          const b = e.currentTarget;
+          pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
+          look();
+        }}
+      >
+        <div className="column" ref={column}>
+          {all.map((turn, i) => (
+            <div key={turn.id} className={turn.id < seen ? "item" : "item rise"}>
+              <TurnView turn={turn} live={running && i === all.length - 1} />
+            </div>
+          ))}
+          {running && !asks.length && <Now thread={thread} />}
+          {(items.length ? queued : []).map((q, i) => (
+            <p key={i} className="mine waiting">
               {q}
+              <span>{t("排队中")}</span>
             </p>
           ))}
+          {!items.length &&
+            queued.map((q) => (
+              <p key={q} className="mine">
+                {q}
+              </p>
+            ))}
+        </div>
       </div>
     </div>
   );

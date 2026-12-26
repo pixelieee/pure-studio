@@ -594,7 +594,126 @@ kbd {
   display: flex;
   flex-direction: column;
 }
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container-type: inline-size;
+}
+/* One tick for each message, in the margin; the words come out beside it. */
+.rail {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  top: 50%;
+  width: auto;
+  max-height: 70%;
+  padding: 0;
+  gap: 0;
+  transform: translateY(-50%);
+}
+.rail button {
+  position: relative;
+  flex: 0 1 14px;
+  min-height: 3px;
+  width: 26px;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+}
+.rail button::before {
+  content: "";
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink3);
+  opacity: 0.45;
+  transition:
+    width var(--quick),
+    opacity var(--quick),
+    background-color var(--quick);
+}
+.rail button:hover::before,
+.rail [aria-current="true"]::before {
+  width: 20px;
+  background: var(--ink);
+  opacity: 1;
+}
+.rail span {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  width: max-content;
+  max-width: 320px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  font-size: 13px;
+  line-height: 20px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity var(--menu),
+    transform var(--menu),
+    visibility var(--menu);
+  pointer-events: none;
+}
+.rail button:hover span,
+.rail button:focus-visible span {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+.rail button:active {
+  transform: none;
+}
+@container (max-width: 860px) {
+  .rail {
+    display: none;
+  }
+}
+.thought {
+  margin-top: 6px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.thought .prose {
+  font-size: 14px;
+  line-height: 23px;
+  gap: 8px;
+  color: var(--ink3);
+}
+.thought .chip {
+  background: var(--soft);
+  color: inherit;
+}
+.rail button:focus-visible {
+  outline: none;
+}
+/* While it goes on: the last lines, and what is older fades out above them. */
+.thought.live {
+  max-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 48px);
+}
+.thought.live .prose {
+  flex: none;
+}
 .talk {
+  position: relative;
   scrollbar-gutter: stable both-edges;
   flex: 1;
   min-height: 0;
@@ -610,6 +729,7 @@ kbd {
 }
 /* Rows out of sight are not laid out or drawn, so a long conversation costs what is on screen. */
 .item {
+  scroll-margin-top: 24px;
   content-visibility: auto;
   contain-intrinsic-size: auto 240px;
   display: flex;

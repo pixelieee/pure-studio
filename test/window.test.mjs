@@ -188,3 +188,25 @@ test("a way to begin is written into the message box, not sent", async () => {
   assert.equal(await app.run("document.activeElement.tagName"), "TEXTAREA");
   await app.see("h1", "What's next?");
 });
+
+test("the rail leads back to what was said, in a conversation of any length", async () => {
+  await app.click("nav .row", "New task");
+  for (const [i, words] of ["which one", "long", "which two", "which three"].entries()) {
+    await app.type(words);
+    await app.key("Enter");
+    await app.run(
+      `new Promise(r => { const look = () => document.querySelectorAll('.end').length > ${i} ? r() : requestAnimationFrame(look); look(); })`,
+    );
+  }
+  await app.see(".rail [aria-current=true]", "which");
+  const landed = (i) =>
+    app.run(`new Promise(r => { let last = null, same = 0; const look = () => {
+      const top = Math.round(document.querySelectorAll('.column > .item')[${i}].getBoundingClientRect().top - document.querySelector('.talk').getBoundingClientRect().top);
+      same = top === last ? same + 1 : 0; last = top;
+      same > 10 ? r(top) : requestAnimationFrame(look);
+    }; look(); })`);
+  await app.click(".rail button", "long");
+  const top = await landed(1);
+  assert.ok(Math.abs(top - 24) < 8, `it stopped at ${top}`);
+  await app.see(".rail [aria-current=true]", "long");
+});

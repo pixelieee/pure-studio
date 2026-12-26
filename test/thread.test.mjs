@@ -149,3 +149,18 @@ test("a turn is what was said, the work, and the words after it", () => {
     ],
   );
 });
+
+test("a thought ends with the next word, and folds with the work", () => {
+  const lines = [
+    ev(user("go"), "agent", 1000),
+    ev({ type: "thinking", delta: "first " }, "agent", 1000),
+    ev({ type: "thinking", delta: "this" }, "agent", 2000),
+    ev({ type: "thinking", delta: "a worker's" }, "agent/w1", 2500),
+  ];
+  const going = apply(EMPTY, lines);
+  assert.deepEqual(going.items[1], { kind: "thought", id: 2, text: "first this", began: 1000, took: 0 });
+  const t = apply(going, [ev({ type: "text", delta: "done" }, "agent", 4000)]);
+  assert.equal(t.items[1].took, 3000);
+  const [turn] = turns(t.items);
+  assert.deepEqual([turn.work.length, turn.answer[0].text], [1, "done"]);
+});

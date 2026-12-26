@@ -50,6 +50,16 @@ function prompt(content) {
     out({ type: "error", message: "no such model", retryable: false });
     return;
   }
+  if (content.includes("think")) {
+    for (const part of [
+      "配置坏了就启动不了。先看它怎么读。\n\n",
+      "`load` 里直接 `JSON.parse`，没有保护，坏文件会抛错。\n\n",
+      "两种办法：调用的地方各自接住，或者在 `load` 里统一处理。调用的地方有四处，统一处理更省事，也不会漏。\n\n",
+      "缺字段的情况也要管：把默认值铺在下面，再盖上读到的值。",
+    ])
+      say({ type: "thinking", delta: part });
+    return;
+  }
   if (content.includes("long")) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
@@ -60,6 +70,8 @@ function prompt(content) {
   }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
+  say({ type: "thinking", delta: "配置坏了就启动不了。" });
+  say({ type: "thinking", delta: "先看它怎么读。" });
   text("先看一下现在怎么读配置。");
   say({ type: "tool_call", id: "1", name: "read", input: { path: "src/config.ts" } });
   say({ type: "tool_result", id: "1", name: "read", output: "export const a = 1;", isError: false });
