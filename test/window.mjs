@@ -9,6 +9,8 @@ import electron from "electron";
 
 /** `motion`: leave the animations on, for a test about them; the others do not wait for any. */
 export async function openApp({ agent, settings = {}, env = {}, motion = false }) {
+  // Electron would tell this in a box on the user's screen and wait there.
+  if (!fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
   const data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
   fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
   const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;

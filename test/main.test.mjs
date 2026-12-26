@@ -108,6 +108,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
     checkSettings({ projects: [here, here, "relative", 3], theme: "pink", lang: "en", archived: ["a", 1, "a"], pinned: "a" }),
     {
       projects: [here],
+      folded: [],
       theme: "system",
       lang: "en",
       archived: ["a"],
