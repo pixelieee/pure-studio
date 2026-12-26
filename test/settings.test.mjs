@@ -178,13 +178,13 @@ test("the agent's own settings are changed through it, and it says when it refus
   }
   await app.click(".setting button", "Remove");
   await app.gone(".setting .mono");
-  await app.click("nav .row", "Model services");
-  await app.click(".setting .pick", "fake-1");
+  await app.click("nav .row", "Agents");
+  await app.click(".setting .pick", "fake-1 · High");
   await app.click(".menu .entry", "Fake 2");
   await app.see(".setting .pick", "Fake 2");
   await app.click(".setting .pick", "Fake 2");
   await app.click(".menu .entry", "fake-1");
-  await app.see(".setting", "Effort");
+  await app.see(".setting .pick", "fake-1 · High");
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {

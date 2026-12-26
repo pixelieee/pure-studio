@@ -120,6 +120,7 @@ test("a skill is switched off by its name, and a new one is asked of the agent",
 
 test("the user's instructions are written in the window, and stay", async () => {
   await app.click("nav .row", "指令文件");
+  await app.see(".own");
   await app.is("document.querySelector('.own').value", "");
   await app.run("document.querySelector('.own').focus()");
   await app.call("Input.insertText", { text: "用中文回答。" });

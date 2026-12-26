@@ -18,7 +18,7 @@ function Pairs({ title, pairs, set }: { title: Word; pairs: readonly Pair[]; set
       {rows.map((p, i) => (
         <div key={i}>
           <input
-            aria-label={t("名称")}
+            aria-label={`${t(title)} ${t("名称")}`}
             className="mono"
             value={p.name}
             readOnly={p.kept}

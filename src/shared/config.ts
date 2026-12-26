@@ -66,6 +66,8 @@ export interface Hook {
   command: string | string[];
   shell?: string;
   name?: string;
+  timeout?: number;
+  onFailure?: string;
   /** Files of the project that the command runs. */
   scripts?: string[];
   status: "runs" | "off" | "pending" | "listed";

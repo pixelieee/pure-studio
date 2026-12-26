@@ -24,7 +24,15 @@ const EVENTS: Record<string, Word> = {
 /** Those that are about a tool, and so can be for some tools only. */
 const ABOUT_TOOLS = ["PreToolUse", "PostToolUse", "PostToolUseFailure"];
 
-type Written = Pick<Hook, "event" | "matcher" | "command" | "shell">;
+type Written = Pick<Hook, "event" | "matcher" | "command" | "shell" | "name" | "timeout" | "onFailure">;
+
+/** What the form does not ask about, as it is. */
+const kept = ({ shell, name, timeout, onFailure }: Hook): Partial<Written> => ({
+  ...(shell && { shell }),
+  ...(name && { name }),
+  ...(timeout && { timeout }),
+  ...(onFailure && { onFailure }),
+});
 
 /** `was`: the hook as it is, when one is changed. */
 function HookForm({
@@ -49,8 +57,7 @@ function HookForm({
     if (!command.trim() || busy) return;
     setBusy(true);
     const some = ABOUT_TOOLS.includes(event) && matcher.trim();
-    if (await save({ event, command: command.trim(), ...(some && { matcher: some }), ...(was?.shell && { shell: was.shell }) }))
-      return close();
+    if (await save({ event, command: command.trim(), ...(some && { matcher: some }), ...(was && kept(was)) })) return close();
     setBusy(false);
     setTried(true);
   };
