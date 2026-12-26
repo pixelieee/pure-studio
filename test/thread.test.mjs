@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { asked, replied, unanswered } from "../src/ui/asides.ts";
+import { asked, leftOver, replied, unanswered } from "../src/ui/asides.ts";
 import { noticeOf } from "../src/ui/notices.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
@@ -238,4 +238,11 @@ test("the user is told when a task needs them, is done or failed, and not when t
     detail: "no route",
   });
   assert.equal(noticeOf(thread(), thread({ running: false, items: [text, note("interrupted", "plain")] })), null);
+});
+
+test("a message that no task takes in any more stays above what is said next", () => {
+  const over = ended(replied(asked({ ...EMPTY, running: true }, 1, "and tests"), 1, "On it."));
+  const t = leftOver(replied(asked(EMPTY, 1, "and tests"), 1, "On it."), 1);
+  assert.deepEqual([t.asides, t.items.map((i) => [i.text, i.reply])], [[], [["and tests", "On it."]]]);
+  assert.equal(leftOver(over, 1), over);
 });

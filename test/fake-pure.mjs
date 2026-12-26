@@ -52,12 +52,16 @@ const list = (id, ...steps) => {
   say({ type: "tool_result", id, name: "checklist", output: "Shown.", isError: false });
 };
 
+function save() {
+  const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
+  if (store) fs.writeFileSync(path.join(store, `${meta.id}.json`), JSON.stringify(meta));
+}
+
 function prompt(content, images = []) {
   running = true;
   state.session ??= `p${process.pid}`;
   state.title ||= content.slice(0, 40);
-  const meta = { id: state.session, cwd: process.cwd(), title: state.title, model: `fake/${state.model}`, updated: Date.now() };
-  if (store) fs.writeFileSync(path.join(store, `${meta.id}.json`), JSON.stringify(meta));
+  save();
   const seen = images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
   say({ type: "user", content: seen.length ? [...seen, ...(content ? [{ type: "text", text: content }] : [])] : content });
   if (content.includes("shot")) {
@@ -216,6 +220,7 @@ input.on("line", (line) => {
       return reply({ type: "sessions", cwd: m.cwd ?? process.cwd(), sessions: m.cwd ? elsewhere : sessions });
     case "rename":
       state.title = m.title;
+      if (state.session) save();
       return reply(state);
     case "open": {
       const meta = sessions.find((s) => s.id === m.id);
