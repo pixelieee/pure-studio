@@ -773,6 +773,67 @@ kbd {
   margin: 0 -8px;
   padding: 0 8px;
 }
+/* Quoted words: small above the message they belong to. */
+.quoted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  color: var(--ink3);
+  font-size: 13.5px;
+  line-height: 21px;
+}
+.quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 0;
+}
+.quotes > div {
+  height: 32px;
+  padding: 0 3px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  background: var(--hov);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.quotes .cut {
+  flex: 1;
+}
+.quotes .round {
+  width: 26px;
+  height: 26px;
+}
+/* The button beside a selection. */
+.quote {
+  position: absolute;
+  z-index: 2;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--raise);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  transform: translateX(-50%);
+}
+.quote:hover {
+  background: linear-gradient(var(--hov), var(--hov)), var(--raise);
+}
+.quote:active {
+  transform: translateX(-50%) scale(0.97);
+}
 .mine {
   align-self: flex-end;
   max-width: 82%;

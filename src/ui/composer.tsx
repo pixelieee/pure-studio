@@ -3,7 +3,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "./context.ts";
 import { Icon } from "./icons.tsx";
 import { ModelPicker, ModePicker } from "./pickers.tsx";
-import { front, interrupt, type State, submit, type } from "./store.ts";
+import { Quotes } from "./quote.tsx";
+import { front, interrupt, type State, submit, type, unquote } from "./store.ts";
 
 export function Composer({ state }: { state: State }): ReactNode {
   const { t } = useWords();
@@ -14,9 +15,12 @@ export function Composer({ state }: { state: State }): ReactNode {
   const running = !!task?.thread.running;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task came to the front
   useEffect(() => box.current?.focus(), [state.open]);
-  const stop = running && !draft.trim();
+  const quotes = task?.quotes ?? [];
+  const empty = !draft.trim() && !quotes.length;
+  const stop = running && empty;
   return (
     <div className="say">
+      <Quotes quotes={quotes} drop={unquote} />
       <textarea
         ref={box}
         id="message"
@@ -45,7 +49,7 @@ export function Composer({ state }: { state: State }): ReactNode {
           className="send"
           aria-label={t(stop ? "停止" : "发送")}
           title={t(stop ? "停止" : "发送")}
-          disabled={!stop && !draft.trim()}
+          disabled={!stop && empty}
           onClick={() => (stop ? interrupt() : void submit())}
         >
           {stop ? <span className="square" /> : <Icon name="up" />}

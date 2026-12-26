@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
@@ -163,4 +164,13 @@ test("a thought ends with the next word, and folds with the work", () => {
   assert.equal(t.items[1].took, 3000);
   const [turn] = turns(t.items);
   assert.deepEqual([turn.work.length, turn.answer[0].text], [1, "done"]);
+});
+
+test("quotes go out at the head of a message and are found there again", () => {
+  const quotes = ["one\n\ntwo lines", "another"];
+  const message = withQuotes(quotes, "why?\n> mine");
+  assert.equal(message, "> one\n> \n> two lines\n\n> another\n\nwhy?\n> mine");
+  assert.deepEqual(quotesOf(message), { quotes, text: "why?\n> mine" });
+  assert.deepEqual(quotesOf(withQuotes(["only"], "")), { quotes: ["only"], text: "" });
+  assert.deepEqual(quotesOf("a > b"), { quotes: [], text: "a > b" });
 });

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
+import { withQuotes } from "./quotes.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
@@ -22,6 +23,8 @@ export interface Task {
   /** It finished while another task was in front. */
   unread: boolean;
   draft: string;
+  /** Words of the conversation that go out with the next message. */
+  quotes: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
 }
@@ -320,7 +323,10 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
     const thread = { ...apply(EMPTY, lines), running: false };
     set({
-      tasks: [...state.tasks, { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", files: null }],
+      tasks: [
+        ...state.tasks,
+        { id, project, title: meta.title, thread, state: s, live: true, unread: false, draft: "", quotes: [], files: null },
+      ],
     });
     show(id);
   } catch (e) {
@@ -334,20 +340,28 @@ export const type = (text: string): void => {
   else set({ draft: text });
 };
 
+/** Take words of the task in front into its next message, once each. */
+export const quote = (text: string): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, quotes: [...t.quotes.filter((q) => q !== text), text] }));
+};
+export const unquote = (i: number): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.toSpliced(i, 1) }));
+};
+
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
   const now = front(state);
-  const text = (now ? now.draft : state.draft).trim();
+  const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
   if (!text) return;
   set({ trouble: "" });
   if (now) {
     if (!now.thread.running) mark(now);
-    change(now.id, (t) => ({ ...t, draft: "", thread: sent(t.thread, text) }));
+    change(now.id, (t) => ({ ...t, draft: "", quotes: [], thread: sent(t.thread, text) }));
     try {
       await awake(now);
       window.studio.send(now.id, { type: "prompt", content: text });
     } catch (e) {
-      change(now.id, (t) => ({ ...t, draft: text, thread: ended(t.thread, reason(e)) }));
+      change(now.id, (t) => ({ ...t, draft: now.draft, quotes: now.quotes, thread: ended(t.thread, reason(e)) }));
     }
     return;
   }
@@ -363,7 +377,7 @@ export async function submit(): Promise<void> {
     draft: "",
     tasks: [
       ...state.tasks,
-      { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "", files: null },
+      { id, project, title, thread: sent(EMPTY, text), state: fresh, live: true, unread: false, draft: "", quotes: [], files: null },
     ],
   });
   bringUp(id);

@@ -156,6 +156,22 @@ test("a task of an earlier window is there again, with its model", async () => {
   }
 });
 
+test("selected words can be quoted in the next message", async () => {
+  await start("which to quote");
+  await app.see(".end");
+  await app.run(
+    "getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))",
+  );
+  await app.click(".quote", "引用");
+  await app.gone(".quote");
+  await app.see(".quotes .cut", "fake-1");
+  await app.type("which again");
+  await app.key("Enter");
+  await app.gone(".quotes");
+  await app.see(".mine .quoted", "fake-1");
+  await app.see(".mine", "which again");
+});
+
 test("a task can be renamed, archived, found again and brought back", async () => {
   await start("which name");
   await app.see(".end");

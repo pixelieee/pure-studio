@@ -35,6 +35,8 @@ const EN = {
   搜索: "Search",
   搜索任务和命令: "Search tasks and commands",
   命令: "Commands",
+  引用: "Quote",
+  去掉引用: "Remove quote",
   改名: "Rename",
   归档: "Archive",
   已归档: "Archived",

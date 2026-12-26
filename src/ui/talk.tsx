@@ -5,6 +5,8 @@ import { useWords } from "./context.ts";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
+import { QuoteButton, Said } from "./quote.tsx";
+import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
 import { Count, FileName, total } from "./review.tsx";
 import { review } from "./store.ts";
@@ -166,7 +168,11 @@ const TurnView = memo(
     const last = answer.at(-1);
     return (
       <>
-        {user && <p className="mine">{user.text}</p>}
+        {user && (
+          <p className="mine">
+            <Said message={user.text} />
+          </p>
+        )}
         {!live && work.length > 0 && (
           <Fold
             text={end?.took ? (lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang) : tally(steps, lang) || t("过程")}
@@ -227,6 +233,7 @@ function Now({ thread }: { thread: Thread }): ReactNode {
 
 export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNode {
   const { t } = useWords();
+  const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   // What was there when the task came to the front stands still; what arrives after that moves in.
@@ -276,8 +283,9 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
     if (pinned.current && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [items, queued, asks]);
   return (
-    <div className="view">
-      <Rail said={all.map((turn) => turn.user?.text ?? "")} here={here} go={go} />
+    <div className="view" ref={view}>
+      <QuoteButton within={view} />
+      <Rail said={all.map((turn) => (turn.user ? quotesOf(turn.user.text).text || turn.user.text : ""))} here={here} go={go} />
       <div
         className="talk scroll"
         ref={box}
@@ -296,14 +304,14 @@ export const Talk = memo(function Talk({ thread }: { thread: Thread }): ReactNod
           {running && !asks.length && <Now thread={thread} />}
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">
-              {q}
+              <Said message={q} />
               <span>{t("排队中")}</span>
             </p>
           ))}
           {!items.length &&
             queued.map((q) => (
               <p key={q} className="mine">
-                {q}
+                <Said message={q} />
               </p>
             ))}
         </div>
