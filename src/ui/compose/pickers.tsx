@@ -50,11 +50,12 @@ export function ModeMenu({
         {...(icon ? { icon: sign } : {})}
       >
         {(close) =>
-          MODES.map(([mode, title, note]) => (
+          MODES.map(([mode, title, note, sign]) => (
             <Entry
               key={mode}
               name={t(title)}
-              note={t(note)}
+              icon={sign}
+              tip={t(note)}
               on={mode === now}
               pick={() => {
                 close();

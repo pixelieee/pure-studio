@@ -73,7 +73,7 @@ test("swarm is turned on in the menu of the plus, stands in the box, and is turn
   await app.see(".now", "npm test");
   await app.is("document.querySelector('.swarm').disabled", true);
   await app.click(".adds");
-  await app.is("[...document.querySelectorAll('.adds + .menu .entry')].map(e => e.textContent).join()", "图片,文件");
+  await app.see(".adds + .menu .entry:disabled", "Swarm");
   await app.key("Escape");
   await app.click(".send");
   await app.see(".note", "已停止");
@@ -198,7 +198,8 @@ test("an older pure still works: no checklist, and a message waits its turn", as
   try {
     await older.see(".pick", "fake-1");
     await older.click(".adds");
-    await older.is("[...document.querySelectorAll('.adds + .menu .entry')].map(e => e.textContent).join()", "图片,文件");
+    await older.see(".adds + .menu .entry", "图片或文件");
+    await older.gone(".adds + .menu .entry", "Swarm");
     await older.key("Escape");
     await older.type("wait");
     await older.key("Enter");

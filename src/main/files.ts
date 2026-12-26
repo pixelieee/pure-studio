@@ -27,6 +27,15 @@ const inside = (root: string, file: string): boolean => {
 };
 
 /**
+ * How a message names a file or folder: by its path in the project, or by its whole path when it lies elsewhere or there
+ * is no project (""). A folder ends with a "/".
+ */
+export function nameOf(project: string, place: string): string {
+  const name = (project && inside(project, place) ? path.relative(project, place) || "." : place).split(path.sep).join("/");
+  return fs.statSync(place, { throwIfNoEntry: false })?.isDirectory() ? `${name}/` : name;
+}
+
+/**
  * The real path of something in a project. Throws when it lies outside, or a link on the way leads outside. The words
  * of the path are checked first, so that a path to another machine is never even looked up.
  */

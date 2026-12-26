@@ -14,9 +14,12 @@ const read = (file: Blob): Promise<string> =>
     reader.readAsDataURL(file);
   });
 
+/** Whether a model can look at it. A drawing in words is read as a file. */
+export const isPicture = (file: File): boolean => file.type.startsWith("image/") && file.type !== "image/svg+xml";
+
 /** Pictures among files, ready to send; what is no picture, or can't be read, is left out. */
 export async function picturesOf(files: Iterable<File>): Promise<string[]> {
-  const all = [...files].filter((f) => f.type.startsWith("image/"));
+  const all = [...files].filter(isPicture);
   const read = await Promise.all(all.map((f) => ready(f).catch(() => "")));
   return read.filter(Boolean);
 }

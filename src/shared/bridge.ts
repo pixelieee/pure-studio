@@ -199,6 +199,10 @@ export interface Bridge {
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;
+  /** How to name a file or folder that the user dropped or chose: by its path in the project, else by its whole path. */
+  pathOf(project: string, file: File): Promise<string>;
+  /** Ask for a folder to name in a message, starting in the project; "" when dismissed. */
+  pickFolder(project: string): Promise<string>;
   /** Files of a project whose path fits some letters, the best first, a few at most. With "" the changed ones come first. */
   findFiles(project: string, text: string): Promise<string[]>;
 }

@@ -1,8 +1,8 @@
 // The menu of a right click on something of ours: a task, a project. One menu for the window, drawn where the click
 // was, or under the button that opens it as well. Text and pictures have the system's own menu (src/main/text-menu.ts).
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Icon, type IconName } from "./icons.tsx";
-import { move } from "./menu.tsx";
+import type { IconName } from "./icons.tsx";
+import { Entry, move } from "./menu.tsx";
 import { pressed } from "./press.ts";
 
 /** An entry, or null for a line between groups. `off`: why it can't be done now. While the menu is open its keys act on what it is for. */
@@ -96,11 +96,14 @@ export function ContextMenu(): ReactNode {
     >
       {actions.map((a, i) =>
         a ? (
-          <button key={a.name} type="button" role="menuitem" className="entry" disabled={!!a.off} onClick={() => take(a.pick)}>
-            {a.icon && <Icon name={a.icon} size={15} />}
-            {a.name}
-            {(a.off || a.keys) && <span className="also">{a.off || a.keys}</span>}
-          </button>
+          <Entry
+            key={a.name}
+            name={a.name}
+            {...(a.icon && { icon: a.icon })}
+            also={a.keys}
+            off={a.off || false}
+            pick={() => take(a.pick)}
+          />
         ) : (
           <hr key={`line${i}`} />
         ),

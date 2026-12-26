@@ -124,14 +124,8 @@
   transform-origin: top left;
   outline: none;
 }
-.menu.context .entry {
-  justify-content: flex-start;
-}
-.menu.context .icon {
-  color: var(--ink3);
-}
-/* At the right of an entry: its keys, or why it can't be done now. */
-.menu.context .also {
+/* At the right of an entry: its keys or its value, or why it can't be done now. */
+.entry .also {
   margin-left: auto;
   padding-left: 20px;
   flex: none;
@@ -147,6 +141,17 @@
 }
 .pick[data-menu] {
   background: var(--hov);
+}
+/* A second menu, beside the entry it belongs to; its first entry stands level with that one. */
+.menu.beyond {
+  margin: -6px 9px;
+  width: 232px;
+  position-area: right span-bottom;
+  position-try-fallbacks:
+    right span-top,
+    left span-bottom,
+    left span-top;
+  transform-origin: top left;
 }
 .menu hr {
   margin: 5px 10px;

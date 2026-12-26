@@ -2,14 +2,13 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
-import { Entry, Menu } from "../parts/menu.tsx";
-import { addPictures, dropPicture, interrupt, submit, type } from "../state/messages.ts";
-import { configure } from "../state/settings.ts";
+import { dropPicture, interrupt, submit, type } from "../state/messages.ts";
 import { front, type State } from "../state/state.ts";
 import { Quotes } from "../talk/quote.tsx";
 import { Thumbs } from "../talk/thumbs.tsx";
+import { Adds, addFiles } from "./adds.tsx";
 import { commandsFor } from "./commands.ts";
-import { useOffers, write } from "./offers.tsx";
+import { useOffers } from "./offers.tsx";
 import { ModelPicker, ModePicker, SwarmOn } from "./pickers.tsx";
 import { Usage } from "./usage.tsx";
 
@@ -25,24 +24,18 @@ export function Composer({ state }: { state: State }): ReactNode {
   const quotes = task?.quotes ?? [];
   const pictures = task ? task.pictures : state.pictures;
   const empty = !draft.trim() && !quotes.length && !pictures.length;
-  const files = useRef<HTMLInputElement>(null);
   const stop = running && empty;
   const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
   const offers = useOffers(box, place, commandsFor(state, t), () => void submit());
-  /** As if "@" was typed: at the caret, as a word of its own. */
-  const nameFile = () => {
-    const { value, selectionStart: at, selectionEnd: end } = box.current!;
-    write(box.current!, at, end, /[\w.+/-]$/.test(value.slice(0, at)) ? " @" : "@");
-  };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop pictures on; the button does the same
+    // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop files on; the button does the same
     <div
       className="say"
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
         e.preventDefault();
-        void addPictures(e.dataTransfer.files);
+        void addFiles(box.current!, place.project, e.dataTransfer.files);
       }}
     >
       <Quotes key={state.open} quotes={quotes} />
@@ -67,7 +60,7 @@ export function Composer({ state }: { state: State }): ReactNode {
         onPaste={(e) => {
           if (!e.clipboardData.files.length) return;
           e.preventDefault();
-          void addPictures(e.clipboardData.files);
+          void addFiles(e.currentTarget, place.project, e.clipboardData.files);
         }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || offers.key(e)) return;
@@ -81,50 +74,7 @@ export function Composer({ state }: { state: State }): ReactNode {
       />
       {offers.list}
       <div className="bar">
-        <Menu label={t("添加")} icon="plus" bare className="adds">
-          {(close) => (
-            <>
-              <Entry
-                name={t("图片")}
-                on={false}
-                pick={() => {
-                  close();
-                  files.current?.click();
-                }}
-              />
-              <Entry
-                name={t("文件")}
-                on={false}
-                pick={() => {
-                  close();
-                  nameFile();
-                }}
-              />
-              {agent?.swarm !== undefined && !running && (
-                <Entry
-                  name={t("Swarm")}
-                  note={t("由多个 agent 分工完成")}
-                  on={agent.swarm}
-                  pick={() => {
-                    close();
-                    void configure({ swarm: !agent.swarm });
-                  }}
-                />
-              )}
-            </>
-          )}
-        </Menu>
-        <input
-          ref={files}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            void addPictures(e.target.files ?? []);
-            e.target.value = "";
-          }}
-        />
+        <Adds box={box} project={place.project} task={task} agent={agent ?? null} look={offers.look} />
         {agent && <ModelPicker agent={agent} models={state.models} next={task?.next} />}
         {state.trouble && (
           <span className="trouble cut" role="alert" title={state.trouble}>

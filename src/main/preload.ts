@@ -44,6 +44,8 @@ const bridge: Bridge = {
     ipcRenderer.on("news", on);
     return () => ipcRenderer.off("news", on);
   },
+  pathOf: (project, file) => ipcRenderer.invoke("pathOf", project, webUtils.getPathForFile(file)),
+  pickFolder: (project) => ipcRenderer.invoke("pickFolder", project),
   findFiles: (project, text) => ipcRenderer.invoke("findFiles", project, text),
 };
 contextBridge.exposeInMainWorld("studio", bridge);

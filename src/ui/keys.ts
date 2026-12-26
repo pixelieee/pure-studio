@@ -105,6 +105,7 @@ export const ON_TASK: Shortcut[] = [
 export const IN_TASK: Shortcut[] = [
   { name: "发送", keys: ["Enter"] },
   { name: "换行", keys: ["Shift", "Enter"] },
+  { name: "图片或文件", keys: ["Ctrl", "U"], when: (s) => !s.settings, run: () => document.getElementById("files")?.click() },
   { name: "引用文件", keys: ["@"] },
   { name: "使用命令", keys: ["/"] },
   { name: "允许一次", keys: ["Ctrl", "Enter"] },
@@ -123,7 +124,7 @@ export const inTask = (enter: Settings["enter"]): Shortcut[] =>
     : IN_TASK.map((k) => (k.name === "发送" ? { ...k, keys: ["Ctrl", "Enter"] } : k.name === "换行" ? { ...k, keys: ["Enter"] } : k));
 
 /** The keys of a shortcut, for beside its name. */
-export const keysOf = (name: Word): string => [...ANYWHERE, ...ON_TASK].find((k) => k.name === name)?.keys.join("+") ?? "";
+export const keysOf = (name: Word): string => [...ANYWHERE, ...ON_TASK, ...IN_TASK].find((k) => k.name === name)?.keys.join("+") ?? "";
 
 /** A tooltip with the keys that do the same. */
 export const hintOf = (label: string, name: Word, lang: "zh" | "en"): string =>

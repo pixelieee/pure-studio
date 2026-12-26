@@ -20,7 +20,7 @@ import type { Boot, Shown } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
-import { listFolder, placeIn, readFile } from "./files.ts";
+import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
@@ -253,6 +253,12 @@ handle("takeBack", (dir, back) => {
   return inTurn(() => undo.takeBack(cwd, id));
 });
 const finder = new Finder();
+handle("pathOf", (dir, place) => nameOf(dir === "" ? "" : project(dir), text(place)));
+handle("pickFolder", async (dir) => {
+  const root = project(dir);
+  const picked = !window || aside ? null : await dialog.showOpenDialog(window, { defaultPath: root, properties: ["openDirectory"] });
+  return picked?.filePaths[0] ? nameOf(root, picked.filePaths[0]) : "";
+});
 handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
 handle("aboutCommit", (dir, files, since) => {
   if (!Array.isArray(files)) throw new Error("expected files");

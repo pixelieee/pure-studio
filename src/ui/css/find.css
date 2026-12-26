@@ -110,19 +110,30 @@ input.name:focus {
 }
 .entry {
   width: 100%;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
+.entry .icon {
+  color: var(--ink3);
+}
+/* An open second menu does not turn the signs of its entry. */
+.entry[aria-expanded="true"] > .icon {
+  transform: none;
+}
+.entry[aria-checked="true"] > .icon:last-child {
+  color: var(--ink);
+}
 .entry:hover,
+.entry[aria-expanded="true"],
 .entry:focus-visible {
   background: var(--hov);
   outline: none;
 }
-.entry span {
+.entry .says {
+  flex: 1;
   min-width: 0;
 }
 .entry small {

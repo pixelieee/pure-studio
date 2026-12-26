@@ -133,7 +133,7 @@ test("a click chooses, a click elsewhere closes, and the button offers files too
   await fresh();
   await app.type("a");
   await app.click(".adds");
-  await app.click(".menu .entry", "文件");
+  await app.click(".menu .entry", "提及文件");
   await app.is(text, "a @");
   await app.see(".offers .hit", "README.md");
   await app.run("document.querySelector('#message').blur()");

@@ -1,16 +1,23 @@
 // A button with a menu above or below it. The browser does the work: `popover` closes it on a click outside or Esc,
-// and anchor positioning keeps it beside its button.
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+// and anchor positioning keeps it beside its button. An entry may open a second menu at its side.
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons.tsx";
 
-/** Up and down move between the entries, as in any menu. */
+/** Up and down move between the entries, as in any menu. Those of a second menu are not among them. */
 export function move(e: KeyboardEvent<HTMLElement>): void {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   e.preventDefault();
-  const all = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input")];
+  const menu = e.currentTarget;
+  const all = [...menu.querySelectorAll<HTMLElement>("button:not(:disabled), input")].filter((b) => b.closest("[popover]") === menu);
   const at = all.indexOf(document.activeElement as HTMLElement);
   all.at((at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1)) % all.length)?.focus();
 }
+
+const useAnchor = (): { id: string; anchor: string } => {
+  const id = useId();
+  return { id, anchor: `--m${id.replace(/\W/g, "")}` };
+};
+const closeMenu = (id: string): void => document.getElementById(id)?.hidePopover();
 
 /** `children` draws the entries, only while the menu is open; it gets the call that closes it. */
 export function Menu({
@@ -33,8 +40,7 @@ export function Menu({
   onOpen?: () => void;
   children: (close: () => void) => ReactNode;
 }): ReactNode {
-  const id = useId();
-  const anchor = `--m${id.replace(/\W/g, "")}`;
+  const { id, anchor } = useAnchor();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -59,26 +65,152 @@ export function Menu({
         style={{ positionAnchor: anchor }}
         onKeyDown={move}
         onBeforeToggle={(e) => {
+          if (e.target !== e.currentTarget) return; // a second menu in this one
           const opens = e.newState === "open";
           setOpen(opens);
           if (opens) onOpen?.();
         }}
       >
-        {open && children(() => document.getElementById(id)?.hidePopover())}
+        {open && children(() => closeMenu(id))}
       </div>
     </>
   );
 }
 
-/** One entry of a menu; the chosen one carries a mark. */
-export function Entry({ name, note, on, pick }: { name: string; note?: string; on: boolean; pick: () => void }): ReactNode {
+/** What an entry looks like: its icon, its name, and quiet at the right what else there is to say. */
+function Row({
+  name,
+  icon,
+  note,
+  also,
+  end,
+}: {
+  name: ReactNode;
+  icon?: IconName;
+  note?: string;
+  also?: ReactNode;
+  end?: IconName;
+}): ReactNode {
   return (
-    <button type="button" role="menuitemradio" aria-checked={on} className="entry" onClick={pick}>
-      <span>
+    <>
+      {icon && <Icon name={icon} size={15} />}
+      <span className="says">
         {name}
         {note && <small>{note}</small>}
       </span>
-      {on && <Icon name="ok" />}
+      {also && <span className="also">{also}</span>}
+      {end && <Icon name={end} size={15} />}
+    </>
+  );
+}
+
+/**
+ * One entry of a menu. With `on` it is one of several choices, or a switch, and the chosen one carries a mark. `also`: its
+ * keys, or its value; `off`: it can't be done now, and why where a word says it. `tip` says more to who asks for it, `note` always.
+ */
+export function Entry({
+  name,
+  icon,
+  note,
+  also,
+  tip,
+  on,
+  off = false,
+  pick,
+}: {
+  name: string;
+  icon?: IconName;
+  note?: string;
+  also?: ReactNode;
+  tip?: string;
+  on?: boolean;
+  off?: string | boolean;
+  pick: () => void;
+}): ReactNode {
+  return (
+    <button
+      type="button"
+      {...(on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on })}
+      className="entry"
+      title={tip}
+      disabled={!!off}
+      onClick={pick}
+    >
+      <Row
+        name={name}
+        {...(icon && { icon })}
+        {...(note && { note })}
+        also={typeof off === "string" ? off : also}
+        {...(on && { end: "ok" as const })}
+      />
     </button>
+  );
+}
+
+/** How long the pointer has to stay, and may be gone, before a second menu opens or closes; in ms. */
+const ENTER = 90;
+const LEAVE = 220;
+
+/** An entry with a menu at its side: by the pointer, by a click or by →. ← and Esc lead back. */
+export function More({ name, icon, children }: { name: string; icon: IconName; children: ReactNode }): ReactNode {
+  const { id, anchor } = useAnchor();
+  const [open, setOpen] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  const side = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const soon = (on: boolean) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => side.current?.togglePopover(on), on ? ENTER : LEAVE);
+  };
+  const enter = () => {
+    side.current?.togglePopover(true);
+    // Its entries are drawn by the time of the next frame.
+    requestAnimationFrame(() => side.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus());
+  };
+  return (
+    <div onPointerEnter={() => soon(true)} onPointerLeave={() => soon(false)}>
+      <button
+        ref={row}
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="entry"
+        style={{ anchorName: anchor }}
+        onClick={enter}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowRight") return;
+          e.preventDefault();
+          enter();
+        }}
+      >
+        <Row name={name} icon={icon} end="next" />
+      </button>
+      <div
+        id={id}
+        ref={side}
+        popover="auto"
+        role="menu"
+        aria-label={name}
+        className="menu beyond"
+        style={{ positionAnchor: anchor }}
+        onKeyDown={(e) => {
+          move(e);
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            row.current?.focus();
+            side.current?.hidePopover();
+          }
+          e.stopPropagation();
+        }}
+        onBeforeToggle={(e) => {
+          e.stopPropagation();
+          setOpen(e.newState === "open");
+        }}
+      >
+        {open && children}
+      </div>
+    </div>
   );
 }
