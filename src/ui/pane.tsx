@@ -34,7 +34,7 @@ export function SidePane({ state, tab, task }: { state: State; tab: Tab; task: T
           ))}
         </div>
       </div>
-      {tab === "changes" && <Review pane={state.review} both={!!task.files} />}
+      {tab === "changes" && <Review pane={state.review} both={!!task.files} task={task} />}
       {tab === "files" && <Files key={task.id} task={task} />}
       {tab === "terminal" && <Terminal key={task.id} task={task} />}
       {tab === "crew" && <Crew key={task.id} task={task} picked={state.crew ?? ""} />}

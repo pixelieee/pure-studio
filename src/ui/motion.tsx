@@ -5,8 +5,19 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 /**
  * Shows its children while `on`. `kind` names the way in and out (see css/motion.css): `grow` opens
  * downwards, `slide` opens sideways. A part that is there from the start does not animate in.
+ * `gone` is called once it has left.
  */
-export function Motion({ on, kind, children }: { on: boolean; kind: "grow" | "slide"; children: ReactNode }): ReactNode {
+export function Motion({
+  on,
+  kind,
+  gone,
+  children,
+}: {
+  on: boolean;
+  kind: "grow" | "slide";
+  gone?: () => void;
+  children: ReactNode;
+}): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(on);
   const [still] = useState(on);
@@ -16,13 +27,17 @@ export function Motion({ on, kind, children }: { on: boolean; kind: "grow" | "sl
   useLayoutEffect(() => {
     if (on || !here || !box.current) return;
     let current = true;
+    const leave = () => {
+      setHere(false);
+      gone?.();
+    };
     const moves = box.current.getAnimations().map((a) => a.finished);
-    if (!moves.length) setHere(false);
-    else void Promise.allSettled(moves).then(() => current && setHere(false));
+    if (!moves.length) leave();
+    else void Promise.allSettled(moves).then(() => current && leave());
     return () => {
       current = false;
     };
-  }, [on, here]);
+  }, [on, here, gone]);
   if (!on && !here) return null;
   return (
     <div ref={box} className={`${kind}${still ? " still" : ""}${on ? "" : " leaving"}`} inert={!on}>

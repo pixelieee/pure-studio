@@ -305,6 +305,9 @@ const EN = {
   打开协作: "Turn swarm on",
   关闭协作: "Turn swarm off",
   "把活分给几个 agent": "Shares the work among agents",
+  评论: "Comment",
+  写评论: "Write a comment",
+  删除评论: "Delete comment",
 } as const;
 
 export type Word = keyof typeof EN;
