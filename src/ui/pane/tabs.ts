@@ -4,7 +4,7 @@
 export type Tab =
   | { kind: "changes" | "files" | "crew" }
   /** `id` names its shell. `runs`: what the shell says is running in it; "" for nothing. */
-  | { kind: "terminal"; id: string; shell: string; runs: string }
+  | { kind: "terminal"; id: string; shell: string; runs: string; since: number }
   /** `path`: in the project, with "/". */
   | { kind: "file"; path: string };
 

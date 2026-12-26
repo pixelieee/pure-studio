@@ -27,6 +27,15 @@ export async function reread(project: string): Promise<void> {
   ]);
 }
 
+/** Count what a task has changed so far. After a turn that is known; while it works nobody asks but who looks. */
+export async function count({ id, project }: Task): Promise<void> {
+  const first = await firstMark(id);
+  if (!first) return;
+  const files = await window.studio.changes(project, first).catch(() => null);
+  // A turn that has ended in the meantime has counted for itself.
+  if (files && taskOf(id)?.thread.running) change(id, (t) => ({ ...t, files }));
+}
+
 /** Open the changes. */
 export async function review(of?: Pane["of"]): Promise<void> {
   const task = front(state);
@@ -108,7 +117,7 @@ export function openTab(kind: Exclude<Kind, "file">, another = false): void {
 function terminal(): Tab {
   const { shells = [], settings } = state.boot ?? {};
   const shell = (shells.find((s) => s.id === settings?.shell) ?? shells[0])?.name ?? "";
-  return { kind: "terminal", id: `terminal ${++terminals}`, shell: shell.replace(/^Windows /, ""), runs: "" };
+  return { kind: "terminal", id: `terminal ${++terminals}`, shell: shell.replace(/^Windows /, ""), runs: "", since: 0 };
 }
 
 export function turnTab(id: string): void {
@@ -146,7 +155,7 @@ export function runs(id: string, what: string): void {
   const task = state.tasks.find((t) => t.pane && tabOf(t.pane, id));
   const tab = task && tabOf(task.pane!, id);
   if (tab?.kind === "terminal" && tab.runs !== what)
-    setPane(task!.id, (p) => ({ ...p, row: p.row.map((t) => (t === tab ? { ...tab, runs: what } : t)) }));
+    setPane(task!.id, (p) => ({ ...p, row: p.row.map((t) => (t === tab ? { ...tab, runs: what, since: Date.now() } : t)) }));
 }
 
 export function closePane(): void {

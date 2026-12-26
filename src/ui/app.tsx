@@ -7,6 +7,7 @@ import { useWords, WordsContext } from "./context.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
 import { hintOf, press } from "./keys.ts";
+import { Overview } from "./overview/overview.tsx";
 import { SidePane } from "./pane/pane.tsx";
 import { PaneEdge } from "./pane/pane-edge.tsx";
 import { ContextMenu } from "./parts/context-menu.tsx";
@@ -110,6 +111,7 @@ function Header({ state }: { state: State }): ReactNode {
             <Title key={task.id} task={task} naming={state.naming === task.id} />
           )}
           <span className="fill" />
+          <Overview task={task} />
           <button
             type="button"
             className="round changes"

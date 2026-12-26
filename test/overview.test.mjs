@@ -1,0 +1,93 @@
+// The overview of a task: what is on its card, what is not, and where a click leads.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { app, openShared, project, start } from "./shared.mjs";
+
+openShared();
+
+const card = ".overview:popover-open";
+const parts = `[...document.querySelectorAll('${card} h2')].map(h => h.textContent).join()`;
+const put = (name, text) => fs.writeFileSync(path.join(project, name), text);
+
+test("outside of a repository there is only the place, with what the agent reads and is connected to", async () => {
+  await start("which place");
+  await app.see(".end");
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, path.basename(project));
+  await app.see(`${card} .fact`, "指令文件");
+  await app.see(`${card} .fact`, "MCP 服务器已连接");
+  await app.is(parts, "环境");
+  await app.click(`${card} .fact button`, "指令文件");
+  await app.see("nav .row[aria-current=true]", "指令文件");
+  await app.key("Escape");
+});
+
+test("what the task made comes first, five of it, and opens as a tab; its changes are one row", async () => {
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: project });
+  put(".gitignore", "store\nmark\n");
+  put("old.txt", "a\n");
+  git("init", "-q", "-b", "main");
+  git("add", ".");
+  git("commit", "-qm", "a");
+  await start("which made");
+  await app.see(".end");
+  put("old.txt", "b\n");
+  for (const n of [1, 2, 3, 4, 5]) put(`new${n}.txt`, `${n}\n`);
+  await app.type("which more");
+  await app.key("Enter");
+  await app.see("header .changes .ok");
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, "main");
+  await app.is(parts, "环境,产出,改动");
+  const made = `[...document.querySelectorAll('${card} section:nth-of-type(2) .cut')].map(e => e.textContent).join()`;
+  await app.is(made, "new1.txt,new2.txt,new3.txt,new4.txt,new5.txt");
+  await app.click(`${card} .further`, "再显示 1 个");
+  await app.is(made, "new1.txt,new2.txt,new3.txt,new4.txt,new5.txt,old.txt");
+  await app.see(`${card} .fact`, "6 个文件+6−1");
+  await app.click(`${card} .fact button`, "new2.txt");
+  await app.gone(card);
+  await app.see(".tab[data-on]", "new2.txt");
+  await app.click("header .glance");
+  await app.click(`${card} .fact button`, "6 个文件");
+  await app.see(".tab[data-on]", "改动");
+  await app.see(".sub .name", "这个任务的改动");
+});
+
+test("what runs is there with its time and an end of its own, and Escape closes the card but stops nothing", async () => {
+  await start("swarm it");
+  await app.see(".ask");
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, "test-fixes");
+  const running = `[...document.querySelectorAll('${card} .halts')].map(e => e.ariaLabel).join()`;
+  await app.is(running, "停止 test-fixes,停止 review");
+  await app.key("Escape");
+  await app.gone(card);
+  await app.see(".ask");
+  await app.click("header .glance");
+  // Where the agent refuses, it says so, and nothing looks stopped.
+  await app.click(`${card} .halts[aria-label='停止 review']`);
+  await app.see(".trouble", "swarm mode is off");
+  await app.is(running, "停止 test-fixes,停止 review");
+  await app.key("Escape");
+  await app.key("n", 2);
+  await app.click(".adds");
+  await app.click(".adds + .menu .entry", "Swarm");
+  await app.see(".swarm");
+  await app.type("swarm it");
+  await app.key("Enter");
+  await app.see(".ask");
+  await app.click("header .glance");
+  await app.click(`${card} .halts[aria-label='停止 review']`);
+  await app.is(running, "停止 test-fixes");
+  // What it has made so far is there before its turn is over.
+  await app.key("Escape");
+  put("early.txt", "x\n");
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, "early.txt");
+  await app.click(`${card} .fact button`, "test-fixes");
+  await app.see("header", "swarm it/test-fixes");
+  assert.equal(await app.run("document.querySelectorAll('.overview .fact').length"), 0, "a closed card draws nothing");
+});

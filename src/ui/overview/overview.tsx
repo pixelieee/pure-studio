@@ -1,0 +1,244 @@
+// What a task stands on and has brought about, on one card under a button of the title bar: where it works, what it
+// made, what it changed, and what still runs. A part with nothing in it is not there.
+import { type ReactNode, useEffect, useId, useState } from "react";
+import type { FileChange } from "../../shared/bridge.ts";
+import { useWords } from "../context.ts";
+import { busy } from "../crew/swarm.ts";
+import { doing, Mark } from "../crew/worker.tsx";
+import { Kind } from "../pane/file-name.tsx";
+import { PaneIcon } from "../pane/pane-icons.tsx";
+import type { Tab } from "../pane/tabs.ts";
+import { Icon } from "../parts/icons.tsx";
+import { Count, total } from "../review/review.tsx";
+import { baseName } from "../side/sidebar.tsx";
+import { set, type Task } from "../state/state.ts";
+import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
+import { duration } from "../words.ts";
+import { type About, useAbout } from "./about.ts";
+
+/** Files shown before the user asks for the rest. */
+const MOST = 5;
+
+type Terminal = Extract<Tab, { kind: "terminal" }>;
+
+/** One thing of a part: a click does what is obvious for it. `end` stops it, where it runs. */
+function Row({
+  icon,
+  name,
+  note,
+  hint,
+  open,
+  end,
+}: {
+  icon: ReactNode;
+  name: string;
+  note?: ReactNode;
+  hint?: string;
+  open?: () => void;
+  end?: { label: string; stop: () => void };
+}): ReactNode {
+  const inside = (
+    <>
+      {icon}
+      <span className="cut">{name}</span>
+      {note && <span className="remark">{note}</span>}
+    </>
+  );
+  return (
+    <div className="fact" title={hint}>
+      {open ? (
+        <button type="button" onClick={open}>
+          {inside}
+        </button>
+      ) : (
+        <p>{inside}</p>
+      )}
+      {end && (
+        <button type="button" className="halts" aria-label={end.label} title={end.label} onClick={end.stop}>
+          <i />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Part({ name, children }: { name: string; children: ReactNode }): ReactNode {
+  return (
+    <section aria-label={name}>
+      <h2>{name}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Place({ task, about, leave }: { task: Task; about: About; leave: (then: () => void) => () => void }): ReactNode {
+  const { t, lang } = useWords();
+  const on = about.servers.filter((s) => s.state === "ready").length;
+  const all = about.servers.filter((s) => s.state !== "off").length;
+  return (
+    <Part name={t("环境")}>
+      <Row
+        icon={<Icon name="folder" />}
+        name={baseName(task.project)}
+        hint={task.project}
+        open={leave(() => void window.studio.reveal(task.project).catch(() => {}))}
+      />
+      {about.branch && <Row icon={<PaneIcon name="branch" />} name={about.branch} />}
+      {about.files.length > 0 && (
+        <Row
+          icon={<Icon name="file" />}
+          name={t("指令文件")}
+          note={about.files.length}
+          hint={about.files.join("\n")}
+          open={leave(() => openSettings("instructions"))}
+        />
+      )}
+      {all > 0 && (
+        <Row
+          icon={<Icon name="plug" />}
+          name={t("MCP 服务器")}
+          note={lang === "zh" ? `已连接 ${on} / ${all}` : `${on} of ${all} connected`}
+          open={leave(() => openSettings("servers"))}
+        />
+      )}
+    </Part>
+  );
+}
+
+function Made({ files, leave }: { files: FileChange[]; leave: (then: () => void) => () => void }): ReactNode {
+  const { t, lang } = useWords();
+  const [whole, setWhole] = useState(false);
+  // What is new comes before what was there already.
+  const here = files.filter((f) => f.is && !f.repository).sort((a, b) => Number(a.was) - Number(b.was));
+  const more = here.length - MOST;
+  if (!here.length) return null;
+  return (
+    <Part name={t("产出")}>
+      {(whole ? here : here.slice(0, MOST)).map(({ path }) => (
+        <Row
+          key={path}
+          icon={<Kind path={path} />}
+          name={baseName(path)}
+          note={path.includes("/") && path.slice(0, path.lastIndexOf("/"))}
+          hint={path}
+          open={leave(() => openFile(path))}
+        />
+      ))}
+      {!whole && more > 0 && (
+        <button type="button" className="further" onClick={() => setWhole(true)}>
+          {lang === "zh" ? `再显示 ${more} 个` : `Show ${more} more`}
+        </button>
+      )}
+    </Part>
+  );
+}
+
+/** What went wrong is said where every trouble is. */
+const told = (e: Error): void => set({ trouble: e.message });
+
+/** The time, each second while something runs. */
+function useNow(runs: boolean): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!runs) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [runs]);
+  return now;
+}
+
+function Running({ task, leave }: { task: Task; leave: (then: () => void) => () => void }): ReactNode {
+  const { t, lang } = useWords();
+  const { workers } = task.swarm;
+  const shells = (task.pane?.row ?? []).filter((tab): tab is Terminal => tab.kind === "terminal" && !!tab.runs);
+  const runs = workers.some(busy) || shells.length > 0;
+  const now = useNow(runs);
+  if (!runs) return null;
+  const since = (began: number) => duration(Math.max(0, now - began), lang);
+  return (
+    <Part name={t("后台")}>
+      {workers.map(
+        (w, i) =>
+          busy(w) && (
+            <Row
+              key={w.name}
+              icon={<Mark of={i} size={16} />}
+              name={w.name}
+              note={since(w.began)}
+              hint={doing(w, t, lang)}
+              open={leave(() => openWorker(task.id, w.name))}
+              end={{ label: `${t("停止")} ${w.name}`, stop: () => void stopWorker(task.id, w.name).catch(told) }}
+            />
+          ),
+      )}
+      {shells.map((s) => (
+        <Row
+          key={s.id}
+          icon={<Icon name="term" />}
+          name={s.runs}
+          note={since(s.since)}
+          open={leave(() => turnTab(s.id))}
+          // As Ctrl+C in it: what runs ends, the shell and what it has shown stay.
+          end={{ label: `${t("停止")} ${s.runs}`, stop: () => window.studio.writeShell(s.id, "\x03") }}
+        />
+      ))}
+    </Part>
+  );
+}
+
+function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
+  const { t, lang } = useWords();
+  const about = useAbout(task);
+  const { running } = task.thread;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once as it opens, not with each word of the agent
+  useEffect(() => {
+    if (running) void count(task);
+  }, []);
+  const leave = (then: () => void) => () => {
+    close();
+    then();
+  };
+  const files = task.files ?? [];
+  return (
+    <>
+      <Place task={task} about={about} leave={leave} />
+      <Made files={files} leave={leave} />
+      {files.length > 0 && (
+        <Part name={t("改动")}>
+          <Row
+            icon={<PaneIcon name="changes" />}
+            name={lang === "zh" ? `${files.length} 个文件` : `${files.length} ${files.length === 1 ? "file" : "files"}`}
+            note={<Count {...total(files)} />}
+            open={leave(() => void review("task"))}
+          />
+        </Part>
+      )}
+      <Running task={task} leave={leave} />
+    </>
+  );
+}
+
+/** The button and its card. The browser closes it on a click outside or Escape, as it does a menu. */
+export function Overview({ task }: { task: Task }): ReactNode {
+  const { t } = useWords();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const close = () => document.getElementById(id)?.hidePopover();
+  return (
+    <>
+      <button type="button" className="round glance" aria-label={t("概览")} title={t("概览")} popoverTarget={id}>
+        <PaneIcon name="overview" />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        role="dialog"
+        aria-label={t("概览")}
+        className="menu overview scroll"
+        onBeforeToggle={(e) => setOpen(e.newState === "open")}
+      >
+        {open && <Card task={task} close={close} />}
+      </div>
+    </>
+  );
+}

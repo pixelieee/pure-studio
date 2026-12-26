@@ -68,3 +68,16 @@ test("a shell that ended starts again with Enter", async () => {
   await line("'again'.toUpperCase()");
   await shows("AGAIN");
 });
+
+test("the overview shows what runs in a terminal, and its stop is a Ctrl+C there", async () => {
+  await line("process.stdout.write('\\x1b]0;npm run dev\\x07')");
+  const row = ".overview:popover-open .fact";
+  await app.click("header .glance");
+  await app.see(row, "npm run dev");
+  await app.click(`${row} .halts`);
+  await shows("press Ctrl+C again");
+  // The shell is still there, and the row leads to it.
+  await app.click(`${row} button`, "npm run dev");
+  await app.gone(row);
+  await app.see(".tab[data-on]", "npm run dev");
+});
