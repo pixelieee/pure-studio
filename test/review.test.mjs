@@ -60,7 +60,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await start("which first");
   await app.see(".end");
   await open();
-  await app.gone(".deal .main");
+  await app.gone(".deal .main", "条评论");
   await app.is("document.querySelector('.mark-line.seen')", null);
   await point("items.reduce");
   await app.click(".mark-line.seen");
@@ -95,7 +95,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.see(".lines tr", "购物车");
   await app.is("document.querySelector('.comment textarea').value", "空的时候呢？要返回 0");
   await app.is("document.querySelector('.noted').previousElementSibling.textContent.includes('items.reduce')", true);
-  await app.gone(".deal .main");
+  await app.gone(".deal .main", "条评论");
   await app.key("Enter");
 
   // The task runs: the message box keeps its words, and the comments go to the task at once.
@@ -105,7 +105,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.type("还没写完");
   await app.click(".deal .main", "发送 1 条评论");
   await app.gone(".comment");
-  await app.gone(".deal .main");
+  await app.gone(".deal .main", "条评论");
   await app.see(".mine .about", "cart.mjs:3return items.reduce((n, i) => n + i.price, 0);");
   await app.see(".mine", "空的时候呢？要返回 0");
   await app.see(".reply", "还在跑测试");
@@ -120,7 +120,7 @@ test("a comment whose file is not changed any more is still there, with its line
   await app.see(".comment textarea:focus");
   await write("不对");
   await app.key("Enter");
-  await app.see(".deal .main");
+  await app.see(".deal .main", "条评论");
   put("src/cart.mjs", first);
   await app.see(".sub button.name"); // what the task changed is known
   await app.click(".tabs button", "文件");
@@ -131,7 +131,7 @@ test("a comment whose file is not changed any more is still there, with its line
   await app.see(".deal .main", "发送 1 条评论");
   await app.click(".comment [aria-label=删除评论]");
   await app.gone(".comment");
-  await app.gone(".deal .main");
+  await app.gone(".deal .main", "条评论");
   await app.see(".files .none", "没有改动");
 });
 
@@ -197,4 +197,40 @@ test("while a task works in the project its files are left alone", async () => {
   await app.key("Escape");
   await app.see(".note", "已停止");
   await app.see(".deal .plain", "全部撤销");
+});
+
+test("the changes in view are committed with a message, and a hook that says no is heard", async () => {
+  const git = (...args) => execFileSync("git", args, { cwd: project, encoding: "utf8" });
+  git("config", "user.name", "t");
+  git("config", "user.email", "t@example.com");
+  git("config", "core.hooksPath", ".git/hooks");
+  const hook = path.join(project, ".git/hooks/pre-commit");
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(hook, "#!/bin/sh\necho 'cart.mjs: no tests' >&2\nexit 1\n", { mode: 0o755 });
+  const before = git("rev-parse", "HEAD");
+
+  await app.click(".deal .main", "提交…");
+  await app.see(".committing .to", "提交到 main");
+  await app.is("document.activeElement.matches('.committing textarea')", true);
+  await app.key("Enter"); // nothing written: nothing happens
+  await app.call("Input.insertText", { text: "合计改好了" });
+  await app.key("Escape");
+  await app.gone(".committing");
+  assert.equal(git("rev-parse", "HEAD"), before);
+
+  await app.click(".deal .main", "提交…"); // what was written is still there
+  await app.is("document.querySelector('.committing textarea')?.value === '合计改好了'", true);
+  await app.click(".deal .main", "提交");
+  await app.see(".committing .trouble", "提交前的检查没有通过");
+  await app.see(".committing pre", "cart.mjs: no tests");
+  assert.equal(git("rev-parse", "HEAD"), before);
+
+  fs.rmSync(hook);
+  await app.click(".deal .main", "提交");
+  await app.see(".deal .gone", "已提交到 main");
+  await app.gone(".committing");
+  await app.gone(".deal .main");
+  assert.equal(git("log", "-1", "--format=%s").trim(), "合计改好了");
+  assert.equal(git("show", "--name-status", "--format=", "HEAD"), "D\told.txt\nM\tsrc/cart.mjs\n");
+  assert.equal(git("status", "--porcelain"), "?? new.txt\n"); // it was there before the task
 });

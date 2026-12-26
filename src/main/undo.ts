@@ -3,8 +3,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { FileChange, Shown, Undone } from "../shared/bridge.ts";
-import { changesOf, listed, type Snapshots, setIndex } from "./changes.ts";
+import type { Shown, Undone } from "../shared/bridge.ts";
+import { changesOf, listed, picked, type Snapshots, setIndex } from "./changes.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 
 /** What stands at a path. `copy`: where its bytes are kept. */
@@ -68,8 +68,6 @@ async function remove(cwd: string, file: string): Promise<void> {
   } catch {} // not empty: it stays
 }
 
-const named = (s: Shown): string => `${s.id} ${s.path}`;
-
 export class Undo {
   private readonly dir: string;
   private readonly snapshots: Snapshots;
@@ -88,7 +86,7 @@ export class Undo {
     let kept: Kept | undefined;
     try {
       const now = () => (since ? this.snapshots.since(cwd, since) : changesOf(cwd));
-      const files = await this.pick(shown, now);
+      const files = picked(shown, await now());
       if (!files) return { kind: "stale" };
       if (!since && !(await git(["rev-parse", "--verify", "-q", "HEAD"], { okay: 1 }))) return { kind: "uncommitted" };
       if (await git(["ls-files", "--unmerged"])) return { kind: "merging" };
@@ -108,7 +106,7 @@ export class Undo {
 
       kept = await this.keep(cwd, paths, here);
       // What was copied is what was shown, up to this moment.
-      if (!(await this.pick(shown, now))) {
+      if (!picked(shown, await now())) {
         await this.drop(kept);
         return { kind: "stale" };
       }
@@ -145,13 +143,6 @@ export class Undo {
     this.last = null;
     await this.drop(kept);
     return { kind: "done", back: "" };
-  }
-
-  /** The changes that were shown, or null when one of them is not there any more. */
-  private async pick(shown: readonly Shown[], now: () => Promise<FileChange[]>): Promise<FileChange[] | null> {
-    const wanted = new Set(shown.map(named));
-    const files = (await now()).filter((f) => wanted.has(named(f)));
-    return files.length && files.length === wanted.size ? files : null;
   }
 
   /** The old name of a file that was renamed from `A` to `a` still finds it on some disks. */

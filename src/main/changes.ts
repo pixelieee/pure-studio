@@ -2,8 +2,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { FileChange } from "../shared/bridge.ts";
-import { type Git, gitIn } from "./git.ts";
+import type { FileChange, Shown } from "../shared/bridge.ts";
+import { type Git, gitIn, wordsOf } from "./git.ts";
 
 /** New files shown at most, so a folder that is missing from .gitignore can't stall the pane. */
 const MAX_NEW = 200;
@@ -56,12 +56,22 @@ export function splitDiff(text: string): FileChange[] {
     });
 }
 
-const names = (out: string): string[] => out.split("\0").filter(Boolean);
+/** The names in what git lists with -z. */
+export const names = (out: string): string[] => out.split("\0").filter(Boolean);
 /** Names as git reads them from its input. */
 export const listed = (paths: Iterable<string>): string => [...paths].map((p) => `${p}\0`).join("");
 /** Files that git doesn't know. A repository inside the project is not one. */
 const newFiles = async (git: Git) => names(await git(["ls-files", "--others", "--exclude-standard", "-z"])).filter((f) => !f.endsWith("/"));
+const headOf = async (git: Git) => (await git(["rev-parse", "--verify", "-q", "HEAD"], { okay: 1 })).trim();
 const byPath = (files: FileChange[]) => files.sort((a, b) => a.path.localeCompare(b.path));
+
+/** The changes that were shown, or null when one of them is not there any more. */
+export function picked(shown: readonly Shown[], now: FileChange[]): FileChange[] | null {
+  const named = (s: Shown): string => `${s.id} ${s.path}`;
+  const wanted = new Set(shown.map(named));
+  const files = now.filter((f) => wanted.has(named(f)));
+  return files.length && files.length === wanted.size ? files : null;
+}
 
 /** Changed and new files, against the last commit. Empty outside a git repository. */
 export async function changesOf(cwd: string): Promise<FileChange[]> {
@@ -71,7 +81,7 @@ export async function changesOf(cwd: string): Promise<FileChange[]> {
   } catch {
     return [];
   }
-  const base = await git(["rev-parse", "--verify", "-q", "HEAD"], { okay: 1 });
+  const base = await headOf(git);
   const tracked = await git([...DIFF, "--relative", ...(base ? ["HEAD"] : ["--cached"]), "--"]);
   // --no-index exits with 1 when the files differ, which a new file always does.
   const found = (await newFiles(git)).slice(0, MAX_NEW);
@@ -87,6 +97,8 @@ export class Snapshots {
   private readonly dir: string;
   /** What was staged at each snapshot, as a tree too. */
   private readonly staged = new Map<string, string>();
+  /** The last commit at each snapshot; "" before the first one. */
+  private readonly heads = new Map<string, string>();
 
   constructor(dir: string) {
     this.dir = dir;
@@ -99,14 +111,15 @@ export class Snapshots {
         const staged = async () => {
           // While a merge waits for the user there is no such tree.
           const tree = await git(["write-tree"], { env }).catch(() => "");
-          await this.add(git, env, ["-u", "--", "."]);
+          await this.update(git, env);
           return tree.trim();
         };
-        const [index, found, ignored] = await Promise.all([staged(), newFiles(git), this.ignored(git)]);
+        const [index, head, found, ignored] = await Promise.all([staged(), headOf(git), newFiles(git), this.ignored(git)]);
         const fits = await this.small(cwd, found.slice(0, MAX_NEW));
         await this.add(git, env, [], fits);
         const tree = (await git(["write-tree"], { env })).trim();
         this.staged.set(tree, index);
+        this.heads.set(tree, head);
         const kept = new Set(fits);
         const left = [...found.filter((f) => !kept.has(f)), ...ignored];
         if (left.length) await fs.promises.writeFile(this.leftOf(tree), listed(left));
@@ -120,6 +133,15 @@ export class Snapshots {
   /** What was staged at a snapshot, or "". */
   stagedAt = (tree: string): string => this.staged.get(tree) ?? "";
 
+  /** Files that had changes nobody had committed when a snapshot was taken. */
+  async beforeOf(cwd: string, tree: string): Promise<string[]> {
+    const git = gitIn(cwd);
+    const env = await this.objects(git);
+    const head = this.heads.get(tree);
+    if (!head) return names(await git(["ls-tree", "-r", "--name-only", "-z", tree], { env }));
+    return names(await git(["diff", "--no-renames", "--no-ext-diff", "--name-only", "--relative", "-z", head, tree, "--"], { env }));
+  }
+
   /**
    * What changed since a snapshot. What was there already but is not in it, for its size or because git was to ignore
    * it, is no change: it must never pass for a new file of the task.
@@ -130,7 +152,7 @@ export class Snapshots {
         const left = new Set(names(await fs.promises.readFile(this.leftOf(tree), "utf8").catch(() => "")));
         const known = (f: string) => left.has(f) || [...f.matchAll(/\//g)].some((m) => left.has(f.slice(0, m.index + 1)));
         const compare = async () => {
-          await this.add(git, env, ["-u", "--", "."]);
+          await this.update(git, env);
           const out = names(await git(["diff", "--cached", "--no-renames", "--name-status", "--relative", "-z", tree, "--"], { env }));
           return (sign: string) => out.filter((_, i) => i % 2 && out[i - 1] === sign);
         };
@@ -147,7 +169,13 @@ export class Snapshots {
         if (big.length) await setIndex(git, env, tree, big);
         const more = by("A").filter(known);
         if (more.length) await git(["update-index", "--force-remove", "-z", "--stdin"], { env, input: listed(more) });
-        return byPath(splitDiff(await git([...DIFF, "--cached", "--relative", tree, "--"], { env })));
+        const [text, head] = await Promise.all([git([...DIFF, "--cached", "--relative", tree, "--"], { env }), headOf(git)]);
+        const files = byPath(splitDiff(text));
+        if (!head || !files.length) return files;
+        const open = new Set(
+          names(await git(["diff", "--cached", "--no-renames", "--name-only", "--relative", "-z", head, "--"], { env })),
+        );
+        return files.map((f) => (open.has(f.path) || (f.from && open.has(f.from)) ? f : { ...f, committed: true as const }));
       });
     } catch {
       return [];
@@ -180,6 +208,13 @@ export class Snapshots {
   }
 
   private leftOf = (tree: string): string => path.join(this.dir, `left-${tree}`);
+
+  /** Bring what the index knows up to date with the disk. Git takes it for an error when it knows nothing yet. */
+  private async update(git: Git, env: Record<string, string>): Promise<void> {
+    await this.add(git, { ...env, LANGUAGE: "en" }, ["-u", "--", "."]).catch((e) => {
+      if (!/pathspec '\.' did not match/.test(wordsOf(e))) throw e;
+    });
+  }
 
   private async add(git: Git, env: Record<string, string>, args: string[], files?: string[]): Promise<void> {
     if (files && !files.length) return;

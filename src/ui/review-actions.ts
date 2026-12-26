@@ -1,5 +1,5 @@
 // What the user does with the changes in the pane.
-import type { Undone } from "../shared/bridge.ts";
+import type { AboutCommit, Committed, FileChange, Shown, Undone } from "../shared/bridge.ts";
 import { inOrder, type Line, messageOf, type Note } from "./notes.ts";
 import { type After, busy, change, firstMark, front, now, type Pane, reason, reread, say, set, type Task } from "./store.ts";
 import type { Word } from "./words.ts";
@@ -61,43 +61,102 @@ function troubleOf(said: Exclude<Undone, { kind: "done" }>, stale: Word): NonNul
   }
 }
 
+/** What the user is told when a commit was not made. */
+function refusalOf(said: Exclude<Committed, { kind: "done" }>): NonNullable<After["trouble"]> {
+  switch (said.kind) {
+    case "stale":
+      return { word: "文件刚刚又变了，现在是最新的改动" };
+    case "merging":
+      return { word: "合并还没有完成，现在不能提交" };
+    case "busy":
+      return { word: "另一个 git 正在用这个仓库，等一会儿再试" };
+    case "nobody":
+      return {
+        word: "git 里还没有你的名字和邮箱",
+        output: 'git config --global user.name "…"\ngit config --global user.email "…"',
+      };
+    case "blocked":
+      return { word: "不能在这里提交", detail: said.path };
+    case "hook":
+      return { word: "提交前的检查没有通过", output: said.why };
+    case "failed":
+      return { word: "没有提交成功", output: said.why };
+  }
+}
+
 /** Do something with the files of the project in front, tell how it went, and read the changes again. */
-async function deal(stale: Word, work: (task: Task) => Promise<Undone>, done: (task: Task, back: string) => After | null): Promise<void> {
+async function deal(working: Word, work: (task: Task) => Promise<Omit<After, "project">>): Promise<void> {
   const state = now();
   const task = front(state);
   if (!task || state.after?.working) return;
   const { project } = task;
   if (busy(state, project)) return set({ after: { project, trouble: { word: "任务还在运行，现在不能动文件" } } });
-  set({ after: { project, working: true } });
-  const said = await work(task).catch((e): Undone => ({ kind: "failed", why: reason(e) }));
+  set({ after: { project, working } });
+  const after = await work(task);
   // First what is true now, then what is said about it.
-  await reread(project);
-  set({ after: said.kind === "done" ? done(task, said.back) : { project, trouble: troubleOf(said, stale) } });
+  await reread(project).catch(() => {});
+  set({ after: { project, ...after } });
 }
+
+const failed = (e: unknown): { kind: "failed"; why: string } => ({ kind: "failed", why: reason(e) });
+const shownOf = (files: FileChange[]): Shown[] => files.map((f) => ({ path: f.path, id: f.id }));
+/** What the changes in view count from: a mark, or nothing for the last commit. "" when the mark is gone. */
+const sinceOf = async (task: Task, of: Pane["of"]): Promise<string | undefined> => (of === "task" ? firstMark(task.id) : undefined);
 
 /** Put files back: exactly the changes that were shown. */
 export const undoFiles = ({ files, of }: Pane): Promise<void> =>
-  deal(
-    "文件刚刚又变了，现在是最新的改动",
-    async ({ id, project }) => {
-      const since = of === "task" ? await firstMark(id) : undefined;
-      if (since === "") return { kind: "stale" };
-      return window.studio.undo(
-        project,
-        files.map((f) => ({ path: f.path, id: f.id })),
-        since,
-      );
-    },
-    ({ project }, back) => ({ project, undone: { back, count: new Set(files.map((f) => f.path)).size } }),
-  );
+  deal("正在撤销", async (task) => {
+    const since = await sinceOf(task, of);
+    const said: Undone = since === "" ? { kind: "stale" } : await window.studio.undo(task.project, shownOf(files), since).catch(failed);
+    if (said.kind !== "done") return { trouble: troubleOf(said, "文件刚刚又变了，现在是最新的改动") };
+    return { undone: { back: said.back, count: new Set(files.map((f) => f.path)).size } };
+  });
 
 /** Take the last undo back. */
 export async function takeBack(): Promise<void> {
   const undone = now().after?.undone;
-  if (undone)
-    await deal(
-      "文件又改过了，不能恢复",
-      ({ project }) => window.studio.takeBack(project, undone.back),
-      () => null,
-    );
+  if (!undone) return;
+  await deal("正在恢复", async ({ project }) => {
+    const said: Undone = await window.studio.takeBack(project, undone.back).catch(failed);
+    return said.kind === "done" ? {} : { trouble: troubleOf(said, "文件又改过了，不能恢复") };
+  });
+}
+
+/** What went wrong before is read, and over. */
+export function calm(): void {
+  const { after } = now();
+  if (after?.trouble) set({ after: { ...after, trouble: undefined } });
+}
+
+/** Messages of commits that are not made yet, by project. */
+const messages = new Map<string, string>();
+export const messageFor = (project: string): string => messages.get(project) ?? "";
+export const keepMessage = (project: string, words: string): void => void messages.set(project, words);
+
+/** Where a commit of these changes goes, or null when that can't be told: then the reason is said. */
+export async function askCommit(task: Task, { files, of }: Pane): Promise<AboutCommit | null> {
+  const { project } = task;
+  try {
+    const paths = files.map((f) => f.path);
+    return await window.studio.aboutCommit(project, paths, (await sinceOf(task, of)) || undefined);
+  } catch (e) {
+    set({ after: { project, trouble: refusalOf(failed(e)) } });
+    return null;
+  }
+}
+
+/** Commit exactly the changes that were shown. Whether there is a commit now. */
+export async function commitFiles({ files, of }: Pane, words: string): Promise<boolean> {
+  let done = false;
+  await deal("正在提交", async (task) => {
+    const { project } = task;
+    const since = await sinceOf(task, of);
+    const said: Committed =
+      since === "" ? { kind: "stale" } : await window.studio.commit(project, shownOf(files), words, since).catch(failed);
+    if (said.kind !== "done") return { trouble: refusalOf(said) };
+    done = true;
+    messages.delete(project);
+    return { committed: { branch: said.branch, ...(said.loose ? { loose: said.loose } : {}) } };
+  });
+  return done;
 }

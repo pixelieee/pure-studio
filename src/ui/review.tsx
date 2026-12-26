@@ -1,7 +1,8 @@
 // The changes, file by file: of the task in front, or everything since the last commit.
 import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
-import type { FileChange } from "../shared/bridge.ts";
+import type { AboutCommit, FileChange } from "../shared/bridge.ts";
 import { Commented, Loose } from "./comments.tsx";
+import { CommitForm } from "./commit.tsx";
 import { useWords } from "./context.ts";
 import { rows } from "./diff.ts";
 import { FileName } from "./file-name.tsx";
@@ -9,7 +10,7 @@ import { Icon, IconButton, Spinner } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import type { Note } from "./notes.ts";
-import { sendNotes, takeBack, undoFiles } from "./review-actions.ts";
+import { askCommit, calm, commitFiles, keepMessage, messageFor, sendNotes, takeBack, undoFiles } from "./review-actions.ts";
 import { type After, type Pane, review, type Task } from "./store.ts";
 import { Sure } from "./sure.tsx";
 import type { Word } from "./words.ts";
@@ -53,6 +54,7 @@ const File = memo(function File({
             ← {file.from}
           </span>
         )}
+        {file.committed && <span className="dir">{t("已提交")}</span>}
         {undo && <IconButton name="undo" size={15} className="back" label={t("撤销")} onClick={() => undo(file.path)} />}
         {file.diff && <Count added={file.added} removed={file.removed} />}
       </div>
@@ -84,13 +86,30 @@ const SCOPES: [Pane["of"], Word][] = [
 /** How the last thing done with the changes went. */
 function Went({ after }: { after: After }): ReactNode {
   const { t, lang } = useWords();
-  const { trouble, undone, working } = after;
-  if (working) return <Spinner label={t("正在处理")} />;
+  const { trouble, undone, working, committed } = after;
+  if (working)
+    return (
+      <span className="doing" role="status">
+        <Spinner />
+        {t(working)}
+      </span>
+    );
   if (trouble) {
-    const text = [t(trouble.word), trouble.detail].filter(Boolean).join(lang === "zh" ? "：" : ": ");
+    const detail = trouble.detail ?? trouble.output?.split("\n", 1)[0];
+    const text = [t(trouble.word), detail].filter(Boolean).join(lang === "zh" ? "：" : ": ");
     return (
       <span className="trouble cut" role="alert" title={text}>
         {text}
+      </span>
+    );
+  }
+  if (committed) {
+    const text = lang === "zh" ? `已提交到 ${committed.branch}` : `Committed to ${committed.branch}`;
+    return (
+      <span className="gone" role="status">
+        <span className="cut" title={text}>
+          {text}
+        </span>
       </span>
     );
   }
@@ -106,22 +125,74 @@ function Went({ after }: { after: After }): ReactNode {
   );
 }
 
-/** What can be done with all of it, below; there only while there is something to do. */
-function Foot({ task, after, undo }: { task: Task; after: After | null; undo: (() => void) | null }): ReactNode {
+/**
+ * What can be done with all of it, below; there only while there is something to do. `open`: the changes that are not
+ * committed yet, or null while they are not to be touched.
+ */
+function Foot({ task, after, open, undo }: { task: Task; after: After | null; open: Pane | null; undo: () => void }): ReactNode {
   const { t, lang } = useWords();
+  const [form, setForm] = useState<{ about: AboutCommit; task: string; of: Pane["of"] } | null>(null);
+  const [words, setWords] = useState("");
   const ready = task.notes?.filter((n) => !n.open).length ?? 0;
-  const went = after?.project === task.project && (after.trouble || after.undone || after.working) ? after : null;
+  const went = after?.project === task.project && (after.trouble || after.undone || after.working || after.committed) ? after : null;
+  const committing = went?.working === "正在提交";
+  const writing = form?.task === task.id && (committing || form.of === open?.of) ? form : null;
+  const begin = async () => {
+    const about = open && (await askCommit(task, open));
+    if (!about) return;
+    calm();
+    setWords(messageFor(task.project));
+    setForm({ about, task: task.id, of: open.of });
+  };
+  const close = () => {
+    calm();
+    setForm(null);
+  };
+  const send = async () => {
+    if (open && words.trim() && (await commitFiles(open, words))) setForm(null);
+  };
   return (
-    <Motion on={ready > 0 || !!undo || !!went} kind="grow">
+    <Motion on={ready > 0 || !!open || !!went} kind="grow">
+      <Motion on={!!writing} kind="grow">
+        {writing && (
+          <CommitForm
+            about={writing.about}
+            words={words}
+            setWords={(text) => {
+              setWords(text);
+              keepMessage(task.project, text);
+            }}
+            trouble={went?.trouble}
+            off={!open}
+            send={() => void send()}
+            close={close}
+          />
+        )}
+      </Motion>
       <div className="deal">
-        {went && <Went after={went} />}
-        {!went?.trouble && <span className="fill" />}
-        {undo && !went?.working && (
+        {went && !(writing && went.trouble) && <Went after={went} />}
+        {(writing || !went?.trouble) && <span className="fill" />}
+        {open && writing && (
+          <>
+            <button type="button" className="plain" onClick={close}>
+              {t("取消")}
+            </button>
+            <button type="button" className="main" disabled={!words.trim()} onClick={() => void send()}>
+              {t("提交")}
+            </button>
+          </>
+        )}
+        {open && !writing && (
           <button type="button" className="plain" onClick={undo}>
             {t("全部撤销")}
           </button>
         )}
-        {ready > 0 && (
+        {open && !writing && !ready && (
+          <button type="button" className="main" onClick={() => void begin()}>
+            {t("提交…")}
+          </button>
+        )}
+        {ready > 0 && !writing && (
           <button type="button" className="main" onClick={() => void sendNotes()}>
             {lang === "zh" ? `发送 ${ready} 条评论` : `Send ${ready} ${ready === 1 ? "comment" : "comments"}`}
           </button>
@@ -156,8 +227,10 @@ function SureOfUndo({ asked, close }: { asked: Pane; close: () => void }): React
   );
 }
 
-/** `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered. */
-/** `still`: no task works in the project, so its files may be changed. */
+/**
+ * `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered.
+ * `still`: no task works in the project, so its files may be changed.
+ */
 export function Review({
   pane,
   both,
@@ -179,6 +252,7 @@ export function Review({
   // Comments on files that are not among the changes any more.
   const left = [...notes].filter(([path]) => !pane.files.some((f) => f.path === path));
   const free = still && !after?.working;
+  const open = pane.files.filter((f) => !f.committed);
   const title = t(SCOPES.find(([of]) => of === pane.of)![1]);
   return (
     <>
@@ -216,11 +290,22 @@ export function Review({
           </section>
         ))}
         {pane.files.map((f) => (
-          <File key={`${f.path} ${f.is}`} file={f} notes={notes.get(f.path) ?? NONE} task={task.id} undo={free ? ask : null} />
+          <File
+            key={`${f.path} ${f.is}`}
+            file={f}
+            notes={notes.get(f.path) ?? NONE}
+            task={task.id}
+            undo={free && !f.committed ? ask : null}
+          />
         ))}
         {!pane.files.length && !left.length && <p className="none">{t("没有改动")}</p>}
       </div>
-      <Foot task={task} after={still || after?.trouble ? after : null} undo={free && pane.files.length ? () => setAsked(pane) : null} />
+      <Foot
+        task={task}
+        after={still || after?.trouble || after?.working ? after : null}
+        open={free && open.length ? { of: pane.of, files: open } : null}
+        undo={() => setAsked({ of: pane.of, files: open })}
+      />
       {asked && <SureOfUndo asked={asked} close={() => setAsked(null)} />}
     </>
   );

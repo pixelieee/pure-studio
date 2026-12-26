@@ -18,6 +18,7 @@ import {
 import type { Boot, Shown } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { changesOf, Snapshots } from "./changes.ts";
+import { aboutCommit, commit } from "./commit.ts";
 import { listFolder, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
@@ -28,6 +29,8 @@ import { Undo } from "./undo.ts";
 
 const PAGE = path.join(import.meta.dirname, "index.html");
 const BAR = 44;
+/** Longer than any message; a command has room for this much. */
+const MAX_MESSAGE = 10_000;
 
 if (process.env.PURE_STUDIO_DATA) app.setPath("userData", process.env.PURE_STUDIO_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -225,6 +228,16 @@ handle("takeBack", (dir, back) => {
 });
 const finder = new Finder();
 handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
+handle("aboutCommit", (dir, files, since) => {
+  if (!Array.isArray(files)) throw new Error("expected files");
+  return aboutCommit(project(dir), snapshots, files.map(text), snapshot(since));
+});
+// Not in turn: hooks may run for minutes, and a task elsewhere is not to wait for them.
+handle("commit", (dir, files, words, since) => {
+  const message = text(words).trim();
+  if (!message || message.length > MAX_MESSAGE) throw new Error("expected a message");
+  return commit(project(dir), snapshots, shown(files), message, snapshot(since));
+});
 handle("openShell", (task, dir, cols, rows) => shells.open(text(task), project(dir), count(cols), count(rows)));
 ipcMain.on("shell", (e, what, task, ...args) => {
   if (e.senderFrame !== window?.webContents.mainFrame) return;

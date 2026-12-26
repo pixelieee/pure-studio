@@ -313,7 +313,8 @@ const EN = {
   写评论: "Write a comment",
   删除评论: "Delete comment",
   全部撤销: "Undo all",
-  正在处理: "Working",
+  正在撤销: "Undoing",
+  正在恢复: "Restoring",
   只改了名字: "Only renamed",
   空文件: "Empty file",
   内容没有变: "Same content",
@@ -325,6 +326,17 @@ const EN = {
   不能在这里撤销: "This can't be undone here",
   "没有成功，文件都没有动": "That failed. The files are as they were",
   "没有全部恢复，原来的文件在这里": "Not everything could be put back. The files are kept here",
+  "提交…": "Commit…",
+  提交: "Commit",
+  提交说明: "Commit message",
+  正在提交: "Committing",
+  已提交: "Committed",
+  提交前的检查没有通过: "The checks before the commit did not pass",
+  没有提交成功: "Nothing was committed",
+  不能在这里提交: "This can't be committed here",
+  "合并还没有完成，现在不能提交": "Finish the merge first, then commit",
+  "另一个 git 正在用这个仓库，等一会儿再试": "Another git is using this repository. Try again in a moment",
+  "git 里还没有你的名字和邮箱": "Git has no name and email for you yet",
 } as const;
 
 export type Word = keyof typeof EN;
