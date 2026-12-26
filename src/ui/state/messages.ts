@@ -57,7 +57,10 @@ async function deliver(
   { text, pictures }: { text: string; pictures: readonly string[] },
   failed: (why: string) => void,
 ): Promise<void> {
-  const way = ways.get(id) ?? { stopped: false };
+  const before = ways.get(id);
+  // A message that begins a turn leaves the last try behind, which may still have its failure to tell.
+  if (before && !thread.running) before.stopped = true;
+  const way = before && thread.running ? before : { stopped: false };
   if (!thread.running) ways.set(id, way);
   try {
     await marked(id);
