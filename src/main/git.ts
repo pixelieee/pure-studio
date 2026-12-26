@@ -1,11 +1,15 @@
 // Runs git in a folder, for reading only what it says.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { onPath } from "./programs.ts";
 
 const run = promisify(execFile);
 const MAX = 20 * 1024 * 1024;
 // The repository's own config may name programs to run on a diff or a status: turn those off.
 const SAFE = ["-c", "core.fsmonitor=false", "-c", "core.quotePath=false"];
+
+/** Where git is, once it was found. */
+let program: string | null = null;
 
 export type Git = (args: string[], options?: { okay?: number; env?: Record<string, string>; input?: string }) => Promise<string>;
 
@@ -13,8 +17,10 @@ export type Git = (args: string[], options?: { okay?: number; env?: Record<strin
 export const gitIn =
   (cwd: string): Git =>
   async (args, { okay, env, input } = {}) => {
+    program ??= onPath("git");
+    if (!program) throw new Error("git was not found on PATH");
     try {
-      const git = run("git", [...SAFE, ...args], { cwd, env: { ...process.env, ...env }, maxBuffer: MAX, windowsHide: true });
+      const git = run(program, [...SAFE, ...args], { cwd, env: { ...process.env, ...env }, maxBuffer: MAX, windowsHide: true });
       if (input !== undefined) {
         git.child.stdin?.on("error", () => {}); // it ended before it read all; its exit code says why
         git.child.stdin?.end(input);

@@ -22,7 +22,8 @@ export function shellsOf(platform: string, env: Env, exists: (file: string) => b
   }
   // Windows does not care how the name of a variable is written.
   const get = (name: string) => Object.entries(env).find(([k]) => k.toLowerCase() === name)?.[1] ?? "";
-  const dirs = get("path").split(";").filter(Boolean);
+  const system = path.win32.join(get("systemroot") || "C:\\Windows", "System32");
+  const dirs = get("path").split(";").filter(path.win32.isAbsolute);
   const newer = dirs.map((d) => path.win32.join(d, "pwsh.exe")).find(exists);
   // Not any bash.exe: the one of the system starts Linux.
   const bash = [
@@ -31,9 +32,14 @@ export function shellsOf(platform: string, env: Env, exists: (file: string) => b
   ].find(exists);
   return [
     ...(newer ? [{ id: "pwsh", name: "PowerShell 7", file: newer, args: ["-NoLogo"] }] : []),
-    { id: "powershell", name: "Windows PowerShell", file: "powershell.exe", args: ["-NoLogo"] },
+    {
+      id: "powershell",
+      name: "Windows PowerShell",
+      file: path.win32.join(system, "WindowsPowerShell\\v1.0\\powershell.exe"),
+      args: ["-NoLogo"],
+    },
     ...(bash ? [{ id: "bash", name: "Git Bash", file: bash, args: ["--login", "-i"] }] : []),
-    { id: "cmd", name: "CMD", file: get("comspec") || "cmd.exe", args: [] },
+    { id: "cmd", name: "CMD", file: get("comspec") || path.win32.join(system, "cmd.exe"), args: [] },
   ];
 }
 

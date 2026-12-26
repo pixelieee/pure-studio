@@ -3,14 +3,15 @@ import { test } from "node:test";
 import { Shells, shellEnv, shellsOf } from "../src/main/shells.ts";
 
 test("the shell: the newer PowerShell where there is one, the user's own elsewhere", () => {
+  const system = "C:\\Windows\\System32";
   const Path = "C:\\Windows;C:\\Tools\\7;D:\\Git\\cmd";
   assert.deepEqual(
     shellsOf("win32", { Path }, () => false).map((s) => s.file),
-    ["powershell.exe", "cmd.exe"],
+    [`${system}\\WindowsPowerShell\\v1.0\\powershell.exe`, `${system}\\cmd.exe`],
   );
   assert.deepEqual(
     shellsOf("win32", { Path }, () => true).map((s) => s.file),
-    ["C:\\Windows\\pwsh.exe", "powershell.exe", "D:\\Git\\bin\\bash.exe", "cmd.exe"],
+    ["C:\\Windows\\pwsh.exe", `${system}\\WindowsPowerShell\\v1.0\\powershell.exe`, "D:\\Git\\bin\\bash.exe", `${system}\\cmd.exe`],
   );
   assert.equal(shellsOf("win32", { Path }, (f) => f === "C:\\Tools\\7\\pwsh.exe")[0].file, "C:\\Tools\\7\\pwsh.exe");
   assert.deepEqual(shellsOf("darwin", { SHELL: "/bin/zsh" }), [{ id: "/bin/zsh", name: "zsh", file: "/bin/zsh", args: ["-l"] }]);
