@@ -12,7 +12,7 @@
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "check": "biome check && tsc --noEmit",
-    "test": "npm run build && node --test --test-timeout=60000 test/*.test.mjs"
+    "test": "npm run build && node --test --test-concurrency=2 --test-timeout=60000 test/*.test.mjs"
   },
   "engines": {
     "node": ">=22.18"

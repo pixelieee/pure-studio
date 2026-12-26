@@ -8,7 +8,8 @@ import { app, openShared, start } from "./shared.mjs";
 // Longer than Chromium takes to note where a page is scrolled to, which is a second.
 process.env.PURE_STUDIO_UNSEEN = "2500";
 Object.assign(process.env, { PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HISTORY: "", NO_COLOR: "1" });
-openShared({ inspect: true });
+// With a microphone, also on a machine without one: only then is "no" the answer of the window.
+openShared({ inspect: true, args: ["--use-fake-device-for-media-stream"] });
 
 const asked = [];
 const server = http.createServer((q, a) => {
@@ -97,13 +98,20 @@ test("a page has no way to the window, to this computer or to a permission", asy
 
 test("a page opens another one as a tab, and only after a click", async () => {
   const page = await inSight("/one");
-  await page.run("document.querySelector('#tab').addEventListener('click', () => setTimeout(() => open('/unasked')))");
+  // A second one for the same click, once the first is surely there.
+  await page.run(`document.querySelector('#tab').addEventListener('click', () => setTimeout(() => {
+    open('/unasked');
+    window.tried = (window.tried ?? 0) + 1;
+  }, 300))`);
+  const tried = (n) => app.until("the second page to be asked for", async () => (await page.run("window.tried")) === n);
   await clickIn(page, "#tab", 2);
+  await tried(1);
   const names = "[...document.querySelectorAll('.tab')].map(e => e.textContent + (e.matches('[data-on]') ? '*' : ''))";
   const waits = `localhost:${port}/tab`;
   await app.is(names, ["Page /one*", waits]);
   assert.ok(!asked.includes("/tab"), "a tab behind loads when it is looked at");
   await clickIn(page, "#tab");
+  await tried(2);
   await app.is(names, ["Page /one", "Page /tab*", waits]);
   assert.ok(!asked.includes("/unasked"));
   for (let i = 0; i < 2; i++) {
