@@ -1,4 +1,4 @@
-# pure desktop
+# Pure Studio
 
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
