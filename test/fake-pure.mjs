@@ -101,7 +101,7 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("which")) {
-    text(`${state.session} ${state.model} ${state.mode}`);
+    text(`${state.session} ${state.model} ${state.mode}${state.swarm ? " swarm" : ""}`);
     return done();
   }
   if (content.includes("steps")) {

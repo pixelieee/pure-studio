@@ -207,6 +207,8 @@ test("tasks at rest give their process back, and go on where they were when they
   await app.click(".pick", "fake-1");
   await app.click(".entry", "Fake 2");
   await app.see(".pick", "fake-2");
+  await app.click(".swarm");
+  await app.see(".swarm[aria-pressed=true]");
   for (const name of ["two", "three", "four"]) {
     await start(`which ${name}`);
     await session(name);
@@ -216,7 +218,7 @@ test("tasks at rest give their process back, and go on where they were when they
   await app.gone(".note");
   await app.type("which again");
   await app.key("Enter");
-  await app.see(".prose", `${first} fake-2 plan`);
+  await app.see(".prose", `${first} fake-2 plan swarm`);
 });
 
 test("a task of an earlier window is there again, with its model", async () => {
