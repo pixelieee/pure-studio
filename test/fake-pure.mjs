@@ -24,6 +24,10 @@ if (store)
     sessions.push(JSON.parse(fs.readFileSync(path.join(store, f), "utf8")));
 sessions.sort((a, b) => b.updated - a.updated); // the latest first, as pure lists them
 const usage = { inputTokens: 1, outputTokens: 1 };
+// With FAKE_KEYS, a file, there is no provider until one is set up; the file is where the key "is kept".
+const keys = process.env.FAKE_KEYS;
+let own = "";
+if (keys) Object.assign(state, fs.existsSync(keys) ? { provider: "openai", model: "gpt" } : { provider: null, model: null });
 let after; // what an answer goes on to
 
 const text = (words) => {
@@ -74,7 +78,7 @@ function prompt(content) {
   };
 }
 
-out({ type: "ready", provider: "fake", model: "fake-1", cwd: process.cwd() });
+out({ type: "ready", provider: state.provider, model: state.model, cwd: process.cwd() });
 const input = readline.createInterface({ input: process.stdin });
 input.on("line", (line) => {
   const m = JSON.parse(line);
@@ -93,7 +97,21 @@ input.on("line", (line) => {
       if (m.model) state.model = m.model.replace(/^fake\//, "");
       Object.assign(state, m.effort && { effort: m.effort }, m.mode && { mode: m.mode });
       return reply(state);
+    case "providers":
+      return reply({
+        type: "providers",
+        providers: ["openai", "anthropic", own].filter(Boolean).map((name) => ({ name, configured: name === state.provider })),
+      });
+    case "setup": {
+      if (m.key === "bad") return reply({ type: "error", message: "that is no key" });
+      const model = m.model ?? { openai: "gpt" }[m.provider];
+      if (!model) own = m.provider;
+      else Object.assign(state, { provider: m.provider, model });
+      if (m.save && keys) fs.appendFileSync(keys, `${JSON.stringify(m)}\n`);
+      return reply(state);
+    }
     case "models":
+      if (own) return reply({ type: "models", models: [{ provider: own, id: "own-1", efforts: [] }] });
       return reply({
         type: "models",
         models: [

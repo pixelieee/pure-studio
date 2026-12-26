@@ -1,0 +1,65 @@
+// The first key, and another one later, in the real window with a stand-in for the agent.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { openApp } from "./window.mjs";
+
+const agent = path.join(import.meta.dirname, "fake-pure.mjs");
+const project = fs.mkdtempSync(path.join(os.tmpdir(), "project-"));
+const keys = path.join(project, "keys");
+let app;
+
+before(async () => {
+  app = await openApp({ agent, settings: { projects: [], lang: "zh", theme: "dark" }, env: { FAKE_KEYS: keys } });
+});
+after(async () => {
+  await app.close();
+  fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+const fill = async (name, text) => {
+  await app.see(`input[name=${name}]`);
+  await app.run(`document.querySelector("input[name=${name}]").select()`);
+  await app.call("Input.insertText", { text });
+};
+const setups = () =>
+  fs
+    .readFileSync(keys, "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+
+test("the first page asks for a key; a refused one says why; then for a folder", async () => {
+  await app.see("h1", "欢迎使用 Pure Studio");
+  assert.equal(await app.run("document.querySelector('.form .main').disabled"), true);
+  assert.equal(await app.run("document.querySelector('input[name=key]').type"), "password");
+  await fill("key", "bad");
+  await app.click(".form .main");
+  await app.see(".form .trouble", "that is no key");
+  await fill("key", "good");
+  await app.click(".form .main");
+  await app.see(".main", "打开文件夹");
+  assert.deepEqual(
+    setups().map(({ provider, key, save }) => [provider, key, save]),
+    [["openai", "good", true]],
+  );
+});
+
+test("a service of one's own: its address, then one of its models", async () => {
+  const later = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_KEYS: keys } });
+  app = await app.close().then(() => later);
+  await app.click("nav .row", "设置");
+  await app.see(".service", "已设置");
+  await app.run("[...document.querySelectorAll('.service .plain')].at(-1).click()");
+  await fill("name", "mine");
+  await fill("baseURL", "http://localhost:1/v1");
+  await app.click(".form .main");
+  await app.click(".form .entry", "own-1");
+  await app.see(".service", "mine");
+  await app.gone(".form");
+  const [, first, second] = setups();
+  assert.deepEqual([first.provider, first.api, first.baseURL, first.key], ["mine", "chat", "http://localhost:1/v1", undefined]);
+  assert.deepEqual([second.provider, second.model], ["mine", "own-1"]);
+  assert.doesNotMatch(JSON.stringify(app.settings()), /good/, "the app keeps no key");
+});

@@ -41,40 +41,56 @@ export function ModePicker({ agent }: { agent: AgentState }): ReactNode {
   );
 }
 
-function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+/** Models by service, with a field to search them when there are many. */
+export function ModelList({
+  models,
+  now,
+  pick,
+}: {
+  models: ModelEntry[];
+  now?: ModelEntry | undefined;
+  pick: (m: ModelEntry) => void;
+}): ReactNode {
   const { t } = useWords();
   const [find, setFind] = useState("");
-  if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
   const words = find.toLowerCase().split(/\s+/);
   const shown = models.filter((m) => words.every((w) => `${m.provider} ${m.id} ${m.name ?? ""}`.toLowerCase().includes(w)));
-  const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);
-  const providers = [...new Set(shown.map((m) => m.provider))];
   return (
     <>
       {models.length > MANY && (
         <input type="text" placeholder={t("找模型")} aria-label={t("找模型")} value={find} onChange={(e) => setFind(e.target.value)} />
       )}
       <div className="list scroll">
-        {providers.map((p) => (
+        {[...new Set(shown.map((m) => m.provider))].map((p) => (
           <section key={p} aria-label={p}>
             <h6>{p}</h6>
             {shown
               .filter((m) => m.provider === p)
               .map((m) => (
-                <Entry
-                  key={m.id}
-                  name={m.name ?? short(m.id)}
-                  on={m === now}
-                  pick={() => {
-                    close();
-                    void configure({ model: `${m.provider}/${m.id}` });
-                  }}
-                />
+                <Entry key={m.id} name={m.name ?? short(m.id)} on={m === now} pick={() => pick(m)} />
               ))}
           </section>
         ))}
         {!shown.length && <p className="hint">{t("没有找到")}</p>}
       </div>
+    </>
+  );
+}
+
+function Models({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+  const { t } = useWords();
+  if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
+  const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);
+  return (
+    <>
+      <ModelList
+        models={models}
+        now={now}
+        pick={(m) => {
+          close();
+          void configure({ model: `${m.provider}/${m.id}` });
+        }}
+      />
       {!!now?.efforts?.length && (
         <div className="effort">
           <span>{t("思考强度")}</span>

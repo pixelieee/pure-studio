@@ -1,7 +1,7 @@
 // The window's state and everything that changes it. Components read it with useStore and call these functions.
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
-import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, SessionMeta } from "../shared/protocol.ts";
+import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { type Ask, answered, apply, EMPTY, ended, sent, type Thread } from "./thread.ts";
 
 declare global {
@@ -36,8 +36,12 @@ export interface State {
   draft: string;
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
+  /** Whether a first process has answered, or cannot. */
+  asked: boolean;
   /** Every model that can be chosen; null until a menu asked for them. */
   models: ModelEntry[] | null;
+  /** The model services, for the settings page; null until it asked for them. */
+  providers: ProviderEntry[] | null;
   /** Why the last thing the user asked for did not happen. */
   trouble: string;
   side: boolean;
@@ -53,7 +57,9 @@ let state: State = {
   saved: {},
   draft: "",
   fresh: null,
+  asked: false,
   models: null,
+  providers: null,
   trouble: "",
   side: true,
   settings: false,
@@ -74,7 +80,10 @@ const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.ma
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
 const taskOf = (id: string) => state.tasks.find((t) => t.id === id);
 
-/** A process with no conversation yet, kept so the first message does not wait for a start, and to list sessions. */
+/**
+ * A process with no conversation yet, kept so the first message does not wait for a start, and to list sessions.
+ * Before there is a project it runs in the app's own folder, to be given a key.
+ */
 let spare: { id: string; project: string } | null = null;
 let count = 0;
 
@@ -86,11 +95,12 @@ async function warm(project: string): Promise<void> {
   if (old) void window.studio.stop(old.id);
   set({ fresh: null });
   await window.studio.start(mine.id, project);
-  void list(mine.id, project);
+  if (project) void list(mine.id, project);
   try {
     const fresh = await stateOf(mine.id);
     if (spare === mine) set({ fresh });
   } catch {}
+  set({ asked: true });
 }
 
 /** An agent from before `sessions` answers with an error; the sidebar then shows this window's tasks only. */
@@ -106,7 +116,7 @@ export async function begin(): Promise<void> {
   const boot = await window.studio.boot();
   const project = boot.settings.projects[0] ?? null;
   set({ boot, project });
-  if (project && !boot.problem) await warm(project);
+  if (!boot.problem) await warm(project ?? "");
 }
 
 function onNews(news: TaskNews[]): void {
@@ -153,10 +163,12 @@ const waking = new Map<string, Promise<void>>();
 /** End the processes of tasks that rest and are saved, but for the last few. */
 function settle(): void {
   const idle = recent.map(taskOf).filter((t) => t?.live && t.id !== state.open && t.state?.session && !t.thread.running) as Task[];
-  for (const { id } of idle.slice(KEPT)) {
-    change(id, (t) => ({ ...t, live: false }));
-    resting.set(id, window.studio.stop(id));
-  }
+  idle.slice(KEPT).forEach(rest);
+}
+
+function rest({ id }: Task): void {
+  change(id, (t) => ({ ...t, live: false }));
+  resting.set(id, window.studio.stop(id));
 }
 
 function bringUp(id: string): void {
@@ -279,7 +291,7 @@ function awake(task: Task): Promise<void> {
 }
 
 /** The words of an error from the main process, without the name of the call that Electron puts before them. */
-const reason = (e: unknown): string =>
+export const reason = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '\w+': (Error: )?/, "");
 
 /** Change how the task in front works, or the next one when none is. */
@@ -309,6 +321,35 @@ export async function loadModels(): Promise<void> {
   } catch (e) {
     set({ trouble: reason(e) });
   }
+}
+
+/** The process that waits for the next task, for what concerns no task in particular. */
+async function atHand(): Promise<string> {
+  const project = state.project ?? "";
+  if (spare?.project !== project) await warm(project);
+  return spare!.id;
+}
+
+export async function loadProviders(): Promise<void> {
+  try {
+    const { providers } = await window.studio.ask(await atHand(), { type: "providers" });
+    if (Array.isArray(providers)) set({ providers: providers as ProviderEntry[] });
+  } catch {}
+}
+
+export async function modelsOf(provider: string): Promise<ModelEntry[]> {
+  const { models } = await window.studio.ask(await atHand(), { type: "models" });
+  return Array.isArray(models) ? (models as ModelEntry[]).filter((m) => m.provider === provider) : [];
+}
+
+/** Set a service up and use it from now on. False: it is set up, but a model has to be chosen first. */
+export async function setUp(service: { provider: string; key?: string; api?: string; baseURL?: string; model?: string }): Promise<boolean> {
+  const fresh = await ask(await atHand(), { type: "setup", ...service, save: true });
+  set({ fresh, models: null });
+  await loadProviders();
+  // The other processes still have the old key; they read the new one when they start again.
+  for (const t of state.tasks) if (t.live && !t.thread.running && t.state?.session) rest(t);
+  return fresh.provider === service.provider;
 }
 
 export const interrupt = (): void => {

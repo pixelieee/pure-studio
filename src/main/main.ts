@@ -109,7 +109,8 @@ handle("pickProject", async () => {
   writeSettings(file, settings);
   return dir;
 });
-handle("start", (task, dir) => running().start(text(task), project(dir)));
+// Without a folder: only to set a key up, before the first project.
+handle("start", (task, dir) => running().start(text(task), dir === "" ? app.getPath("userData") : project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));
 handle("changes", (dir) => changesOf(project(dir)));

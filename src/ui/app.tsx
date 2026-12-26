@@ -8,6 +8,7 @@ import { Icon, IconButton } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
 import { Motion } from "./motion.tsx";
 import { Review } from "./review.tsx";
+import { Welcome } from "./services.tsx";
 import { Settings } from "./settings.tsx";
 import { baseName, Sidebar } from "./sidebar.tsx";
 import { addProject, begin, front, newTask, review, type State, toggleSide, useStore } from "./store.ts";
@@ -36,9 +37,14 @@ function Header({ state }: { state: State }): ReactNode {
   );
 }
 
+/** Nothing can be asked before there is a service to ask. */
+const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
+
 function Fresh({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const projects = state.boot?.settings.projects ?? [];
+  // Until the agent has said whether it has a key, the first window shows neither question.
+  if (!projects.length && !state.asked) return null;
   if (!projects.length)
     return (
       <div className="fresh">
@@ -98,7 +104,7 @@ function Stage({ state }: { state: State }): ReactNode {
       </div>
     );
   if (state.settings) return <Settings state={state} />;
-  if (!task) return <Fresh state={state} />;
+  if (!task) return needsKey(state) ? <Welcome /> : <Fresh state={state} />;
   return (
     <>
       <section className="front" aria-label={task.title}>
@@ -136,7 +142,7 @@ function App(): ReactNode {
   }, []);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const side = state.side && state.boot.settings.projects.length > 0;
+  const side = state.side && state.boot.settings.projects.length > 0 && !needsKey(state);
   return (
     <WordsContext value={words}>
       <Header state={state} />

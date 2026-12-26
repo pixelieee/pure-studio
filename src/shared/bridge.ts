@@ -39,7 +39,7 @@ export interface Bridge {
   save(settings: Settings): Promise<void>;
   /** Ask for a folder; its path, or null when dismissed. */
   pickProject(): Promise<string | null>;
-  /** Start a process in a project. Its lines arrive through onNews. */
+  /** Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. */
   start(task: string, project: string): Promise<void>;
   /** Send a message that has no reply (prompt, steer, approve, answer, interrupt). */
   send(task: string, message: Record<string, unknown>): void;

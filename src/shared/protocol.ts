@@ -54,6 +54,12 @@ export interface ModelEntry {
   efforts?: Effort[];
 }
 
+/** A model service pure knows, and whether it can be used. */
+export interface ProviderEntry {
+  name: string;
+  configured: boolean;
+}
+
 /** One line of output: an event of an agent, or an answer to a request. */
 export type AgentLine =
   | { kind: "event"; agent: string; time: number; event: AgentEvent }

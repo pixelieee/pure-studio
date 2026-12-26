@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Lang, Theme } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
+import { Services } from "./services.tsx";
 import { type State, save } from "./store.ts";
 import type { Word } from "./words.ts";
 
@@ -52,6 +53,7 @@ export function Settings({ state }: { state: State }): ReactNode {
         <Choice name={t("外观")} value={theme} options={THEMES.map(([v, w]) => [v, t(w)])} pick={(v) => save({ theme: v })} />
         <Choice name={t("语言")} value={lang} options={langs} pick={(v) => save({ lang: v })} />
       </div>
+      <Services state={state} />
     </div>
   );
 }
