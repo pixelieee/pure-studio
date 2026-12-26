@@ -183,6 +183,14 @@ const EN = {
   设置: "Settings",
   旧任务: "Earlier",
   引用文件: "Name a file",
+  使用命令: "Commands",
+  顺便问: "Side question",
+  顺便问一句: "Ask a side question",
+  不进入对话: "Not part of the conversation",
+  没有回答: "No answer",
+  打开协作: "Turn swarm on",
+  关闭协作: "Turn swarm off",
+  "把活分给几个 agent": "Shares the work among agents",
 } as const;
 
 export type Word = keyof typeof EN;

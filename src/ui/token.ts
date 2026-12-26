@@ -1,6 +1,7 @@
-// What is being typed in the message box that a list can finish: "@" and a part of a file's path.
+// What is being typed in the message box that a list can finish: "@" and a part of a file's path, "/" and a command.
 
 export interface Token {
+  sign: "@" | "/";
   /** Where its sign stands in the text. */
   start: number;
   /** What is typed after the sign, up to the caret. */
@@ -9,11 +10,14 @@ export interface Token {
 
 /**
  * The token that ends at the caret. Its sign begins a word: Chinese is written without spaces, so it may also stand
- * right after a Chinese character. In an address or a path it is a sign like any other.
+ * right after a Chinese character. In an address or a path it is a sign like any other. A command stands at the start of
+ * the message, and with a second "/" it is a path.
  */
 export function tokenAt(text: string, caret: number): Token | null {
+  const command = /^\/([^\s/]*)$/.exec(text.slice(0, caret))?.[1];
+  if (command !== undefined) return { sign: "/", start: 0, text: command };
   const typed = /(?:^|[^\w.+/-])@([^\s@"]*)$/.exec(text.slice(0, caret))?.[1];
-  return typed === undefined ? null : { start: caret - typed.length - 1, text: typed };
+  return typed === undefined ? null : { sign: "@", start: caret - typed.length - 1, text: typed };
 }
 
 /** Where the word of a token ends, with a space after it: all of it makes way for what is chosen. */

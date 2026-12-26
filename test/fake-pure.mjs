@@ -180,6 +180,10 @@ input.on("line", (line) => {
       return prompt(m.content, m.images);
     case "aside": {
       if (old) break;
+      if (!m.steer) {
+        if (m.content.includes("mute")) return reply({ type: "aside", text: "", tools: ["read"] });
+        return reply({ type: "aside", text: "改的是 `src/config.ts`。", tools: [] });
+      }
       if (!running) return reply({ type: "error", message: "nothing is running" });
       if (m.content.includes("late")) {
         done("interrupted");

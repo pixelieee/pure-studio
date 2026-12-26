@@ -292,10 +292,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.waiting {
+.waiting,
+.mine.side {
   color: var(--ink2);
 }
-.waiting span {
+.waiting > span:last-child,
+.mine.side > span:last-child {
   margin-left: 10px;
   font-size: 13px;
   color: var(--ink3);

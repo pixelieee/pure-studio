@@ -6,11 +6,12 @@ import { Icon } from "./icons.tsx";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
 
-/** `text` is null while the answer is on its way. `missed`: the task stopped before it got the message. */
-export function Reply({ text, missed = false }: { text: string | null; missed?: boolean }): ReactNode {
+/** `text` is null while the answer is on its way. `missed`: the task stopped before it got the message. `side`: it never gets it. */
+export function Reply({ text, missed = false, side = false }: { text: string | null; missed?: boolean; side?: boolean }): ReactNode {
   const { t } = useWords();
+  const title = side ? t("不进入对话") : missed ? undefined : t("先回一句，任务没有停");
   return (
-    <div className="reply" role="note" aria-label={t("先回一句")} title={missed ? undefined : t("先回一句，任务没有停")}>
+    <div className="reply" role="note" aria-label={t(side ? "顺便问" : "先回一句")} title={title}>
       <Icon name="reply" size={15} />
       {text === null ? (
         <span className="beat" role="img" aria-label={t("在想")} />
@@ -24,13 +25,22 @@ export function Reply({ text, missed = false }: { text: string | null; missed?: 
   );
 }
 
+/** What the user said; a side question says that it is one. */
+export function Mine({ text, side = false }: { text: string; side?: boolean }): ReactNode {
+  const { t } = useWords();
+  return (
+    <p className={side ? "mine side" : "mine"}>
+      <Said message={text} />
+      {side && <span>{t("顺便问")}</span>}
+    </p>
+  );
+}
+
 /** The messages that the task has not taken in yet, each with its answer. */
 export const Asides = ({ asides }: { asides: readonly Aside[] }): ReactNode =>
   asides.map((a) => (
     <div key={a.id} className="item">
-      <p className="mine">
-        <Said message={a.text} />
-      </p>
-      <Reply text={a.reply} missed={a.missed} />
+      <Mine text={a.text} side={a.side} />
+      <Reply text={a.reply} missed={a.missed} side={a.side} />
     </div>
   ));

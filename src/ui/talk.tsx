@@ -9,7 +9,7 @@ import { CopyButton, Prose } from "./prose.tsx";
 import { QuoteButton, Said } from "./quote.tsx";
 import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
-import { Asides, Reply } from "./reply.tsx";
+import { Asides, Mine, Reply } from "./reply.tsx";
 import { Count, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
@@ -216,12 +216,10 @@ const TurnView = memo(
     return (
       <>
         {user?.pictures && <Thumbs pictures={user.pictures} />}
-        {user?.text && (
-          <p className="mine">
-            <Said message={user.text} />
-          </p>
+        {user?.text && <Mine text={user.text} side={user.side} />}
+        {(user?.missed || user?.reply !== undefined) && (
+          <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
-        {(user?.missed || user?.reply !== undefined) && <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} />}
         {!live && work.length > 0 && <Fold text={took || tally(steps, lang) || t("过程")} open={open} toggle={() => setOpen(!open)} />}
         <Motion on={live || open} kind="grow">
           <div className="work">

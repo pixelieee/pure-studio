@@ -5,6 +5,7 @@ import { noticeOf } from "../src/ui/notices.ts";
 import { quotesOf, withQuotes } from "../src/ui/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns } from "../src/ui/thread.ts";
 import { gist } from "../src/ui/todos.ts";
+import { transcript } from "../src/ui/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
 
 const ev = (event, agent = "agent", time = 0) => ({ kind: "event", agent, time, event });
@@ -226,6 +227,22 @@ test("a message sent while a task runs keeps its answer, whichever comes first",
   const none = unanswered(apply(going, [taken]), 1);
   assert.equal(none.items[1].reply, undefined);
   assert.deepEqual([unanswered(going, 1).asides, ended(going, "crash").asides], [[], []]);
+});
+
+test("a side question stays out of the task, and gets its place when both it and the task are done", () => {
+  const done = ev({ type: "done", stopReason: "end_turn", usage: {} });
+  const side = (t) => asked(t, 1, "which file?", true);
+  const place = (t) => [t.asides.length, t.items.map((i) => (i.side ? [i.text, i.reply] : i.kind))];
+  const both = [0, ["user", "text", "end", ["which file?", "a.ts"]]];
+  const going = side(run(user("go"), { type: "text", delta: "wo" }));
+  const early = apply(replied(going, 1, "a.ts"), [ev({ type: "text", delta: "rds" })]);
+  assert.deepEqual([place(early), early.items[1].text], [[1, ["user", "text"]], "words"], "it does not break what is being written");
+  assert.deepEqual(place(apply(early, [done])), both);
+  assert.deepEqual(place(replied(apply(going, [done]), 1, "a.ts")), both);
+  assert.equal(transcript(replied(apply(going, [done]), 1, "a.ts").items), "> go\n\nwo");
+  const same = apply(going, [ev(user("which file?", { steer: true }))]);
+  assert.deepEqual([same.asides.length, same.items.at(-1).side], [1, undefined], "the same words said to the task are another message");
+  assert.deepEqual(place(ended(going, "crash")), [0, ["user", "text", "note"]]);
 });
 
 test("a notice alone is not something the user said", () => {

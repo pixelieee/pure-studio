@@ -9,12 +9,19 @@ const at = (text) => {
 };
 
 test("a file is named after a sign that begins a word, and by what stands before the caret", () => {
-  assert.deepEqual(at("@|"), { start: 0, text: "" });
-  assert.deepEqual(at("look at @src/a|.ts now"), { start: 8, text: "src/a" });
-  assert.deepEqual(at("one\n@b|"), { start: 4, text: "b" });
-  assert.deepEqual(at("看看@配置|"), { start: 2, text: "配置" }, "Chinese has no spaces");
-  assert.deepEqual(at("（@a|"), { start: 1, text: "a" });
+  assert.deepEqual(at("@|"), { sign: "@", start: 0, text: "" });
+  assert.deepEqual(at("look at @src/a|.ts now"), { sign: "@", start: 8, text: "src/a" });
+  assert.deepEqual(at("one\n@b|"), { sign: "@", start: 4, text: "b" });
+  assert.deepEqual(at("看看@配置|"), { sign: "@", start: 2, text: "配置" }, "Chinese has no spaces");
+  assert.deepEqual(at("（@a|"), { sign: "@", start: 1, text: "a" });
   for (const text of ["me@home|", "a.b-c@d|", "lib/@scope|", "@a b|", "|@a", "none|"]) assert.equal(at(text), null, text);
+});
+
+test("a command is what stands after a slash at the start of the message; a path is none", () => {
+  assert.deepEqual(at("/|"), { sign: "/", start: 0, text: "" });
+  assert.deepEqual(at("/计划|"), { sign: "/", start: 0, text: "计划" });
+  for (const text of ["a /|", " /|", "/src/|", "/src/a.ts|", "/btw which|", "|/"]) assert.equal(at(text), null, text);
+  assert.equal(at("/btw @src/a|").sign, "@");
 });
 
 test("what is chosen takes the place of the whole word, and of the space after it", () => {

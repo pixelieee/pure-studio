@@ -1,6 +1,7 @@
-// The list over the message box: what is typed there after a sign can be chosen from it. The box keeps the focus and
-// the keys, and the list opens only by typing.
+// The list over the message box: files after "@", commands after "/" at the start. The box keeps the focus and the keys,
+// and the list opens only by typing.
 import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { type Command, type CommandGroup, fitting } from "./commands.ts";
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
 import { endOf, mention, type Token, tokenAt } from "./token.ts";
@@ -11,7 +12,7 @@ interface Offer {
   pick: () => void;
 }
 interface Group {
-  key: string;
+  name: string;
   offers: Offer[];
 }
 
@@ -27,13 +28,13 @@ const show = (list: HTMLElement | null) => list?.showPopover();
 
 /** `typed`: what it answers to; for another text it begins at its top again. */
 function List({ groups, typed, at, point }: { groups: Group[]; typed: string; at: number; point: (i: number) => void }): ReactNode {
-  const { t } = useWords();
   let i = 0;
   return (
-    <div ref={show} popover="manual" id="offers" className="offers" role="listbox" aria-label={t("文件")}>
+    <div ref={show} popover="manual" id="offers" className="offers" role="listbox" aria-label={groups.map((g) => g.name).join(" ")}>
       <div className="scroll" key={typed}>
         {groups.map((g) => (
-          <section key={g.key}>
+          <section key={g.name} aria-label={g.name}>
+            {groups.length > 1 && <h6>{g.name}</h6>}
             {g.offers.map((o) => {
               const mine = i++;
               return (
@@ -74,8 +75,23 @@ export interface Offers {
   key: (e: KeyboardEvent) => boolean;
 }
 
+/** A command: its name, what it does where the name does not say it, and the word that finds it. */
+const CommandRow = ({ name, note = "", id }: Command): ReactNode => (
+  <>
+    <span className="base">{name}</span>
+    <span className="dir cut">{note}</span>
+    <small>/{id}</small>
+  </>
+);
+
 /** `send`: what Enter does where there turns out to be nothing to choose. */
-export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project: string, send: () => void): Offers {
+export function useOffers(
+  field: RefObject<HTMLTextAreaElement | null>,
+  project: string,
+  commands: readonly CommandGroup[],
+  send: () => void,
+): Offers {
+  const { t } = useWords();
   const [token, setToken] = useState<Token | null>(null);
   /** The files for the text they were asked for; null until the first answer. */
   const [found, setFound] = useState<{ text: string; files: string[] } | null>(null);
@@ -96,6 +112,8 @@ export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project:
     if (!now || now.start === shut.current) return close();
     if (now.start !== token?.start) setFound(null);
     setToken(now);
+    setAt(0);
+    if (now.sign === "/") return;
     const answer = window.studio.findFiles(project, now.text).catch(() => []);
     asked.current = answer;
     void answer.then((files) => {
@@ -108,28 +126,42 @@ export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project:
     const { value, selectionStart } = field.current!;
     if (token && tokenAt(value, selectionStart)?.start !== token.start) close();
   };
-  const take = (file: string) => {
-    if (token) write(field.current!, token.start, endOf(field.current!.value, token), `${mention(file)} `);
+  /** Put words in the place of what is typed. */
+  const put = (words: string) => {
+    if (token) write(field.current!, token.start, endOf(field.current!.value, token), words);
   };
-  const groups: Group[] = [
-    { key: "files", offers: (found?.files ?? []).map((f) => ({ key: f, view: <FileName path={f} />, pick: () => take(f) })) },
-  ];
+  const take = (file: string) => put(`${mention(file)} `);
+  const run = (c: Command) => {
+    put(c.run ? "" : `/${c.id} `);
+    c.run?.();
+  };
+  const groups: Group[] =
+    token?.sign === "/"
+      ? fitting(commands, token.text).map((g) => ({
+          name: g.name,
+          offers: g.commands.map((c) => ({ key: c.id, view: <CommandRow {...c} />, pick: () => run(c) })),
+        }))
+      : found?.files.length
+        ? [{ name: t("文件"), offers: found.files.map((f) => ({ key: f, view: <FileName path={f} />, pick: () => take(f) })) }]
+        : [];
   const all = groups.flatMap((g) => g.offers);
+  // What the task does meanwhile can take a command away.
+  const here = Math.min(at, all.length - 1);
 
   const key = (e: KeyboardEvent): boolean => {
     if (!token || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
-    const known = found?.text === token.text;
+    const known = token.sign === "/" || found?.text === token.text;
     if (known && !all.length) return false;
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (step && all.length) {
-      const next = (at + step + all.length) % all.length;
+      const next = (here + step + all.length) % all.length;
       setAt(next);
       document.getElementById(`offer${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Escape") {
       shut.current = token.start;
       close();
     } else if (e.key === "Enter" || e.key === "Tab") {
-      if (known) all[at]!.pick();
+      if (known) all[here]!.pick();
       else {
         // Typed faster than the files were found: the key counts for what is typed, not for what still stands there.
         const answer = asked.current;
@@ -145,8 +177,8 @@ export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project:
   };
   const open = !!token && !!all.length;
   return {
-    list: open && <List groups={groups} typed={found?.text ?? ""} at={at} point={setAt} />,
-    aria: open ? { "aria-controls": "offers", "aria-activedescendant": `offer${at}` } : {},
+    list: open && <List groups={groups} typed={token.sign === "/" ? token.text : (found?.text ?? "")} at={here} point={setAt} />,
+    aria: open ? { "aria-controls": "offers", "aria-activedescendant": `offer${here}` } : {},
     look,
     follow,
     close,

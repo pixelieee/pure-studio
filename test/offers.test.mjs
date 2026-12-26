@@ -1,4 +1,4 @@
-// The list over the message box, in the built app: files after "@".
+// The list over the message box, in the built app: files after "@", commands after "/".
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -147,4 +147,84 @@ test("the list is whole in the smallest window, and covers neither the text nor 
   } finally {
     await app.call("Emulation.clearDeviceMetricsOverride");
   }
+});
+
+const ids = "[...document.querySelectorAll('.offers .hit small')].map(e => e.textContent)";
+
+test("a slash offers what can be done now, by its name or its word", async () => {
+  await fresh();
+  await app.type("/");
+  await app.is(ids, ["/plan", "/swarm"]);
+  await app.type("协作");
+  await app.is(ids, ["/swarm"]);
+  await app.key("Enter");
+  await app.see(".swarm[aria-pressed=true]");
+  await app.is(text, "");
+  await app.type("/pl");
+  await app.key("Tab");
+  await app.see(".pick", "只做计划");
+  await app.type("/");
+  await app.see(".offers .hit", "每次都问我");
+  await app.see(".offers .hit", "关闭协作");
+  await app.key("Enter");
+  await app.see(".pick", "每次都问我");
+  await app.type("/swarm");
+  await app.key("Enter");
+  await app.see(".swarm[aria-pressed=false]");
+});
+
+test("the commands of a task: its name, its changes, away with it, and a new one", async () => {
+  await fresh();
+  await app.type("which task");
+  await app.key("Enter");
+  await app.see(".end");
+  await app.type("/");
+  await app.is(ids, ["/btw", "/plan", "/swarm", "/diff", "/rename", "/archive", "/new"]);
+  await app.click(".offers .hit", "查看改动");
+  await app.see(".review");
+  await app.type("/rename");
+  await app.key("Enter");
+  await app.is("document.activeElement.className", "name");
+  await app.key("Escape");
+  await app.type("/arch");
+  await app.key("Enter");
+  await app.see("h1", "接下来做什么");
+});
+
+test("a command does not run away with a path, or with what stands after it", async () => {
+  await fresh();
+  await app.type("which wait");
+  await app.key("Enter");
+  await app.see(".end");
+  await app.type("/n");
+  await app.see(".offers");
+  await app.type("one/a.ts which");
+  await app.gone(".offers");
+  await app.key("Enter");
+  await app.see(".mine", "/none/a.ts which");
+});
+
+test("a side question is answered beside the conversation, and is given back when it can't be", async () => {
+  await fresh();
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test");
+  await app.type("/顺便");
+  await app.key("Enter");
+  await app.is(text, "/btw ");
+  await app.key("Enter");
+  await app.is(text, "/btw ");
+  await app.type("改了哪个文件？");
+  await app.key("Enter");
+  await app.see(".mine.side", "改了哪个文件？");
+  await app.see(".reply", "src/config.ts");
+  await app.see(".now");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+  await app.is("document.querySelectorAll('.mine.side').length", 1);
+  await app.type("/btw mute");
+  await app.key("Enter");
+  await app.see(".trouble", "没有回答");
+  await app.is(text, "/btw mute");
+  await app.is("document.querySelectorAll('.mine.side').length", 1);
 });

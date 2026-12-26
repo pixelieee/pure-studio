@@ -475,6 +475,7 @@ function setPictures(id: string | null, f: (p: string[]) => string[]): void {
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
   const now = front(state);
+  if (now && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
   const text = withQuotes(now?.quotes ?? [], (now ? now.draft : state.draft).trim());
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
@@ -556,6 +557,31 @@ async function interject(task: Task, text: string, pictures: readonly string[]):
       return { ...t, thread: waits ? sent(rest, text) : rest };
     });
     if (again) window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
+  }
+}
+
+/** Ask about the conversation without adding to it, while the task works or rests. */
+async function askBeside(task: Task): Promise<void> {
+  const { draft, quotes, pictures } = task;
+  const words = draft.slice("/btw".length).trim();
+  if (!words) return;
+  const mine = ++asideCount;
+  const text = withQuotes(quotes, words);
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, true) }));
+  try {
+    await awake(task);
+    const reply = await window.studio.ask(task.id, { type: "aside", content: text, ...forAgent(pictures) });
+    if (typeof reply.text !== "string" || !reply.text) throw new Error(translator(langOf(state.boot))("没有回答"));
+    const answer = reply.text;
+    change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, answer) }));
+  } catch (e) {
+    // To be asked again, unless something else is being written by now.
+    change(task.id, (t) => ({
+      ...t,
+      thread: unanswered(t.thread, mine),
+      ...(!t.draft && !t.quotes.length && !t.pictures.length && { draft, quotes, pictures }),
+    }));
+    set({ trouble: reason(e) });
   }
 }
 

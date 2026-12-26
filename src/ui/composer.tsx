@@ -1,5 +1,6 @@
 // Where the user types. It holds no hints: the page around it says what is going on. Enter sends, Shift+Enter breaks the line; while a task runs the message queues.
 import { type ReactNode, useEffect, useRef } from "react";
+import { commandsFor } from "./commands.ts";
 import { useWords } from "./context.ts";
 import { Icon } from "./icons.tsx";
 import { Entry, Menu } from "./menu.tsx";
@@ -23,7 +24,7 @@ export function Composer({ state }: { state: State }): ReactNode {
   const empty = !draft.trim() && !quotes.length && !pictures.length;
   const files = useRef<HTMLInputElement>(null);
   const stop = running && empty;
-  const offers = useOffers(box, task?.project ?? state.project ?? "", () => void submit());
+  const offers = useOffers(box, task?.project ?? state.project ?? "", commandsFor(state, t), () => void submit());
   /** As if "@" was typed: at the caret, as a word of its own. */
   const nameFile = () => {
     const { value, selectionStart: at, selectionEnd: end } = box.current!;
