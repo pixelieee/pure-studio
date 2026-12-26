@@ -33,7 +33,7 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, git changes, the app's own settings |
+| `src/main` | The window, one agent process per open task, git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface: `thread.ts` turns the agent's lines into a conversation, `store.ts` holds the state |
 | `test` | Tests; `fake-pure.mjs` stands in for the agent |

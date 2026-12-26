@@ -8,6 +8,7 @@ import { forAgent, MOST, picturesOf } from "./pictures.ts";
 import { withQuotes } from "./quotes.ts";
 import { ALONE, follow, halted, received, type Swarm, sending } from "./swarm.ts";
 import { type Ask, answered, apply, changed, EMPTY, ended, sent, type Thread } from "./thread.ts";
+import { fold, look, type Tree, UNOPENED } from "./tree.ts";
 import { langOf, translator } from "./words.ts";
 
 declare global {
@@ -35,9 +36,16 @@ export interface Task {
   pictures: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
+  /** The tab of the pane that was used last with it. */
+  tab?: Tab;
+  /** What the pane shows of the project's files. */
+  tree: Tree;
 }
 
-/** The review pane: what this task changed, or everything that is not committed. */
+/** What the pane beside a task can show. */
+export type Tab = "changes" | "files" | "crew";
+
+/** The changes in the pane: what this task changed, or everything that is not committed. */
 export interface Pane {
   of: "task" | "all";
   files: FileChange[];
@@ -71,6 +79,9 @@ export interface State {
   side: boolean;
   /** The settings page shown instead of a task, or null. */
   settings: Page | null;
+  /** The tab of the pane beside the task in front; null while the pane is closed. */
+  tab: Tab | null;
+  /** The changes as last read; null before that. */
   review: Pane | null;
   /** The workers of the task in front are shown beside it; "" shows them all, a name one of them. */
   crew: string | null;
@@ -96,11 +107,14 @@ let state: State = {
   trouble: "",
   side: true,
   settings: null,
+  tab: null,
   review: null,
   crew: null,
   finding: false,
   gone: null,
 };
+/** No pane, and nothing left of what it showed. */
+const CLOSED = { tab: null, review: null, crew: null } as const;
 const listeners = new Set<() => void>();
 const set = (change: Partial<State>) => {
   state = { ...state, ...change };
@@ -116,6 +130,8 @@ export const useStore = (): State => useSyncExternalStore(subscribe, () => state
 
 const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
+/** The project of the task in front. Its reader is drawn again only when that is another one. */
+export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => front(state)?.project);
 const taskOf = (id: string) => state.tasks.find((t) => t.id === id);
 
 /**
@@ -225,7 +241,7 @@ async function tell(id: string): Promise<void> {
   const last = await window.studio.changes(task.project, latest);
   const files = first === latest ? last : await window.studio.changes(task.project, first);
   change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
-  if (state.review && state.open === id) await review(state.review.of);
+  if (state.review && state.open === id) await load(task, state.review.of);
 }
 
 /** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
@@ -250,7 +266,7 @@ function rest({ id }: Task): void {
 
 function bringUp(id: string): void {
   recent = [id, ...recent.filter((r) => r !== id)];
-  set({ open: id, settings: null, review: null, crew: null });
+  set({ open: id, settings: null, ...CLOSED });
   settle();
 }
 
@@ -280,7 +296,7 @@ export function save(patch: Partial<Settings>): void {
 }
 
 export function newTask(project = state.project): void {
-  set({ open: null, project, settings: null, review: null, crew: null });
+  set({ open: null, project, settings: null, ...CLOSED });
   if (project && !state.boot?.problem) void warm(project);
 }
 
@@ -386,6 +402,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
           quotes: [],
           pictures: [],
           files: null,
+          tree: UNOPENED,
         },
       ],
     });
@@ -468,6 +485,7 @@ export async function submit(): Promise<void> {
         quotes: [],
         pictures: [],
         files: null,
+        tree: UNOPENED,
       },
     ],
   });
@@ -607,21 +625,50 @@ export function answer(task: string, ask: Ask, answers: string[][] | null): void
   change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
 }
 
+/** Open the changes. */
 export async function review(of: Pane["of"] = front(state)?.files ? "task" : "all"): Promise<void> {
   const task = front(state);
-  if (!task) return;
-  const since = of === "task" ? await marks.get(task.id)?.first : undefined;
-  const files = await window.studio.changes(task.project, since);
-  if (state.open === task.id && !state.settings) set({ review: { of, files }, crew: null });
+  if (!task || state.settings) return;
+  turnTo(task, "changes");
+  await load(task, of);
 }
+async function load({ id, project }: Task, of: Pane["of"]): Promise<void> {
+  const since = of === "task" ? await marks.get(id)?.first : undefined;
+  const files = await window.studio.changes(project, since);
+  if (state.open === id && !state.settings) set({ review: { of, files } });
+}
+
+function turnTo(task: Task, tab: Tab, crew: string | null = null): void {
+  change(task.id, (t) => ({ ...t, tab }));
+  set({ tab, crew });
+}
+/** Open the pane beside the task in front: with this tab, or the one used last, or the workers where there are any. */
+export function openTab(wanted?: Tab): void {
+  const task = front(state);
+  if (!task || state.settings) return;
+  const crew = task.swarm.workers.length > 0;
+  const last = wanted ?? task.tab ?? "crew";
+  const tab = last === "crew" && !crew ? "changes" : last;
+  if (tab === "changes") void review();
+  else turnTo(task, tab, tab === "crew" ? "" : null);
+}
+export const closePane = (): void => set({ tab: null, crew: null });
+export const togglePane = (): void => (state.tab ? closePane() : openTab());
+/** Read a file of the project in the pane, by its path there; "" shows the tree. */
+export function openFile(path: string): void {
+  const task = front(state);
+  if (!task) return;
+  change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
+  openTab("files");
+}
+export const foldFolder = (id: string, folder: string): void => change(id, (t) => ({ ...t, tree: fold(t.tree, folder) }));
 
 export const find = (): void => set({ finding: true });
 export const closeFind = (): void => set({ finding: false });
-export const closeReview = (): void => set({ review: null, crew: null });
 /** Show the workers of a task beside it, or one of them by its name. */
 export function openCrew(task: string, worker = ""): void {
   if (state.open !== task || state.settings) show(task);
-  set({ crew: worker, review: null });
+  turnTo(taskOf(task)!, "crew", worker);
 }
 /** Send a worker a message while it works. Throws with the agent's words. */
 export async function tellWorker(task: string, name: string, content: string): Promise<void> {
@@ -640,5 +687,5 @@ export async function stopWorker(task: string, name: string): Promise<void> {
   });
 }
 export const toggleSide = (): void => set({ side: !state.side });
-export const openSettings = (page: Page = "general"): void => set({ settings: page, review: null, crew: null });
+export const openSettings = (page: Page = "general"): void => set({ settings: page, ...CLOSED });
 export const leaveSettings = (): void => set({ settings: null });

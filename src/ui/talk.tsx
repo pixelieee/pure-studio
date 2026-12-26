@@ -2,6 +2,7 @@
 import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileChange } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
+import { FileLink, FileName } from "./file-name.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
@@ -9,7 +10,7 @@ import { QuoteButton, Said } from "./quote.tsx";
 import { quotesOf } from "./quotes.ts";
 import { Rail } from "./rail.tsx";
 import { Asides, Reply } from "./reply.tsx";
-import { Count, FileName, total } from "./review.tsx";
+import { Count, total } from "./review.tsx";
 import { review } from "./store.ts";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -26,6 +27,9 @@ const VERBS: Record<string, Word> = {
 };
 export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 
+/** Tools whose step is about one file. */
+const ON_FILES = ["read", "edit", "write"];
+
 const NOTES: Record<Note, Word> = {
   failed: "失败了",
   retry: "网络不稳，正在重试",
@@ -40,13 +44,25 @@ function StepRow({ step }: { step: Step }): ReactNode {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <div className="step">
         <span>{t(verbOf(step.tool))}</span>
-        <span className="mono cut">{step.what || step.tool}</span>
+        {ON_FILES.includes(step.tool) ? (
+          <FileLink path={step.what} text={step.what || step.tool} className="mono cut" />
+        ) : (
+          <span className="mono cut">{step.what || step.tool}</span>
+        )}
         {step.state === "running" && <Spinner label={t("运行中")} />}
         {step.state === "failed" && <span className="bad">{t(step.refused ? "没有允许" : "失败了")}</span>}
-        <Icon name="next" size={14} />
-      </button>
+        <button
+          type="button"
+          className="over"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={`${t(verbOf(step.tool))} ${step.what || step.tool}`}
+        >
+          <Icon name="next" size={14} />
+        </button>
+      </div>
       <Motion on={open} kind="grow">
         <pre className="output">
           {step.tool === "shell" && <b>{step.what}</b>}
