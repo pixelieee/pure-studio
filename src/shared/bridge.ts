@@ -6,6 +6,8 @@ export type Lang = "system" | "zh" | "en";
 /** How large everything in the window is drawn; 1 is the size it was made for. */
 export const SIZES = [0.9, 1, 1.1, 1.25] as const;
 export type Size = (typeof SIZES)[number];
+/** How wide the sidebar can be, in px, and how wide it is at first. */
+export const SIDE = { least: 220, usual: 264, most: 400 } as const;
 /** Why the user is told about a task: it needs them, or it is over. */
 export type Notice = "waiting" | "over";
 
@@ -21,6 +23,7 @@ export interface Settings {
   /** Sessions that stand above the projects, the latest pinned first. */
   pinned: string[];
   size: Size;
+  sideWidth: number;
   /** What to tell the user while another window is in front. */
   notify: Record<Notice, boolean>;
   /** What the agent of a new task may do unasked. */

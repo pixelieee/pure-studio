@@ -27,17 +27,23 @@ header .cut {
   flex: 0 1 auto;
 }
 /* Its icons stand above those of the sidebar. */
+@property --opened {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 .corner {
   flex: none;
-  width: 184px;
+  /* What moves is how far the sidebar is open, not the width: that one follows the pointer (parts/edge.tsx). */
+  width: calc(184px + (var(--wide) - 184px) * var(--opened));
   padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 2px;
-  transition: width var(--side) var(--ease);
+  transition: --opened var(--side) var(--ease);
 }
-.corner.wide {
-  width: 264px;
+.corner.reaching {
+  --opened: 1;
 }
 .crumb {
   color: var(--ink3);

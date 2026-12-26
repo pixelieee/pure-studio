@@ -17,7 +17,7 @@ main.full {
 }
 
 nav {
-  width: 264px;
+  width: var(--wide);
   flex: none;
   display: flex;
   flex-direction: column;

@@ -50,7 +50,7 @@ Inside `src/ui`:
 | `crew` | The workers of a swarm and their picture |
 | `start`, `settings` | The new-task page with its water; the settings pages |
 | `code` | Code in colour |
-| `parts` | Icons, menus, motion: used everywhere, know nothing of tasks |
+| `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 

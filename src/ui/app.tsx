@@ -1,6 +1,7 @@
 // The window: title bar, sidebar, the task in front, and the review pane beside it.
 import { Activity, type ReactNode, StrictMode, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
+import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
 import { Visit } from "./crew/visit.tsx";
@@ -8,6 +9,7 @@ import { Find } from "./find.tsx";
 import { press } from "./keys.ts";
 import { SidePane } from "./pane/pane.tsx";
 import { ContextMenu } from "./parts/context-menu.tsx";
+import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Entry, Menu } from "./parts/menu.tsx";
 import { Motion } from "./parts/motion.tsx";
@@ -18,6 +20,7 @@ import { Welcome } from "./settings/welcome.tsx";
 import { baseName, Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
+import { save } from "./state/settings.ts";
 import { front, now, restful, type State, type Task, useStore } from "./state/state.ts";
 import { archive, doneNaming, newTask, rename, startNaming } from "./state/tasks.ts";
 import { canGo, find, go, openWorker, togglePane, toggleSide } from "./state/view.ts";
@@ -77,7 +80,7 @@ function Header({ state }: { state: State }): ReactNode {
   const tools = furnished(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
-      <div className={state.side || state.settings ? "corner wide" : "corner"}>
+      <div className={state.side || state.settings ? "corner reaching" : "corner"}>
         {tools && (
           <>
             <IconButton name="side" label={t("侧栏（Ctrl+B）")} off={!!state.settings} onClick={toggleSide} />
@@ -170,10 +173,14 @@ function Stage({ state }: { state: State }): ReactNode {
   );
 }
 
+/** The sidebar leaves the page at least so many px. */
+const PAGE = 420;
+
 function App(): ReactNode {
   const state = useStore();
   const lang = langOf(state.boot);
   const words = useMemo(() => ({ t: translator(lang), lang }) as const, [lang]);
+  const { t } = words;
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -215,6 +222,18 @@ function App(): ReactNode {
         <Motion on={side} kind="slide">
           {state.settings ? <SettingsNav page={state.settings} config={!!state.config} /> : <Sidebar state={state} />}
         </Motion>
+        {side && (
+          <Edge
+            parts=".corner, .body > .slide"
+            name={t("侧栏宽度")}
+            grows="right"
+            size={state.boot.settings.sideWidth}
+            least={SIDE.least}
+            most={() => Math.min(SIDE.most, innerWidth - PAGE)}
+            usual={SIDE.usual}
+            done={(sideWidth) => save({ sideWidth })}
+          />
+        )}
         <main className={side ? "" : "full"}>
           <Stage state={state} />
         </main>

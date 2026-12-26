@@ -8,6 +8,7 @@ const EN = {
   "后退（Alt+←）": "Back (Alt+←)",
   "前进（Alt+→）": "Forward (Alt+→)",
   "搜索（Ctrl+K）": "Search (Ctrl+K)",
+  侧栏宽度: "Sidebar width",
   后退: "Back",
   前进: "Forward",
   添加项目: "Add project",

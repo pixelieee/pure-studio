@@ -1,0 +1,39 @@
+/* The edge between two parts of the window (parts/edge.tsx). It takes no room; its line shows that it can be taken. */
+@property --wide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.edge {
+  position: relative;
+  z-index: 2;
+  width: 0;
+  flex: none;
+  outline: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+/* Where it can be taken: more of the page than of the list, whose scroll bar is right beside it. */
+.edge::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5px 0 -3px;
+}
+.edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 -1px 8px;
+  background: linear-gradient(transparent, var(--ink3) 12% 88%, transparent);
+  opacity: 0;
+  transition: opacity var(--open) var(--state);
+}
+/* Not for a pointer that only comes by. */
+.edge:hover::after {
+  opacity: 0.45;
+  transition-delay: 0.08s;
+}
+.edge:active::after,
+.edge:focus-visible::after {
+  opacity: 0.8;
+  transition-delay: 0s;
+}

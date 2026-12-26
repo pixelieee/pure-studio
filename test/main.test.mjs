@@ -114,6 +114,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       archived: ["a"],
       pinned: [],
       size: 1,
+      sideWidth: 264,
       notify: { waiting: true, over: true },
       mode: "ask",
       enter: "send",

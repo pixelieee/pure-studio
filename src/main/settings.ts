@@ -1,7 +1,7 @@
 // The app's own settings file: read with every field checked, written whole and then swapped in.
 import fs from "node:fs";
 import path from "node:path";
-import { type Settings, SIZES } from "../shared/bridge.ts";
+import { type Settings, SIDE, SIZES } from "../shared/bridge.ts";
 
 const DEFAULTS: Settings = {
   projects: [],
@@ -11,6 +11,7 @@ const DEFAULTS: Settings = {
   archived: [],
   pinned: [],
   size: 1,
+  sideWidth: SIDE.usual,
   notify: { waiting: true, over: true },
   mode: "ask",
   enter: "send",
@@ -32,6 +33,7 @@ export function checkSettings(v: unknown): Settings {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
   const one = <T>(value: unknown, of: readonly T[], or: T): T => (of.includes(value as T) ? (value as T) : or);
   const ids = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((s): s is string => typeof s === "string"))] : []);
+  const width = o.sideWidth as number;
   return {
     projects: Array.isArray(o.projects)
       ? [...new Set(o.projects.filter((p): p is string => typeof p === "string" && path.isAbsolute(p)))]
@@ -42,6 +44,7 @@ export function checkSettings(v: unknown): Settings {
     archived: ids(o.archived),
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
+    sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
     // It was one switch for both.
     notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },
     mode: one(o.mode, ["ask", "accept-edits", "plan", "auto"], DEFAULTS.mode),
