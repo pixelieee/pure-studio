@@ -2100,6 +2100,22 @@ kbd {
   .front:has(+ .slide > .review) {
     display: none;
   }
+  /* What waits for the user stays in view, below the pane. */
+  main:has(.review):has(.ask) {
+    flex-direction: column-reverse;
+  }
+  main:has(.review):has(.ask) > .slide {
+    flex: 1;
+    min-height: 0;
+  }
+  main:has(.review):has(.ask) > .front {
+    display: flex;
+    flex: none;
+    max-height: 60%;
+  }
+  main:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   /* Nothing moves; short fades stay, so a change does not jump. */
