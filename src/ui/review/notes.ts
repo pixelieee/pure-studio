@@ -1,6 +1,6 @@
 // Comments on lines of the changes: where each one stands in a diff, and how they go out together as one message.
 import type { FileChange } from "../../shared/bridge.ts";
-import { quotesOf, withQuotes } from "../talk/quotes.ts";
+import { unquoted, withQuotes } from "../talk/quotes.ts";
 import { type Row, rows } from "./diff.ts";
 
 /** What a comment is about. The number counts in the new file, for a removed line in the old one. */
@@ -60,7 +60,9 @@ export function inOrder(notes: readonly Note[], files: readonly FileChange[]): N
 
 /** One message of them all: each line as a Markdown quote, and below it what is said about it. */
 export const messageOf = (notes: readonly Note[]): string =>
-  notes.map((n) => withQuotes([`${n.path}:${n.line}\n${SIGN[n.kind]} ${n.text.trimEnd().slice(0, MOST)}`], n.words)).join("\n\n");
+  notes
+    .map((n) => withQuotes([{ text: `${n.path}:${n.line}\n${SIGN[n.kind]} ${n.text.trimEnd().slice(0, MOST)}`, words: n.words }], ""))
+    .join("\n\n");
 
 /** The comments of a message that is nothing else, or null. */
 export function notesIn(message: string): (Line & { words: string })[] | null {
@@ -76,5 +78,5 @@ export const wordsOf = (message: string): string =>
   notesIn(message)
     ?.map((n) => n.words)
     .join("\n") ||
-  quotesOf(message).text ||
+  unquoted(message) ||
   message;

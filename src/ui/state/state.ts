@@ -9,6 +9,7 @@ import type { Swarm } from "../crew/swarm.ts";
 import type { Tree } from "../pane/tree.ts";
 import type { Note } from "../review/notes.ts";
 import type { Hint } from "../talk/hints.ts";
+import type { Quote } from "../talk/quotes.ts";
 import type { Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
 import { follow as followed, type Trail } from "./trail.ts";
@@ -32,8 +33,8 @@ export interface Task {
   /** It finished while another task was in front. */
   unread: boolean;
   draft: string;
-  /** Words of the conversation that go out with the next message. */
-  quotes: string[];
+  /** Words of the conversation that go out with the next message, each with the comment on it. */
+  quotes: Quote[];
   /** Pictures that go out with it, as data URLs. */
   pictures: string[];
   /** What it changed since it was opened here; null where that can't be told. */

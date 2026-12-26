@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
-import { quotesOf, withQuotes } from "../src/ui/talk/quotes.ts";
+import { partsOf, unquoted, withQuotes } from "../src/ui/talk/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns, unsent } from "../src/ui/talk/thread.ts";
 import { gist } from "../src/ui/talk/todos.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
@@ -193,14 +193,21 @@ test("a thought ends with the next word, and folds with the work", () => {
   assert.deepEqual([turn.work.length, turn.answer[0].text], [1, "done"]);
 });
 
-test("quotes go out at the head of a message and are found there again", () => {
-  const quotes = ["one\n\ntwo lines", "another"];
-  const message = withQuotes(quotes, "why?\n> mine");
-  assert.equal(message, "> one\n> \n> two lines\n\n> another\n\nwhy?\n> mine");
-  assert.deepEqual(quotesOf(message), { quotes, text: "why?\n> mine" });
-  assert.deepEqual(quotesOf(withQuotes(["only"], "")), { quotes: ["only"], text: "" });
-  assert.deepEqual(quotesOf("a > b"), { quotes: [], text: "a > b" });
-  assert.equal(withQuotes(["only"], "/skill:deploy it"), "/skill:deploy it\n\n> only", "a skill is found at the start only");
+test("each quote goes out with its comment, and is found with it again", () => {
+  const quotes = [
+    { text: "one\n\ntwo lines", words: "why?" },
+    { text: "another", words: "" },
+    { text: "last", words: "a\nb" },
+  ];
+  const message = withQuotes(quotes, "and?\n> mine");
+  assert.equal(message, "> one\n> \n> two lines\n\nwhy?\n\n> another\n\n> last\n\na\nb\n\nand?\n> mine");
+  const said = (parts) => parts.map((p) => (p.quoted ? "Q " : "") + p.text);
+  assert.deepEqual(said(partsOf(message)), ["Q one\n\ntwo lines", "why?", "Q another", "Q last", "a\nb\n\nand?\n> mine"]);
+  assert.equal(unquoted(message), "why?\na\nb\n\nand?\n> mine");
+  assert.deepEqual(said(partsOf("a > b\n\n> c")), ["a > b\n\n> c"], "signs of the user's own stay");
+  const skill = withQuotes([{ text: "only", words: "this" }], "/skill:deploy it");
+  assert.equal(skill, "/skill:deploy it\n\n> only\n\nthis", "a skill is found at the start only");
+  assert.deepEqual(said(partsOf(skill)), ["/skill:deploy it", "Q only", "this"]);
 });
 
 const list = (id, ...steps) => call(id, "checklist", { steps: steps.map(([text, status]) => ({ text, status })) });

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { addPictures, dropPicture, interrupt, submit, type, unquote } from "../state/messages.ts";
+import { addPictures, dropPicture, interrupt, submit, type } from "../state/messages.ts";
 import { configure } from "../state/settings.ts";
 import { front, type State } from "../state/state.ts";
 import { Quotes } from "../talk/quote.tsx";
@@ -45,7 +45,7 @@ export function Composer({ state }: { state: State }): ReactNode {
         void addPictures(e.dataTransfer.files);
       }}
     >
-      <Quotes quotes={quotes} drop={unquote} />
+      <Quotes key={state.open} quotes={quotes} />
       <Thumbs pictures={pictures} drop={dropPicture} />
       <textarea
         ref={box}

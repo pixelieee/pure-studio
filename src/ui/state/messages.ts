@@ -4,7 +4,7 @@ import { ALONE } from "../crew/swarm.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
-import { withQuotes } from "../talk/quotes.ts";
+import { type Quote, withQuotes } from "../talk/quotes.ts";
 import { type Ask, answered, EMPTY, ended, sent, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark } from "./marks.ts";
@@ -17,9 +17,12 @@ export const type = (text: string): void => {
   else set({ draft: text });
 };
 
-/** Take words of the task in front into its next message, once each. */
-export const quote = (text: string): void => {
-  if (state.open) change(state.open, (t) => ({ ...t, quotes: [...t.quotes.filter((q) => q !== text), text] }));
+/** Take words of a task into its next message, with the comment on them. */
+export const quote = (task: string, one: Quote): void => change(task, (t) => ({ ...t, quotes: [...t.quotes, one] }));
+
+/** Write another comment on the words quoted at this place. */
+export const requote = (i: number, words: string): void => {
+  if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.map((q, at) => (at === i ? { ...q, words } : q)) }));
 };
 
 export const unquote = (i: number): void => {

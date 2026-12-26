@@ -13,7 +13,7 @@ import { clock, duration, tally, type Word } from "../words.ts";
 import { Failure } from "./failure.tsx";
 import { HintLine } from "./hint.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
-import { QuoteButton, Said } from "./quote.tsx";
+import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides, Mine, Reply } from "./reply.tsx";
 import { type Item, type Note, type Step, type Thread, type Turn, turns } from "./thread.ts";
@@ -338,7 +338,7 @@ export const Talk = memo(function Talk({ thread, unfold }: { thread: Thread; unf
   }, []);
   return (
     <div className="view" ref={view}>
-      <QuoteButton within={view} />
+      <Quoting within={view} />
       <Rail said={all.map((turn) => (turn.user ? wordsOf(turn.user.text) : ""))} here={here} go={go} />
       <div
         className="talk scroll"
