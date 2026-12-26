@@ -19,6 +19,7 @@ real model, on Windows. Nothing here is a promise of a date.
 | Projects and tasks, conversation, approval and question cards, changes, sessions, look and language | Built |
 | Model and effort, permission mode, from the message box | Waits for `pure --rpc` |
 | First-run set-up with your own API key | Waits for `pure --rpc` |
+| The pages as designed: new task, settings with their own sidebar, changes at the end of a task | Next |
 | Search, archive, rename | Next |
 | Plan checklist, fixed below the conversation (see below) | Next |
 
@@ -29,7 +30,9 @@ real model, on Windows. Nothing here is a promise of a date.
 - **Swarm graph.** Who works on what, who waits for whom, live, with a replay of how it went. It has to stay readable with
   30 workers.
 - **A worktree per task**, so tasks that run side by side do not edit the same files.
-- **Side question.** Ask something about the task without disturbing it.
+- **Talking to a task that runs.** What you say gets an answer at once, and the work does not stop. The same words reach the
+  work at its next step, so it can change course. The answer uses what `/btw` has in `pure` (no tools, not saved); `pure --rpc`
+  needs one request for it.
 
 ## 3. Seeing the work
 
@@ -48,6 +51,9 @@ real model, on Windows. Nothing here is a promise of a date.
   two test cases. Control of the whole computer is off by default, is allowed for one session at a time, is always visible
   and can be stopped at once.
 - **What the agent may do to the app**, in levels: look, change the view, change settings. You set the level.
+- **Voice input.** A microphone beside the message box turns speech into text there; you read it before you send it. The app
+  ships no model. One setting: an address, a model and, if needed, a key, for any service with the OpenAI transcription API,
+  on the internet or on this computer. No list of models to download. Without it there is no microphone.
 - **Your own interface**: layout, colours and visible parts by configuration, checked when loaded, one click back to the
   standard one. No code from others inside the window.
 
