@@ -497,6 +497,12 @@ test("a task can be renamed, archived, found again and brought back", async () =
 test("a right click on a task names it, pins it and marks it unread", async () => {
   await start("which menu");
   await app.see(".end");
+  // Its menu is whole once the window knows that the agent has saved it.
+  await app.until("the task to be saved", () =>
+    app.run(
+      `[...document.querySelectorAll('.line')].some(l => l.textContent.includes('which menu') && l.querySelector('[aria-label="归档"]'))`,
+    ),
+  );
   const right = (row) =>
     app.run(
       `[...document.querySelectorAll('.line, .project')].find(l => l.textContent.includes('${row}')).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 }))`,
@@ -512,7 +518,7 @@ test("a right click on a task names it, pins it and marks it unread", async () =
   await right("菜单里改的名");
   await app.click(".context .entry", "置顶");
   await app.see("nav .group", "置顶");
-  assert.equal(app.settings().pinned.length, 1);
+  await app.until("the pin in the file", () => app.settings().pinned.length === 1);
   assert.equal(await app.run("[...document.querySelectorAll('nav .row')].filter(r => r.textContent.includes('菜单里改的名')).length"), 1);
   await right("菜单里改的名");
   await app.click(".context .entry", "取消置顶");
