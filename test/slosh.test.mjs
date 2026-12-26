@@ -74,7 +74,7 @@ test("no water is lost, none is thrown out, and in the end it is still", () => {
     w.resize(i % 3 ? 460 : 2400);
     run(w, 0.1);
     const s = surface(w);
-    assert.ok(s.every((h) => Math.abs(h) <= 74));
+    assert.ok(s.every((h) => Math.abs(h) <= 120));
     assert.ok(Math.abs(s.reduce((a, b) => a + b, 0)) < 1);
   }
   run(w, 25);

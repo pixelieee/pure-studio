@@ -14,12 +14,13 @@ const DEPTH = 380;
 const FEEL = 0.15;
 /** How soon the longest wave dies down, per second, and how much sooner each shorter one does. */
 const [DRAG, DRAG_MORE] = [0.38, 0.1];
-/** From this steepness on waves break: the short ones lose what they have within a moment. */
+/** From this steepness on waves break: they lose height, the short ones within a moment, and leave a chop so high. */
 const BREAKS = 0.55;
+const CHOP = 13;
 /** How much of a jolt goes into small waves that nobody can foresee. */
 const SPLASH = 0.35;
 /** Higher waves are drawn smaller as a whole, so that they keep their shape and come no higher than this. */
-const TOP = 74;
+const TOP = 120;
 /** How high the water stands in the middle when the walls are suddenly twice as far apart. */
 const SPILL = 60;
 /** The far edge of the surface follows the near one this much later. */
@@ -72,13 +73,14 @@ export class Slosh {
 
   step(seconds: number): void {
     const breaking = Math.max(0, this.#steepness() - BREAKS);
+    const chop = CHOP * Math.min(1, breaking) * Math.sqrt(seconds * 60);
     for (const n of waves) {
       const i = n - 1;
       const [high, rise, pace] = [this.#high[i]!, this.#rise[i]!, this.#pace[i]!];
       const fade = Math.exp(-seconds * (DRAG + DRAG_MORE * (n - 1) + breaking * n));
       const [cos, sin] = [Math.cos(pace * seconds), Math.sin(pace * seconds)];
       this.#high[i] = fade * (high * cos + (rise / pace) * sin);
-      this.#rise[i] = fade * (rise * cos - high * pace * sin);
+      this.#rise[i] = fade * (rise * cos - high * pace * sin) + (n > 4 ? ((this.#random() - 0.5) * chop * pace * 5) / n : 0);
     }
   }
 
