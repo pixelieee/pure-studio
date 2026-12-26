@@ -9,6 +9,7 @@ real model, on Windows. Nothing here is a promise of a date.
 - Look at how others do it first, by using them. Then choose. Neither a pile of everyone's features nor something odd.
 - It can be reached by a click or by saying so. Commands with `/` are shortcuts, never the only way.
 - Panels stay closed until they are needed. Empty sections are not shown.
+- No text that explains the obvious: no hints in the message box, no captions under clear names.
 - It is measured: launch, idle CPU, memory, frames while streaming.
 
 ## 1. Everyday work
@@ -37,7 +38,8 @@ real model, on Windows. Nothing here is a promise of a date.
 - **Right side.** Changes today. Browser, terminal and files are candidates; which ones stay is decided after trying
   other apps, by what gets used.
 - **Whiteboard** beside the conversation. Each board is a live page, not a picture. Select a part and ask about it.
-- **Pull requests:** state, failed checks and review comments, with an offer to fix them.
+- **Pull requests:** state, failed checks and review comments, with an offer to fix them. Through `gh`, which is already
+  signed in; a GitHub connector is for those who want one.
 
 ## 4. Yours
 
@@ -49,7 +51,13 @@ real model, on Windows. Nothing here is a promise of a date.
 - **Your own interface**: layout, colours and visible parts by configuration, checked when loaded, one click back to the
   standard one. No code from others inside the window.
 
-## 5. Shipping
+## 5. Elsewhere
+
+- **An agent on another machine**, with the window here: `pure --rpc` needs only standard input and output, so SSH should be
+  enough. Not tried yet.
+- If the terminal earns its place on the right side, it is your own shell, `ssh` included.
+
+## 6. Shipping
 
 Installers, signing, updates. Releases are decided by the owner.
 
