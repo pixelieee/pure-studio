@@ -193,6 +193,24 @@ test("a message that could not go out is in one place only, and what is typed me
     await app.is(mine, ["crash", "which one"]);
     await app.is(box, "the next");
     await app.is(drafts, ["the next"]);
+
+    // Two of them, one after the other: each can still go out.
+    fs.writeFileSync(dead, "");
+    await app.key("a", 2);
+    await app.type("crash again");
+    await app.key("Enter");
+    await app.see(".remedies button", "继续");
+    const again = "[...document.querySelectorAll('.remedies button')].filter(e => e.textContent === '重试').length";
+    await app.type("which other");
+    await app.key("Enter");
+    await app.is(again, 1);
+    await app.type("which last");
+    await app.key("Enter");
+    await app.is(again, 2);
+    fs.rmSync(dead);
+    await app.click(".remedies button", "重试");
+    await app.is(again, 1);
+    await app.is(`${mine}.at(-1)`, "which other");
   } finally {
     await app.close();
     fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

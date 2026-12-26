@@ -5,12 +5,13 @@ import { UNOPENED } from "../pane/tree.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
-import { type Ask, answered, EMPTY, ended, sent, takenBack, unsent } from "../talk/thread.ts";
+import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark, marked } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
 import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 import { addProject, nameless } from "./tasks.ts";
+import { uncover } from "./view.ts";
 
 export const type = (text: string): void => {
   if (state.open) change(state.open, (t) => ({ ...t, draft: text }));
@@ -82,6 +83,7 @@ export async function submit(): Promise<void> {
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
   if (now) {
+    uncover();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });
   }
   set({ trouble: "" });
@@ -152,11 +154,18 @@ export const canGoOn = (task: Task): boolean => restful(task) || (!task.thread.r
  */
 export async function goOn(id: string): Promise<void> {
   const task = taskOf(id);
-  if (!task || !canGoOn(task)) return;
-  const lost = unsent(task.thread);
-  if (!lost) return say(task, translator(langOf(state.boot))("继续"), []);
-  change(id, (t) => ({ ...t, thread: lost.rest }));
-  await say(task, lost.text, lost.pictures);
+  if (!task || !canGoOn(task) || again(task)) return;
+  return say(task, translator(langOf(state.boot))("继续"), []);
+}
+
+/** Send what the agent never got once more: the last, or what `note` tells the end of. False when there is nothing. */
+export function again(task: Task, note?: Item): boolean {
+  const lost = unsent(task.thread, note);
+  if (!lost) return false;
+  const thread = lost.rest;
+  change(task.id, (t) => ({ ...t, thread }));
+  void say({ ...task, thread }, lost.text, lost.pictures);
+  return true;
 }
 
 /** This agent is from before `aside`: a message sent while it works waits its turn. */
@@ -199,6 +208,7 @@ async function askBeside(task: Task): Promise<void> {
   const { draft, quotes, pictures } = task;
   const words = draft.slice("/btw".length).trim();
   if (!words) return;
+  uncover();
   const mine = ++asideCount;
   const text = withQuotes(quotes, words);
   change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, true) }));

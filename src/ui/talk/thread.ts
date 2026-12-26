@@ -348,16 +348,20 @@ export const sent = (t: Thread, text: string, pictures: readonly string[] = []):
   running: true,
 });
 
-/** What the agent was gone too early to take in, and the conversation without it, so that it can go out again. */
-export function unsent(t: Thread): (Waiting & { rest: Thread }) | null {
-  const end = t.items.at(-1)?.kind === "note" ? t.items.length - 1 : t.items.length;
+/**
+ * What the agent was gone too early to take in, and the conversation without it, so that it can go out again: the last,
+ * or what `note` tells the end of.
+ */
+export function unsent(t: Thread, note = t.items.at(-1)): (Waiting & { rest: Thread }) | null {
+  const at = note?.kind === "note" ? t.items.indexOf(note) : -1;
+  const end = at < 0 ? t.items.length : at;
   const from = t.items.findLastIndex((item, i) => i < end && !(item.kind === "user" && item.unsent)) + 1;
   const lost = t.items.slice(from, end) as Extract<Item, { kind: "user" }>[];
   if (!lost.length) return null;
   return {
     text: lost.map((m) => m.text).join("\n\n"),
     pictures: lost.flatMap((m) => m.pictures ?? []),
-    rest: { ...t, items: t.items.slice(0, from) },
+    rest: { ...t, items: t.items.toSpliced(from, end - from + 1) },
   };
 }
 

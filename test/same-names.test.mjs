@@ -93,3 +93,23 @@ test("once the other one is gone the name stands alone", async () => {
   await app.see(".gone", `已移除 · back${path.sep}web`);
   await app.is(`${folders}.slice(0, 2)`, ["web", "demo"]);
 });
+
+test("in a narrow window the title bar has room for the task", async () => {
+  await app.run(
+    `document.querySelector('.project[data-glide=' + JSON.stringify(${JSON.stringify(far)}) + "] [aria-label='新任务']").click()`,
+  );
+  await app.see(".where .pick", long);
+  await app.type("which task has a name as long as this one");
+  await app.key("Enter");
+  await app.see(".end");
+  const width = "document.querySelector('header .pick.title .cut').getBoundingClientRect().width";
+  try {
+    for (const w of [800, 720, 576]) {
+      await app.call("Emulation.setDeviceMetricsOverride", { width: w, height: 480, deviceScaleFactor: 1, mobile: false });
+      await app.is(`innerWidth === ${w} && ${width} >= 72`, true);
+      await app.is("document.querySelector('header .crumb').getClientRects().length > 0", w === 800);
+    }
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});

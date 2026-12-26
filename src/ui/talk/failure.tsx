@@ -5,7 +5,7 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { canGoOn, goOn } from "../state/messages.ts";
+import { again, canGoOn, goOn } from "../state/messages.ts";
 import { compact, loadModels } from "../state/settings.ts";
 import { front, type State, type Task, useStore } from "../state/state.ts";
 import { newTask } from "../state/tasks.ts";
@@ -71,10 +71,19 @@ export function GoOn({ note }: { note: Note }): ReactNode {
   );
 }
 
-/** Only for the last thing that happened, while nothing runs. */
+/** Only for the last thing that happened, while nothing runs; but a message that never went out can still go. */
 function Remedies({ note }: { note: Note }): ReactNode {
+  const { t } = useWords();
   const state = useStore();
   const task = front(state);
+  if (task && ofProcess(note) && unsent(task.thread, note))
+    return (
+      <div className="remedies">
+        <button type="button" disabled={!!task.packing} onClick={() => again(task, note)}>
+          {t("重试")}
+        </button>
+      </div>
+    );
   if (!task || task.thread.items.at(-1) !== note || !(canGoOn(task) || task.packing)) return null;
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
   const all = ofProcess(note) ? (["go-on"] as const) : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
@@ -96,7 +105,7 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
   );
   switch (remedy) {
     case "go-on":
-      return button(t(unsent(task.thread) ? "重试" : "继续"), () => void goOn(task.id));
+      return button(t("继续"), () => void goOn(task.id));
     case "key":
       return button(t(task.state?.provider ? "更换密钥" : "模型服务"), () => openSettings("models"));
     case "compact":

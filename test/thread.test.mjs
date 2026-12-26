@@ -63,6 +63,13 @@ test("a message the agent was gone too early to take in stays in the conversatio
   assert.deepEqual([text, pictures, rest.items.length], ["look\n\nand there", ["data:image/png;base64,AA"], 2]);
   // The message that waited for the process reports its end once more.
   assert.deepEqual(ended(died, "crash", "unstarted").items, died.items);
+  // Another one was written after it: each goes out by itself.
+  const later = ended(sent(died, "the next"), "crash");
+  const [first, last] = later.items.filter((i) => i.kind === "note");
+  assert.equal(unsent(later).text, "the next");
+  assert.equal(unsent(later, last).text, "the next");
+  const older = unsent(later, first);
+  assert.deepEqual([older.text, older.rest.items.map((i) => i.text ?? i.kind)], ["look\n\nand there", ["first", "ok", "the next", "note"]]);
   // Taken in, or followed by something that was: it is not said twice.
   assert.equal(unsent(ended(before, "crash")), null);
   assert.equal(unsent(ended(apply(died, [ev(user("new"))]), "crash")), null);

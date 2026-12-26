@@ -139,6 +139,24 @@ test("a comment whose file is not changed any more is still there, with its line
 
 const read = (name) => fs.readFileSync(path.join(project, name), "utf8").replaceAll("\r\n", "\n");
 
+test("in a narrow window the pane makes way for a message that goes out", async () => {
+  await start("which narrow");
+  await app.see(".end");
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 800, height: 700, deviceScaleFactor: 1, mobile: false });
+  try {
+    await app.key("D", 2 + 8);
+    await app.see("main.narrow .review");
+    await app.run("document.getElementById('message').focus()");
+    await app.type("which one is that");
+    await app.see("main.narrow .review");
+    await app.key("Enter");
+    await app.gone(".review");
+    await app.see(".mine", "which one is that");
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});
+
 test("files go back only after a yes, and can be brought again once", async () => {
   await start("which undo");
   await app.see(".end");

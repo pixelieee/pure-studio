@@ -56,8 +56,21 @@ header .cut {
 }
 /* With the folder that tells it from another one it stays readable. */
 .crumb:has(.named) {
-  flex: none;
+  min-width: 104px;
   max-width: 160px;
+}
+/* What is left belongs to the task; its project is in the sidebar. A long name with its folder goes first. */
+@media (width < 780px) {
+  .crumb:has(.named .middle),
+  .crumb:has(.named .middle) + .thin {
+    display: none;
+  }
+}
+@media (width < 640px) {
+  .crumb:has(.cut, .middle),
+  .crumb:has(.cut, .middle) + .thin {
+    display: none;
+  }
 }
 .thin {
   flex: none;

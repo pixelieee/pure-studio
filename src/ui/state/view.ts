@@ -218,14 +218,18 @@ export const isNarrow = (): boolean => innerWidth <= NARROW.window || document.q
 /** Whether the pane lies over the conversation. */
 export const paneOver = (): boolean => !state.settings && !!front(state)?.pane?.open && isNarrow();
 
+/** Bring the conversation out from behind the pane, as something in it is to be seen. */
+export function uncover(): void {
+  if (paneOver()) closePane();
+  else if (front(state)?.pane?.wide) toggleWide();
+}
+
 /** Show the conversation of a worker in the place of the task's own, or without a name that one again. */
 export function openWorker(task: string, name = ""): void {
   if (name && !taskOf(task)?.talks?.[name]) return;
   if (state.open !== task || state.settings) show(task, name);
   else if (state.worker !== name) set({ worker: name });
-  // It is to be seen.
-  if (paneOver()) closePane();
-  else if (front(state)?.pane?.wide) toggleWide();
+  uncover();
 }
 
 /** What the user is writing to a worker. */
@@ -241,6 +245,7 @@ export function halt(): void {
 
 /** Send a worker a message while it works. Throws with the agent's words, and what was written is there again. */
 export async function tellWorker(task: string, name: string, content: string): Promise<void> {
+  uncover();
   change(task, (t) => ({ ...t, swarm: sending(t.swarm, name, content) }));
   aim(task, name, "");
   try {
