@@ -78,12 +78,18 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
   await until("the app", () => run("!!document.querySelector('#root > *')"));
   const has = (selector, text = "") =>
     run(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e => e.textContent.includes(${JSON.stringify(text)}))`);
+  /** Waits, and when that was in vain says what was on the page instead. */
+  const onPage = (what, f) =>
+    until(what, f).catch(async (e) => {
+      const page = await run("[document.activeElement?.tagName, document.querySelector('#root').innerText.slice(0, 900)].join(' | ')");
+      throw new Error(`${e.message}\non the page: ${page}`);
+    });
   const app = {
     run,
     call,
     pid: child.pid,
     until,
-    see: (selector, text) => until(`${selector} "${text ?? ""}"`, () => has(selector, text)),
+    see: (selector, text) => onPage(`${selector} "${text ?? ""}"`, () => has(selector, text)),
     /** What the page says of `expression` becomes `expected`: the agent's lines arrive one by one. */
     is: async (expression, expected) => {
       let got;
@@ -95,7 +101,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     },
     gone: (selector, text) => until(`no ${selector}`, async () => !(await has(selector, text))),
     click: async (selector, text = "") => {
-      await until(`${selector} "${text}" to click`, () => has(selector, text));
+      await onPage(`${selector} "${text}" to click`, () => has(selector, text));
       await run(
         `[...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.includes(${JSON.stringify(text)})).click()`,
       );

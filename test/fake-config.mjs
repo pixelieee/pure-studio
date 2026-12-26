@@ -92,6 +92,7 @@ let agents = [
     source: "user",
     tools: ["read", "ls", "glob", "grep"],
     prompt: "List problems by severity.",
+    version: "a0",
   },
 ];
 
@@ -131,7 +132,7 @@ export function aboutConfig(m, cwd) {
       agents = agents.map((a) => (a.name === m.name ? withWish(a, m) : a));
       return { type: "agents", agents, problems: [] };
     case "save_agent":
-      agents = [...agents.filter((a) => a.name !== m.name), { ...m.agent, source: "user" }];
+      agents = [...agents.filter((a) => a.name !== m.name), { ...m.agent, source: "user", version: `a${version++}` }];
       return { type: "agents", agents, problems: [] };
     case "remove_agent":
       agents = agents.filter((a) => a.name !== m.name);

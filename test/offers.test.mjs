@@ -107,6 +107,7 @@ test("Esc closes the list, keeps the text and stops nothing; the next word opens
   await app.gone(".offers");
   await app.key("Escape");
   await app.see(".note", "已停止");
+  await app.see(".note .go-on", "继续");
 });
 
 test("a list closed with Esc is closed for that text only, and none stays open over another one", async () => {

@@ -14,6 +14,13 @@ export const SERVICES: readonly Service[] = [
   { id: "openai", name: "OpenAI", keys: "https://platform.openai.com/api-keys" },
   { id: "anthropic", name: "Anthropic", keys: "https://platform.claude.com/settings/keys" },
   {
+    id: "gemini",
+    name: "Gemini",
+    keys: "https://aistudio.google.com/apikey",
+    api: "chat",
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+  },
+  {
     id: "deepseek",
     name: "DeepSeek",
     keys: "https://platform.deepseek.com/api_keys",
