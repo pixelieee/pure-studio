@@ -43,7 +43,7 @@ const asDraft = (s: Server) => ({
 
 export function Servers({ project }: { project: string }): ReactNode {
   const { t, lang } = useWords();
-  const { data, error, busy, send } = useAgent<Answer>({ type: "mcp" }, project);
+  const { data, error, busy, send } = useAgent<Answer>({ type: "mcp" }, project, "reload_mcp");
   /** The one whose details are shown, the one that is written ("" for a new one), and the one that may go. */
   const [open, setOpen] = useState("");
   const [writing, setWriting] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function Servers({ project }: { project: string }): ReactNode {
   if (!data) return <Trouble>{error}</Trouble>;
   // A pure that can write the file names its state.
   const writes = data.version !== undefined;
-  const version = data.version ? { version: data.version } : {};
+  const version = writes ? { version: data.version } : {};
   const said = (s: Server): [string, string][] => [
     ...Object.entries(s.declaration ?? {})
       .filter(([part]) => part !== "enabled")

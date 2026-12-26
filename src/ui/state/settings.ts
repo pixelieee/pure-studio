@@ -2,7 +2,7 @@
 import { type Settings, SIZES } from "../../shared/bridge.ts";
 import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Mode, ModelEntry, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
-import { ask, askAgent, atHand, awake, measure, outdated, rest, sized, spare, stateOf, warm } from "./processes.ts";
+import { ask, askAgent, atHand, awake, measure, renew, sized, spare, stateOf, warm } from "./processes.ts";
 import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
 /** Draw everything one size larger or smaller. */
@@ -171,10 +171,7 @@ export async function setUp(service: { provider: string; key?: string; api?: str
   });
   set({ fresh, models: null });
   await loadProviders();
-  // The other processes still have the old key; they read the new one when they start again.
-  for (const t of state.tasks)
-    if (t.live && restful(t)) rest(t);
-    else if (t.live) outdated.add(t.id);
+  renew(); // the other processes still have the old key
   set({ tasks: state.tasks.map((t) => ({ ...t, mended: true })) });
   return fresh.provider === service.provider;
 }

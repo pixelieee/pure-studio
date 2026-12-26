@@ -54,6 +54,7 @@ const EN = {
   搜索: "Search",
   "搜索任务、对话内容和命令": "Search tasks, conversations and commands",
   对话内容: "In conversations",
+  "文件刚在别处改过，已经重新读取，请再保存一次。": "The file was just changed elsewhere and has been read again. Save once more.",
   命令: "Commands",
   置顶: "Pin",
   取消置顶: "Unpin",

@@ -142,6 +142,8 @@ export function aboutConfig(m, cwd) {
     case "user_instructions":
       return { type: "user_instructions", file: "~/.pure/AGENTS.md", ...own };
     case "save_user_instructions":
+      // Another program was faster, once.
+      if (m.text.includes("别处") && !own.raced) Object.assign(own, { raced: true, text: "别的程序写的", version: `i${version++}` });
       if (m.version !== own.version) return { type: "error", message: "AGENTS.md has changed since it was read; nothing was saved" };
       Object.assign(own, { text: m.text, version: `i${version++}` });
       return { type: "user_instructions", file: "~/.pure/AGENTS.md", ...own };

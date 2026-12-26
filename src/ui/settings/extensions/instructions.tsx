@@ -1,5 +1,5 @@
 // The instructions: what the user tells the agent for every project, and the files that a project brings.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Instructions, OwnInstructions } from "../../../shared/config.ts";
 import { useWords } from "../../context.ts";
 import type { Word } from "../../words.ts";
@@ -20,7 +20,13 @@ const SKIPPED: Record<string, Word> = {
 function Own({ data, error, busy, send }: ReturnType<typeof useAgent<OwnInstructions>> & { data: OwnInstructions }): ReactNode {
   const { t } = useWords();
   const [text, setText] = useState(data.text);
-  useEffect(() => setText(data.text), [data.text]);
+  // The file as it is now comes in, but never over what was typed and not saved yet.
+  const before = useRef(data.text);
+  useEffect(() => {
+    const was = before.current;
+    before.current = data.text;
+    setText((now) => (now === was ? data.text : now));
+  }, [data.text]);
   const changed = text !== data.text;
   return (
     <section>

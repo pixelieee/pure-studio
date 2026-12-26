@@ -71,7 +71,7 @@ export let recent: string[] = [];
 /** Processes we asked to end, until they have. */
 export const resting = new Map<string, Promise<void>>();
 
-/** Tasks that ran when a key was changed: their process has the old one until it starts again. */
+/** Tasks that ran when a key or an extension was changed: their process has the old one until it starts again. */
 export const outdated = new Set<string>();
 
 /** Processes on their way back. */
@@ -86,6 +86,13 @@ export function settle(): void {
 export function rest({ id }: Task): void {
   change(id, (t) => ({ ...t, live: false }));
   resting.set(id, window.studio.stop(id));
+}
+
+/** Something was changed that a process reads when it starts: each task takes it in with its next message. */
+export function renew(): void {
+  for (const t of state.tasks)
+    if (t.live && restful(t)) rest(t);
+    else if (t.live) outdated.add(t.id);
 }
 
 export function bringUp(id: string, worker = ""): void {

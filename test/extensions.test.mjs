@@ -131,6 +131,17 @@ test("the user's instructions are written in the window, and stay", async () => 
   await app.is("document.querySelector('.own')?.value", "用中文回答。");
 });
 
+test("when the file was changed elsewhere, what was typed stays and can be saved again", async () => {
+  await app.run("document.querySelector('.own').focus(); document.querySelector('.own').select()");
+  await app.call("Input.insertText", { text: "别处改过也不丢。" });
+  await app.click(".own-foot .main", "保存");
+  await app.see(".trouble", "请再保存一次");
+  await app.is("document.querySelector('.own').value", "别处改过也不丢。");
+  await app.click(".own-foot .main", "保存");
+  await app.gone(".own-foot .main");
+  await app.gone(".trouble");
+});
+
 test("an agent gets a model of its own, and the user writes another agent", async () => {
   await app.click("nav .row", "Agents");
   const model = (name) => `document.querySelector('.pick[aria-label="${name} 模型"]')?.textContent`;
