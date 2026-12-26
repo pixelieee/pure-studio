@@ -5,17 +5,27 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { goOn } from "../state/messages.ts";
+import { canGoOn, goOn } from "../state/messages.ts";
 import { compact, loadModels } from "../state/settings.ts";
-import { front, restful, type State, type Task, useStore } from "../state/state.ts";
+import { front, type State, type Task, useStore } from "../state/state.ts";
 import { newTask } from "../state/tasks.ts";
 import { openSettings } from "../state/view.ts";
+import type { Word } from "../words.ts";
 import { causeOf, type Remedy, remediesFor } from "./failures.ts";
-import type { Item } from "./thread.ts";
+import { type Item, unsent } from "./thread.ts";
 
 type Note = Extract<Item, { kind: "note" }>;
 
-/** `note` is a failure of the model service, or the end of the agent's process. */
+/** A failure of the agent's process, which is no matter of the model. */
+const ofProcess = (note: Note): boolean => note.note === "ended" || note.note === "unstarted";
+
+const headOf = ({ note, detail }: Note): Word => {
+  if (note === "ended") return "pure 意外退出";
+  if (note !== "unstarted") return "出错了";
+  return detail.startsWith("no such folder") ? "找不到项目的文件夹" : "任务没能启动";
+};
+
+/** `note` is a failure of the model service or of the agent's process. */
 export function Failure({ note }: { note: Note }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
@@ -25,7 +35,7 @@ export function Failure({ note }: { note: Note }): ReactNode {
       <div className="wrong">
         <p className="note bad" role="alert">
           <Icon name="alert" size={15} />
-          {t(cause?.says ?? (note.note === "ended" ? "pure 意外退出" : "出错了"))}
+          {t(cause?.says ?? headOf(note))}
         </p>
         <Remedies note={note} />
         {cause && (
@@ -47,7 +57,7 @@ export function GoOn({ note }: { note: Note }): ReactNode {
   const { t } = useWords();
   const task = front(useStore());
   const items = task?.thread.items ?? [];
-  if (!task || !restful(task) || items.findLast((i) => i.kind !== "end") !== note) return null;
+  if (!task || !canGoOn(task) || items.findLast((i) => i.kind !== "end") !== note) return null;
   return (
     <button type="button" className="go-on" onClick={() => void goOn(task.id)}>
       {t("继续")}
@@ -59,10 +69,9 @@ export function GoOn({ note }: { note: Note }): ReactNode {
 function Remedies({ note }: { note: Note }): ReactNode {
   const state = useStore();
   const task = front(state);
-  if (!task || task.thread.items.at(-1) !== note || !(restful(task) || task.packing)) return null;
+  if (!task || task.thread.items.at(-1) !== note || !(canGoOn(task) || task.packing)) return null;
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
-  // The agent's process is no matter of the model.
-  const all = note.note === "ended" ? (["go-on"] as const) : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
+  const all = ofProcess(note) ? (["go-on"] as const) : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
   return (
     <div className="remedies">
       {all.map((r) => (
@@ -81,7 +90,7 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
   );
   switch (remedy) {
     case "go-on":
-      return button(t("继续"), () => void goOn(task.id));
+      return button(t(unsent(task.thread) ? "重试" : "继续"), () => void goOn(task.id));
     case "key":
       return button(t(task.state?.provider ? "更换密钥" : "模型服务"), () => openSettings("models"));
     case "compact":

@@ -23,6 +23,7 @@ const NOTES: Record<Note, Word> = {
   limit: "已达上限，任务停止",
   refused: "未继续",
   ended: "pure 意外退出",
+  unstarted: "任务没能启动",
 };
 
 const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {

@@ -84,7 +84,7 @@ test("back leads to the task, at the place it was scrolled to, and forward to th
   await app.see(".title", "swarm it");
   await app.gone(".leave");
   await app.click(".team button", "docs");
-  await reads("503");
+  await reads("模型服务繁忙");
   await app.click(".leave");
   await app.see("#message");
   await app.click(".team button", "parser");

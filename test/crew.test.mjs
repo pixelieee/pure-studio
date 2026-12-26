@@ -14,7 +14,7 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
   await app.see(".team .is-waiting", "等待你确认");
   await app.click("header .changes");
-  await app.see(".member.is-failed", "503");
+  await app.see(".member.is-failed", "模型服务繁忙");
   await app.see(".member.is-waiting", "等待你确认");
   await app.see(".node", "review");
   await app.is('document.querySelectorAll(".graph .node").length', 5);
@@ -36,7 +36,7 @@ test("the goal, how far it is, and each worker's own part without what all were 
 test("the messages: the latest on top, an instruction as its part, all of it on a click, and no code cut in two", async () => {
   await app.click(".lists button", "消息");
   await app.is('document.querySelectorAll(".message").length', 7);
-  await app.see(".message:has(.bad)", "503");
+  await app.see(".message:has(.bad)", "模型服务繁忙");
   await app.is('document.querySelectorAll(".message .code").length', 0);
   await app.run('[...document.querySelectorAll(".message")].at(-1).querySelector("button.more").click()');
   await app.see(".message .code", "node --test test/parser.test.mjs");

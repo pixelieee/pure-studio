@@ -38,6 +38,16 @@ const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 /** A command that ended with anything but 0: for some that is an answer and no failure, so it is only said. */
 const odd = (step: Step): boolean => step.code !== undefined && step.code !== 0 && step.state === "done";
 
+/** What is said of a step that did not simply end. */
+const fateOf = (step: Step): "失败" | "已拒绝" | "已停止" | null =>
+  step.state === "stopped" ? "已停止" : step.state === "failed" ? (step.refused ? "已拒绝" : "失败") : null;
+
+function Fate({ step }: { step: Step }): ReactNode {
+  const { t } = useWords();
+  const fate = fateOf(step);
+  return fate && <span className={fate === "失败" ? "bad" : ""}>{t(fate)}</span>;
+}
+
 /** How a command ended, and after how long. */
 function How({ step }: { step: Step }): ReactNode {
   const { t, lang } = useWords();
@@ -92,7 +102,7 @@ export function StepRow({ step }: { step: Step }): ReactNode {
         )}
         {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
         {step.state === "running" && <Spinner label={t("运行中")} />}
-        {step.state === "failed" && <span className={step.refused ? "" : "bad"}>{t(step.refused ? "已拒绝" : "失败")}</span>}
+        <Fate step={step} />
         {odd(step) && <span>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>}
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
           <Icon name="next" size={14} />
@@ -150,11 +160,10 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
       >
         <Swap name={sign(over)} size={15} />
         <span className="cut">{[thought, done].filter(Boolean).join(" · ")}</span>
-        {(failed > 0 || (one?.state === "failed" && over.length === 1)) && (
+        {one && over.length === 1 && <Fate step={one} />}
+        {failed > 0 && (
           // What failed and went well later is no cause for alarm.
-          <span className={over.at(-1)?.state === "failed" && !one?.refused ? "bad" : ""}>
-            {failed ? (lang === "zh" ? `${failed} 个失败` : `${failed} failed`) : t(one?.refused ? "已拒绝" : "失败")}
-          </span>
+          <span className={over.at(-1)?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
         )}
         <Icon name="next" size={14} />
       </button>

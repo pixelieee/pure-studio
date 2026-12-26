@@ -3,6 +3,7 @@
 // under the user's hand: the task in front keeps its place until they leave it, and all keep theirs while the pointer
 // is on the list.
 import type { SessionMeta } from "../../shared/protocol.ts";
+import type { Worker } from "../crew/swarm.ts";
 import type { State, Task } from "../state/state.ts";
 
 /** Tasks shown under a project before the older ones are asked for. */
@@ -20,6 +21,25 @@ export interface Row {
   crew: number;
   /** One of the older tasks of its project. */
   old: boolean;
+}
+
+/** Workers under a task before the others are asked for. */
+const MATES = 6;
+const WEIGHT: Record<Worker["state"], number> = { waiting: 0, failed: 1, working: 2, stopped: 3, done: 3 };
+
+/**
+ * The workers that stand under a task when there are many: what waits, failed or works before what is over, always as
+ * many, so that nothing below them moves. Null when all of them do. `picked` is one of them.
+ */
+export function foremost(workers: readonly Pick<Worker, "name" | "state">[], picked: string): ReadonlySet<string> | null {
+  if (workers.length <= MATES + 1) return null;
+  const weigh = (w: Pick<Worker, "name" | "state">) => (w.name === picked ? -1 : WEIGHT[w.state]);
+  return new Set(
+    [...workers]
+      .sort((a, b) => weigh(a) - weigh(b))
+      .slice(0, MATES)
+      .map((w) => w.name),
+  );
 }
 
 /** What a row stands for, and where it is. */
@@ -103,13 +123,21 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
     up.push(...rows.filter(isUp));
     // Not in the list yet: it was just used.
     const used = (r: Row) => r.meta?.updated ?? Number.MAX_VALUE;
+    const byTime = rows.filter((r) => !isUp(r)).sort((a, b) => used(b) - used(a));
+    const back = held ? byTime.filter((r) => !was(r)) : [];
     const rest = settle(
-      rows.filter((r) => !isUp(r)).sort((a, b) => used(b) - used(a)),
+      byTime.filter((r) => !back.includes(r)),
       before?.projects[project] ?? [],
       was,
       fixed,
     );
     const seen = new Set(held ? rest.filter((r) => was(r)?.old === false) : []);
+    // What the user takes back from the archive comes to its old place, not to the end.
+    for (const r of back.toReversed()) {
+      const next = rest.findIndex((x) => used(x) <= used(r));
+      if (next >= 0 && rest.slice(next).some((x) => seen.has(x))) seen.add(r);
+      rest.splice(next < 0 ? rest.length : next, 0, r);
+    }
     for (const r of rest) if (seen.size < RECENT) seen.add(r);
     under[project] = rest.map((r) => ({ ...r, old: !seen.has(r) && !isFront(r) }));
   }

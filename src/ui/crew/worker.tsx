@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
+import { failureIn } from "../talk/failures.ts";
 import { verbOf } from "../talk/verbs.ts";
 import type { T } from "../words.ts";
 import { gist } from "./gist.ts";
@@ -55,7 +56,7 @@ export function doing(w: Worker, t: T, lang: "zh" | "en"): string {
     ? `${t(verbOf(last.tool))}${lang === "zh" && /^[\p{Script=Han}]/u.test(last.what) ? "" : " "}${fileOf(last.what) || last.tool}`
     : "";
   if (w.state === "waiting") return step ? `${t("等待你确认")}${lang === "zh" ? "：" : ": "}${step}` : t("等待你确认");
-  if (w.state === "failed") return w.error || t("出错了");
+  if (w.state === "failed") return w.error ? failureIn(w.error, t) : t("出错了");
   if (w.state === "stopped") return gist(w.said) || t("已停止");
   if (w.state === "done") return gist(w.said) || t("完成");
   return gist(w.said) || step || t("思考中");

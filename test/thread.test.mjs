@@ -92,6 +92,16 @@ test("calls that run side by side each get their own result", () => {
   );
 });
 
+test("a step that the user cut short has not failed", () => {
+  const cut = (output, isError) => ({ type: "tool_result", id: "1", name: "shell", output, isError });
+  const state = (...more) => run(user("hi"), call("1", "shell", { command: "npm test" }), ...more).items[1].steps[0].state;
+  assert.equal(state({ type: "done", stopReason: "interrupted", usage: {} }), "stopped");
+  assert.equal(state(cut("Cancelled: the user interrupted.", true)), "stopped");
+  assert.equal(state(cut("Exit code: none (interrupted)\n\nstdout:\n1 pass\n", false)), "stopped");
+  assert.equal(state(cut("Exit code: none (timed out after 5s)\n", false)), "done");
+  assert.equal(state(cut("no such command", true)), "failed");
+});
+
 test("a sent message waits until the agent takes it in, once", () => {
   const waiting = sent(sent(EMPTY, "go"), "go");
   assert.deepEqual([waiting.queued.map((q) => q.text), waiting.running, waiting.items.length], [["go", "go"], true, 0]);
@@ -139,7 +149,7 @@ test("a failed task says so once, though pure prints it twice", () => {
     t.items.filter((i) => i.kind === "note").map((i) => i.detail),
     ["no route"],
   );
-  assert.equal(t.items[1].steps[0].state, "failed");
+  assert.equal(t.items[1].steps[0].state, "stopped");
 });
 
 test("when a turn ended: the time of day, and the date when that is not today", () => {
@@ -336,6 +346,13 @@ test("the line for the steps counts files once, and commands each time", () => {
   assert.equal(of("en"), "Read 1 file · Searched 1 time · Edited 1 file · Ran 2 commands");
   const workers = ["agent", "agent", "send"].map((tool, i) => ({ tool, what: "ab"[i] ?? "a" }));
   assert.equal(tally(workers, "zh"), "分给 2 个 agent");
+  const outside = [
+    { tool: "web_search", what: "node" },
+    { tool: "web_fetch", what: "https://nodejs.org" },
+    { tool: "skill", what: "release" },
+    { tool: "mcp__github__search", what: "" },
+  ];
+  assert.equal(tally(outside, "zh"), "搜索网页 1 次 · 打开 1 个网页 · 使用 1 个技能 · 调用 1 次工具");
   const refused = [
     { tool: "read", what: "a.ts" },
     { tool: "shell", what: "ls", refused: true },

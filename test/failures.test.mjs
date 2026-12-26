@@ -119,7 +119,7 @@ test("a task that failed goes on from where it was, and the key or the model can
     await start("which came too soon");
     await app.see(".note.bad", "pure 意外退出");
     await mine(["which came too soon"]);
-    await app.click(".remedies button", "继续");
+    await app.click(".remedies button", "重试");
     await app.see(".end");
     await mine(["which came too soon"]);
   } finally {

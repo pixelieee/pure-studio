@@ -16,7 +16,7 @@ import { useGlide } from "./glide.ts";
 import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
 import { projectActions, taskActions } from "./side-actions.ts";
-import { arrange, pinnedOf, type Row } from "./side-order.ts";
+import { arrange, foremost, pinnedOf, type Row } from "./side-order.ts";
 import { useOneStop, walk } from "./walk.ts";
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
@@ -127,14 +127,28 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
 
 /** The workers of a task, under it while they are news: as long as it runs, and while it is in front. */
 function Crewmates({ task, count, picked }: { task: Task; count: number; picked: string }): ReactNode {
+  const { t, lang } = useWords();
+  const [all, setAll] = useState(false);
+  /** Those that stood here when the pointer came: none changes under it. */
+  const [held, setHeld] = useState<ReadonlySet<string> | null>(null);
+  const workers = task.swarm.workers.slice(0, count);
+  const first = foremost(workers, picked);
+  const here = first && (held ?? first);
   return (
-    <div className="mates">
-      {task.swarm.workers.slice(0, count).map((w) => (
-        <button key={w.name} type="button" className="row" aria-current={picked === w.name} onClick={() => openWorker(task.id, w.name)}>
-          <span className="cut">{w.name}</span>
-          <Sign state={w.state} />
-        </button>
+    <div className="mates" onPointerEnter={() => setHeld(first)} onPointerLeave={() => setHeld(null)}>
+      {workers.map((w) => (
+        <Motion key={w.name} on={!here || all || here.has(w.name)} kind="grow">
+          <button type="button" className="row" aria-current={picked === w.name} onClick={() => openWorker(task.id, w.name)}>
+            <span className="cut">{w.name}</span>
+            <Sign state={w.state} />
+          </button>
+        </Motion>
       ))}
+      {here && (
+        <button type="button" className="row faint" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t("收起") : showMore(workers.length - here.size, lang)}
+        </button>
+      )}
     </div>
   );
 }

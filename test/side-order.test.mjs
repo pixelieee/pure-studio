@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALONE } from "../src/ui/crew/swarm.ts";
-import { order } from "../src/ui/side/side-order.ts";
+import { foremost, order } from "../src/ui/side/side-order.ts";
 import { EMPTY } from "../src/ui/talk/thread.ts";
 
 const settings = { projects: ["a", "b"], pinned: [], archived: [] };
@@ -101,7 +101,9 @@ test("the older ones fill up what is archived, and none leaves under the pointer
   assert.equal(see(front)[1], "9 8 7 6 5 3");
   assert.equal(see(order(state([task("3")], { saved }), front, true))[1], "9 8 7 6 5 3");
   const o = order(state([], { saved }), null, false);
-  assert.equal(see(order(state([], { saved, archived: ["s-8"] }), o, true))[1], "9 7 6 5 4");
+  const without = order(state([], { saved, archived: ["s-8"] }), o, true);
+  assert.equal(see(without)[1], "9 7 6 5 4");
+  assert.equal(see(order(state([], { saved }), without, true))[1], "9 8 7 6 5 4", "taken back, to its old place");
 });
 
 test("workers stand under a task that runs or is in front, and their number holds still under the pointer", () => {
@@ -115,4 +117,13 @@ test("workers stand under a task that runs or is in front, and their number hold
   assert.deepEqual(count(idle), [0]);
   assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2) })], { open: "x" }), idle, true)), [2], "clicked");
   assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2, true) })], { open: "x" }), null, false)), [0]);
+});
+
+test("of many workers those stand under the task that wait, failed or work, always as many", () => {
+  const of = (states) => states.split(" ").map((state, i) => ({ name: `${i}`, state }));
+  const some = (states, picked = "") => [...(foremost(of(states), picked) ?? ["all"])].sort().join("");
+  assert.equal(some("done done done working failed waiting done"), "all");
+  assert.equal(some("done done done done working failed waiting done"), "012456");
+  assert.equal(some("done done done done working failed waiting done", "7"), "014567");
+  assert.equal(some("done done done done done done done done"), "012345");
 });

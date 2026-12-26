@@ -17,6 +17,9 @@ let asked = 0;
 let renamed = false;
 let answerName;
 const say = (event, agent = "agent") => out({ seq: 0, agent, time: Date.now(), event });
+// With FAKE_SLOW it takes so many ms until it reads its first line.
+if (process.env.FAKE_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_SLOW));
+
 const state = {
   type: "state",
   provider: "fake",

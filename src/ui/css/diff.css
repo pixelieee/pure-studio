@@ -39,12 +39,15 @@
   color: var(--ink3);
 }
 .lines table {
-  min-width: 100%;
+  width: 100%;
   border-collapse: collapse;
 }
 .lines td {
   padding: 0 8px 0 0;
-  white-space: pre;
+  vertical-align: top;
+  /* What differs may stand at the end of a long line: it is never out of sight. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .lines td:first-child {
   width: 48px;
@@ -57,6 +60,7 @@
 }
 .lines td:nth-child(2) {
   width: 14px;
+  min-width: 14px;
   user-select: none;
 }
 .add {

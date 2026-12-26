@@ -6,7 +6,16 @@ import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from 
  * A process with no conversation yet, kept so the first message does not wait for a start, and to list sessions.
  * Before there is a project it runs in the app's own folder, to be given a key.
  */
-export let spare: { id: string; project: string } | null = null;
+export let spare: Ready | null = null;
+
+interface Ready {
+  id: string;
+  project: string;
+  /** Throws when it could not be started. */
+  started: Promise<void>;
+  /** What it says of itself first; null when it says nothing. */
+  first: Promise<AgentState | null>;
+}
 
 let count = 0;
 
@@ -15,17 +24,21 @@ export const nextId = (): string => `t${++count}`;
 export async function warm(project: string): Promise<void> {
   if (spare?.project === project) return;
   const old = spare;
-  const mine = { id: nextId(), project };
+  const id = nextId();
+  const started = window.studio.start(id, project);
+  const mine: Ready = { id, project, started, first: started.then(() => beginning(id)).catch(() => null) };
   spare = mine;
   if (old) void window.studio.stop(old.id);
   set({ fresh: null });
-  await window.studio.start(mine.id, project);
+  try {
+    await mine.started;
+  } catch {
+    return lost(mine.id); // who wants to send something tries again, and is told
+  }
   if (project) void list(mine.id, project);
   for (const p of state.boot?.settings.projects ?? []) if (p !== project && !state.saved[p]) void list(mine.id, p, true);
-  try {
-    const fresh = await beginning(mine.id);
-    if (spare === mine) set({ fresh });
-  } catch {}
+  const fresh = await mine.first;
+  if (fresh && spare === mine) set({ fresh });
   void probe(mine.id);
   set({ asked: true });
 }
@@ -152,6 +165,11 @@ export function awake(task: Task): Promise<void> {
     await resting.get(task.id);
     await window.studio.start(task.id, task.project);
     const s = task.state;
+    // It never had a process.
+    if (!s) {
+      const fresh = await beginning(task.id);
+      change(task.id, (t) => ({ ...t, state: fresh }));
+    }
     // One that died before it took in the first message has saved nothing: the task begins again.
     const saved = task.thread.items.some((i) => i.kind === "user" && !i.unsent);
     if (s?.session && saved) await ask(task.id, { type: "open", id: s.session });
@@ -168,10 +186,16 @@ export function awake(task: Task): Promise<void> {
 }
 
 /** The process kept ready, for a new task. The caller warms the next. */
-export async function take(): Promise<string> {
-  const id = await atHand();
-  lost(id);
-  return id;
+export function take(): Ready {
+  const mine = ready();
+  lost(mine.id);
+  return mine;
+}
+
+function ready(): Ready {
+  const project = state.project ?? "";
+  if (spare?.project !== project) void warm(project);
+  return spare!;
 }
 
 /** A process is gone, or belongs to a task now. */
@@ -181,9 +205,9 @@ export const lost = (id: string): void => {
 
 /** The process that waits for the next task, for what concerns no task in particular. */
 export async function atHand(): Promise<string> {
-  const project = state.project ?? "";
-  if (spare?.project !== project) await warm(project);
-  return spare!.id;
+  const { id, started } = ready();
+  await started;
+  return id;
 }
 
 /** Ask what concerns no task in particular. */

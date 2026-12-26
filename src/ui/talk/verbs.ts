@@ -13,6 +13,8 @@ const VERBS: Record<string, Word> = {
   send: "告诉",
   stop: "停止",
   skill: "使用技能",
+  web_search: "搜索网页",
+  web_fetch: "打开网页",
 };
 export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 

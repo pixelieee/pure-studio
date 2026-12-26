@@ -1,7 +1,7 @@
 // What went wrong with a task, told from the words of the model service, and what the user can do about it. Pure.
 // Only what the words say: a failure that is not known here keeps its own text.
 import type { ProviderCheck } from "../../shared/protocol.ts";
-import type { Word } from "../words.ts";
+import type { T, Word } from "../words.ts";
 
 /** `go-on`: the agent goes on from what it has. */
 export type Remedy = "go-on" | "key" | "model" | "compact" | "new-task";
@@ -58,6 +58,12 @@ export function causeOf(message: string): Cause | null {
   if (status >= 500) return CAUSES.service;
   return status ? CAUSES.request : null;
 }
+
+/** The same in one line, or the original words where the cause is not known. */
+export const failureIn = (message: string, t: T): string => {
+  const cause = causeOf(message);
+  return cause ? t(cause.says) : message;
+};
 
 /** What came of asking a service, in a few words; the ones that are no failure are not here. */
 export const CHECKS: Partial<Record<ProviderCheck["result"], { says: Word; field?: "key" | "baseURL" }>> = {

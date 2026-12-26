@@ -49,13 +49,23 @@ export function Choice<V extends string | number>({
   value,
   options,
   pick,
+  fixed = false,
 }: {
   name: string;
   note?: string;
   value: V;
   options: [V, string][];
   pick: (v: V) => void;
+  /** Somebody else decides: it is only said. */
+  fixed?: boolean;
 }): ReactNode {
+  if (fixed)
+    return (
+      <div className="setting">
+        <Name note={note}>{name}</Name>
+        <span className="hint">{options.find(([v]) => v === value)?.[1]}</span>
+      </div>
+    );
   if (options.length <= SIDE_BY_SIDE)
     return (
       <div className="setting">
@@ -85,10 +95,23 @@ export function Choice<V extends string | number>({
   );
 }
 
-export const Switch = ({ name, note, on, set }: { name: string; note?: string; on: boolean; set: (on: boolean) => void }): ReactNode => (
+/** `fixed`: somebody else decides. */
+export const Switch = ({
+  name,
+  note,
+  on,
+  set,
+  fixed = false,
+}: {
+  name: string;
+  note?: string;
+  on: boolean;
+  set: (on: boolean) => void;
+  fixed?: boolean;
+}): ReactNode => (
   <div className="setting">
     <Name note={note}>{name}</Name>
-    <button type="button" role="switch" className="switch" aria-label={name} aria-checked={on} onClick={() => set(!on)} />
+    <button type="button" role="switch" className="switch" aria-label={name} aria-checked={on} disabled={fixed} onClick={() => set(!on)} />
   </div>
 );
 

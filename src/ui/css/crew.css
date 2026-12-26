@@ -416,8 +416,14 @@ button.more:hover {
   font-variant-numeric: tabular-nums;
   color: var(--ink3);
 }
-.team > button > .icon {
+.team button > .icon {
   color: var(--ink3);
+}
+.team .all[aria-expanded="true"] > .icon:last-child {
+  transform: rotate(90deg);
+}
+.team .far {
+  text-align: left;
 }
 /* Through what happened once more. */
 .replay {

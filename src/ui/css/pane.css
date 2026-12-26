@@ -50,6 +50,10 @@ main {
   flex: none;
   max-height: 60%;
 }
+/* Below the page now, and not over the end of the conversation: it needs room for its upper edge. */
+.covers:has(.review):has(.ask) .foot {
+  padding-top: 12px;
+}
 .covers:has(.review):has(.ask) :is(.view, .foot > :not(:has(.ask))) {
   display: none;
 }
@@ -80,6 +84,8 @@ main {
   position: absolute;
   z-index: 1;
   inset: 0 0 anchor(--foot top);
+  /* What is left of the words beside the pane is no text to read. */
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
   cursor: default;
 }
 /* Under the tabs: which changes, or which file. */

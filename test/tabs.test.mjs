@@ -178,8 +178,13 @@ test("the width comes from the window, and never from what a tab holds", async (
     )) {
       await app.click(".tab [role=tab]", tab);
       await app.see(".tab[data-on]", tab);
-      const [is, talk] = await app.run(measures);
-      assert.ok(Math.abs(is - pane) <= 1, `${tab} at ${window}: ${is}, not ${pane}`);
+      let is, talk;
+      // The page is laid out again a moment after the window has its new size.
+      const fits = async () => {
+        [is, talk] = await app.run(measures);
+        return Math.abs(is - pane) <= 1;
+      };
+      await app.until("", fits).catch(() => assert.fail(`${tab} at ${window}: ${is}, not ${pane}`));
       assert.ok(talk >= 420 && is + talk === page, `the conversation beside ${tab} at ${window}: ${talk}`);
     }
   }

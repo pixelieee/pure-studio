@@ -9,7 +9,7 @@ import { Motion } from "../../parts/motion.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
 import { useAgent } from "../agent.ts";
-import { Details, inWords, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
+import { Details, inWords, type Part, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
 import { ServerForm } from "./server-form.tsx";
 import { draftOf, patchOf, troubleOf } from "./server-text.ts";
 
@@ -60,20 +60,20 @@ export function Servers({ project }: { project: string }): ReactNode {
   // A pure that can write the file names its state.
   const writes = data.version !== undefined;
   const version = writes ? { version: data.version } : {};
-  const said = (s: Server): [string, string][] => [
+  const said = (s: Server): Part[] => [
     ...Object.entries(s.declaration ?? {})
       .filter(([part]) => part !== "enabled")
-      .map(([part, v]): [string, string] => {
+      .map(([part, v]): Part => {
         const name = PARTS[part] ? t(PARTS[part]) : exactLine(part);
-        if (part === "autoApprove" && v === "all") return [name, t("全部工具")];
+        if (part === "autoApprove") return [name, v === "all" ? t("全部工具") : inWords(v), "hot"];
         return [name, typeof v === "object" && v && !Array.isArray(v) ? pairs(v as Record<string, unknown>, t("（已隐藏）")) : inWords(v)];
       }),
     ...(s.envNames?.length ? [[t("环境变量"), s.envNames.map(exactLine).join("\n")] as [string, string]] : []),
     ...(s.headerNames?.length ? [[t("请求头"), s.headerNames.map(exactLine).join("\n")] as [string, string]] : []),
   ];
-  const about = (s: Server): [string, string][] => [
+  const about = (s: Server): Part[] => [
     ...said(s),
-    ...(s.tools.length ? [[t("工具"), s.tools.map(exactLine).join("\n")] as [string, string]] : []),
+    ...(s.tools.length ? [[t("工具"), s.tools.map(exactLine).join(", ")] as [string, string]] : []),
     ...(s.error ? [[t("原因"), exactLine(s.error)] as [string, string]] : []),
   ];
   const wished = (s: Server) => s.declaration?.enabled !== false;

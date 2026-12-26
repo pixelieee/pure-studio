@@ -2,6 +2,7 @@
 import { memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
+import { failureIn } from "../talk/failures.ts";
 import { Prose } from "../talk/prose.tsx";
 import { clock } from "../words.ts";
 import { opening } from "./gist.ts";
@@ -31,7 +32,7 @@ export const Said = memo(function Said({
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const words = useRef<HTMLDivElement>(null);
-  const short = useMemo(() => part ?? opening(m.text), [part, m.text]);
+  const short = useMemo(() => (m.failed ? failureIn(m.text, t) : (part ?? opening(m.text))), [m.failed, part, m.text, t]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the width decides where the words wrap
   useLayoutEffect(() => {
     if (!open) setLong(words.current!.scrollHeight > words.current!.clientHeight + 2);

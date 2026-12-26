@@ -9,6 +9,8 @@ export interface PageEntry {
   icon: IconName;
   /** Its rows and titles, as they stand on the page. */
   rows: Word[];
+  /** What it is also looked for by. */
+  also?: Word[];
   /** Only a pure that tells its settings can fill it. */
   config?: true;
   /** It differs from one project to the next. */
@@ -45,8 +47,8 @@ export const PAGES: { group: Word; pages: PageEntry[] }[] = [
   {
     group: "模型和权限",
     pages: [
-      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], config: true, byProject: true },
-      { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口"] },
+      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], also: ["模型"], config: true, byProject: true },
+      { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口", "语音模型"], also: ["语音输入"] },
       { id: "access", name: "权限", icon: "hand", rows: ["权限模式"] },
       {
         id: "context",
@@ -85,6 +87,9 @@ export function searched(text: string, config: boolean, t: T): Setting[] {
   const typed = text.trim().toLowerCase();
   const has = (w: Word) => t(w).toLowerCase().includes(typed);
   return pagesFor(config).flatMap(({ pages }) =>
-    pages.flatMap((page) => [...(has(page.name) ? [{ page }] : []), ...page.rows.filter(has).map((row) => ({ page, row }))]),
+    pages.flatMap((page) => [
+      ...([page.name, ...(page.also ?? [])].some(has) ? [{ page }] : []),
+      ...page.rows.filter(has).map((row) => ({ page, row })),
+    ]),
   );
 }

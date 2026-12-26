@@ -9,6 +9,8 @@ export class Tasks {
   private readonly running = new Map<string, AgentProcess>();
   private news = new Map<string, TaskNews>();
   private timer: NodeJS.Timeout | undefined;
+  /** Why processes ended by themselves, for what is still sent to them. */
+  private readonly gone = new Map<string, string>();
   private readonly launch: Launch;
   private readonly publish: (news: TaskNews[]) => void;
 
@@ -25,14 +27,18 @@ export class Tasks {
       (line) => this.add(task, line),
       (why) => {
         if (this.running.get(task) === p) this.running.delete(task);
+        if (why) this.gone.set(task, why);
         this.add(task, undefined, why);
       },
     );
     this.running.set(task, p);
   }
 
+  /** A task that is given a message without a process would wait for ever: it is told that there is none. */
   send(task: string, message: Record<string, unknown>): void {
-    this.running.get(task)?.send(message);
+    const p = this.running.get(task);
+    if (p) p.send(message);
+    else if (message.type === "prompt") this.add(task, undefined, this.gone.get(task) ?? "pure is not running");
   }
 
   ask(task: string, message: Record<string, unknown>): Promise<Record<string, unknown>> {

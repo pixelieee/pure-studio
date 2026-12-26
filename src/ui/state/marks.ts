@@ -11,11 +11,11 @@ const PATIENCE = 4000;
 const ready = new Map<string, Promise<unknown>>();
 export const marked = async (id: string): Promise<void> => void (await ready.get(id));
 
-/** Remember the project before a message goes out. */
-export function mark({ id, project }: { id: string; project: string }): void {
+/** Remember the project before a message goes out. `also`: what else the message waits for; it never throws. */
+export function mark({ id, project }: { id: string; project: string }, also?: Promise<unknown>): void {
   if (state.after?.project === project && !state.after.working) set({ after: null });
   const latest = window.studio.mark(project).catch(() => "");
-  ready.set(id, Promise.race([latest, new Promise((over) => setTimeout(over, PATIENCE))]));
+  ready.set(id, Promise.all([also, Promise.race([latest, new Promise((over) => setTimeout(over, PATIENCE))])]));
   marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
 }
 

@@ -110,6 +110,12 @@ export const Talk = memo(function Talk({
               <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
             </div>
           ))}
+          {!items.length &&
+            queued.map((q, i) => (
+              <p key={i} className="mine">
+                <Said message={q.text} />
+              </p>
+            ))}
           {running && !asks.length && <Now thread={thread} />}
           <HintLine />
           <Asides asides={asides} />
@@ -119,12 +125,6 @@ export const Talk = memo(function Talk({
               <span>{t("排队中")}</span>
             </p>
           ))}
-          {!items.length &&
-            queued.map((q, i) => (
-              <p key={i} className="mine">
-                <Said message={q.text} />
-              </p>
-            ))}
         </div>
       </div>
       <Motion on={away} kind="float">

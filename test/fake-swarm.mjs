@@ -80,7 +80,7 @@ export function swarm(out, dozen) {
   call("docs", 1, "read", { path: "docs/config.md" }, "# Config\n");
   call("test-fixes", 1, "read", { path: "test/config.test.mjs" }, "import test from 'node:test';\n");
   call("parser", 2, "edit", { path: "src/parser.ts" }, "Edited src/parser.ts");
-  end("docs", "error", "the endpoint answered 503 four times");
+  end("docs", "error", "openai: 503 Service Unavailable");
   end("parser", "end_turn");
   say("agent", { type: "tool_call", id: "s1", name: "send", input: { to: "test-fixes", message: "可以直接测 checkConfig。" } });
   by("test-fixes")({ type: "user", content: "`parser` 拆出了 `checkConfig`，直接测它，不用写临时文件。", steer: true });

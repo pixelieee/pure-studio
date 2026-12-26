@@ -199,6 +199,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
         <Choice
           name={t("同时工作的 agent 上限")}
           note={overruled(workers)}
+          fixed={!!overruled(workers)}
           value={workers.value}
           options={[...new Set([...COUNTS, workers.value])].sort((a, b) => a - b).map((n) => [n, String(n)])}
           pick={(n) => void saveConfig({ "swarm.workers": n })}

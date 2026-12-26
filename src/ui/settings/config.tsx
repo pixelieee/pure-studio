@@ -27,12 +27,14 @@ export function Context({ config }: { config: Config }): ReactNode {
         name={t("自动压缩上下文")}
         note={overruled(compact) || t("快满时，把前面的对话总结成摘要")}
         on={compact.value}
+        fixed={!!overruled(compact)}
         set={(on) => void saveConfig({ "compaction.auto": on ? null : false })}
       />
       <Switch
         name={t("防止重复循环")}
         note={overruled(repeatGuard) || t("连续得到相同结果时先提醒，仍无变化则停止")}
         on={repeatGuard.value !== false}
+        fixed={!!overruled(repeatGuard)}
         set={(on) => void saveConfig({ repeatGuard: on ? null : false })}
       />
     </Group>

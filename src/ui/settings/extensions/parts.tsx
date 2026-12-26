@@ -116,10 +116,13 @@ export const Trouble = ({ children }: { children: ReactNode }): ReactNode =>
     </p>
   ) : null;
 
-export const Details = ({ list }: { list: readonly (readonly [string, string])[] }): ReactNode => (
+/** A part of something and its value. `hot`: it gives leave for something, which nobody should miss. */
+export type Part = readonly [name: string, value: string, tone?: "hot"];
+
+export const Details = ({ list }: { list: readonly Part[] }): ReactNode => (
   <dl className="details">
-    {list.map(([what, value]) => (
-      <div key={what}>
+    {list.map(([what, value, tone]) => (
+      <div key={what} className={tone}>
         <dt>{what}</dt>
         <dd className="mono">{value}</dd>
       </div>
@@ -140,7 +143,7 @@ export function Pending({
 }: {
   name: string;
   note: string;
-  details: [string, string][];
+  details: readonly Part[];
   busy: boolean;
   approve: () => void;
 }): ReactNode {

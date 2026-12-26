@@ -14,7 +14,8 @@ export interface Step {
   tool: string;
   /** What it was done to: a path, a command, a pattern. */
   what: string;
-  state: "running" | "done" | "failed";
+  /** `stopped`: the user, or the end of the task, cut it short. */
+  state: "running" | "done" | "failed" | "stopped";
   output: string;
   /** Of a command: its exit code, null when it was ended before it could tell. */
   code?: number | null;
@@ -75,7 +76,7 @@ export interface Turn {
   end?: Extract<Item, { kind: "end" }>;
 }
 
-export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended";
+export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended" | "unstarted";
 
 /** Something only the user can decide; the task waits. */
 export type Ask =
@@ -273,9 +274,11 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       const pictures = picturesIn(e.output);
       const text = textOf(e.output);
       const told = e.name === "shell" && !e.isError ? shellResult(text) : null;
+      const stopped =
+        told?.killed === "interrupted" || (e.isError && /^(?:Cancelled: the user interrupted\.|interrupted)$/.test(text.trim()));
       const done = step(t, e.id, (s) => ({
         ...s,
-        state: e.isError ? "failed" : "done",
+        state: stopped ? "stopped" : e.isError ? "failed" : "done",
         output: (told?.output ?? text).slice(-OUTPUT),
         ...(told && { code: told.code }),
         took: s.began && time ? Math.max(1, time - s.began) : 0,
@@ -306,7 +309,7 @@ function stop(t: Thread, time: number): Thread {
     if (i.kind === "user" && i.team?.some((m) => !m.ended))
       return { ...i, team: i.team.map((m) => (m.ended ? m : { ...m, state: "stopped" as const, ended: time || m.began })) };
     return i.kind === "steps" && i.steps.some((s) => s.state === "running")
-      ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "failed" as const } : s)) }
+      ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "stopped" as const } : s)) }
       : i;
   });
   return putDown({ ...t, items, asks: [], running: false });
@@ -323,14 +326,17 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
   return next;
 }
 
-/** The thread once its process is gone. `why` is empty when it was asked to stop. */
-export function ended(t: Thread, why: string): Thread {
+/** The thread once its process is gone, or could not be started. `why` is empty when it was asked to stop. */
+export function ended(t: Thread, why: string, note: "ended" | "unstarted" = "ended"): Thread {
   const asides = t.asides.flatMap((a) => (!a.side ? [{ ...a, missed: true as const }] : a.reply === null ? [] : [a]));
   const items = (thread: Thread, { text, pictures }: Waiting) =>
     add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true });
   const rest = t.queued.reduce(items, { ...t, queued: [], asides });
-  return stop(why ? add(rest, { kind: "note", tone: "bad", note: "ended", detail: why }) : rest, 0);
+  return stop(why ? add(rest, { kind: "note", tone: "bad", note, detail: why }) : rest, 0);
 }
+
+/** Stopped before the message went out: it stays, as one that the agent never got. */
+export const takenBack = (t: Thread): Thread => add(ended(t, ""), { kind: "note", tone: "plain", note: "interrupted", detail: "" });
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string, pictures: readonly string[] = []): Thread => ({

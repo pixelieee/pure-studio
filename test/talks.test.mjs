@@ -36,10 +36,10 @@ test("each worker has its own words, steps and output, and the main agent none o
 test("a worker that is cut off is over in its own conversation too", () => {
   const some = () => overhear({}, [start("a"), by("a", { type: "user", content: "x" }), call("a", 1)]);
   const last = (t) => [t.running, t.items.find((i) => i.kind === "steps").steps[0].state, t.items.find((i) => i.kind === "note")?.note];
-  assert.deepEqual(last(overhear(some(), [end("a", "interrupted")]).a), [false, "failed", "interrupted"]);
-  assert.deepEqual(last(overhear(some(), [end("a", "error", "503")]).a), [false, "failed", "failed"]);
-  assert.deepEqual(last(overhear(some(), [ev("agent", { type: "done", stopReason: "interrupted" })]).a), [false, "failed", "interrupted"]);
-  assert.deepEqual(last(silenced(some(), 9).a), [false, "failed", "interrupted"]);
+  assert.deepEqual(last(overhear(some(), [end("a", "interrupted")]).a), [false, "stopped", "interrupted"]);
+  assert.deepEqual(last(overhear(some(), [end("a", "error", "503")]).a), [false, "stopped", "failed"]);
+  assert.deepEqual(last(overhear(some(), [ev("agent", { type: "done", stopReason: "interrupted" })]).a), [false, "stopped", "interrupted"]);
+  assert.deepEqual(last(silenced(some(), 9).a), [false, "stopped", "interrupted"]);
   const over = overhear(some(), [end("a", "interrupted")]);
   assert.equal(silenced(over, 9), over);
 });

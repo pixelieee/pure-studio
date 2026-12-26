@@ -5,7 +5,7 @@ import { UNOPENED } from "../pane/tree.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
-import { type Ask, answered, EMPTY, ended, sent, unsent } from "../talk/thread.ts";
+import { type Ask, answered, EMPTY, ended, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark, marked } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
@@ -43,6 +43,32 @@ function setPictures(id: string | null, f: (p: string[]) => string[]): void {
   else set({ pictures: f(state.pictures) });
 }
 
+/** The way of a message to a process that may still have to start; the user may stop the task before it is there. */
+interface Way {
+  stopped: boolean;
+}
+/** By task, only while the agent has nothing to do for it yet. */
+const ways = new Map<string, Way>();
+
+/** Send a message once `ready` is done, unless the task was stopped meanwhile. `failed`: it can't be sent. */
+async function deliver(
+  { id, thread }: Task,
+  ready: () => Promise<void>,
+  { text, pictures }: { text: string; pictures: readonly string[] },
+  failed: (why: string) => void,
+): Promise<void> {
+  const way = ways.get(id) ?? { stopped: false };
+  if (!thread.running) ways.set(id, way);
+  try {
+    await marked(id);
+    await ready();
+    if (!way.stopped) window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
+  } catch (e) {
+    if (!way.stopped) failed(reason(e));
+  }
+  if (ways.get(id) === way) ways.delete(id);
+}
+
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
   const now = front(state);
@@ -64,36 +90,44 @@ export async function submit(): Promise<void> {
   if (!state.project) await addProject();
   const { project } = state;
   if (!project) return;
-  const id = await take();
-  mark({ id, project });
+  // The task is there at once, also when its process still has to start.
+  const { id, started, first } = take();
+  mark({ id, project }, first);
   nameless.set(id, 2);
   const { fresh } = state;
   const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
+  const task: Task = {
+    id,
+    project,
+    title,
+    thread: EMPTY,
+    swarm: ALONE,
+    state: fresh,
+    live: true,
+    unread: false,
+    draft: "",
+    quotes: [],
+    pictures: [],
+    files: null,
+    tree: UNOPENED,
+  };
   set({
     draft: "",
     pictures: [],
-    tasks: [
-      ...state.tasks,
-      {
-        id,
-        project,
-        title,
-        thread: sent(EMPTY, text, pictures),
-        swarm: ALONE,
-        state: fresh,
-        live: true,
-        unread: false,
-        draft: "",
-        quotes: [],
-        pictures: [],
-        files: null,
-        tree: UNOPENED,
-      },
-    ],
+    tasks: [...state.tasks, { ...task, thread: sent(EMPTY, text, pictures) }],
   });
   bringUp(id);
-  await marked(id);
-  window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
+  const begun = async () => {
+    try {
+      await started;
+    } catch (e) {
+      change(id, (t) => ({ ...t, live: false }));
+      throw e;
+    }
+    const now = await first;
+    if (now) change(id, (t) => ({ ...t, state: t.state ?? now }));
+  };
+  await deliver(task, begun, { text, pictures }, (why) => change(id, (t) => ({ ...t, thread: ended(t.thread, why, "unstarted") })));
 }
 
 /**
@@ -111,14 +145,17 @@ export async function say(
     return interject(task, text, pictures, typed?.gone ?? {});
   if (!task.thread.running) mark(task);
   change(task.id, (t) => ({ ...t, ...typed?.gone, thread: sent(t.thread, text, pictures) }));
-  try {
-    await awake(task);
-    await marked(task.id);
-    window.studio.send(task.id, { type: "prompt", content: text, ...forAgent(pictures) });
-  } catch (e) {
-    change(task.id, (t) => ({ ...t, ...typed?.back, thread: ended(typed ? { ...t.thread, queued: [] } : t.thread, reason(e)) }));
-  }
+  const failed = (why: string) =>
+    change(task.id, (t) => ({
+      ...t,
+      ...typed?.back,
+      thread: ended(typed ? { ...t.thread, queued: [] } : t.thread, why, "unstarted"),
+    }));
+  await deliver(task, () => awake(task), { text, pictures }, failed);
 }
+
+/** Also one that never got to begin. */
+export const canGoOn = (task: Task): boolean => restful(task) || (!task.thread.running && !task.packing && !!unsent(task.thread));
 
 /**
  * Let a task that failed go on. What the agent took in and every finished step are in its conversation already, so that
@@ -127,7 +164,7 @@ export async function say(
  */
 export async function goOn(id: string): Promise<void> {
   const task = taskOf(id);
-  if (!task || !restful(task)) return;
+  if (!task || !canGoOn(task)) return;
   const lost = unsent(task.thread);
   if (!lost) return say(task, translator(langOf(state.boot))("继续"), []);
   change(id, (t) => ({ ...t, thread: lost.rest }));
@@ -196,7 +233,12 @@ async function askBeside(task: Task): Promise<void> {
 
 export const interrupt = (): void => {
   const id = state.open;
-  if (id) void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
+  const way = id && ways.get(id);
+  if (way) {
+    way.stopped = true;
+    ways.delete(id);
+    change(id, (t) => ({ ...t, thread: takenBack(t.thread) }));
+  } else if (id) void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
 };
 
 /** Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. */

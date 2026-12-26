@@ -231,7 +231,7 @@ const closed = (w: Worker, state: WorkerState, time: number): Worker => ({
   state,
   asks: [],
   ended: time || w.began,
-  steps: w.steps.map((p) => (p.state === "running" ? { ...p, state: "failed" } : p)),
+  steps: w.steps.map((p) => (p.state === "running" ? { ...p, state: "stopped" } : p)),
 });
 
 export const busy = (w: Worker): boolean => w.state === "working" || w.state === "waiting";

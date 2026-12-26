@@ -1,43 +1,61 @@
 // The workers a message was shared among, in the conversation: one row each, which opens the worker's own conversation.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
+import { Motion } from "../parts/motion.tsx";
 import { front, useStore } from "../state/state.ts";
-import { openWorker } from "../state/view.ts";
+import { openWorker, tabInFront } from "../state/view.ts";
 import type { Mate } from "../talk/thread.ts";
 import { duration } from "../words.ts";
+import { Far } from "./far.tsx";
 import { useNow } from "./now.ts";
 import { doing, Mark, Sign } from "./worker.tsx";
+
+/** More than these have a line above them that says how far they are, and that folds them. */
+const FEW = 6;
 
 /** `mates` is what the conversation keeps of them; the swarm knows more while it is still the one at work. */
 export function Team({ mates }: { mates: Mate[] }): ReactNode {
   const { t, lang } = useWords();
-  const task = front(useStore());
-  const working = mates.some((m) => m.state === "working");
-  const now = useNow(working);
+  const state = useStore();
+  const task = front(state);
+  const now = useNow(mates.some((m) => m.state === "working"));
+  /** What the user chose; until then many of them are not listed twice, here and in the pane. */
+  const [wish, setWish] = useState<boolean | null>(null);
   if (!task) return null;
+  const many = mates.length > FEW;
+  const open = !many || (wish ?? tabInFront(state)?.kind !== "crew");
+  const all = mates.map((m) => {
+    const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
+    return { ...m, w, state: w?.state ?? m.state };
+  });
   return (
     <section className="team" aria-label={t("Swarm")}>
-      {mates.map((m, i) => {
-        const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
-        const state = w?.state ?? m.state;
-        return (
+      {many && (
+        <button type="button" className="all" aria-expanded={open} onClick={() => setWish(!open)}>
+          <Icon name="crew" size={16} />
+          <Far workers={all} />
+          <Icon name="next" size={14} />
+        </button>
+      )}
+      <Motion on={open} kind="grow">
+        {all.map((m, i) => (
           <button
             key={m.name}
             type="button"
-            className={`is-${state}`}
+            className={`is-${m.state}`}
             disabled={!task.talks?.[m.name]}
             onClick={() => openWorker(task.id, m.name)}
           >
             <Mark of={i} size={26} />
             <b className="cut">{m.name}</b>
-            <span className="cut">{w && doing(w, t, lang)}</span>
-            <Sign state={state} />
+            <span className="cut">{m.w && doing(m.w, t, lang)}</span>
+            <Sign state={m.state} />
             <time>{duration((m.ended || now) - m.began, lang)}</time>
             <Icon name="next" size={14} />
           </button>
-        );
-      })}
+        ))}
+      </Motion>
     </section>
   );
 }

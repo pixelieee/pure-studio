@@ -260,6 +260,9 @@ const EN = {
   继续: "Continue",
   换用其他模型: "Another model",
   "pure 意外退出": "pure ended unexpectedly",
+  任务没能启动: "The task could not be started",
+  找不到项目的文件夹: "The project’s folder is not there",
+  重试: "Try again",
   图: "Diagram",
   放大: "Enlarge",
   预览: "Show the picture",
@@ -291,6 +294,8 @@ const EN = {
   查找: "Search",
   使用: "Use",
   使用技能: "Use the skill",
+  搜索网页: "Search the web",
+  打开网页: "Open the page",
   分给: "Give to",
   告诉: "Tell",
   权限模式: "Permission mode",
@@ -512,10 +517,10 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
   const files = (...tools: string[]) => new Set(of(...tools).map((s) => s.what)).size;
   // What is said to workers, and that they stop, goes with the work being shared.
-  const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop"];
+  const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
   const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
   const [read, looked, edited, ran] = [files("read"), of("ls", "grep", "glob").length, files("edit", "write"), of("shell").length];
-  const shared = files("agent");
+  const [shared, web, pages, skills] = [files("agent"), of("web_search").length, files("web_fetch"), files("skill")];
   const other = steps.filter((s) => !known.includes(s.tool)).length;
   const parts: [number, string, string][] = [
     [read, `读取 ${read} 个文件`, `Read ${many(read, "file")}`],
@@ -523,6 +528,9 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
     [edited, `编辑 ${edited} 个文件`, `Edited ${many(edited, "file")}`],
     [ran, `运行 ${ran} 条命令`, `Ran ${many(ran, "command")}`],
     [shared, `分给 ${shared} 个 agent`, `Shared among ${many(shared, "agent")}`],
+    [web, `搜索网页 ${web} 次`, `Searched the web ${many(web, "time")}`],
+    [pages, `打开 ${pages} 个网页`, `Opened ${many(pages, "page")}`],
+    [skills, `使用 ${skills} 个技能`, `Used ${many(skills, "skill")}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],
   ];
