@@ -72,6 +72,11 @@ test("in the window: after the commit, once for a task, and never again when it 
     // Undone is not committed either, and what was undone can come back.
     await app.click(".deal .plain", "全部撤销");
     await app.click(".sure .main", "撤销");
+    await app.see(".deal .gone", "已撤销 1 个文件");
+    // By the time git has answered three times more, it has answered what the window asked.
+    const read = `window.studio.changes(${JSON.stringify(project)})`;
+    await app.run(`dispatchEvent(new Event("focus")); ${read}.then(() => ${read}).then(() => ${read}).then(() => 0)`);
+    await app.is("document.querySelectorAll('.hinted').length", 0);
     await app.click(".deal .gone button", "恢复");
     await app.see(".review .file", "a.txt");
     await app.is("document.querySelectorAll('.hinted').length", 0);
