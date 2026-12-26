@@ -437,6 +437,7 @@ nav {
   gap: 14px;
 }
 .projects {
+  position: relative;
   flex: 1;
   min-height: 0;
   margin: -1px -8px;
@@ -503,15 +504,30 @@ nav section {
 }
 .line .small {
   position: absolute;
-  top: 4px;
-  right: 5px;
+  top: 5px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
   margin: 0;
 }
+.line .small:not(:last-child) {
+  right: 31px;
+}
 .line:hover .small,
-.line .small:focus-visible {
+.line:has(.small:focus-visible) .small {
   opacity: 1;
 }
-.line:hover:has(.small) :is(.age, .dot) {
+/* What a row says at its end. As wide as the buttons that take its place, so that the name keeps its width. */
+.tail {
+  flex: none;
+  min-width: 41px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.line:hover .tail,
+.line:has(.small:focus-visible) .tail {
   visibility: hidden;
 }
 .gone {

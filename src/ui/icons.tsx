@@ -1,5 +1,5 @@
 // The icons, drawn on a 16 by 16 grid in the colour of the text around them. Their lines have one weight at every size.
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 const PATHS = {
   side: "M4.200 2.800h7.600A2.200 2.200 0 0 1 14 5v6a2.200 2.200 0 0 1-2.200 2.200H4.200A2.200 2.200 0 0 1 2 11V5a2.200 2.200 0 0 1 2.200-2.200zM6.200 2.800v10.400",
@@ -26,6 +26,7 @@ const PATHS = {
   archive:
     "M3 3h10a.7.7 0 0 1 .7.7v2.1a.7.7 0 0 1-.7.7H3a.7.7 0 0 1-.7-.7V3.7A.7.7 0 0 1 3 3zM3.3 6.5V11.5A1.7 1.7 0 0 0 5 13.2h6a1.7 1.7 0 0 0 1.7-1.7V6.5M6.5 9.3h3",
   pin: "M5.8 2.5h4.4M6.4 2.5v4L4.2 9.3h7.6L9.6 6.5v-4M8 9.3v4.2",
+  more: "M3.8 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0zM8 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0zM12.2 8m-.35 0a.35.35 0 1 0 .7 0 .35.35 0 1 0-.7 0z",
   unread: "M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM8 8h.01",
   quote: "M3 11.5h2.2a1.3 1.3 0 0 0 1.3-1.3V7H3v3M9.5 11.5h2.2a1.3 1.3 0 0 0 1.3-1.3V7H9.5v3M3 7c0-1.5.7-2.5 2.2-3M9.5 7c0-1.5.7-2.5 2.2-3",
   reply: "M4 3.5v4a3 3 0 0 0 3 3h5.500M9.800 7.800l2.700 2.700-2.700 2.700",
@@ -62,7 +63,7 @@ export function IconButton({
 }: {
   name: IconName;
   label: string;
-  onClick: () => void;
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   size?: number;
   className?: string;
 }): ReactNode {

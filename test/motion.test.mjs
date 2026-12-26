@@ -41,3 +41,24 @@ test("new words fade in, and are plain text when the reply is done", async () =>
   await app.gone(".ink");
   assert.equal(await app.run("document.querySelector('.prose').textContent"), "写到一半的句子");
 });
+
+test("a row that goes home fades in there, and the rows it leaves glide", async () => {
+  await app.run(`(() => {
+    const play = Element.prototype.animate;
+    window.moved = [];
+    Element.prototype.animate = function (frames, how) {
+      if (this.dataset.glide) moved.push([this.dataset.glide, Object.keys(frames)[0]]);
+      return play.call(this, frames, how);
+    };
+  })()`);
+  await app.see("nav .group", "动态");
+  await app.key("n", 2);
+  await app.gone("nav .group", "动态");
+  const moved = await app.run("moved");
+  assert.ok(moved.some(([name, how]) => name === "projects" && how === "transform"));
+  assert.equal(moved.filter(([, how]) => how === "opacity").length, 1);
+  await app.until(
+    "all at rest",
+    async () => (await app.run("document.querySelector('.projects').getAnimations({ subtree: true }).length")) === 0,
+  );
+});

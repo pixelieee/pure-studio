@@ -1,6 +1,6 @@
 // The menu of a right click on something of ours: a task, a project. One menu for the window, drawn where the click
-// was. Text and pictures have the system's own menu (src/main/text-menu.ts).
-import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+// was, or under the button that opens it as well. Text and pictures have the system's own menu (src/main/text-menu.ts).
+import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "./icons.tsx";
 import { move } from "./menu.tsx";
 
@@ -10,6 +10,9 @@ export type Action = { name: string; icon: IconName; pick: () => void } | null;
 interface Opened {
   x: number;
   y: number;
+  /** Where it ends when there is no room below `y`. */
+  up: number;
+  by: Element;
   actions: Action[];
 }
 
@@ -20,11 +23,18 @@ const set = (next: Opened | null) => {
   for (const l of listeners) l();
 };
 
-/** Open the menu at a click; from the keyboard, at the thing itself. */
+/** The button whose menu the last press closed: the click that follows must not open it again. */
+let closing: Element | null = null;
+
+/** Open the menu at a right click; from the keyboard or a button, at the thing itself. */
 export function openMenu(e: MouseEvent<HTMLElement>, actions: Action[]): void {
   e.preventDefault();
-  const box = e.currentTarget.getBoundingClientRect();
-  set({ x: e.clientX || box.left + 40, y: e.clientY || box.bottom, actions });
+  const by = e.currentTarget;
+  const box = by.getBoundingClientRect();
+  if (e.type === "contextmenu") {
+    const y = e.clientY || box.bottom;
+    set({ x: e.clientX || box.left + 40, y, up: y, by, actions });
+  } else if (closing !== by) set({ x: box.left, y: box.bottom + 4, up: box.top - 4, by, actions });
 }
 
 export function ContextMenu(): ReactNode {
@@ -36,6 +46,13 @@ export function ContextMenu(): ReactNode {
     () => opened,
   );
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const press = (e: PointerEvent) => {
+      closing = opened?.by.contains(e.target as Node) ? opened.by : null;
+    };
+    addEventListener("pointerdown", press, true);
+    return () => removeEventListener("pointerdown", press, true);
+  }, []);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box || !menu) return;
@@ -43,7 +60,7 @@ export function ContextMenu(): ReactNode {
     // It stays inside the window: up from the click where there is no room below it.
     const { offsetWidth: w, offsetHeight: h } = box;
     box.style.left = `${Math.min(menu.x, innerWidth - w - 8)}px`;
-    box.style.top = `${menu.y + h + 8 > innerHeight ? Math.max(8, menu.y - h) : menu.y}px`;
+    box.style.top = `${menu.y + h + 8 > innerHeight ? Math.max(8, menu.up - h) : menu.y}px`;
     box.focus();
   }, [menu]);
   if (!menu) return null;
