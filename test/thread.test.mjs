@@ -238,11 +238,12 @@ test("the user is told when a task needs them, is done or failed, and not when t
   const text = { kind: "text", id: 1, text: "## 改好了 `a.ts`\n更多" };
   assert.equal(noticeOf(thread(), thread({ items: [text] })), null);
   const ask = { kind: "approve", id: "1", agent: "agent", tool: "shell", what: "npm test", permission: "exec", reason: "" };
-  assert.deepEqual(noticeOf(thread(), thread({ asks: [ask] })), { what: "等你确认", detail: "npm test" });
+  assert.deepEqual(noticeOf(thread(), thread({ asks: [ask] })), { about: "waiting", what: "等你确认", detail: "npm test" });
   assert.equal(noticeOf(thread({ asks: [ask] }), thread({ asks: [ask] })), null);
-  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text] })), { what: "做完了", detail: "改好了 a.ts" });
+  assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text] })), { about: "over", what: "做完了", detail: "改好了 a.ts" });
   const note = (note, tone) => ({ kind: "note", id: 2, note, tone, detail: "no route" });
   assert.deepEqual(noticeOf(thread(), thread({ running: false, items: [text, note("failed", "bad")] })), {
+    about: "over",
     what: "失败了",
     detail: "no route",
   });

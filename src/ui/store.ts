@@ -1,6 +1,6 @@
 // The window's state and everything that changes it. Components read it with useStore and call these functions.
 import { useSyncExternalStore } from "react";
-import type { Boot, Bridge, FileChange, Settings, TaskNews } from "../shared/bridge.ts";
+import { type Boot, type Bridge, type FileChange, type Settings, SIZES, type TaskNews } from "../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, Effort, Mode, ModelEntry, ProviderEntry, SessionMeta } from "../shared/protocol.ts";
 import { asked, leftOver, replied, unanswered } from "./asides.ts";
 import { noticeOf } from "./notices.ts";
@@ -52,7 +52,7 @@ export interface Pane {
   files: FileChange[];
 }
 
-export type Page = "general" | "keys" | "models";
+export type Page = "general" | "keys" | "models" | "access";
 
 export interface State {
   boot: Boot | null;
@@ -158,10 +158,32 @@ async function warm(project: string): Promise<void> {
   if (project) void list(mine.id, project);
   for (const p of state.boot?.settings.projects ?? []) if (p !== project && !state.saved[p]) void list(mine.id, p, true);
   try {
-    const fresh = await stateOf(mine.id);
+    const fresh = await beginning(mine.id);
     if (spare === mine) set({ fresh });
   } catch {}
   set({ asked: true });
+}
+
+/** A new process, with what the user lets every new task do. This goes out before anything they send. */
+async function beginning(id: string): Promise<AgentState> {
+  const mode = state.boot?.settings.mode ?? "ask";
+  return mode === "ask" ? stateOf(id) : ask(id, { type: "set", mode }).catch(() => stateOf(id));
+}
+
+/** Draw everything one size larger or smaller. */
+export function resize(by: 1 | -1): void {
+  const size = SIZES[SIZES.indexOf(state.boot?.settings.size ?? 1) + by];
+  if (size) save({ size });
+}
+
+/** What new tasks may do unasked; the one that is being written follows. */
+export function setDefaultMode(mode: Mode): void {
+  save({ mode });
+  if (spare)
+    void ask(spare.id, { type: "set", mode }).then(
+      (fresh) => set({ fresh }),
+      () => {},
+    );
 }
 
 /** Sessions of tasks that this window had open and put away. */
@@ -212,7 +234,8 @@ function onNews(news: TaskNews[]): void {
     });
     const after = taskOf(n.task)!;
     const notice = noticeOf(before.thread, after.thread);
-    if (notice) window.studio.notify(n.task, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
+    if (notice)
+      window.studio.notify(n.task, notice.about, `${translator(langOf(state.boot))(notice.what)} · ${after.title}`, notice.detail);
     // Its first message is in, so it is saved.
     if (after.live && n.lines.some((l) => l.kind === "event" && l.event.type === "user")) {
       // Known at once: should the process die now, the conversation can still be opened.

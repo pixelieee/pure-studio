@@ -33,7 +33,7 @@ const colours = () =>
   nativeTheme.shouldUseDarkColors ? { color: "#1c1e23", symbolColor: "#c3c8d1" } : { color: "#f5f7fa", symbolColor: "#434a56" };
 
 /** The system draws the window's buttons over the page. Clear behind them, so a dialog's shade covers that corner too. */
-const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor, height: BAR });
+const overlay = () => ({ color: "#00000000", symbolColor: colours().symbolColor, height: Math.round(BAR * settings.size) });
 
 function open(): void {
   nativeTheme.themeSource = settings.theme;
@@ -54,6 +54,7 @@ function open(): void {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      zoomFactor: settings.size,
     },
   });
   // Tests run while somebody works: their windows stay off the screen and never take the keyboard.
@@ -80,9 +81,10 @@ function open(): void {
   void window.loadFile(PAGE);
 }
 
-nativeTheme.on("updated", () => {
+const dress = () => {
   if (process.platform !== "darwin") window?.setTitleBarOverlay(overlay());
-});
+};
+nativeTheme.on("updated", dress);
 
 /** Answer calls from our own page only. Arguments are checked by each handler. */
 function handle(name: string, answer: (...args: unknown[]) => unknown): void {
@@ -120,8 +122,13 @@ handle(
 handle("save", (v) => {
   // Projects are added by pickProject; from here they can only be removed or reordered.
   const next = checkSettings(v);
+  const { size } = settings;
   settings = { ...next, projects: next.projects.filter((p) => settings.projects.includes(p)) };
   nativeTheme.themeSource = settings.theme;
+  if (settings.size !== size) {
+    window?.webContents.setZoomFactor(settings.size);
+    dress();
+  }
   writeSettings(file, settings);
 });
 handle("pickProject", async () => {
@@ -163,8 +170,9 @@ ipcMain.on("send", (e, task, m) => {
 
 /** What was told about each task and is still there: the next one takes its place. */
 const told = new Map<string, Notification>();
-ipcMain.on("notify", (e, task, title, body) => {
-  if (e.senderFrame !== window?.webContents.mainFrame || !settings.notify || window?.isFocused()) return;
+ipcMain.on("notify", (e, task, about, title, body) => {
+  if (e.senderFrame !== window?.webContents.mainFrame || window?.isFocused()) return;
+  if (!settings.notify[about === "waiting" ? "waiting" : "over"]) return;
   if (process.env.PURE_STUDIO_ASIDE) return; // tests don't disturb whoever is at the machine
   const id = text(task);
   told.get(id)?.close();
@@ -200,6 +208,8 @@ app.on("before-quit", (e) => {
 
 // Not a top-level await: Electron is ready only after this module has run to its end.
 void app.whenReady().then(async () => {
+  // Without the menu that Electron brings along: its keys reload the page and zoom past the settings. A Mac needs one to copy.
+  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   // Copying is a click of the user's; everything else a page may ask for is refused.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, answer) => answer(permission === "clipboard-sanitized-write"));
   open();

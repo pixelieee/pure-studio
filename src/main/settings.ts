@@ -1,14 +1,26 @@
 // The app's own settings file: read with every field checked, written whole and then swapped in.
 import fs from "node:fs";
 import path from "node:path";
-import type { Settings } from "../shared/bridge.ts";
+import { type Settings, SIZES } from "../shared/bridge.ts";
 
-const DEFAULTS: Settings = { projects: [], theme: "system", lang: "system", archived: [], pinned: [], notify: true };
+const DEFAULTS: Settings = {
+  projects: [],
+  theme: "system",
+  lang: "system",
+  archived: [],
+  pinned: [],
+  size: 1,
+  notify: { waiting: true, over: true },
+  mode: "ask",
+};
+
+const wants = (notify: unknown, about: string): boolean =>
+  typeof notify === "object" && notify !== null ? (notify as Record<string, unknown>)[about] !== false : notify !== false;
 
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
-  const one = <T extends string>(value: unknown, of: readonly T[], or: T): T => (of.includes(value as T) ? (value as T) : or);
+  const one = <T>(value: unknown, of: readonly T[], or: T): T => (of.includes(value as T) ? (value as T) : or);
   const ids = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((s): s is string => typeof s === "string"))] : []);
   return {
     projects: Array.isArray(o.projects)
@@ -18,7 +30,10 @@ export function checkSettings(v: unknown): Settings {
     lang: one(o.lang, ["system", "zh", "en"], DEFAULTS.lang),
     archived: ids(o.archived),
     pinned: ids(o.pinned),
-    notify: o.notify !== false,
+    size: one(o.size, SIZES, DEFAULTS.size),
+    // It was one switch for both.
+    notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },
+    mode: one(o.mode, ["ask", "accept-edits", "plan", "auto"], DEFAULTS.mode),
   };
 }
 

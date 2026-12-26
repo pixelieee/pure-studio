@@ -1,8 +1,13 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
-import type { AgentLine } from "./protocol.ts";
+import type { AgentLine, Mode } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
 export type Lang = "system" | "zh" | "en";
+/** How large everything in the window is drawn; 1 is the size it was made for. */
+export const SIZES = [0.9, 1, 1.1, 1.25] as const;
+export type Size = (typeof SIZES)[number];
+/** Why the user is told about a task: it needs them, or it is over. */
+export type Notice = "waiting" | "over";
 
 /** The app's own settings, kept in its data folder. The agent's settings stay with the agent. */
 export interface Settings {
@@ -13,8 +18,11 @@ export interface Settings {
   archived: string[];
   /** Sessions that stand above the projects, the latest pinned first. */
   pinned: string[];
-  /** Say when a task needs the user or is over, while another window is in front. */
-  notify: boolean;
+  size: Size;
+  /** What to tell the user while another window is in front. */
+  notify: Record<Notice, boolean>;
+  /** What the agent of a new task may do unasked. */
+  mode: Mode;
 }
 
 export interface Boot {
@@ -91,8 +99,8 @@ export interface Bridge {
   /** End a task's shell, with what runs in it. */
   closeShell(task: string): void;
   onShell(listener: (news: ShellNews) => void): () => void;
-  /** Tell the user about a task, unless this window is in front. */
-  notify(task: string, title: string, body: string): void;
+  /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
+  notify(task: string, about: Notice, title: string, body: string): void;
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;

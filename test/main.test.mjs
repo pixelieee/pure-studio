@@ -112,7 +112,9 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       lang: "en",
       archived: ["a"],
       pinned: [],
-      notify: true,
+      size: 1,
+      notify: { waiting: true, over: true },
+      mode: "ask",
     },
   );
   writeSettings(file, checkSettings({ theme: "dark" }));

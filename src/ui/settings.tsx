@@ -1,12 +1,13 @@
 // The settings: their own sidebar, and one page at a time. Only what works is listed.
 import type { ReactNode } from "react";
-import type { Lang, Theme } from "../shared/bridge.ts";
+import type { Lang, Notice, Size, Theme } from "../shared/bridge.ts";
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { ANYWHERE, IN_TASK, type Shortcut } from "./keys.ts";
-import { Entry, Menu } from "./menu.tsx";
+import { ModeMenu } from "./pickers.tsx";
 import { Services } from "./services.tsx";
-import { leaveSettings, openSettings, type Page, type State, save } from "./store.ts";
+import { Choice, Group, Switch } from "./settings-rows.tsx";
+import { leaveSettings, openSettings, type Page, type State, save, setDefaultMode } from "./store.ts";
 import type { Word } from "./words.ts";
 
 const PAGES: [Word, [Page, Word, IconName][]][] = [
@@ -17,7 +18,13 @@ const PAGES: [Word, [Page, Word, IconName][]][] = [
       ["keys", "快捷键", "keys"],
     ],
   ],
-  ["模型和权限", [["models", "模型服务", "cube"]]],
+  [
+    "模型和权限",
+    [
+      ["models", "模型服务", "cube"],
+      ["access", "权限", "hand"],
+    ],
+  ],
 ];
 
 export function SettingsNav({ page }: { page: Page }): ReactNode {
@@ -45,48 +52,26 @@ export function SettingsNav({ page }: { page: Page }): ReactNode {
   );
 }
 
-function Choice<V extends string>({
-  name,
-  value,
-  options,
-  pick,
-}: {
-  name: string;
-  value: V;
-  options: [V, string][];
-  pick: (v: V) => void;
-}): ReactNode {
-  return (
-    <div className="setting">
-      <span>{name}</span>
-      <Menu label={name} text={options.find(([v]) => v === value)?.[1]} className="plain">
-        {(close) =>
-          options.map(([v, label]) => (
-            <Entry
-              key={v}
-              name={label}
-              on={v === value}
-              pick={() => {
-                close();
-                pick(v);
-              }}
-            />
-          ))
-        }
-      </Menu>
-    </div>
-  );
-}
-
 const THEMES: [Theme, Word][] = [
   ["system", "跟随系统"],
   ["light", "浅色"],
   ["dark", "深色"],
 ];
 
+const SIZES: [Size, Word][] = [
+  [0.9, "小"],
+  [1, "标准"],
+  [1.1, "大"],
+  [1.25, "特大"],
+];
+const NOTICES: [Notice, Word][] = [
+  ["over", "任务做完时"],
+  ["waiting", "需要我决定时"],
+];
+
 function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
-  const { theme, lang, notify } = state.boot!.settings;
+  const { theme, lang, size, notify } = state.boot!.settings;
   // A language is named in itself, so whoever needs it can find it.
   const langs: [Lang, string][] = [
     ["system", t("跟随系统")],
@@ -94,44 +79,52 @@ function General({ state }: { state: State }): ReactNode {
     ["en", "English"],
   ];
   return (
-    <div className="card">
-      <Choice name={t("界面语言")} value={lang} options={langs} pick={(v) => save({ lang: v })} />
-      <Choice name={t("主题")} value={theme} options={THEMES.map(([v, w]) => [v, t(w)])} pick={(v) => save({ theme: v })} />
-      <div className="setting">
-        <span>{t("做完或等我时通知")}</span>
-        <button
-          type="button"
-          role="switch"
-          className="switch"
-          aria-label={t("做完或等我时通知")}
-          aria-checked={notify}
-          onClick={() => save({ notify: !notify })}
-        />
-      </div>
-    </div>
+    <>
+      <Group>
+        <Choice name={t("界面语言")} value={lang} options={langs} pick={(v) => save({ lang: v })} />
+      </Group>
+      <Group title="外观">
+        <Choice name={t("主题")} value={theme} options={THEMES.map(([v, w]) => [v, t(w)])} pick={(v) => save({ theme: v })} />
+        <Choice name={t("界面大小")} value={size} options={SIZES.map(([v, w]) => [v, t(w)])} pick={(v) => save({ size: v })} />
+      </Group>
+      <Group title="桌面通知" foot="只在窗口不在前台时通知">
+        {NOTICES.map(([about, name]) => (
+          <Switch key={about} name={t(name)} on={notify[about]} set={(on) => save({ notify: { ...notify, [about]: on } })} />
+        ))}
+      </Group>
+    </>
   );
 }
 
-function Keys({ title, list }: { title?: Word; list: Shortcut[] }): ReactNode {
+function Access({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   return (
-    <section>
-      {title && <h2>{t(title)}</h2>}
-      <div className="card">
-        {list.map((k) => (
-          <div key={k.name} className="setting">
-            <span>{t(k.name)}</span>
-            <span className="keys">
-              {k.keys.map((key) => (
-                <kbd key={key}>{key}</kbd>
-              ))}
-            </span>
-          </div>
-        ))}
+    <Group title="新任务" foot="读文件从不询问。每个任务还可以在输入框里单独改。">
+      <div className="setting">
+        <span>{t("它能自己做什么")}</span>
+        <ModeMenu className="plain" now={state.boot!.settings.mode} scope="以后的新任务都会这样。" pick={setDefaultMode} />
       </div>
-    </section>
+    </Group>
   );
 }
+
+const Keys = ({ title, list }: { title?: Word; list: Shortcut[] }): ReactNode => {
+  const { t } = useWords();
+  return (
+    <Group {...(title ? { title } : {})}>
+      {list.map((k) => (
+        <div key={k.name} className="setting">
+          <span>{t(k.name)}</span>
+          <span className="keys">
+            {k.keys.map((key) => (
+              <kbd key={key}>{key}</kbd>
+            ))}
+          </span>
+        </div>
+      ))}
+    </Group>
+  );
+};
 
 export function Settings({ state, page }: { state: State; page: Page }): ReactNode {
   const { t } = useWords();
@@ -147,6 +140,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
         </>
       )}
       {page === "models" && <Services state={state} />}
+      {page === "access" && <Access state={state} />}
     </div>
   );
 }

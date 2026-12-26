@@ -9,6 +9,7 @@ import {
   newTask,
   openSettings,
   openTab,
+  resize,
   review,
   type State,
   toggleSide,
@@ -43,6 +44,8 @@ export const ANYWHERE: Shortcut[] = [
       document.getElementById("message")?.focus();
     },
   },
+  { name: "放大", keys: ["Ctrl", "+"], run: () => resize(1) },
+  { name: "缩小", keys: ["Ctrl", "−"], run: () => resize(-1) },
   { name: "设置", keys: ["Ctrl", ","], run: (s) => (s.settings ? leaveSettings() : openSettings()) },
 ];
 
@@ -58,7 +61,7 @@ export const IN_TASK: Shortcut[] = [
 ];
 
 /** Keys whose name on the keyboard is another one in the event. */
-const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright" };
+const NAMES: Record<string, string> = { Esc: "escape", "←": "arrowleft", "→": "arrowright", "+": "=", "−": "-" };
 
 const pressed = (e: KeyboardEvent, keys: string[]): boolean => {
   const key = keys.at(-1)!;

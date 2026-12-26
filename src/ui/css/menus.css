@@ -126,3 +126,21 @@ input.name {
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* A choice that is asked about once more. */
+.sure {
+  padding: 10px 10px 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink2);
+  white-space: normal;
+}
+.sure b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: var(--mid);
+  color: var(--ink);
+}
+.sure .buttons {
+  margin-top: 12px;
+}

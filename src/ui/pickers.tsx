@@ -19,28 +19,77 @@ const MANY = 8;
 
 const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 
-export function ModePicker({ agent }: { agent: AgentState }): ReactNode {
+/** The modes. Full auto is asked about once more: nothing that lets it do everything happens with one click. */
+function Modes({ now, scope, pick }: { now: Mode; scope: Word; pick: (mode: Mode) => void }): ReactNode {
   const { t } = useWords();
-  const now = MODES.find(([m]) => m === agent.mode) ?? MODES[0]!;
+  const [sure, setSure] = useState(false);
+  if (sure)
+    return (
+      <div className="sure">
+        <b>{t("开启全自动？")}</b>
+        <p>{t("它会直接运行命令，不再问你。改受保护的文件时仍会问。")}</p>
+        <p>{t(scope)}</p>
+        <div className="buttons">
+          <button type="button" className="plain" onClick={() => setSure(false)}>
+            {t("取消")}
+          </button>
+          <button type="button" className="main" onClick={() => pick("auto")}>
+            {t("开启")}
+          </button>
+        </div>
+      </div>
+    );
+  return MODES.map(([mode, name, note]) => (
+    <Entry
+      key={mode}
+      name={t(name)}
+      note={t(note)}
+      on={mode === now}
+      pick={() => (mode === "auto" && now !== "auto" ? setSure(true) : pick(mode))}
+    />
+  ));
+}
+
+/** What the agent may do unasked. `scope`: for which tasks the choice counts. */
+export function ModeMenu({
+  now,
+  scope,
+  pick,
+  className = "",
+  icon = false,
+}: {
+  now: Mode;
+  scope: Word;
+  pick: (mode: Mode) => void;
+  className?: string;
+  icon?: boolean;
+}): ReactNode {
+  const { t } = useWords();
+  const [, name, , sign] = MODES.find(([m]) => m === now) ?? MODES[0]!;
   return (
-    <Menu label={t("它能自己做什么")} text={t(now[1])} icon={now[3]} className={agent.mode === "auto" ? "hot" : ""}>
-      {(close) =>
-        MODES.map(([mode, name, note]) => (
-          <Entry
-            key={mode}
-            name={t(name)}
-            note={t(note)}
-            on={mode === agent.mode}
-            pick={() => {
-              close();
-              void configure({ mode });
-            }}
-          />
-        ))
-      }
+    <Menu
+      label={t("它能自己做什么")}
+      text={t(name)}
+      className={`${className} ${now === "auto" ? "hot" : ""}`}
+      {...(icon ? { icon: sign } : {})}
+    >
+      {(close) => (
+        <Modes
+          now={now}
+          scope={scope}
+          pick={(mode) => {
+            close();
+            pick(mode);
+          }}
+        />
+      )}
     </Menu>
   );
 }
+
+export const ModePicker = ({ agent }: { agent: AgentState }): ReactNode => (
+  <ModeMenu icon now={agent.mode} scope="只对这个任务生效。" pick={(mode) => void configure({ mode })} />
+);
 
 /** Whether it may give work to other agents. Nothing for a pure without the switch. */
 export function SwarmSwitch({ agent, running }: { agent: AgentState; running: boolean }): ReactNode {

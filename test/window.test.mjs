@@ -82,6 +82,7 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.is("[...document.querySelectorAll('.pick')].find(e => e.textContent.includes('fake-2')).disabled", true);
   await app.click(".pick", "只做计划");
   await app.click(".entry", "全自动");
+  await app.click(".sure button", "开启");
   await app.see(".pick.hot", "全自动");
   await app.click(".send");
   await app.see(".note", "已停止");
@@ -748,12 +749,50 @@ test("the language and the look change at once and are kept", async () => {
     ),
     true,
   );
-  await app.click(".switch");
+  await app.click(".switch[aria-label='When a task is done']");
   await app.see(".switch[aria-checked=false]");
+  const wide = await app.run("innerWidth");
+  await app.click(".pick", "Standard");
+  await app.click(".menu .entry", "Extra large");
+  await app.until("the page drawn larger", async () => Math.abs((await app.run("innerWidth")) - wide / 1.25) < 2);
+  await app.key("-", 2);
+  await app.see(".pick", "Large");
   assert.deepEqual(
     { ...app.settings(), projects: [] },
-    { projects: [], theme: "light", lang: "en", archived: [], pinned: [], notify: false },
+    {
+      projects: [],
+      theme: "light",
+      lang: "en",
+      archived: [],
+      pinned: [],
+      size: 1.1,
+      notify: { waiting: true, over: false },
+      mode: "ask",
+    },
   );
+  await app.key("-", 2);
+  await app.is("innerWidth", wide);
+});
+
+test("what a new task may do is chosen once, and full auto is asked about first", async () => {
+  await app.click("nav .row", "Permissions");
+  await app.click(".setting .pick", "Ask every time");
+  await app.click(".menu .entry", "Full auto");
+  await app.see(".sure", "Every new task will start this way.");
+  await app.click(".sure button", "Cancel");
+  await app.is("document.querySelector('.setting .pick').textContent", "Ask every time");
+  await app.click(".menu .entry", "Plan only");
+  await app.click("nav .row", "Back");
+  await app.click("nav .row", "New task");
+  await app.see(".bar .pick", "Plan only");
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".mine", "which one");
+  await app.see(".bar .pick", "Plan only");
+  await app.click("nav .row", "Settings");
+  await app.click("nav .row", "Permissions");
+  await app.click(".setting .pick", "Plan only");
+  await app.click(".menu .entry", "Ask every time");
 });
 
 test("the settings have their own sidebar, and the way back leads to what was in front", async () => {
