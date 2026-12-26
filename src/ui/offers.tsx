@@ -1,6 +1,6 @@
 // The list over the message box: what is typed there after a sign can be chosen from it. The box keeps the focus and
 // the keys, and the list opens only by typing.
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
 import { FileName } from "./file-name.tsx";
 import { endOf, mention, type Token, tokenAt } from "./token.ts";
@@ -74,8 +74,15 @@ export interface Offers {
   key: (e: KeyboardEvent) => boolean;
 }
 
-/** `send`: what Enter does where there turns out to be nothing to choose. */
-export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project: string, send: () => void): Offers {
+/**
+ * `text` is what stands in the box, for the task `task` or a new one. `send`: what Enter does where there turns out to be
+ * nothing to choose.
+ */
+export function useOffers(
+  field: RefObject<HTMLTextAreaElement | null>,
+  { project, task, text }: { project: string; task: string | null; text: string },
+  send: () => void,
+): Offers {
   const [token, setToken] = useState<Token | null>(null);
   /** The files for the text they were asked for; null until the first answer. */
   const [found, setFound] = useState<{ text: string; files: string[] } | null>(null);
@@ -89,6 +96,16 @@ export function useOffers(field: RefObject<HTMLTextAreaElement | null>, project:
     setToken(null);
     setFound(null);
   };
+  // Another text, or none any more: nothing of the last one counts, also when nobody typed.
+  const empty = !text;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the box shows the text of another place
+  useEffect(() => {
+    shut.current = -1;
+    close();
+  }, [task, project]);
+  useEffect(() => {
+    if (empty) shut.current = -1;
+  }, [empty]);
   const look = () => {
     const { value, selectionStart } = field.current!;
     const now = tokenAt(value, selectionStart);
