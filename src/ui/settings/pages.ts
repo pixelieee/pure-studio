@@ -44,13 +44,14 @@ export const PAGES: { group: Word; pages: PageEntry[] }[] = [
   {
     group: "模型和权限",
     pages: [
+      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], config: true, byProject: true },
       { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口"] },
       { id: "access", name: "权限", icon: "hand", rows: ["权限模式"] },
       {
         id: "context",
         name: "上下文",
         icon: "layers",
-        rows: ["自动压缩上下文", "防止重复循环", "同时工作的 agent 上限"],
+        rows: ["自动压缩上下文", "防止重复循环"],
         config: true,
       },
     ],

@@ -6,10 +6,26 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { Seg } from "../parts/seg.tsx";
 
 /** Rows that belong together. `foot`: what to know about all of them, only where the rows do not say it. */
-export function Group({ title, foot, children }: { title?: string; foot?: string; children: ReactNode }): ReactNode {
+export function Group({
+  title,
+  aside,
+  foot,
+  children,
+}: {
+  title?: string;
+  /** At the end of the title's line. */
+  aside?: ReactNode;
+  foot?: string;
+  children: ReactNode;
+}): ReactNode {
   return (
     <section>
-      {title && <h2>{title}</h2>}
+      {title && (
+        <h2>
+          {title}
+          {aside}
+        </h2>
+      )}
       <div className="card">{children}</div>
       {foot && <p className="hint">{foot}</p>}
     </section>

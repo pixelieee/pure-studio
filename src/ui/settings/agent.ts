@@ -8,8 +8,8 @@ export interface Answer<T> {
   data: T | null;
   error: string;
   busy: boolean;
-  /** Ask for something that changes it; its reply is the new answer. */
-  send: (message: Record<string, unknown>) => Promise<void>;
+  /** Ask for something that changes it; its reply is the new answer. False when it was refused. */
+  send: (message: Record<string, unknown>) => Promise<boolean>;
 }
 
 /** The answer to a request, asked anew when the project changes. */
@@ -22,10 +22,13 @@ export function useAgent<T>(message: Record<string, unknown>, project: string | 
     setError("");
     try {
       setData((await askAgent(m)) as T);
+      return true;
     } catch (e) {
       setError(reason(e));
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }, []);
   const first = JSON.stringify(message);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another project has other answers

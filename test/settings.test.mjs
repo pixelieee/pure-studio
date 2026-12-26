@@ -158,7 +158,7 @@ test("what a project wants to run is shown whole before it may", async () => {
   await app.see(".setting", "release-notes");
   await app.click("nav .row", "Instruction files");
   await app.see(".setting", "Too long");
-  await app.is("document.querySelectorAll('.setting').length", 3);
+  await app.is("document.querySelectorAll('.setting').length", 2);
 });
 
 test("the agent's own settings are changed through it, and it says when it refuses", async () => {

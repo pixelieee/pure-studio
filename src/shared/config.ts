@@ -33,6 +33,30 @@ export interface Skill {
   description: string;
   source: "user" | "project" | "path";
   path: string;
+  /** Only when it is off. */
+  enabled?: false;
+}
+
+/** One that the main agent gives work to. */
+export interface SubAgent {
+  name: string;
+  description: string;
+  source: "built-in" | "user" | "project";
+  /** Which tools it has; all of the main agent's when absent. */
+  tools?: string[];
+  /** Absent: the main agent's. A model is "service/id". */
+  model?: string;
+  effort?: string;
+  /** What it is told; only of the user's own. */
+  prompt?: string;
+}
+
+/** The user's own instructions for every project. */
+export interface OwnInstructions {
+  file: string;
+  text: string;
+  /** The text as it was read, sent back with a change; null while there is no file. */
+  version: string | null;
 }
 
 export interface Hook {
@@ -44,7 +68,7 @@ export interface Hook {
   name?: string;
   /** Files of the project that the command runs. */
   scripts?: string[];
-  status: "runs" | "pending" | "listed";
+  status: "runs" | "off" | "pending" | "listed";
   id?: string;
 }
 
@@ -55,6 +79,16 @@ export interface Server {
   error?: string;
   tools: string[];
   id?: string;
-  /** What a project's server would start, for the user to read before they approve it. */
+  /** What it is, as written: a project's whole, for the user to read before they approve it; their own without values. */
   declaration?: Record<string, unknown>;
+  /** The names of the variables and headers of the user's own; pure keeps the values to itself. */
+  envNames?: string[];
+  headerNames?: string[];
+}
+
+export interface Servers {
+  servers: Server[];
+  /** The user's file as it was read, sent back with a change; null while there is none. Absent: it can't be changed. */
+  version?: string | null;
+  problems?: string[];
 }

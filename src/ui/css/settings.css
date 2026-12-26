@@ -16,6 +16,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+.said small.brief {
+  -webkit-line-clamp: 1;
+}
 .said small.bad {
   color: var(--bad);
 }
@@ -39,8 +42,108 @@
   line-height: 22px;
 }
 .pending-row + *,
-* + .pending-row {
+* + .pending-row,
+.extension + *,
+* + .extension,
+.writing + * {
   border-top: 1px solid var(--soft);
+}
+.extension > .setting {
+  border-top: 0;
+}
+.setting .said.link {
+  text-align: left;
+}
+.is-off .said {
+  color: var(--ink3);
+}
+.setting > .right:has(.switch) {
+  gap: 8px;
+}
+.plain.with {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -4px 0;
+  font-weight: 400;
+}
+.empty {
+  padding: 16px 0;
+  color: var(--ink3);
+}
+/* Writing one: the form stands where its row is, or will be. */
+.writing {
+  padding: 16px 0;
+}
+.writing > .hint {
+  margin: 0;
+}
+.writing em {
+  font-style: normal;
+  color: var(--bad);
+}
+.writing .menu {
+  position-area: bottom span-right;
+}
+.writing .pick {
+  align-self: flex-start;
+}
+.pairs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pairs legend {
+  padding: 0 0 8px 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink2);
+}
+.pairs > div {
+  display: grid;
+  grid-template-columns: 2fr 3fr 30px;
+  align-items: center;
+  gap: 8px;
+}
+.pairs input {
+  width: 100%;
+  min-width: 0;
+}
+/* What is said about every project: a page to write on. */
+.own {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  max-height: 50vh;
+  margin-top: 10px;
+  padding: 14px 16px;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--soft);
+  line-height: 22px;
+  transition: box-shadow var(--quick);
+}
+.own:focus {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.own-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 8px;
+}
+.own-foot > .hint {
+  flex: 1;
+  margin: 0;
+  padding: 0 2px;
 }
 .details {
   margin: 0 0 12px;

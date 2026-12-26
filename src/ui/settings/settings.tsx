@@ -9,9 +9,13 @@ import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
 import type { Word } from "../words.ts";
+import { Agents } from "./agents.tsx";
 import { Archived } from "./archived.tsx";
-import { Context, Guarded, NextModel } from "./config.tsx";
-import { Hooks, InstructionFiles, Servers, Skills } from "./extensions.tsx";
+import { Context, Guarded } from "./config.tsx";
+import { Hooks } from "./extensions/hooks.tsx";
+import { InstructionFiles } from "./extensions/instructions.tsx";
+import { Servers } from "./extensions/servers.tsx";
+import { Skills } from "./extensions/skills.tsx";
 import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
 import { Group } from "./rows.tsx";
@@ -116,12 +120,8 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
         </>
       )}
       {page === "archived" && <Archived state={state} />}
-      {page === "models" && (
-        <>
-          {config?.model.value && <NextModel state={state} config={config} />}
-          <Services state={state} />
-        </>
-      )}
+      {page === "agents" && config && <Agents state={state} config={config} project={project} />}
+      {page === "models" && <Services state={state} />}
       {page === "access" && <Access state={state} />}
       {page === "context" && config && <Context config={config} />}
       {page === "instructions" && <InstructionFiles project={project} />}

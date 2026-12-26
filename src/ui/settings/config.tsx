@@ -1,17 +1,13 @@
 // The agent's own settings, as rows: what new tasks start with, how it keeps itself in bounds, which files it guards.
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import type { Config, Setting } from "../../shared/config.ts";
-import type { Effort } from "../../shared/protocol.ts";
-import { EFFORTS, ModelList, short } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
-import { Menu } from "../parts/menu.tsx";
-import { loadModels, saveConfig, setNextModel } from "../state/settings.ts";
-import type { State } from "../state/state.ts";
+import { saveConfig } from "../state/settings.ts";
 import type { Word } from "../words.ts";
-import { Choice, Group, Switch } from "./rows.tsx";
+import { Group, Switch } from "./rows.tsx";
 
 /** Says who decides when it is not the user's own choice. */
-function useOverruled(): (s: Setting<unknown>) => string {
+export function useOverruled(): (s: Setting<unknown>) => string {
   const { t } = useWords();
   return (s) =>
     s.source === "project"
@@ -21,80 +17,25 @@ function useOverruled(): (s: Setting<unknown>) => string {
         : "";
 }
 
-/** Which model new tasks start with, and how hard it thinks. */
-export function NextModel({ state, config }: { state: State; config: Config }): ReactNode {
-  const { t } = useWords();
-  const overruled = useOverruled();
-  useEffect(() => void loadModels(), []);
-  const { provider, model, effort } = config;
-  const now = state.models?.find((m) => m.provider === provider.value && m.id === model.value);
-  const note = overruled(model);
-  return (
-    <Group title={t("新任务")}>
-      <div className="setting">
-        <span className="said">
-          {t("模型")}
-          {note && <small>{note}</small>}
-        </span>
-        <Menu label={t("模型")} text={now?.name ?? short(model.value ?? t("选一个模型"))} className="plain">
-          {(close) => (
-            <ModelList
-              models={state.models ?? []}
-              now={now}
-              pick={(m) => {
-                close();
-                void setNextModel(m);
-              }}
-            />
-          )}
-        </Menu>
-      </div>
-      {!!now?.efforts?.length && (
-        <Choice
-          name={t("思考强度")}
-          note={overruled(effort)}
-          value={effort.value as Effort}
-          options={now.efforts.map((e) => [e, t(EFFORTS[e])])}
-          pick={(e) => void saveConfig({ effort: e })}
-        />
-      )}
-    </Group>
-  );
-}
-
-const WORKERS = [2, 4, 6, 8, 12, 16];
-
 export function Context({ config }: { config: Config }): ReactNode {
   const { t } = useWords();
   const overruled = useOverruled();
-  const { "compaction.auto": compact, repeatGuard, "swarm.workers": workers } = config;
-  const counts = [...new Set([...WORKERS, workers.value])].sort((a, b) => a - b);
+  const { "compaction.auto": compact, repeatGuard } = config;
   return (
-    <>
-      <Group>
-        <Switch
-          name={t("自动压缩上下文")}
-          note={overruled(compact) || t("快满时，把前面的对话总结成摘要")}
-          on={compact.value}
-          set={(on) => void saveConfig({ "compaction.auto": on ? null : false })}
-        />
-        <Switch
-          name={t("防止重复循环")}
-          note={overruled(repeatGuard) || t("连续得到相同结果时先提醒，仍无变化则停止")}
-          on={repeatGuard.value !== false}
-          set={(on) => void saveConfig({ repeatGuard: on ? null : false })}
-        />
-      </Group>
-      <Group title={t("Swarm")}>
-        <Choice
-          name={t("同时工作的 agent 上限")}
-          note={overruled(workers)}
-          value={workers.value}
-          options={counts.map((n) => [n, String(n)])}
-          pick={(n) => void saveConfig({ "swarm.workers": n })}
-        />
-      </Group>
-    </>
+    <Group>
+      <Switch
+        name={t("自动压缩上下文")}
+        note={overruled(compact) || t("快满时，把前面的对话总结成摘要")}
+        on={compact.value}
+        set={(on) => void saveConfig({ "compaction.auto": on ? null : false })}
+      />
+      <Switch
+        name={t("防止重复循环")}
+        note={overruled(repeatGuard) || t("连续得到相同结果时先提醒，仍无变化则停止")}
+        on={repeatGuard.value !== false}
+        set={(on) => void saveConfig({ repeatGuard: on ? null : false })}
+      />
+    </Group>
   );
 }
 
