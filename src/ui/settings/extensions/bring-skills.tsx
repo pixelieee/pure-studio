@@ -12,7 +12,7 @@ import { Prose } from "../../talk/prose.tsx";
 function One({ skill, chosen, choose }: { skill: FoundSkill; chosen: boolean; choose: (on: boolean) => void }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(false);
-  const why = skill.there ? t("已经有了") : skill.big ? t("文件太多或太大") : "";
+  const why = skill.there ? t("已经有了") : skill.twin ? t("和上面一个重名") : skill.big ? t("文件太多或太大") : "";
   const more = skill.files.filter((f) => f !== "SKILL.md");
   return (
     <div className={why ? "gift is-off" : "gift"}>
@@ -72,15 +72,22 @@ export function BringSkills({ write, done, close }: { write: () => void; done: (
     });
   const bring = () =>
     during(async () => {
-      done(await window.studio.bringSkills([...chosen]));
-      close();
+      const came = await window.studio.bringSkills([...chosen]);
+      done(came);
+      if (came === chosen.size) return close();
+      back();
+      setTrouble(
+        lang === "zh"
+          ? `${chosen.size - came} 个没有导入：文件夹已经有了，或者读不到了`
+          : `${chosen.size - came} not imported: the folder exists already, or can't be read`,
+      );
     });
   const back = () => {
     setFound(null);
     setChosen(new Set());
     setTrouble("");
   };
-  const free = found?.flatMap((s, i) => (s.there || s.big ? [] : i)) ?? [];
+  const free = found?.flatMap((s, i) => (s.there || s.twin || s.big ? [] : i)) ?? [];
   const all = free.length > 0 && free.every((i) => chosen.has(i));
   const n = chosen.size;
   return (

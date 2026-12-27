@@ -224,6 +224,8 @@ export interface FoundSkill {
   files: string[];
   /** The agent has one in a folder of this name. */
   there: boolean;
+  /** One above it in the list has the same name. */
+  twin: boolean;
   /** Too much to be a skill: it can't be brought in. */
   big: boolean;
 }
