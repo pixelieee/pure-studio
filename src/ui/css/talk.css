@@ -230,6 +230,22 @@
   font-size: 13px;
   line-height: 23px;
 }
+/* Under a message that still waits for the step before it. */
+.awaits {
+  margin-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 23px;
+}
+.awaits button {
+  color: var(--ink2);
+}
+.awaits button:hover {
+  color: var(--ink);
+}
 /* Quoted words: small above the message they belong to. */
 .quoted {
   display: -webkit-box;
@@ -422,7 +438,6 @@
 .mine.side {
   color: var(--ink2);
 }
-.waiting > span:last-child,
 .mine.side > span:last-child {
   margin-left: 10px;
   font-size: 13px;

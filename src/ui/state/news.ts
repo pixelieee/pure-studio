@@ -18,6 +18,7 @@ import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { onAsk } from "./own-asks.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
+import { stoppedFor } from "./send-now.ts";
 import { turnOver } from "./settings.ts";
 import { atHand, change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
@@ -108,6 +109,7 @@ function onNews(news: TaskNews[]): void {
             settle();
           });
       }
+      stoppedFor(n.task);
     }
   }
 }

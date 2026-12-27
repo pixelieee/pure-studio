@@ -264,6 +264,39 @@ test("the answer to a message is read while it is written", async () => {
   await app.see(".note", "已停止");
 });
 
+test("a message need not wait for the step under way: it is stopped, and the task goes on with the message", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.type("which one, bit by bit");
+  await app.key("Enter");
+  await app.see(".awaits", "当前步骤结束后送达");
+  await app.click(".awaits button", "立即发送");
+  await app.gone(".awaits");
+  await app.see(".prose", "fake-1");
+  // It is there once, after the step that was stopped.
+  await app.is("[...document.querySelectorAll('.mine')].map((e) => e.textContent).join()", "wait,which one, bit by bit");
+  await app.is("document.querySelectorAll('.missed, .waiting, .at-once').length", 0);
+});
+
+test("where a message only waits, it can be taken up at once too", async () => {
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", meanwhile: "queue" } });
+  try {
+    await own.see(".pick", "fake-1");
+    await own.type("wait");
+    await own.key("Enter");
+    await own.see(".now", "npm test");
+    await own.type("which one, held");
+    await own.key("Enter");
+    await own.see(".awaits", "当前步骤结束后送达");
+    await own.click(".awaits button", "立即发送");
+    await own.gone(".awaits");
+    await own.see(".prose", "fake-1");
+    await own.is("[...document.querySelectorAll('.mine')].map((e) => e.textContent).join()", "wait,which one, held");
+  } finally {
+    await own.close();
+  }
+});
+
 test("an older pure still works: no checklist, and a message waits its turn", async () => {
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {

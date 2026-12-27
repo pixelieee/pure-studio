@@ -135,6 +135,8 @@ function look(content) {
 }
 
 function prompt(content, images = []) {
+  // It takes this in with its next step, which does not come.
+  if (running && content.includes("held")) return;
   if (process.argv.includes("--tools")) return look(content);
   // It is gone before it took the message in, once: with a store it can tell.
   if (content.includes("too soon") && store && !fs.existsSync(path.join(store, "gone"))) {

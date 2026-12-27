@@ -193,6 +193,8 @@ async function interject(task: Task, text: string, pictures: readonly string[], 
   try {
     await awake(task);
     await marked(task.id);
+    // It went out another way meanwhile (see send-now.ts).
+    if (!taskOf(task.id)?.thread.asides.some((a) => a.id === mine)) return;
     const reply = await window.studio.ask(task.id, {
       type: "aside",
       req: -mine,

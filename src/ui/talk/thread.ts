@@ -139,6 +139,8 @@ export interface Thread {
 
 /** A message on its way to the agent. */
 export interface Waiting {
+  /** The task is being stopped for it. */
+  now?: true;
   text: string;
   pictures: readonly string[];
 }

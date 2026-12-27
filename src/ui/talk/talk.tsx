@@ -12,6 +12,7 @@ import { Unfolded, useFollow } from "./follow.ts";
 import { HintCard } from "./hint.tsx";
 import { Look } from "./look.tsx";
 import { isEnd, Now } from "./now.tsx";
+import { Pending } from "./pending.tsx";
 import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides } from "./reply.tsx";
@@ -176,7 +177,7 @@ export const Talk = memo(function Talk({
                 <Said message={q.text} />
               </p>
             ))}
-          {running && <Asides asides={asides} />}
+          {running && <Asides asides={asides} due={<Pending task={name} />} />}
           {running && (
             <div className="tray">
               <Standing items={items.slice(from)} />
@@ -196,9 +197,9 @@ export const Talk = memo(function Talk({
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">
               <Said message={q.text} />
-              <span>{t("排队中")}</span>
             </p>
           ))}
+          {running && !!items.length && !!queued.length && !queued.some((q) => q.now) && <Pending task={name} />}
         </div>
       </div>
       <Motion on={away} kind="float">
