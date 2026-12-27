@@ -530,6 +530,8 @@ input.on("line", (line) => {
       renamed = true;
       state.title = m.title;
       if (state.title) save();
+      // For a test that waits for it. While it reads the file of a session, Windows would not let that one be replaced.
+      if (store) fs.appendFileSync(path.join(store, "renamed"), `${m.title}\n`);
       reply(state);
       return answerName?.();
     case "open": {

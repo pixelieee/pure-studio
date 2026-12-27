@@ -86,11 +86,8 @@ test("a comment on a change there is the first message of a task", async () => {
   const named = () => app.run("['header .title', 'nav .row[aria-current=true] .cut'].map(s => document.querySelector(s).textContent)");
   assert.deepEqual(await named(), ["which word is this", "which word is this"]);
   await app.see(".end");
-  await app.until("the agent has it too", () =>
-    fs
-      .readdirSync(store)
-      .some((f) => f.endsWith(".json") && fs.readFileSync(path.join(store, f), "utf8").includes('"title":"which word is this"')),
-  );
+  const renamed = path.join(store, "renamed");
+  await app.until("the agent has it too", () => fs.existsSync(renamed) && fs.readFileSync(renamed, "utf8") === "which word is this\n");
   assert.deepEqual(await named(), ["which word is this", "which word is this"]);
   // What was begun in the message box goes along.
   await app.is("document.querySelector('#message').value", "half a sentence");
