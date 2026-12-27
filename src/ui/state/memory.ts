@@ -18,8 +18,8 @@ async function tell(project: string, message: Record<string, unknown>): Promise<
   return memory;
 }
 
-/** Read it anew. A pure from before it does not know the question, and nothing is shown. */
-export const loadMemory = (project: string): Promise<unknown> => tell(project, { type: "memory" }).catch(() => {});
+/** Read it anew. Why it could not be read, or "". */
+export const loadMemory = (project: string): Promise<string> => tell(project, { type: "memory" }).then(() => "", reason);
 
 /** Why pure did not write a line down, where the user can do something about it. */
 const REFUSED: [RegExp, Word][] = [

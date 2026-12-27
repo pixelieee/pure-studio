@@ -4,6 +4,7 @@ import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
 import { Broken } from "../parts/broken.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { Soon } from "../parts/soon.tsx";
 import type { After, Pane, Task } from "../state/state.ts";
 import { review } from "../state/view.ts";
 import type { Word } from "../words.ts";
@@ -31,15 +32,6 @@ const SCOPES: [Pane["of"], Word][] = [
   ["task", "这个任务的改动"],
   ["all", "全部未提交的改动"],
 ];
-
-/** Git is asked for the first time: where the files will be. */
-const Soon = (): ReactNode => (
-  <div className="soon" aria-busy="true">
-    <i />
-    <i />
-    <i />
-  </div>
-);
 
 /** Git could not say what changed. It is asked again on a click, when the user has put it right. */
 function Unread({ pane, why }: { pane: Pane; why: string }): ReactNode {

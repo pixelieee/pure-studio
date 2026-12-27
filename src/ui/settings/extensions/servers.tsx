@@ -9,7 +9,7 @@ import { Motion } from "../../parts/motion.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
 import { useAgent } from "../agent.ts";
-import { Details, inWords, type Part, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
+import { Details, inWords, type Part, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 import { ServerForm } from "./server-form.tsx";
 import { draftOf, patchOf, troubleOf } from "./server-text.ts";
 
@@ -56,7 +56,7 @@ export function Servers({ project }: { project: string }): ReactNode {
   }, [connecting, send]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another project has other servers
   useEffect(() => setWriting(null), [project]);
-  if (!data) return <Trouble>{error}</Trouble>;
+  if (!data) return <Waiting error={error} />;
   // A pure that can write the file names its state.
   const writes = data.version !== undefined;
   const version = writes ? { version: data.version } : {};

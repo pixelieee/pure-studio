@@ -317,6 +317,7 @@ const EN = {
   时间范围: "Time range",
   用得最多的任务: "Tasks that used the most",
   未知: "Not known",
+  "这个版本的 pure 还没有这一项": "This version of pure does not have this yet",
   "这个版本的 pure 还不统计用量": "This version of pure does not count what is used",
   "改动都已提交。归档后仍然能搜到。": "The changes are committed. An archived task can still be found.",
   "这段对话已经很长。换个任务时新开一个，会更快也更省。": "This conversation is long. For another task, a new one is faster and cheaper.",

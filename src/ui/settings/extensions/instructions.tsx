@@ -5,7 +5,7 @@ import { useWords } from "../../context.ts";
 import type { Word } from "../../words.ts";
 import { useAgent } from "../agent.ts";
 import { Group, Reveal } from "../rows.tsx";
-import { Row, Trouble } from "./parts.tsx";
+import { Row, Trouble, Waiting } from "./parts.tsx";
 
 /** Why a file is not read; the others are not worth a word. */
 const SKIPPED: Record<string, Word> = {
@@ -69,7 +69,7 @@ export function InstructionFiles({ project }: { project: string }): ReactNode {
   const { data, error } = useAgent<Instructions>({ type: "instructions" }, project);
   // A pure that can't write them does not know the question.
   const own = useAgent<OwnInstructions>({ type: "user_instructions" }, null);
-  if (!data) return <Trouble>{error}</Trouble>;
+  if (!data) return <Waiting error={error} />;
   const short = (path: string) => (path.startsWith(project) ? path.slice(project.length + 1) : path);
   const all = [
     ...data.files.map((f) => ({ ...f, note: f.truncated ? t("过长，只读取开头部分") : "" })),

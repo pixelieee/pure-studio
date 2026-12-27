@@ -1,4 +1,5 @@
 // What was used: how much in the last days, on which of them, with which models, and by which tasks.
+
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { TaskUsage, UsageReport } from "../../shared/usage.ts";
 import { cached, short } from "../compose/tokens.ts";
@@ -6,6 +7,7 @@ import { useWords } from "../context.ts";
 import { exactLine } from "../parts/exact.ts";
 import { nameAmong } from "../parts/path.ts";
 import { Seg } from "../parts/seg.tsx";
+import { Soon } from "../parts/soon.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { usageOf } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
@@ -85,7 +87,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
         {trouble}
       </p>
     );
-  if (!report) return null;
+  if (!report) return <Soon />;
   const sum = days.reduce(plus, NOTHING);
   const told = days.find((d) => d.day === near) ?? sum;
   const hit = cached(told);

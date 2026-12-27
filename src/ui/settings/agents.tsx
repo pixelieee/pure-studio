@@ -1,4 +1,5 @@
 // The agents: which model each of them uses, how many work at once, and those that the user wrote.
+
 import { type ReactNode, useEffect, useState } from "react";
 import type { Config, SubAgent } from "../../shared/config.ts";
 import type { Effort, ModelEntry } from "../../shared/protocol.ts";
@@ -7,6 +8,7 @@ import { nameOf, readable } from "../compose/model-names.ts";
 import { useWords } from "../context.ts";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Seg } from "../parts/seg.tsx";
+import { Soon } from "../parts/soon.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { loadModels, saveConfig, setNextModel } from "../state/settings.ts";
 import type { State } from "../state/state.ts";
@@ -122,6 +124,8 @@ export function Agents({ state, config, project }: { state: State; config: Confi
       save={(agent) => send({ type: "save_agent", agent, ...(was && { name: was.name, version: was.version }) })}
     />
   );
+  // Whole, so that nothing in it moves when the agents come.
+  if (!data && !error) return <Soon />;
   return (
     <>
       <Group>

@@ -128,6 +128,7 @@ for (const theme of ["light", "dark"])
 
       await app.click("nav .row", "设置");
       await app.see("nav .row.icons", "模型服务");
+      await app.gone("nav .row.icons", "记忆"); // the agent has said what it has
       const pages = await app.run("[...document.querySelectorAll('nav .row.icons')].map(e => e.textContent)");
       assert.ok(pages.length > 1);
       for (const page of pages) {

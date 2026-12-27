@@ -1,10 +1,12 @@
 // What the pages about extensions are made of: rows of the user's own and of the project, and what waits for approval.
+
 import { type ReactNode, useState } from "react";
 import { useWords } from "../../context.ts";
 import { exactLine } from "../../parts/exact.ts";
 import { Icon } from "../../parts/icons.tsx";
 import { Mark } from "../../parts/mark.tsx";
 import { Motion } from "../../parts/motion.tsx";
+import { Soon } from "../../parts/soon.tsx";
 import { Group } from "../rows.tsx";
 
 const folderName = (path: string) => path.split(/[\\/]/).findLast(Boolean) ?? path;
@@ -119,6 +121,9 @@ export const Trouble = ({ children }: { children: ReactNode }): ReactNode =>
       {children}
     </p>
   ) : null;
+
+/** In the place of an answer: that it is on its way, or why there is none. */
+export const Waiting = ({ error }: { error: string }): ReactNode => (error ? <Trouble>{error}</Trouble> : <Soon />);
 
 /** A part of something and its value. `hot`: it gives leave for something, which nobody should miss. */
 export type Part = readonly [name: string, value: string, tone?: "hot"];

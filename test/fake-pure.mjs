@@ -29,6 +29,8 @@ if (process.env.FAKE_DEAD && fs.existsSync(process.env.FAKE_DEAD)) {
   process.stderr.write("node:internal/modules/cjs/loader:1587\n  throw err;\n\nError: Cannot find module 'pure'\n");
   process.exit(1);
 }
+// With FAKE_HOLD it reads nothing before this file is there.
+while (process.env.FAKE_HOLD && !fs.existsSync(process.env.FAKE_HOLD)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
 // With FAKE_SLOW it takes so many ms until it reads its first line.
 if (process.env.FAKE_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_SLOW));
 

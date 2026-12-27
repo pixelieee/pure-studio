@@ -149,9 +149,10 @@ export async function usageOf(days: number): Promise<UsageReport> {
 export async function loadConfig(): Promise<void> {
   try {
     const { settings, file } = await askAgent({ type: "settings" });
-    set({ config: settings as Config, configFile: typeof file === "string" ? file : "" });
-  } catch {
-    set({ config: null, configFile: "" });
+    set({ config: settings as Config, configFile: typeof file === "string" ? file : "", untold: null });
+  } catch (e) {
+    const why = reason(e);
+    set({ config: null, configFile: "", untold: { older: why.startsWith("unknown type"), why } });
   }
 }
 

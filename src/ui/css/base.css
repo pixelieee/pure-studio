@@ -255,3 +255,30 @@ textarea:focus-visible {
   top: 0;
   clip-path: inset(50%);
 }
+/* What is on its way. */
+.soon {
+  padding: 58px 20px 0;
+  display: grid;
+  gap: 24px;
+  animation: soon 0.2s 0.2s both;
+}
+.soon i {
+  height: 10px;
+  width: 62%;
+  border-radius: 5px;
+  background: var(--hov);
+}
+.soon i:nth-child(2) {
+  width: 44%;
+}
+.soon i:nth-child(3) {
+  width: 53%;
+}
+@keyframes soon {
+  from {
+    opacity: 0;
+  }
+}
+.page .soon {
+  padding: 36px 0 0;
+}

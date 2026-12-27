@@ -10,7 +10,7 @@ import { changeMemory } from "../../state/memory.ts";
 import { forgetLine } from "../../state/undo.ts";
 import type { Word } from "../../words.ts";
 import { Group, Reveal } from "../rows.tsx";
-import { Trouble } from "./parts.tsx";
+import { Trouble, Waiting } from "./parts.tsx";
 
 const TITLES: Record<Level, Word> = { global: "对所有项目", project: "这个项目" };
 
@@ -59,9 +59,9 @@ function Adding({ project, level }: { project: string; level: Level }): ReactNod
   );
 }
 
-export function MemoryPage({ project, memory }: { project: string; memory: Memory | undefined }): ReactNode {
+export function MemoryPage({ project, memory, error }: { project: string; memory: Memory | undefined; error: string }): ReactNode {
   const { t } = useWords();
-  if (!memory) return null;
+  if (!memory) return <Waiting error={error} />;
   const { files, suggestions, limit, off } = memory;
   return (
     <>

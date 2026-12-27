@@ -83,26 +83,3 @@
   font-family: var(--text);
 }
 /* Where the files will be, when it takes longer than a glance to know them. */
-.soon {
-  padding: 58px 20px 0;
-  display: grid;
-  gap: 24px;
-  animation: soon 0.2s 0.2s both;
-}
-.soon i {
-  height: 10px;
-  width: 62%;
-  border-radius: 5px;
-  background: var(--hov);
-}
-.soon i:nth-child(2) {
-  width: 44%;
-}
-.soon i:nth-child(3) {
-  width: 53%;
-}
-@keyframes soon {
-  from {
-    opacity: 0;
-  }
-}

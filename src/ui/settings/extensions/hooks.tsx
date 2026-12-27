@@ -7,7 +7,7 @@ import { Entry, Menu } from "../../parts/menu.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
 import { useAgent } from "../agent.ts";
-import { intoView, inWords, Pending, Row, Sources, Toggle, Trouble } from "./parts.tsx";
+import { intoView, inWords, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 
 const EVENTS: Record<string, Word> = {
   SessionStart: "对话开始时",
@@ -134,7 +134,7 @@ export function Hooks({ project }: { project: string }): ReactNode {
   /** The one that is written ("" for a new one), and the one that may go. */
   const [writing, setWriting] = useState<string | null>(null);
   const [going, setGoing] = useState<Hook | null>(null);
-  if (!data) return <Trouble>{error}</Trouble>;
+  if (!data) return <Waiting error={error} />;
   const when = (h: Hook) => {
     const event = EVENTS[h.event];
     return `${event ? t(event) : h.event}${h.matcher ? ` · ${exactLine(h.matcher)}` : ""}`;

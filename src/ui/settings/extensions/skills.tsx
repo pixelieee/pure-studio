@@ -6,12 +6,12 @@ import { type } from "../../state/messages.ts";
 import { newTask } from "../../state/tasks.ts";
 import { useAgent } from "../agent.ts";
 import { Reveal } from "../rows.tsx";
-import { Row, Sources, Toggle, Trouble } from "./parts.tsx";
+import { Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 
 export function Skills({ project }: { project: string }): ReactNode {
   const { t } = useWords();
   const { data, error, busy, send } = useAgent<{ skills: Skill[]; problems?: string[] }>({ type: "skills", reload: true }, project);
-  if (!data) return <Trouble>{error}</Trouble>;
+  if (!data) return <Waiting error={error} />;
   /** A skill is a text; the agent writes it better than a form could ask for it. */
   const add = () => {
     newTask();

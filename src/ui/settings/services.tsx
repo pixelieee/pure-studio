@@ -1,10 +1,12 @@
 // Model services on the settings page: which there are, which have a key, and whether it works.
+
 import { type ReactNode, useEffect, useState } from "react";
 import type { Kept, ProviderCheck, ProviderEntry } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { Soon } from "../parts/soon.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { checkService, dropService, loadProviders } from "../state/settings.ts";
 import { reason, type State } from "../state/state.ts";
@@ -170,10 +172,11 @@ function Service({
 /** The part of the settings page about services; nothing with an agent that cannot tell. */
 export function Services({ state }: { state: State }): ReactNode {
   const { t } = useWords();
-  useEffect(() => void loadProviders(), []);
+  const [asked, setAsked] = useState(false);
+  useEffect(() => void loadProviders().then(() => setAsked(true)), []);
   const [dropped, setDropped] = useState<Dropped | null>(null);
   const known = state.providers;
-  if (!known) return null;
+  if (!known) return asked ? null : <Soon />;
   const own = known.filter((p) => !SERVICES.some((s) => s.id === p.name));
   return (
     <>

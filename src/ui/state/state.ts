@@ -154,8 +154,10 @@ export interface State {
   models: ModelEntry[] | null;
   /** The model services, for the settings page; null until it asked for them. */
   providers: ProviderEntry[] | null;
-  /** The agent's own settings, for the settings page; null with an agent that cannot tell them. */
-  config: Config | null;
+  /** The agent's own settings, for the settings page; undefined until it has answered, null when it can't tell them. */
+  config: Config | null | undefined;
+  /** Why it can't: it is older than they are, or what it said. */
+  untold: { older: boolean; why: string } | null;
   /** The file that they are in; "" while that is not known. */
   configFile: string;
   /** Why the last thing the user asked for did not happen. */
@@ -207,7 +209,8 @@ export let state: State = {
   asked: false,
   models: null,
   providers: null,
-  config: null,
+  config: undefined,
+  untold: null,
   configFile: "",
   trouble: "",
   settings: null,

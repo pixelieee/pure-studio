@@ -110,13 +110,15 @@ const ALSO: Partial<Record<Word, string>> = {
 
 export const pageOf = (id: Page): PageEntry => PAGES.flatMap((g) => g.pages).find((p) => p.id === id)!;
 
-/** What the agent tells of its settings, null when it can't. */
-export type Told = Pick<Config, "memory"> | null;
+/** What the agent tells of its settings, null when it can't, undefined while it has not answered. */
+export type Told = Pick<Config, "memory"> | null | undefined;
+
+/** Until the agent has answered every page is there, so that none moves when it does. */
+const isThere = (p: PageEntry, config: Told): boolean =>
+  config === undefined || ((!!config || !p.config) && (!!config?.memory || !p.memory));
 
 export const pagesFor = (config: Told): typeof PAGES =>
-  PAGES.map((g) => ({ ...g, pages: g.pages.filter((p) => (config || !p.config) && (config?.memory || !p.memory)) })).filter(
-    (g) => g.pages.length,
-  );
+  PAGES.map((g) => ({ ...g, pages: g.pages.filter((p) => isThere(p, config)) })).filter((g) => g.pages.length);
 
 /** A page, or a row of one. */
 export interface Setting {
