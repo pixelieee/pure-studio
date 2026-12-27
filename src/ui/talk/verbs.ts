@@ -28,8 +28,9 @@ export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 /** The server and the tool in the name of a tool that an MCP server brings. */
 export const mcp = (tool: string): RegExpExecArray | null => /^mcp__(.+?)__(.+)$/.exec(tool);
 
-/** What a step does, and to what: "读取 config.ts", "github create_issue". */
-export function told(step: { tool: string; what: string; deed?: Deed; use?: Use }, t: T): [verb: string, what: string] {
+/** What a step does, and to what: "读取 config.ts", "github create_issue". What the agent calls a command says both. */
+export function told(step: { tool: string; what: string; title?: string; deed?: Deed; use?: Use }, t: T): [verb: string, what: string] {
+  if (step.title) return [step.title, ""];
   if (step.use) return usedAs(step.use, t);
   if (step.deed) return toldOf(step.deed, t);
   const own = pageTool(step.tool);

@@ -263,6 +263,23 @@ function prompt(content, images = []) {
     text(`${state.session} ${state.model} ${state.mode}${state.swarm ? " swarm" : ""}`);
     return done();
   }
+  // It says what each command is for, and nothing in between; its list goes on without a word.
+  if (content.includes("silent")) {
+    const run = (id, description, command, output) => {
+      say({ type: "tool_call", id, name: "shell", input: { description, command } });
+      if (output) say({ type: "tool_result", id, name: "shell", output: `Exit code: 0\n\nstdout:\n${output}`, isError: false });
+    };
+    const steps = (first, second) => list(`l${first}`, ["找到读配置的地方", first], ["坏文件用默认值", second], ["跑全部测试", "pending"]);
+    steps("active", "pending");
+    run("1", "看看项目里有什么", "pwd; ls -la; echo ---; ls -la .. | head -40", "src\ntest\npackage.json\n");
+    say({ type: "tool_call", id: "2", name: "read", input: { path: "src/config.ts" } });
+    say({ type: "tool_result", id: "2", name: "read", output: "export const a = 1;", isError: false });
+    run("3", "找出读配置的地方", "grep -rn 'readConfig' src --include=*.ts | head -50", "src/config.ts:12: export function readConfig()\n");
+    steps("done", "active");
+    run("4", "看看坏文件时会怎样", "node src/main.ts --config broken.json", "SyntaxError\n");
+    run("5", "跑解析器的测试", "node --test test/config.test.mjs 2>&1 | tail -40");
+    return say({ type: "tool_output", id: "5", delta: "ok 1 - reads a file\nok 2 - no file\n" });
+  }
   if (content.includes("steps")) {
     text("先找到读配置的地方。");
     list("l1", ["找到读配置的地方", "active"], ["坏文件用默认值", "pending"], ["补一个测试", "pending"], ["跑全部测试", "pending"]);

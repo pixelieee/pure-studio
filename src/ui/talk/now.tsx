@@ -1,13 +1,15 @@
 // The line at the end while a task runs: what the agent does at this moment, how long the task has been going, and
-// below it the last of what it thinks or of what a command prints. A click opens all steps of the task.
+// below it the last of what it thinks or of what a command prints. A click opens the steps since its last words; those
+// before have lines of their own.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration } from "../words.ts";
 import { Look } from "./look.tsx";
+import { type Part, parts } from "./parts.ts";
 import { Prose } from "./prose.tsx";
-import { StepRow } from "./steps.tsx";
+import { Rows } from "./steps.tsx";
 import type { Item, Step, Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
 
@@ -30,27 +32,8 @@ function Tail({ children, mark }: { children: ReactNode; mark: unknown }): React
   );
 }
 
-/** Every step of the task so far, the latest in sight. */
-function SoFar({ steps }: { steps: Step[] }): ReactNode {
-  const box = useRef<HTMLDivElement>(null);
-  const atEnd = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: there is one more
-  useLayoutEffect(() => {
-    const b = box.current!;
-    if (atEnd.current) b.scrollTop = b.scrollHeight;
-  }, [steps.length]);
-  const place = () => {
-    const b = box.current!;
-    atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40;
-  };
-  return (
-    <div ref={box} className="sofar boxed scroll" onScroll={place}>
-      {steps.map((s) => (
-        <StepRow key={s.id} step={s} />
-      ))}
-    </div>
-  );
-}
+/** A thought that still goes on shows below the line that says so. */
+export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
 
 /** Between two quick steps there is a moment of thought: what is said stays long enough to be read. */
 const HOLD_MS = 500;
@@ -90,42 +73,46 @@ export const isEnd = (i: Item): boolean => i.kind === "end" || (i.kind === "note
 /** How much of a command's output is looked at for its last lines. */
 const LAST = 1200;
 
-export function Now({ thread }: { thread: Thread }): ReactNode {
+/** `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. */
+export function Now({ thread, opened, setOpened }: { thread: Thread; opened: number; setOpened: (id: number) => void }): ReactNode {
   const { lang } = useWords();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const [open, setOpen] = useState(false);
   const { items } = thread;
-  const steps = items.slice(items.findLastIndex(isEnd) + 1).flatMap((i) => (i.kind === "steps" ? i.steps : []));
+  const series: Part | undefined = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
+  const run = series?.run?.filter(settled) ?? [];
+  const steps = run.flatMap((i) => (i.kind === "steps" ? i.steps : []));
+  const open = run.length > 0 && opened === series!.id;
   const end = items.at(-1);
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took ? end.text : "";
   const prints = step?.output.trimEnd().slice(-LAST) ?? "";
   const [label, what] = useDoing(thread);
-  const last = steps.at(-1);
   return (
     <div className="going">
       <div className="now-and">
-        <button type="button" className="now" disabled={!steps.length} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="now" disabled={!run.length} aria-expanded={open} onClick={() => setOpened(open ? 0 : series!.id)}>
           <Beat />
-          <span key={label} className="shine ink" data-text={label}>
+          <span key={label} className={step?.title === label ? "shine ink cut" : "shine ink"} data-text={label}>
             {label}
           </span>
           {what && (
-            <span key={what} className={last?.deed || last?.use ? "cut ink" : "mono cut ink"}>
+            <span key={what} className={step?.deed || step?.use ? "cut ink" : "mono cut ink"}>
               {what}
             </span>
           )}
           {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
-          {steps.length > 0 && <Icon name="next" size={14} />}
+          {run.length > 0 && <Icon name="next" size={14} />}
         </button>
-        {steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
+        {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
       <Motion on={open} kind="grow">
-        <SoFar steps={steps} />
+        <div className="sofar boxed">
+          <Rows items={run} running />
+        </div>
       </Motion>
       {thinks && !open && (
         <Tail mark={thinks}>

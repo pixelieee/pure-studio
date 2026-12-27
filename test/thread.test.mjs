@@ -481,3 +481,22 @@ test("a command is known by its words, whatever else it is given", () => {
   const t = run(user("hi"), { type: "approval_request", id: "1", name: "shell", input, permission: "exec" });
   assert.deepEqual([t.asks[0].what, t.asks[0].rest], ["rm -r b", [["path", "a"]]]);
 });
+
+test("a conversation that was compacted says so where it was; one that failed to be, does not", () => {
+  const packed = (ok, tokensBefore) => ({ type: "compaction", ok, tokensBefore });
+  const t = run(
+    user("hi"),
+    { type: "text", delta: "a" },
+    packed(true, 90000),
+    { type: "text", delta: "b" },
+    packed(false, 95000),
+    { type: "done", stopReason: "end_turn" },
+    packed(true, 96000),
+  );
+  const [turn] = turns(t.items);
+  assert.deepEqual(
+    [turn.items.map((i) => i.before ?? i.text), turn.after.map((i) => i.before)],
+    [["a", 90000, "b"], [96000]],
+    "after the end it stands below the turn",
+  );
+});

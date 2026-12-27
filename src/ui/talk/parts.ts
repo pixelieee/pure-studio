@@ -23,13 +23,16 @@ export function passing(text: string): boolean {
   return !TELLS.test(words) && words.length + (words.match(/[\u2e80-\uffef]/g)?.length ?? 0) <= WIDE;
 }
 
+/** Whether a series goes on with this: one step of the agent's checklist does not run into the next. */
+const sameStep = (run: readonly (Quiet | Words)[], item: Quiet): boolean => run.findLast(quiet)?.of === item.of;
+
 /** Everything of a turn in its order, thoughts and steps that follow one another as one part. */
 export function parts(items: readonly Item[]): Part[] {
   const out: Part[] = [];
   for (const item of items) {
     const end = out.at(-1);
     if (!quiet(item)) out.push({ id: item.id, item });
-    else if (end?.run) end.run.push(item);
+    else if (end?.run && sameStep(end.run, item)) end.run.push(item);
     else out.push({ id: item.id, run: [item] });
   }
   return out;
@@ -44,7 +47,7 @@ export function folded(all: readonly Part[]): Placed[] {
   let waiting: Words[] = [];
   all.forEach((p, i) => {
     if (p.run) {
-      if (run) {
+      if (run && sameStep(run, p.run.find(quiet)!)) {
         run.push(...waiting, ...p.run);
         out.push({ ...p, away: true });
       } else {

@@ -157,11 +157,13 @@
 .output .no-output {
   color: var(--ink3);
 }
-/* The command, and a line between it and what it printed. */
+/* The command in a box, and below it on the page what it printed. */
 .output .typed {
-  max-height: 112px;
-  border-bottom: 1px solid var(--soft);
   color: var(--ink);
+}
+.output.bare pre {
+  padding-block: 4px 6px;
+  color: var(--ink3);
 }
 .output .typed::before {
   content: "$ ";
@@ -174,8 +176,8 @@
   max-height: 224px;
   overflow: auto;
 }
-.output .how {
-  padding: 0 40px 10px 13px;
+.how {
+  padding: 0 13px 8px;
   font-size: 12px;
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
@@ -301,9 +303,6 @@
 }
 .now:is(:hover, [aria-expanded="true"]) > .icon {
   opacity: 1;
-}
-.sofar {
-  max-height: 260px;
 }
 .now .cut {
   flex: 0 1 auto;

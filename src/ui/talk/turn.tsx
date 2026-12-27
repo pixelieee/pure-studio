@@ -1,6 +1,7 @@
 // One thing asked and what came of it: the message, the work, the answer, and how it ended.
 import { memo, type ReactNode, useState } from "react";
 import type { FileChange } from "../../shared/bridge.ts";
+import { short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
 import { FileName } from "../pane/file-name.tsx";
@@ -9,6 +10,7 @@ import { Count, total } from "../review/count.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { Failure, GoOn } from "./failure.tsx";
+import { settled } from "./now.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
 import { Plan } from "./plan.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
@@ -28,7 +30,7 @@ const NOTES: Record<Note, Word> = {
 };
 
 const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   switch (item.kind) {
     case "text":
       return <Prose text={item.text} live={live} />;
@@ -41,13 +43,17 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
           {(item.note === "interrupted" || item.note === "limit") && <GoOn note={item} />}
         </p>
       );
+    case "packed":
+      return (
+        <p className="note">
+          {t("对话已压缩")}
+          <span>{lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`}</span>
+        </p>
+      );
     default:
       return null; // the turn draws what the user said and the end, a run the thoughts and steps
   }
 });
-
-/** A thought that still goes on shows below the line that says so (now.tsx). */
-const settled = (i: Item) => i.kind !== "thought" || i.took > 0;
 
 /** Files shown on the card before the rest is only counted. */
 const SHOWN = 6;
@@ -87,6 +93,10 @@ interface TurnProps {
   going: boolean;
   last: boolean;
   unfold: boolean;
+  /** What goes on has its steps in the line below (now.tsx), so they have none here. */
+  below: boolean;
+  /** The series that the user has open, by its number. */
+  opened: number;
 }
 
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -98,11 +108,12 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
  * nothing folds, and the lines stay open.
  */
 export const TurnView = memo(
-  function TurnView({ turn, live, going, last, unfold }: TurnProps): ReactNode {
+  function TurnView({ turn, live, going, last, unfold, below, opened }: TurnProps): ReactNode {
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
-    const { user, items, notes, end } = turn;
+    const { user, items, notes, end, after } = turn;
     const all = parts(items);
+    if (!kept && all.some((p) => p.id === opened)) setKept(true);
     const shown: Placed[] = going || kept ? all : folded(all);
     const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
     // The plan and the workers stand above the last words, which tell what came of them.
@@ -112,8 +123,12 @@ export const TurnView = memo(
       const newest = live && n === shown.length - 1;
       if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
       return (
-        <Motion key={p.id} on={!p.away} kind="grow">
-          {p.run ? <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold} /> : <Row item={p.item} live={newest} />}
+        <Motion key={p.id} on={!p.away && !(newest && below && p.run)} kind="grow">
+          {p.run ? (
+            <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold || p.id === opened} />
+          ) : (
+            <Row item={p.item} live={newest} />
+          )}
         </Motion>
       );
     });
@@ -141,6 +156,9 @@ export const TurnView = memo(
             {end.took > 0 && <span>{(lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang)}</span>}
           </div>
         )}
+        {after.map((i) => (
+          <Row key={i.id} item={i} live={false} />
+        ))}
       </>
     );
   },
@@ -148,8 +166,11 @@ export const TurnView = memo(
     a.live === b.live &&
     a.going === b.going &&
     a.last === b.last &&
+    a.below === b.below &&
+    a.opened === b.opened &&
     a.turn.user === b.turn.user &&
     a.turn.end === b.turn.end &&
     sameItems(a.turn.items, b.turn.items) &&
-    sameItems(a.turn.notes, b.turn.notes),
+    sameItems(a.turn.notes, b.turn.notes) &&
+    sameItems(a.turn.after, b.turn.after),
 );

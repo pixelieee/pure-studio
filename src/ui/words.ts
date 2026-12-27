@@ -507,6 +507,7 @@ const EN = {
     "The agent goes on with a summary, and details of what came before may be lost. This cannot be undone.",
   压缩: "Compact",
   正在压缩对话: "Compacting",
+  对话已压缩: "Compacted the conversation",
   下一轮生效: "From the next turn on",
   正在读取模型列表: "Reading the model list",
   搜索模型: "Find a model",

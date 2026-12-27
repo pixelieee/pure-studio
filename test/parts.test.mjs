@@ -28,6 +28,11 @@ test("only a short line that says what comes next is a passing remark", () => {
     assert.ok(!passing(words), words);
 });
 
+test("one step of the agent's list does not run into the next, also when it says nothing", () => {
+  const of = (item, name) => ({ ...item, of: name });
+  assert.deepEqual(seen(step("a"), of(step("b"), "one"), of(thought("hm"), "one"), of(step("c"), "two")), [["a"], ["b", "hm"], ["c"]]);
+});
+
 test("remarks go into the line of the steps they led to, in their order", () => {
   assert.deepEqual(seen(text("先看 a"), step("a"), text("再看 b"), step("b"), text("改好了。")), [
     ["先看 a", "a", "再看 b", "b"],

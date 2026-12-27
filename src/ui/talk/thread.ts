@@ -19,6 +19,8 @@ export interface Step {
   tool: string;
   /** What it was done to: a path, a command, a pattern. */
   what: string;
+  /** What a command is for, in the agent's words. Where the user is asked, the command itself is shown. */
+  title?: string;
   /** `stopped`: the user, or the end of the task, cut it short. */
   state: "running" | "done" | "failed" | "stopped";
   output: string;
@@ -64,10 +66,12 @@ export type Item =
     }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
-  | { kind: "thought"; id: number; text: string; began: number; took: number }
-  | { kind: "steps"; id: number; steps: Step[] }
+  | { kind: "thought"; id: number; of?: string; text: string; began: number; took: number }
+  | { kind: "steps"; id: number; of?: string; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
   /** `at`: when, in ms; a conversation opened again does not say. */
+  /** The conversation was made shorter: how long it was, in tokens. */
+  | { kind: "packed"; id: number; before: number }
   | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[]; more?: number };
 
 /** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
@@ -86,6 +90,8 @@ export interface Turn {
   items: Item[];
   notes: Item[];
   end?: Extract<Item, { kind: "end" }>;
+  /** What came after its end, without a message. */
+  after: Item[];
 }
 
 export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended" | "unstarted";
@@ -173,6 +179,15 @@ export function whatOf(input: Record<string, unknown>, tool = ""): string {
   return "";
 }
 
+/** Longer than this, or on several lines, the words for a command are no title. */
+const TITLE = 160;
+
+/** What a command is for, where the agent says so. */
+function titleOf(tool: string, { description }: Record<string, unknown>): string {
+  const title = tool === "shell" && typeof description === "string" ? description.trim() : "";
+  return title.length > TITLE || title.includes("\n") ? "" : title;
+}
+
 /** The input fields that neither `whatOf` nor the lines of a change show. A tool of an MCP server shows all of them. */
 function restOf(tool: string, input: Record<string, unknown>): [string, string][] {
   if (changeOf(tool, input).length) return [];
@@ -226,6 +241,13 @@ function planned(t: Thread, todos: Todo[]): Thread {
     return i.todos ? rest : i;
   });
   return { ...t, items };
+}
+
+/** The step of the checklist that is under way: what is thought and done now belongs to it. */
+function under({ items }: Thread): { of?: string } {
+  const { todos } = items.findLast((i) => i.kind === "user") ?? {};
+  const of = todos?.find((s) => s.status === "active")?.text;
+  return of ? { of } : {};
 }
 
 /** The words for how a task stopped, when it did not simply finish. */
@@ -317,7 +339,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       if (!e.delta) return t;
       return end?.kind === "thought" && !end.took
         ? swapLast(t, { ...end, text: (end.text + e.delta).slice(-THOUGHT) })
-        : add(t, { kind: "thought", text: e.delta, began: time, took: 0 });
+        : add(t, { kind: "thought", text: e.delta, began: time, took: 0, ...under(t) });
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
     case "tool_call": {
@@ -327,6 +349,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       const rows = changeOf(e.name, e.input);
       const deed = deedOf(e.name, e.input, known);
       const use = onComputer.workOf(e.name, e.input, t.programs);
+      const title = titleOf(e.name, e.input);
       const s: Step = {
         id: e.id,
         tool: e.name,
@@ -335,11 +358,15 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         output: "",
         began: time,
         took: 0,
+        ...(title && { title }),
         ...(rows.length && { change: rows }),
         ...(deed && { deed }),
         ...(use && { use }),
       };
-      return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
+      const at = under(t);
+      return end?.kind === "steps" && end.of === at.of
+        ? swapLast(t, { ...end, steps: [...end.steps, s] })
+        : add(t, { kind: "steps", steps: [s], ...at });
     }
     case "tool_change": {
       const rows = changeOf(e.name, e.input);
@@ -350,6 +377,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         ...(rows.length && { change: rows }),
       }));
     }
+    case "compaction":
+      return e.ok ? add(t, { kind: "packed", before: e.tokensBefore }) : t;
     case "tool_output":
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
@@ -491,12 +520,12 @@ export const changed = (t: Thread, end: number, { files, more }: Changes): Threa
 export function turns(items: readonly Item[]): Turn[] {
   const out: Turn[] = [];
   for (const item of items) {
-    if (item.kind === "user" || !out.length) out.push({ id: item.id, items: [], notes: [] });
+    if (item.kind === "user" || !out.length) out.push({ id: item.id, items: [], notes: [], after: [] });
     const turn = out.at(-1)!;
     if (item.kind === "user") turn.user = item;
     else if (item.kind === "end") turn.end = item;
     else if (item.kind === "note" && item.note !== "retry") turn.notes.push(item);
-    else turn.items.push(item);
+    else (turn.end ? turn.after : turn.items).push(item);
   }
   return out;
 }

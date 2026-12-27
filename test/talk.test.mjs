@@ -334,17 +334,46 @@ test("the card shows what an edit would change, and a long command stays in it",
   }
 });
 
-test("the line of a running task opens to every step so far, and closes again", async () => {
+test("the line of a running task opens to the steps since the agent's last words, and closes again", async () => {
   await start("steps");
   await app.see(".now", "npm test");
   await app.click(".now");
-  await app.is('[...document.querySelectorAll(".sofar .step")].map((e) => e.textContent).join()', "读取config.ts,运行npm test");
+  await app.is('[...document.querySelectorAll(".sofar .step")].map((e) => e.textContent).join()', "运行npm test");
+  await app.see(".came .step", "config.ts"); // it has a line of its own
   await app.click(".sofar .over");
-  await app.see(".sofar .output", "export const a = 1;");
+  await app.see(".sofar .typed", "npm test");
+  await app.see(".sofar .how", "运行中");
   await app.click(".now");
   await app.gone(".sofar");
   await app.key("Escape");
   await app.see(".item:last-child .note", "已停止");
+});
+
+test("commands go by what they are for, and the steps of what is done on the list go above it", async () => {
+  await start("silent");
+  await app.see(".now", "跑解析器的测试");
+  // The first step of the list is done: one line, above the list. What goes on is not in it.
+  await app.is('document.querySelectorAll(".came .run").length', 1);
+  await app.is(
+    'document.querySelector(".came").getBoundingClientRect().bottom <= document.querySelector(".tray .plan").getBoundingClientRect().top',
+    true,
+  );
+  await app.click(".came .run > .step");
+  await app.is(
+    '[...document.querySelectorAll(".came .boxed .step")].map((e) => e.textContent).join()',
+    "看看项目里有什么,读取config.ts,找出读配置的地方",
+  );
+  await app.click(".came .boxed .over");
+  await app.see(".came .typed", "ls -la");
+  await app.see(".came .bare", "package.json");
+  await app.click(".now");
+  await app.is('[...document.querySelectorAll(".sofar .step")].map((e) => e.textContent).join()', "看看坏文件时会怎样,跑解析器的测试");
+  // All of it stands on the page: no second thing to scroll.
+  await app.is('getComputedStyle(document.querySelector(".sofar")).overflowY', "visible");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+  await app.is('document.querySelectorAll(".item:last-child .came .run").length', 2);
+  await app.see(".item:last-child .came .boxed", "看看坏文件时会怎样"); // it was open and stays so
 });
 
 test("a model that is chosen while a task runs is used from the next turn on", async () => {

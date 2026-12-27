@@ -66,6 +66,7 @@ export type AgentEvent =
   | { type: "subagent_start"; path: string; role?: string; title?: string }
   | { type: "subagent_end"; path: string; stopReason: string; error?: string }
   | { type: "retry"; reason: string }
+  | { type: "compaction"; ok: boolean; tokensBefore: number }
   | { type: "failure"; message: string }
   | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };
 

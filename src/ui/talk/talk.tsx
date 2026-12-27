@@ -69,6 +69,7 @@ export const Talk = memo(function Talk({
   const begun = running ? all.findLastIndex((turn) => turn.end || turn.notes.length) + 1 : all.length;
   const column = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(0);
+  const [opened, setOpened] = useState(0);
   /** Turns are in order, so the one at the top is found by halving. */
   const look = () => {
     if (follow.pinned()) return setHere(all.length - 1); // at the end the last one counts, however short
@@ -157,6 +158,8 @@ export const Talk = memo(function Talk({
                     going={i >= begun}
                     last={i === all.length - 1}
                     unfold={unfold}
+                    below={running && !asks.length && i === all.length - 1}
+                    opened={i === all.length - 1 ? opened : 0}
                   />
                 </div>
               ))}
@@ -172,7 +175,7 @@ export const Talk = memo(function Talk({
           {running && (
             <div className="tray">
               <Standing items={items.slice(from)} />
-              {!asks.length && <Now thread={thread} />}
+              {!asks.length && <Now thread={thread} opened={opened} setOpened={setOpened} />}
             </div>
           )}
           <Motion on={!!uses} kind="grow">

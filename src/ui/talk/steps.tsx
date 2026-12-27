@@ -1,6 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
-import { type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import { Code } from "../code/code.tsx";
@@ -75,9 +75,21 @@ function Fate({ step }: { step: Step }): ReactNode {
   return fate && <span className={fate === "失败" ? "fate bad" : "fate"}>{t(fate)}</span>;
 }
 
+/** How long a command has been running. */
+function Going({ since }: { since: number }): ReactNode {
+  const { t, lang } = useWords();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <p className="how">{[t("运行中"), ...(since ? [duration(now - since, lang)] : [])].join(" · ")}</p>;
+}
+
 /** How a command ended, and after how long. */
 function How({ step }: { step: Step }): ReactNode {
   const { t, lang } = useWords();
+  if (step.state === "running") return <Going since={step.began} />;
   const parts = [
     ...(step.code === undefined ? [] : [step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`]),
     ...(step.took >= 1000 ? [duration(step.took, lang)] : []),
@@ -116,18 +128,22 @@ function Result({ step }: { step: Step }): ReactNode {
         </div>
       </div>
     );
+  const shell = step.tool === "shell";
   return (
     <>
-      {(output || !step.pictures) && (
+      {shell && (
         <div className="output slab">
-          {step.tool === "shell" && (
-            <Code className={step.what.length > SHORT ? "typed long" : "typed"} text={step.what} lang={shellOf(step.what)} />
-          )}
+          <Code className={step.what.length > SHORT ? "typed long" : "typed"} text={step.what} lang={shellOf(step.what)} />
+          <CopyButton text={step.what} />
+        </div>
+      )}
+      {(output || (!step.pictures && step.state !== "running")) && (
+        <div className={shell ? "output bare" : "output slab"}>
           {output ? <Code text={output} lang={langOf(output)} /> : <pre className="no-output">{t("没有输出")}</pre>}
-          {step.tool === "shell" && <How step={step} />}
           {output && <CopyButton text={output} />}
         </div>
       )}
+      {shell && <How step={step} />}
       {step.pictures && <Thumbs pictures={step.pictures} />}
     </>
   );
@@ -143,8 +159,8 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
     <div>
       <div className="step">
         <Icon name={iconOf(step.tool)} size={15} />
-        <span>{verb}</span>
-        {onFile(step) ? (
+        {step.title ? <span className="cut">{verb}</span> : <span>{verb}</span>}
+        {step.title ? null : onFile(step) ? (
           <FileLink path={what} text={nameAmong(what, among)} className="cut" />
         ) : (
           <span className={step.what && !step.deed && !step.use ? "mono cut" : "cut"}>{what}</span>
@@ -153,7 +169,7 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         {step.state === "running" && <Spinner label={t("运行中")} />}
         <Fate step={step} />
         <Exit step={step} />
-        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
+        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
           <Icon name="next" size={14} />
         </button>
       </div>
@@ -214,6 +230,21 @@ const sign = (steps: Step[]): IconName => {
 /** What is over of a series of steps. What the agent would remember is no work: that is asked about under the answer. */
 const past = (steps: Step[]): Step[] => steps.filter((s) => s.state !== "running" && s.tool !== "remember");
 
+/** A series, one row each. `running`: also what is under way. */
+export function Rows({ items, running = false }: { items: (Quiet | Words)[]; running?: boolean }): ReactNode {
+  const those = (steps: Step[]) => (running ? steps.filter((s) => s.tool !== "remember") : past(steps));
+  const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
+  return items.map((i) =>
+    i.kind === "thought" ? (
+      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} />
+    ) : i.kind === "text" ? (
+      <Remark key={i.id} text={i.text} />
+    ) : (
+      those(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
+    ),
+  );
+}
+
 /** Thoughts and steps one after the other: one line that says what they were, and all of them on a click. */
 export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boolean }): ReactNode {
   const { t, lang } = useWords();
@@ -224,7 +255,6 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
   if (!over.length && !thoughts.length) return null;
   // One step needs no line above it that says there was one.
   const [one] = over;
-  const files = over.filter(onFile).map((s) => s.what);
   const last = over.at(-1);
   if (one && over.length === 1 && !thoughts.length && items.length === 1) return <StepRow step={one} />;
   const done =
@@ -232,6 +262,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
       ? told(one, t)
           .map((x) => (onFile(one) ? baseName(x) : x))
           .join(" ")
+          .trim()
       : tally(over, lang);
   const failed = over.length > 1 ? over.filter((s) => s.state === "failed" && !s.refused).length : 0;
   const took = thoughts.reduce((sum, i) => sum + i.took, 0);
@@ -256,15 +287,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
         <Icon name="next" size={14} />
       </button>
       <Fold open={open} boxed>
-        {items.map((i) =>
-          i.kind === "thought" ? (
-            <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} />
-          ) : i.kind === "text" ? (
-            <Remark key={i.id} text={i.text} />
-          ) : (
-            past(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
-          ),
-        )}
+        <Rows items={items} />
       </Fold>
     </div>
   );
