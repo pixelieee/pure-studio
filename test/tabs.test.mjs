@@ -298,6 +298,35 @@ test("over the whole width one can write to the task, sees what it does and what
   await app.is("getComputedStyle(document.querySelector('.view')).interactivity", "auto");
 });
 
+test("over the whole width one sees that a message went out during the task, and what came back at once", async () => {
+  await start("wait here");
+  await app.see(".mates, .now");
+  await app.key("B", 2 + 8);
+  await app.see(".review");
+  if (!(await app.run("document.querySelector('.review').offsetWidth === document.querySelector('main').offsetWidth")))
+    await app.click(".widen");
+  await app.see(".behind", "npm test");
+  await app.run("document.getElementById('message').focus()");
+  await app.type("mute 顺手改 README");
+  await app.key("Enter");
+  await app.see(".behind", "已发送：mute 顺手改 README");
+  await app.type("还要多久");
+  await app.key("Enter");
+  await app.see(".behind", "还在跑测试");
+  await app.click(".behind");
+  await app.gone(".behind");
+  // Also while the task waits for an answer, which the conversation says itself.
+  await start("读一下");
+  await app.see(".ask");
+  await app.key("B", 2 + 8);
+  await app.click(".widen");
+  await app.gone(".behind");
+  await app.run("document.getElementById('message').focus()");
+  await app.type("mute 先等等");
+  await app.key("Enter");
+  await app.see(".behind", "已发送：mute 先等等");
+});
+
 test("each terminal has a shell of its own, which ends with its tab", async () => {
   const own = await openApp({
     agent,
