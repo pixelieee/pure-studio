@@ -1,11 +1,12 @@
 // The workers of a task: what it is all for and how far it is, the drawing of who does what, and what passed between
 // them. Nothing here moves unless somebody works.
-import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { comeBack, useKept } from "../pane/kept.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { wordsOf } from "../review/notes.ts";
 import type { Task } from "../state/state.ts";
+import { recall } from "../state/tasks.ts";
 import { openWorker } from "../state/view.ts";
 import { Far } from "./far.tsx";
 import { partsOf } from "./gist.ts";
@@ -22,6 +23,7 @@ const ROOMY = 800;
 export function Crew({ task, picked, place }: { task: Task; picked: string; place: string }): ReactNode {
   const { t, lang } = useWords();
   const { swarm } = task;
+  useEffect(() => void recall(task.id), [task.id]);
   const [chosen, choose] = useKept<"members" | "passed">(`list ${task.id}`, "members");
   /** The worker under the pointer. */
   const [near, setNear] = useState("");

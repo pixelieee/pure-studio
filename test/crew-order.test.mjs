@@ -49,6 +49,44 @@ test("each worker stands below those it waits for, none touches another, and no 
   assert.deepEqual(stepsOf([[1], [0]]).length, 2, "a circle, which the agent does not make, does not hang");
 });
 
+/** Whether two wires share a piece that is more than a point. */
+const joined = (a, b) => {
+  const pieces = (d) => points(d).flatMap((p, i, all) => (i ? [[all[i - 1], p]] : []));
+  const both = ([a, b], [c, d]) => Math.min(Math.max(a, b), Math.max(c, d)) - Math.max(Math.min(a, b), Math.min(c, d));
+  return pieces(a.d).some(([p, q]) =>
+    pieces(b.d).some(([r, s]) =>
+      [0, 1].some((x) => p[x] === q[x] && r[x] === s[x] && p[x] === r[x] && both([p[1 - x], q[1 - x]], [r[1 - x], s[1 - x]]) > 8),
+    ),
+  );
+};
+
+test("two wires share a piece only where both of either end belong together", () => {
+  for (const after of [
+    [[], [], [1], [0]],
+    [[], [], [0], [1]],
+    [[], [], [0], [0, 1]],
+    [[], [], [], [2], [0], [1]],
+    [[], [], [0, 1], [0, 1]],
+    [[], [], [], [0, 1], [1, 2]],
+  ]) {
+    const { wires } = order(after, 110, 1100);
+    const own = wires.filter((w) => w.from >= 0);
+    for (const a of own)
+      for (const b of own)
+        if (a.from !== b.from && a.to !== b.to && joined(a, b))
+          assert.ok(after[a.to].includes(b.from) || after[b.to].includes(a.from), `${JSON.stringify(after)}: ${a.d} and ${b.d}`);
+  }
+  const [apart, all] = [
+    [[], [], [1], [0]],
+    [[], [], [0, 1], [0, 1]],
+  ].map((after) =>
+    order(after, 110, 1100)
+      .wires.map((w) => w.d)
+      .sort(),
+  );
+  assert.notDeepEqual(new Set(apart), new Set(all));
+});
+
 test("a worker that waits is there before it starts, keeps its place, and is stopped with the task", () => {
   const before = [
     at("store", "subagent_start"),

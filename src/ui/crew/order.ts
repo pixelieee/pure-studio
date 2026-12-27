@@ -10,6 +10,9 @@ const DROP = 32;
 /** So far below the top of a card a wire arrives beside its name. */
 const TAP = 20;
 const ROUND = 7;
+/** Between the heights of two wires that must not be taken for one, and how far beside the middle these leave a card. */
+const LANE = 8;
+const BESIDE = 12;
 
 /** How many steps come before each: 0 for one that waits for nobody. `after`: the places of those it waits for. */
 export function stepsOf(after: readonly (readonly number[])[]): number[] {
@@ -17,6 +20,30 @@ export function stepsOf(after: readonly (readonly number[])[]): number[] {
   const step = (i: number, seen: readonly number[]): number =>
     (known[i] ??= Math.max(0, ...after[i]!.filter((d) => after[d] && !seen.includes(d)).map((d) => step(d, [...seen, i]) + 1)));
   return after.map((_, i) => step(i, [i]));
+}
+
+/**
+ * The heights that the wires out of each step need, by where they come from. Those that lead to the same workers share one:
+ * "both wait for both" is one bar. Others must not, or nobody could tell who waits for whom.
+ */
+function lanesOf(after: readonly (readonly number[])[], steps: readonly number[]): Map<number, number>[] {
+  const to = new Map<number, number[]>();
+  after.forEach((before, i) => {
+    for (const d of before) if (steps[d]! < steps[i]!) to.set(d, [...(to.get(d) ?? []), i]);
+  });
+  const lanes: Map<number, number>[] = [];
+  const known: string[][] = [];
+  for (const [d, all] of [...to].sort(([a], [b]) => a - b)) {
+    const step = steps[d]!;
+    const here = lanes[step] ?? new Map<number, number>();
+    const kinds = known[step] ?? [];
+    lanes[step] = here;
+    known[step] = kinds;
+    const kind = all.join();
+    if (!kinds.includes(kind)) kinds.push(kind);
+    here.set(d, kinds.indexOf(kind));
+  }
+  return lanes;
 }
 
 type Point = readonly [number, number];
@@ -46,6 +73,9 @@ function bent(points: readonly Point[]): string {
  */
 export function order(after: readonly (readonly number[])[], lead: number, width: number): Places {
   const steps = stepsOf(after);
+  const lanes = lanesOf(after, steps);
+  /** How many heights there are between a step and the next. */
+  const many = (s: number) => Math.max(1, ...[...(lanes[s]?.values() ?? [])].map((n) => n + 1));
   const rows = Array.from({ length: Math.max(...steps) + 1 }, (_, s) => steps.flatMap((x, i) => (x === s ? [i] : [])));
   const fit = Math.max(1, Math.floor(width / (Math.min(width - AISLE, CARD.least) + AISLE)));
   const across = Math.min(fit, Math.max(...rows.map((r) => r.length)));
@@ -64,7 +94,7 @@ export function order(after: readonly (readonly number[])[], lead: number, width
   const bound = (s: number) => after.some((before, i) => steps[i]! >= s && before.some((d) => steps[d]! < s && steps[d]! + 1 < steps[i]!));
   for (const [s, row] of rows.entries()) {
     bars.push(y + DROP / 2);
-    y += DROP;
+    y += DROP + (s ? many(s - 1) - 1 : 0) * LANE;
     const free = Math.max(0, across - row.length) / 2;
     const from = bound(s) ? Math.floor(free) : free;
     row.forEach((i, n) => {
@@ -84,7 +114,7 @@ export function order(after: readonly (readonly number[])[], lead: number, width
     const [out, bar]: [Point[], number] = !a
       ? [[[Math.round(middle), top.y + LEAD]], bars[0]!]
       : last[from]
-        ? [[[mid(a), a.y + CARD.high]], bars[steps[from]! + 1]!]
+        ? [[[mid(a) + (many(steps[from]!) > 1 ? BESIDE : 0), a.y + CARD.high]], bars[steps[from]! + 1]!]
         : [
             [
               [a.x, a.y + CARD.high - TAP],
@@ -93,18 +123,19 @@ export function order(after: readonly (readonly number[])[], lead: number, width
             bars[steps[from]! + 1]!,
           ];
     const start = out.at(-1)![0];
+    const at = bar + (lanes[steps[from]!]?.get(from) ?? 0) * LANE;
     const direct = first[to] && step === (a ? steps[from]! + 1 : 0);
     const into: Point[] = direct
       ? [
-          [mid(b), bar],
+          [mid(b), at],
           [mid(b), b.y],
         ]
       : [
-          [aisle(b), bar],
+          [aisle(b), at],
           [aisle(b), b.y + TAP],
           [b.x, b.y + TAP],
         ];
-    return { from, to, d: bent([...out, [start, bar], ...into]) };
+    return { from, to, d: bent([...out, [start, at], ...into]) };
   };
   const wires = after.flatMap((before, i) => {
     const known = before.filter((d) => workers[d] && steps[d]! < steps[i]!);

@@ -31,7 +31,7 @@ import {
   warm,
 } from "./processes.ts";
 import { save } from "./settings.ts";
-import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+import { CLEARED, change, type Past, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
 import { usedAt } from "./used.ts";
 
@@ -262,19 +262,35 @@ export function bringBack(session: string): void {
   forget(session);
 }
 
-/** What the workers of a conversation did before it was opened again. Until it is read, the conversation is there without them. */
-async function recall(id: string, events: AgentEvent[], kept: Kept[]): Promise<void> {
+/** Read what the workers of a conversation did before it was opened again, once somebody looks at them: that can be much. */
+export async function recall(id: string): Promise<void> {
+  const past = taskOf(id)?.past;
+  if (!past) return;
+  change(id, ({ past: _, ...t }) => t);
   const did = new Map<string, AgentEvent[]>();
-  for (const { name } of kept) {
+  for (const { name } of past.all) {
     // One whose conversation can't be read is drawn without it.
     const told = await window.studio.ask(id, { type: "open_worker", name }).catch(() => null);
     if (told) did.set(name, told.events as AgentEvent[]);
   }
-  const { asked, workers } = lastOf(events, kept);
-  const swarm = follow(ALONE, linesOf(workers, did, asked));
-  const talks = overhear({}, linesOf(kept, did));
+  const { swarm, talks } = drawn(past, did);
   // The user may have gone on meanwhile, and new ones work.
-  change(id, (t) => ({ ...t, talks: { ...talks, ...t.talks }, ...(!t.swarm.workers.length && { swarm }) }));
+  const same = (t: Task) => t.swarm === past.swarm;
+  change(id, (t) => ({ ...t, talks: { ...talks, ...(same(t) ? {} : t.talks) }, ...(same(t) && { swarm }) }));
+}
+
+/** The workers as they were drawn, with what they did as far as it is read. */
+const drawn = ({ asked, last, all }: Pick<Past, "asked" | "last" | "all">, did: ReadonlyMap<string, AgentEvent[]>) => ({
+  swarm: follow(ALONE, linesOf(last, did, asked)),
+  talks: overhear({}, linesOf(all, did)),
+});
+
+function pastOf(events: AgentEvent[], kept: Kept[]): Pick<Task, "past" | "swarm" | "talks"> {
+  if (!kept.length) return { swarm: ALONE };
+  const { asked, workers } = lastOf(events, kept);
+  const past = { asked, last: workers, all: kept };
+  const now = drawn(past, new Map());
+  return { ...now, past: { ...past, swarm: now.swarm } };
 }
 
 /** Go on with a saved session: a process of its own, and the conversation it saved. */
@@ -313,7 +329,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
           guest: opened.guest && { id: opened.guest.id, name: opened.guest.name },
           title: meta.title,
           thread,
-          swarm: ALONE,
+          ...pastOf(events, kept),
           state: s,
           live: true,
           unread: false,
@@ -326,7 +342,6 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
       ],
     });
     void measure(id);
-    if (kept.length) void recall(id, events, kept);
     if (wanted) return show(id);
     recent.push(id);
     settle();

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import type { State, Task } from "../state/state.ts";
+import { recall } from "../state/tasks.ts";
 import { aim, openWorker, stopWorker, tellWorker } from "../state/view.ts";
 import { Asks } from "../talk/asks.tsx";
 import { Talk } from "../talk/talk.tsx";
@@ -12,6 +13,7 @@ import { talkOf } from "./talks.ts";
 
 export function Visit({ state, task, name }: { state: State; task: Task; name: string }): ReactNode {
   const { talks = {}, swarm } = task;
+  useEffect(() => void recall(task.id), [task.id]);
   const thread = useMemo(() => talkOf(talks, swarm, name), [talks, swarm, name]);
   if (!thread) return null;
   return (

@@ -61,11 +61,21 @@ export function lastOf(events: readonly AgentEvent[], kept: readonly Kept[]): { 
   return workers.length ? { ...(found.asked && { asked: found.asked }), workers } : { workers: [...kept] };
 }
 
+/** When each thing happened was not kept, so they share the time that it worked. */
+function spread(w: Kept, did: readonly AgentEvent[]): { at: number; lines: AgentLine[] }[] {
+  const each = Math.max(0, (w.ended || w.began) - w.began) / (did.length + 1);
+  return did.map((e, i) => {
+    const at = Math.round(w.began + each * (i + 1));
+    return { at, lines: [line(`${LEAD}/${w.name}`, at, e)] };
+  });
+}
+
 /** What each of them did, `did` by its name, in the order in which it happened as far as that is known. */
 export function linesOf(kept: readonly Kept[], did: ReadonlyMap<string, readonly AgentEvent[]>, asked?: AgentEvent): AgentLine[] {
   const parts = kept.flatMap((w) => [
     { at: w.began, lines: [startOf(w)] },
-    { at: w.ended || w.began, lines: [...(did.get(w.name) ?? []).map((e) => line(`${LEAD}/${w.name}`, w.ended || w.began, e)), endOf(w)] },
+    ...spread(w, did.get(w.name) ?? []),
+    { at: w.ended || w.began, lines: [endOf(w)] },
   ]);
   const inOrder = parts.sort((a, b) => a.at - b.at).flatMap((p) => p.lines);
   return asked ? [line(LEAD, 0, asked), ...inOrder] : inOrder;

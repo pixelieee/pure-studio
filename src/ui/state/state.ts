@@ -4,8 +4,9 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
 import type { ComputerNow } from "../../shared/computer.ts";
 import type { Config, Memory } from "../../shared/config.ts";
-import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
+import type { Kept } from "../crew/before.ts";
 import { ALONE, type Swarm } from "../crew/swarm.ts";
 import type { Talks } from "../crew/talks.ts";
 import type { Tabs } from "../pane/tabs.ts";
@@ -26,7 +27,16 @@ declare global {
   }
 }
 
+/** The workers of a conversation that was opened again, until what they did is read. `last`: those that are drawn, as `swarm`. */
+export interface Past {
+  asked: AgentEvent | undefined;
+  last: Kept[];
+  all: Kept[];
+  swarm: Swarm;
+}
+
 export interface Task {
+  past?: Past;
   id: string;
   project: string;
   /** The agent of another maker does it; absent for pure. */
