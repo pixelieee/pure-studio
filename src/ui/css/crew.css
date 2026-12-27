@@ -151,6 +151,13 @@
     top var(--side) var(--ease),
     width var(--side) var(--ease);
 }
+/* One that joins the others comes in at its place; those there when the drawing opens just stand there. */
+@starting-style {
+  .moves .node,
+  .graph.moves g path {
+    opacity: 0;
+  }
+}
 .node:is(:hover, .is-near):not(:disabled) {
   background: linear-gradient(var(--hov), var(--hov)), var(--raise);
 }
