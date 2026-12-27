@@ -43,8 +43,10 @@ import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
 import { identity } from "./identity.ts";
+import { Logins } from "./logins.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
+import { sealer } from "./sealer.ts";
 import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
@@ -80,6 +82,7 @@ const shells = new Shells(
   () => settings.shell,
 );
 const visits = new Visits(path.join(app.getPath("userData"), "visits.json"));
+const logins = new Logins(path.join(app.getPath("userData"), "logins"), sealer);
 const pages = new Pages({
   window: () => window,
   tell: (news) => window?.webContents.send("pageNews", news),
@@ -437,6 +440,9 @@ handle("bringSignIns", async (sites) => {
   return pages.withNew(sites.map(text), (kept) => signIns.bring(sites.map(text), kept));
 });
 ipcMain.on("dropSignIns", (e) => e.senderFrame === window?.webContents.mainFrame && signIns.drop());
+handle("savedLogins", () => logins.list());
+handle("saveLogin", (login, password) => logins.save(text(message(login).site), text(message(login).name), text(password)));
+handle("dropLogin", (login) => logins.drop(text(message(login).site), text(message(login).name)));
 handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];

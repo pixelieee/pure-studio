@@ -9,6 +9,7 @@ import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
+import { SavedLogins } from "./logins.tsx";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
 import { SignIns } from "./sign-ins.tsx";
@@ -152,6 +153,7 @@ export function General({ state }: { state: State }): ReactNode {
         <SignIns />
         <PageData />
       </Group>
+      <SavedLogins />
       <Group title={t("关于")}>
         <div className="setting">
           <span>Pure Studio</span>

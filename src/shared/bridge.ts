@@ -229,6 +229,12 @@ export interface PageNow {
   led?: boolean;
 }
 
+/** A login that the user has saved for agents to fill in: at which site, such as "https://example.com", and the name there. */
+export interface SavedLogin {
+  site: string;
+  name: string;
+}
+
 /** What is told of the pages, each by the name that the window gave it. */
 export type PageNews =
   | { kind: "now"; page: string; now: PageNow }
@@ -339,6 +345,10 @@ export interface Bridge {
   bringSignIns(sites: string[]): Promise<BroughtIn>;
   /** Forget what was read. */
   dropSignIns(): void;
+  /** The logins that are saved, and whether this computer can keep them encrypted. Their passwords are not told. */
+  savedLogins(): Promise<{ can: boolean; logins: SavedLogin[] }>;
+  saveLogin(login: SavedLogin, password: string): Promise<void>;
+  dropLogin(login: SavedLogin): Promise<void>;
   /** Open an address of the web in the user's own browser. */
   openOutside(address: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */

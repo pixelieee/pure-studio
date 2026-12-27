@@ -18,6 +18,12 @@ const isOwn = (host: string): boolean => /^(localhost|.+\.localhost|127(\.\d+){3
 /** A page of this computer, such as a server under development. */
 export const isLocal = (address: string): boolean => isOwn(webOf(address)?.hostname ?? "");
 
+/** The site that a login can be saved for, of an address as somebody types it: only one that comes protected, or this computer. */
+export function loginSiteOf(typed: string): string | null {
+  const url = webOf(addressOf(typed) ?? "");
+  return url && (url.protocol === "https:" || isOwn(url.hostname)) ? url.origin : null;
+}
+
 /** Hosts that hardly ever have a certificate: this computer, bare numbers, and names of the local network. */
 const isPlain = (host: string): boolean => isOwn(host) || /^\d+(\.\d+){3}$|^\[.+\]$|\.(local|test|internal)$/.test(host);
 

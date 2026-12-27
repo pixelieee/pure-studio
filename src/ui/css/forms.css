@@ -149,6 +149,14 @@
 .page .form .trouble {
   margin-top: -6px;
 }
+/* One in a dialog, below its title. */
+.sure .form {
+  margin-top: 16px;
+}
+.sure .form .trouble {
+  margin: -6px 0 0;
+  color: var(--bad);
+}
 .refused .trouble {
   display: flex;
   align-items: center;
