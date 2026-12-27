@@ -125,3 +125,25 @@ header .cut {
   min-height: 0;
   display: flex;
 }
+/* That something was copied, under the title bar for a moment. */
+.copied {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.copied p {
+  margin: 0;
+  padding: 7px 14px 7px 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  font-size: 13px;
+  line-height: 20px;
+}

@@ -378,6 +378,7 @@ const EN = {
   源码: "Show the code",
   复制: "Copy",
   已复制: "Copied",
+  "没能复制，请再试一次": "Could not copy. Try again",
   返回: "Back",
   应用: "App",
   通用: "General",

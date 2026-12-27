@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
-import { copyText } from "../parts/copy.ts";
+import { copyAndSay } from "../parts/copied.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { useProject } from "../state/state.ts";
 import { openFile } from "../state/view.ts";
@@ -52,7 +52,7 @@ export function FileName({ path, link = false }: { path: string; link?: boolean 
 
 /** What a right click offers on something in a project. */
 export const fileActions = (t: T, project: string, path: string): Action[] => [
-  { name: t("复制路径"), icon: "copy", pick: () => void copyText(fullPath(project, path)) },
+  { name: t("复制路径"), icon: "copy", pick: () => void copyAndSay(fullPath(project, path)) },
   { name: t("在文件夹中显示"), icon: "folder", pick: () => void window.studio.reveal(project, path).catch(() => {}) },
 ];
 

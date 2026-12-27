@@ -23,6 +23,7 @@ import { PaneEdge } from "./pane/pane-edge.tsx";
 import { paletteOf, sheetOf } from "./parts/code-colours.ts";
 import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
+import { CopiedNote } from "./parts/copied.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Fence } from "./parts/fence.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
@@ -350,6 +351,7 @@ function App(): ReactNode {
         )}
         <main ref={watch} className={[side ? "" : "full", lies].join(" ").trim()}>
           <Stage state={state} over={over} />
+          <CopiedNote />
           {!side && <GoneNote gone={state.gone} kind="float" />}
         </main>
       </div>

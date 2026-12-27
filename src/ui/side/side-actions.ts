@@ -3,13 +3,13 @@
 import type { SessionMeta } from "../../shared/protocol.ts";
 import { chordFor } from "../keys.ts";
 import type { Action } from "../parts/context-menu.tsx";
-import { copyText } from "../parts/copy.ts";
+import { copyAndSay } from "../parts/copied.tsx";
 import { now, restful, taskOf } from "../state/state.ts";
 import { archive, idle, newTask, openSaved, pin, removeProject, setUnread, startNaming } from "../state/tasks.ts";
 import { transcript } from "../talk/transcript.ts";
 import type { T } from "../words.ts";
 
-const copy = (text: string) => void copyText(text);
+const copy = (text: string) => void copyAndSay(text);
 
 /** For a task of this window, by its id, or for a saved one that is not open. As it is now: an open menu asks again. */
 export function taskActions(t: T, project: string, of: string | SessionMeta): Action[] {

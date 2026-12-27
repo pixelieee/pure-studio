@@ -86,3 +86,21 @@ test("the keys act on the task in front, and in a menu on the one it is for", as
   await app.see(".gone", "已归档 2 个");
   await app.see("h1", "接下来做什么");
 });
+
+test("what is copied from a menu is said, and also when it could not be", async () => {
+  // The clipboard of the computer stays as it is.
+  await app.run("navigator.clipboard.writeText = (text) => ((window.taken = text), window.refuses ? Promise.reject() : Promise.resolve())");
+  await start("which copy");
+  await app.see(".end");
+  const copy = async () => {
+    await app.click("header .title");
+    await app.click(".context .entry", "复制对话");
+  };
+  await copy();
+  await app.see(".copied", "已复制");
+  assert.match(await app.run("window.taken"), /which copy/);
+  await app.gone(".copied p");
+  await app.run("window.refuses = true");
+  await copy();
+  await app.see(".copied", "没能复制");
+});
