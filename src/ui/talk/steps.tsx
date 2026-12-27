@@ -100,7 +100,7 @@ function Result({ step }: { step: Step }): ReactNode {
   const output = step.output.trim();
   if (step.change && step.state === "done")
     return (
-      <div className="change">
+      <div className="change slab">
         <div className="lines scroll">
           <Lines rows={step.change} path={step.what} />
         </div>
@@ -109,7 +109,7 @@ function Result({ step }: { step: Step }): ReactNode {
   const read = step.tool === "read" && step.state === "done" && linesRead(step.output);
   if (read)
     return (
-      <div className="change">
+      <div className="change slab">
         <div className="lines scroll">
           <Lines rows={read.rows} path={step.what} />
           {read.more > 0 && <p>{lang === "zh" ? `后面还有 ${read.more} 行` : `${read.more} more lines`}</p>}
@@ -119,7 +119,7 @@ function Result({ step }: { step: Step }): ReactNode {
   return (
     <>
       {(output || !step.pictures) && (
-        <div className="output">
+        <div className="output slab">
           {step.tool === "shell" && (
             <Code className={step.what.length > SHORT ? "typed long" : "typed"} text={step.what} lang={shellOf(step.what)} />
           )}

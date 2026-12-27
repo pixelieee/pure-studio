@@ -28,8 +28,8 @@ test("every language: words, strings, values, names and notes", () => {
       ["word def", "name f", 'string """a\n  b"""', "word return", "number None", "note # c"],
     ],
     sh: [
-      "if [ $# -gt 0 ]; then echo 'a' --for a#b; fi # c",
-      ["word if", "name $#", "number -gt", "word then", "string 'a'", "number --for", "word fi", "note # c"],
+      "if [ $# -gt 0 ]; then echo 'a' --for -5 a#b; fi # c",
+      ["word if", "name $#", "number -gt", "word then", "string 'a'", "number --for", "number -5", "word fi", "note # c"],
     ],
     ps1: [
       'If ($a -eq $null) { Write-Host "x`"y" } <# b #>',
@@ -136,7 +136,7 @@ test("the colours of every palette can be read, day and night, also on lines tha
   };
   for (const sheet of [day, night]) {
     const page = colour(sheet, "bg");
-    const grounds = [page, colour(sheet, "up"), over(colour(sheet, "add"), page), over(colour(sheet, "del"), page)];
+    const grounds = [page, colour(sheet, "up")].flatMap((g) => [g, over(colour(sheet, "add"), g), over(colour(sheet, "del"), g)]);
     for (const palette of PALETTES) {
       const own = new RegExp(`\\[data-code="${palette}"\\] \\{([^}]+)\\}`).exec(sheet)[1];
       for (const kind of KINDS)

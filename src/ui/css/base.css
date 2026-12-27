@@ -87,6 +87,11 @@ pre,
 .lines {
   font: 400 12.5px / 20px var(--mono);
 }
+/* A text that is quoted looks the same wherever it stands. What the app shows a list of is in a line instead (.boxed). */
+.slab {
+  border-radius: 10px;
+  background: var(--up);
+}
 /* A project that shares its name, and the folder that tells it from the other (side/project-name.tsx). A long name gives way before the folder. */
 .named {
   max-width: 100%;

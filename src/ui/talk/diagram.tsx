@@ -54,7 +54,7 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
   }, [kind, text, inDark]);
   const failed = () => setSrc("");
   return (
-    <div className={`code ${src && !code ? `drawing ${kind}` : ""}`}>
+    <div className={`code slab ${src && !code ? `drawing ${kind}` : ""}`}>
       {src && !code ? (
         <button type="button" className="picture" title={t("放大")} onClick={() => whole.current?.showModal()}>
           <img src={src} alt={t("图")} onError={failed} />
@@ -84,7 +84,7 @@ export function Page({ text }: { text: string }): ReactNode {
   const { t } = useWords();
   const [shown, setShown] = useState(false);
   return (
-    <div className={`code ${shown ? "drawing" : ""}`}>
+    <div className={`code slab ${shown ? "drawing" : ""}`}>
       {shown ? <iframe title={t("网页")} sandbox="" srcDoc={text} /> : <Code text={text} lang="html" />}
       <div className="tools">
         <IconButton name={shown ? "code" : "eye"} label={t(shown ? "源码" : "预览")} size={15} onClick={() => setShown(!shown)} />

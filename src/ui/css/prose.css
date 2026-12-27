@@ -66,9 +66,6 @@
 }
 .code {
   position: relative;
-  border-radius: 12px;
-  background: var(--up);
-  box-shadow: 0 0 0 1px var(--soft);
 }
 .code pre {
   padding: 12px 16px;

@@ -62,7 +62,7 @@ export function AskedChange({ project, path, change, whole }: { project: string;
     return told.map((r) => (r.kind === "gap" ? r : { ...r, text: exactLine(r.text.replace(/\r$/, "")) }));
   }, [old, change]);
   return (
-    <div className="change">
+    <div className="change slab">
       <div className="file-row">{inside ? <FileName path={inside} link /> : <Outside path={path} />}</div>
       {!inside ? (
         <p className="replaced">{t(whole ? "项目外的文件，已有的内容会被覆盖" : "项目外的文件")}</p>

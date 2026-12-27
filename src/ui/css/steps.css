@@ -141,8 +141,6 @@
 .output {
   position: relative;
   margin: 2px 0 6px;
-  border-radius: 10px;
-  background: var(--up);
 }
 .output pre {
   max-height: 224px;

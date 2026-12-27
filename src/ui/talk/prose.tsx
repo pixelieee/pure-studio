@@ -70,7 +70,7 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
       if (!live && drawable(block.lang, block.text)) return <Diagram lang={block.lang} text={block.text} />;
       if (!live && isPage(block.lang, block.text)) return <Page text={block.text} />;
       return (
-        <div className="code">
+        <div className="code slab">
           <Code text={block.text} lang={block.lang} />
           <div className="tools">
             <CopyButton text={block.text} />

@@ -70,8 +70,6 @@
 }
 .what {
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -170,8 +168,6 @@
 
 /* What an edit would change. */
 .change {
-  border: 1px solid var(--line);
-  border-radius: 10px;
   overflow: hidden;
 }
 .file-row {
@@ -190,6 +186,7 @@
   color: var(--ink2);
 }
 .change .lines {
+  background: none;
   padding: 6px 0;
   overflow-x: auto;
 }

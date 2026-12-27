@@ -158,7 +158,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       ) : (
         (deed ? deed.what : !server) && (
           <Code
-            className="what"
+            className="what slab"
             text={exact(deed ? deed.what : ask.what || ask.tool)}
             lang={ask.tool === "shell" ? shellOf(ask.what) : ""}
           />

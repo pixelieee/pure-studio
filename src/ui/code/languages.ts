@@ -98,7 +98,7 @@ const SHELL = language(
     ESCAPE,
     ["name", raw`\$(?:\w+|\{[^}\n]{0,200}\}|[@*#?!$-])`],
     // What a command is told to do otherwise, in the colour of values.
-    ["number", raw`--?[A-Za-z][\w-]*`],
+    ["number", raw`--?[A-Za-z\d][\w-]*`],
     ["id", raw`[\w./~:@%+=\x80-\uffff-]+`],
   ],
   "case do done elif else esac exit export fi for function if in local return set then unset until while",
