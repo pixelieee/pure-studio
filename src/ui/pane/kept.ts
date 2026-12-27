@@ -22,9 +22,10 @@ export function useKept<T>(key: string, first: T): [T, (value: T) => void] {
   return [value, set];
 }
 
-/** What stands at the top of a list: which of its children, and how many px of that one are above. */
+/** What stands at the top of a list: which of its rows, its name if it has one, and how many px of it are above. */
 interface Spot {
-  child: number;
+  row: number;
+  name: string;
   past: number;
 }
 /** The spot of each list of a tab, by its class names. */
@@ -37,27 +38,45 @@ export const forgetPlace = (tab: string): boolean => kept.delete(`place ${tab}`)
 
 const topOf = (e: Element): number => e.getBoundingClientRect().top;
 
+/** The rows of a list: those with a name (`data-path`), however deep they are, or else its children. */
+function rowsOf(list: Element): ArrayLike<Element> {
+  const named = list.querySelectorAll("[data-path]");
+  return named.length ? named : list.children;
+}
+
+/** One with a name is found by it, as others may have come above it; if it is gone, what stands in its place. */
+const rowAt = (list: Element, { row, name }: Spot): Element | undefined =>
+  (name && list.querySelector(`[data-path="${CSS.escape(name)}"]`)) || rowsOf(list)[row];
+
 function spotOf(list: Element): Spot {
   const top = topOf(list);
-  const { children } = list;
+  const rows = rowsOf(list);
   // The last one that begins at the top or above it. There may be thousands.
-  let [low, high] = [0, children.length - 1];
+  let [low, high] = [0, rows.length - 1];
   while (low < high) {
     const middle = Math.ceil((low + high) / 2);
-    if (topOf(children[middle]!) <= top) low = middle;
+    if (topOf(rows[middle]!) <= top) low = middle;
     else high = middle - 1;
   }
-  return { child: low, past: children.length ? top - topOf(children[low]!) : 0 };
+  const it = rows[low];
+  return { row: low, name: it?.getAttribute("data-path") ?? "", past: it ? top - topOf(it) : 0 };
 }
 
 /** Go to a spot, or as near as one gets for now. Whether it is reached. */
-function goTo(list: Element, { child, past }: Spot): boolean {
-  const it = list.children[child];
+function goTo(list: Element, spot: Spot): boolean {
+  const it = rowAt(list, spot);
   if (!it) return false;
+  const { past } = spot;
   // What is out of sight may not have its full height yet (content-visibility): it has it once it is seen.
   const whole = it.getBoundingClientRect().height >= past;
   list.scrollTop += topOf(it) - topOf(list) + (whole ? past : 0);
   return whole && Math.abs(topOf(list) - topOf(it) - past) < 1;
+}
+
+/** Brings a list that is drawn while its tab is in front, as another one was there, back to where it was left. */
+export function comeBack(list: HTMLElement, tab: string): void {
+  const spot = placeOf(tab)[list.className];
+  if (spot) goTo(list, spot);
 }
 
 /** What the user does to go somewhere by himself. */
@@ -83,7 +102,7 @@ export function usePlace(box: RefObject<HTMLElement | null>, tab: string, on: bo
         const spot = left[list.className];
         if (!spot) continue;
         if (goTo(list, spot)) delete left[list.className];
-        const it = list.children[spot.child];
+        const it = rowAt(list, spot);
         if (!it || seen.has(it)) continue;
         seen.add(it);
         grows.observe(it);

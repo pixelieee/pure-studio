@@ -2,7 +2,7 @@
 // workers or of what passed between them. Nothing here moves unless somebody works.
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
-import { useKept } from "../pane/kept.ts";
+import { comeBack, useKept } from "../pane/kept.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { wordsOf } from "../review/notes.ts";
 import type { Task } from "../state/state.ts";
@@ -18,7 +18,8 @@ import { at, busy } from "./swarm.ts";
 /** From this width on the drawing says what everyone does, and the messages stand beside it: a list would say it again. */
 const ROOMY = 860;
 
-export function Crew({ task, picked }: { task: Task; picked: string }): ReactNode {
+/** `place`: the name under which it is kept how far the lists were scrolled. */
+export function Crew({ task, picked, place }: { task: Task; picked: string; place: string }): ReactNode {
   const { t, lang } = useWords();
   const { swarm } = task;
   const [list, setList] = useKept<"members" | "passed">(`list ${task.id}`, "members");
@@ -54,6 +55,9 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
     return () => watch.disconnect();
   }, []);
   const listed = roomy ? "passed" : list;
+  const people = useRef<HTMLOListElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the other list is another element, with a place of its own
+  useLayoutEffect(() => comeBack(people.current!, place), [place, listed]);
   const told = swarm.messages.filter((m) => m.task);
   // The part of the work each instruction gives, by its message.
   // biome-ignore lint/correctness/useExhaustiveDependencies: instructions are only added, until a new swarm begins
@@ -118,7 +122,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
           {lang === "zh" ? "消息" : "Messages"} <span>{shown.messages.length}</span>
         </button>
       </div>
-      <ol className="people scroll">
+      <ol key={listed} ref={people} className={`people ${listed} scroll`}>
         {listed === "members"
           ? shown.workers.map((w) => (
               <Member

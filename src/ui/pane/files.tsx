@@ -123,6 +123,7 @@ function Branch({ at, depth, ...rest }: BranchProps): ReactNode {
               key={name}
               type="button"
               className="leaf"
+              data-path={path}
               style={style}
               aria-current={path === tree.last}
               ref={path === tree.last ? intoView : undefined}
@@ -136,7 +137,15 @@ function Branch({ at, depth, ...rest }: BranchProps): ReactNode {
         const open = tree.folders.includes(path);
         return (
           <div key={`${name}/`}>
-            <button type="button" className="leaf" style={style} aria-expanded={open} onClick={() => toggle(path)} onContextMenu={menu}>
+            <button
+              type="button"
+              className="leaf"
+              data-path={path}
+              style={style}
+              aria-expanded={open}
+              onClick={() => toggle(path)}
+              onContextMenu={menu}
+            >
               <Icon name="next" size={14} />
               <span className="cut">{name}</span>
             </button>

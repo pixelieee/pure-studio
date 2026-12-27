@@ -45,6 +45,31 @@ test("the messages: the latest on top, an instruction as its part, all of it on 
   await app.see(".member", "parser");
 });
 
+test("the members and the messages each stay where they were scrolled to", async () => {
+  const list = "document.querySelector('.people')";
+  const to = async (px) => {
+    await app.run(`${list}.scrollTop = ${px}`);
+    // It is kept as the scrolling is told, which is with the next frame.
+    await app.run("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  };
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 560, deviceScaleFactor: 1, mobile: false });
+  try {
+    await app.see(".member", "parser");
+    await to(30);
+    await app.click(".lists button", "消息");
+    await app.see(".message");
+    await app.is(`${list}.scrollTop`, 0);
+    await to(80);
+    await app.click(".lists button", "成员");
+    await app.is(`${list}.scrollTop`, 30);
+    await app.click(".lists button", "消息");
+    await app.is(`${list}.scrollTop`, 80);
+  } finally {
+    await app.click(".lists button", "成员");
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+});
+
 test("with all the room the drawing says what everyone does, and the messages stand beside it instead of the list", async () => {
   await app.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await app.click(".widen");

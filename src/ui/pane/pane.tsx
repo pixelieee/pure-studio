@@ -43,18 +43,21 @@ function Shows({ tab, state, task }: { tab: Tab; state: State; task: Task }): Re
     case "web":
       return <Web id={tab.id} now={tab.now} />;
     case "crew":
-      return <Crew task={task} picked={state.worker} />;
+      return <Crew task={task} picked={state.worker} place={placeIn(task, tab)} />;
     case "file":
       return <Read task={task} path={tab.path} />;
   }
 }
+
+/** The name of a tab in the whole window, for what is kept of it. */
+const placeIn = (task: Task, tab: Tab): string => `${task.id} ${idOf(tab)}`;
 
 /** What a tab shows. Behind another one it is out of sight and is not drawn again until it comes back. */
 const Sheet = memo(
   function Sheet({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; task: Task }): ReactNode {
     const id = idOf(tab);
     const box = useRef<HTMLDivElement>(null);
-    const moved = usePlace(box, `${task.id} ${id}`, on);
+    const moved = usePlace(box, placeIn(task, tab), on);
     return (
       <div
         ref={box}

@@ -120,6 +120,35 @@ test("a file named in a step opens in the pane, in a tab of its own, and leads t
   await app.gone(".review");
 });
 
+test("the tree opens at the file it was left at, also when others came above it", async () => {
+  for (let i = 10; i < 90; i++) fs.writeFileSync(path.join(project, `t${i}.txt`), "");
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
+  const first = `(() => {
+    const top = document.querySelector(".tree").getBoundingClientRect().top;
+    return [...document.querySelectorAll(".tree .leaf")].find((e) => e.getBoundingClientRect().bottom > top + 1)?.textContent;
+  })()`;
+  try {
+    await own.type("hello");
+    await own.key("Enter");
+    await own.see(".prose");
+    await own.click("header .changes");
+    await own.tab("文件");
+    await own.see(".leaf", "t89.txt");
+    await own.run("[...document.querySelectorAll('.leaf')].find((e) => e.textContent === 't40.txt').scrollIntoView()");
+    await own.run("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+    await own.is(first, "t40.txt");
+    await own.click("header .changes");
+    await own.gone(".tree");
+    for (const n of [1, 2, 3]) fs.writeFileSync(path.join(project, `a${n}.txt`), "");
+    await own.click("header .changes");
+    await own.see(".leaf", "a3.txt");
+    await own.is(first, "t40.txt");
+  } finally {
+    await own.close();
+    for (const f of fs.readdirSync(project).filter((f) => /^[at]\d+\.txt$/.test(f))) fs.rmSync(path.join(project, f));
+  }
+});
+
 test("beside the open pane the message box keeps all of its row inside", async () => {
   const sizes = "[document.querySelector('.say'), document.querySelector('.send')].map(e => Math.round(e.getBoundingClientRect().right))";
   for (const width of [1280, 1040]) {
