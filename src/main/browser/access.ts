@@ -4,7 +4,6 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { OWN_SERVER, type PageTool } from "../../shared/browser.ts";
 import type { Runs, ToolServer } from "./server.ts";
 
 /** What one process is started with, and what is to be done once it is gone. */
@@ -14,50 +13,69 @@ export interface Given {
   end(): void;
 }
 
-/** To look at a page is part of making a plan, so pure is to ask about it then and not to refuse it. A pure that does not know this refuses. */
-const IN_PLAN: PageTool[] = ["browser_open"];
+/** One server of this app, as pure is told of it. */
+export interface Own {
+  name: string;
+  server: ToolServer;
+  /** A client of a task's process has come. */
+  begin: (task: string) => Runs;
+  /** `readOnly`: what changes something is asked about by pure, as with any tool. `all`: the app asks the user itself. */
+  autoApprove: "readOnly" | "all";
+  /** Tools that pure is to ask about while a plan is made, and not to refuse. A pure that does not know this refuses. */
+  askInPlan?: readonly string[];
+  /** Whether a process that starts now is to have it; always, when this is absent. */
+  on?: () => boolean;
+}
 
 export class Access {
   private readonly dir: string;
-  private readonly server: ToolServer;
-  private readonly begin: (task: string) => Runs;
+  private readonly own: readonly Own[];
 
-  /** `dir` is this run's own. `begin`: a client of a task's process has come. */
-  constructor(dir: string, server: ToolServer, begin: (task: string) => Runs) {
+  /** `dir` is this run's own. */
+  constructor(dir: string, own: readonly Own[]) {
     this.dir = dir;
-    this.server = server;
-    this.begin = begin;
+    this.own = own;
   }
 
   /** Null when it can't be: a task does its work without these tools too. */
   give = (task: string): Given | null => {
-    const entry = this.server.admit(() => this.begin(task));
-    if (!entry) return null;
+    const entries = this.own.flatMap((own) => {
+      const entry = own.on?.() === false ? null : own.server.admit(() => own.begin(task));
+      return entry ? [{ ...own, entry }] : [];
+    });
+    if (!entries.length) return null;
     const file = path.join(this.dir, `${randomBytes(8).toString("hex")}.json`);
-    const declared = {
-      type: "http",
-      url: entry.url,
-      headers: { Authorization: `Bearer ${entry.secret}` },
-      // What only looks at a page runs unasked, also while a plan is made; all else asks as any tool does.
-      autoApprove: "readOnly",
-      askInPlan: IN_PLAN,
-      // Known to the model from the start: one that has to look for them first looks elsewhere.
-      exposure: "direct",
-      protocol: "legacy",
-      // The user may be asked during a call. All else has an end of its own (tools.ts).
-      timeouts: { connectSec: 5, listSec: 5, callSec: 3600 },
+    const mcpServers = Object.fromEntries(
+      entries.map(({ name, entry, autoApprove, askInPlan }) => [
+        name,
+        {
+          type: "http",
+          url: entry.url,
+          headers: { Authorization: `Bearer ${entry.secret}` },
+          autoApprove,
+          ...(askInPlan && { askInPlan }),
+          // Known to the model from the start: one that has to look for them first looks elsewhere.
+          exposure: "direct",
+          protocol: "legacy",
+          // The user may be asked during a call, and this is as long as pure waits. All else has an end of its own.
+          timeouts: { connectSec: 5, listSec: 5, callSec: 3600 },
+        },
+      ]),
+    );
+    const end = () => {
+      for (const { entry } of entries) entry.end();
     };
     try {
       fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-      fs.writeFileSync(file, JSON.stringify({ mcpServers: { [OWN_SERVER]: declared } }), { mode: 0o600, flag: "wx" });
+      fs.writeFileSync(file, JSON.stringify({ mcpServers }), { mode: 0o600, flag: "wx" });
     } catch {
-      entry.end();
+      end();
       return null;
     }
     return {
       flag: ["--mcp-config", file],
       end: () => {
-        entry.end();
+        end();
         fs.rmSync(file, { force: true });
       },
     };

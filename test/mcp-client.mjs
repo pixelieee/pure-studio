@@ -1,9 +1,10 @@
 // Calls the tools of the app as an agent does, by the file of its `--mcp-config`.
 import fs from "node:fs";
 
-/** One client. `say` sends a message and gives the answer; `use` runs a tool and gives its text, or throws what it says. */
-export async function clientOf(file) {
-  const [{ url, headers }] = Object.values(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers);
+/** One client. `say` sends a message and gives the answer; `use` runs a tool and gives its text, or throws what it says. `server`: not the first. */
+export async function clientOf(file, server) {
+  const { mcpServers } = JSON.parse(fs.readFileSync(file, "utf8"));
+  const { url, headers } = server ? mcpServers[server] : Object.values(mcpServers)[0];
   let session = {};
   let id = 0;
   const say = async (method, params, more = {}) =>

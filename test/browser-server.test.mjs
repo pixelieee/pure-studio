@@ -16,7 +16,7 @@ const server = new ToolServer(TOOLS, 50);
 const clients = [];
 let stuck;
 let goesOn;
-const access = new Access(dir, server, (task) => {
+const begin = (task) => {
   const calls = [];
   clients.push({ task, calls });
   return async (name, input, signal) => {
@@ -34,7 +34,9 @@ const access = new Access(dir, server, (task) => {
     if (input.url === "bad") throw new Error("no such place");
     return [{ type: "text", text: `${task} ${name}` }];
   };
-});
+};
+const own = (name, more) => ({ name, server, begin, autoApprove: "readOnly", ...more });
+const access = new Access(dir, [own("pages")]);
 assert.equal(access.give("early"), null, "nothing is given before it listens");
 await server.listen();
 after(() => {
@@ -131,6 +133,32 @@ test("once the process is gone, its secret is worth nothing, its file is gone an
   assert.equal((await client.say("ping")).status, 401);
   assert.equal((await (await clientOf(other.flag[1])).say("ping")).status, 200);
   other.end();
+});
+
+test("a process is told of each server that listens and is switched on, with what each declares and a secret for each", async () => {
+  let on = false;
+  const two = new Access(dir, [
+    own("pages", { askInPlan: ["browser_open"], on: () => on }),
+    own("more", { autoApprove: "all" }),
+    own("deaf", { server: new ToolServer(TOOLS) }),
+  ]);
+  const toldTo = ({ flag }) => JSON.parse(fs.readFileSync(flag[1], "utf8")).mcpServers;
+  const without = two.give("f");
+  assert.deepEqual(Object.keys(toldTo(without)), ["more"]);
+  without.end();
+  on = true;
+  const given = two.give("f");
+  const { pages, more, ...rest } = toldTo(given);
+  assert.deepEqual(rest, {});
+  assert.deepEqual(
+    [pages.autoApprove, pages.askInPlan, more.autoApprove, more.askInPlan],
+    ["readOnly", ["browser_open"], "all", undefined],
+  );
+  assert.notEqual(pages.headers.Authorization, more.headers.Authorization);
+  const client = await clientOf(given.flag[1], "more");
+  assert.equal(await client.use("browser_read"), "f browser_read");
+  given.end();
+  assert.equal((await client.say("ping")).status, 401);
 });
 
 test("a call that is taken back ends", async () => {
