@@ -9,6 +9,8 @@ export type Lang = "system" | "zh" | "en";
 /** How large everything in the window is drawn; 1 is the size it was made for. */
 export const SIZES = [0.9, 1, 1.1, 1.25] as const;
 export type Size = (typeof SIZES)[number];
+/** How large code can be, in px; it was made for 12.5. */
+export const CODE_SIZES = [11, 12, 12.5, 13, 14, 15, 16] as const;
 /** How wide the sidebar can be, in px, and how wide it is at first. */
 export const SIDE = { least: 220, usual: 264, most: 400 } as const;
 /** Why the user is told about a task: it needs them, or it is over. */
@@ -32,8 +34,11 @@ export interface Settings {
   size: Size;
   /** The font of code and terminals; "" for the app's own. */
   codeFont: string;
-  /** The palette of code; "" is the app's own. */
+  /** How large code and terminals are, in px. */
+  codeSize: (typeof CODE_SIZES)[number];
+  /** The palette of code by day, and at night; "" is the app's own. */
   codeColours: string;
+  nightColours: string;
   /** The chords the user gave to shortcuts, by their ids (ui/keys.ts); "" for one that has none any more. */
   keys: Record<string, string>;
   /** The models used last ("service/id"), the latest first, each with how hard it thought. */

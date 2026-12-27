@@ -14,5 +14,8 @@ export const CALLED: Record<Palette, string | { word: Word }> = {
   mono: { word: "黑白" },
 };
 
+/** Its name in css/colours.css, where each has colours for the day and for the night. */
+export const sheetOf = (palette: Palette, night: boolean): string => (night ? `${palette}-night` : palette);
+
 /** The one with this name; the app's own for a name that is none. */
 export const paletteOf = (name: string): Palette => PALETTES.find((p) => p === name) ?? "pure";

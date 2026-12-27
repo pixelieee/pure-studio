@@ -104,18 +104,18 @@ test("code and a terminal that is open already take the font that is picked, one
   await app.key(",", 2);
   // Every computer that runs this has one of them, with the app's own there are two rows at least.
   await app.click('.setting .pick[aria-label="代码字体"]');
-  // It is drawn with the one that the user is at, before that one is taken.
+  // The last entry is for one that is typed. It is drawn with the one that the user is at, before that one is taken.
   await app.see(".menu:popover-open .entry");
-  const sample = "getComputedStyle(document.querySelector('.sample pre')).fontFamily.replaceAll('\"', '').split(',')[0]";
+  const sample = "getComputedStyle(document.querySelector('.sample')).fontFamily.replaceAll('\"', '').split(',')[0]";
   const last = await app.run(
-    "(e => (e.focus(), e.textContent.trim()))([...document.querySelectorAll('.menu:popover-open .entry')].at(-1))",
+    "(e => (e.focus(), e.textContent.trim()))([...document.querySelectorAll('.menu:popover-open .entry')].at(-2))",
   );
   await app.is(sample, last);
   await app.key("Escape");
   await app.is(sample, "Geist Mono");
   await app.click('.setting .pick[aria-label="代码字体"]');
   await app.see(".menu:popover-open .entry");
-  await app.run("[...document.querySelectorAll('.menu:popover-open .entry')].at(-1).click()");
+  await app.run("[...document.querySelectorAll('.menu:popover-open .entry')].at(-2).click()");
   await app.until("a font", () => app.settings().codeFont);
   const { codeFont } = app.settings();
   // The sample under the choice is drawn with it at once.

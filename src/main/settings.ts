@@ -1,7 +1,7 @@
 // The app's own settings file: read with every field checked, written whole and then swapped in.
 import fs from "node:fs";
 import path from "node:path";
-import { type Settings, SIDE, SIZES } from "../shared/bridge.ts";
+import { CODE_SIZES, type Settings, SIDE, SIZES } from "../shared/bridge.ts";
 import type { Effort } from "../shared/protocol.ts";
 
 const DEFAULTS: Settings = {
@@ -15,7 +15,9 @@ const DEFAULTS: Settings = {
   pinned: [],
   size: 1,
   codeFont: "",
+  codeSize: 12.5,
   codeColours: "",
+  nightColours: "",
   keys: {},
   models: [],
   sideWidth: SIDE.usual,
@@ -66,6 +68,8 @@ const modelsOf = (all: unknown): Settings["models"] =>
     .slice(0, MODELS)
     .map(({ model, effort }) => ({ model, ...(LEVELS.includes(effort) && { effort }) }));
 
+const paletteIn = (v: unknown): string => (typeof v === "string" && /^[a-z]{1,20}$/.test(v) ? v : "");
+
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
@@ -84,7 +88,10 @@ export function checkSettings(v: unknown): Settings {
     archived: ids(o.archived),
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
-    codeColours: typeof o.codeColours === "string" && /^[a-z]{1,20}$/.test(o.codeColours) ? o.codeColours : DEFAULTS.codeColours,
+    codeSize: one(o.codeSize, CODE_SIZES, DEFAULTS.codeSize),
+    codeColours: paletteIn(o.codeColours),
+    // One was for both once.
+    nightColours: paletteIn(o.nightColours ?? o.codeColours),
     codeFont: typeof o.codeFont === "string" ? o.codeFont.slice(0, 100) : DEFAULTS.codeFont,
     keys: keysOf(o.keys),
     models: modelsOf(o.models),

@@ -3,7 +3,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { isTerminalKey } from "../keys.ts";
-import { codeFamily } from "../parts/code-font.ts";
+import { codeFamily, codeSize } from "../parts/code-font.ts";
 import { copyText } from "../parts/copy.ts";
 import { linksOf } from "./links.ts";
 
@@ -81,7 +81,7 @@ async function start(shell: string, project: string, s: Screen): Promise<void> {
 
 function make(shell: string, project: string, words: Words): Screen {
   const terminal = new Terminal({
-    fontSize: 12.5,
+    fontSize: codeSize(),
     lineHeight: 1.3,
     scrollback: LINES_KEPT,
     cursorStyle: "bar",
@@ -135,7 +135,7 @@ export async function showScreen(
   shown: (focus: () => void) => void,
 ): Promise<() => void> {
   // The size of a cell is measured once, so the font has to be there.
-  await document.fonts.load(`12.5px ${codeFamily()}`);
+  await document.fonts.load(`${codeSize()}px ${codeFamily()}`);
   if (!box.isConnected) return () => {};
   const known = screens.get(shell);
   const s = known ?? make(shell, project, words);
@@ -143,6 +143,7 @@ export async function showScreen(
   screens.set(shell, s);
   // It may be another one since it was shown last.
   s.terminal.options.fontFamily = codeFamily();
+  s.terminal.options.fontSize = codeSize();
   box.append(s.place);
   if (!known) s.terminal.open(s.place);
   s.fit.fit();

@@ -244,20 +244,34 @@
 .setting > .mark {
   margin-right: 12px;
 }
-/* What the chosen font looks like, right under its choice. */
+/* What code looks like by day and at night, each under its palette. */
+.palettes {
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.palettes > span {
+  grid-column: 1 / -1;
+}
+.hours {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink2);
+}
 .sample {
-  margin-bottom: 16px;
-  padding: 12px 14px;
+  margin-top: 6px;
+  padding: 8px 0;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--hov);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--soft);
 }
-.sample + .setting {
-  border-top: 1px solid var(--soft);
-}
-/* So that the card ends below the sample's margin, not at its edge. */
-.card:has(> .sample) {
-  display: flow-root;
+.setting > .other-font {
+  width: 220px;
+  height: 32px;
 }
 /* A field over a list, and what can be done with all of it. */
 .over-list {

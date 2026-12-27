@@ -122,6 +122,16 @@ test("no text takes long, whatever stands in it", () => {
 test("the colours of every palette can be read, day and night, also on lines that were added or removed", () => {
   const css = fs.readFileSync(path.join(import.meta.dirname, "../src/ui/css/colours.css"), "utf8");
   const [day, night] = css.split("@media (prefers-color-scheme: dark)");
+  // What a sample shows for the other time of day is what is there at that time.
+  for (const [of, sheet] of [
+    ["by-day", day],
+    ["by-night", night],
+  ])
+    for (const [, name, value] of new RegExp(`\\.${of} \\{([^}]+)\\}`).exec(day)[1].matchAll(/--([\w-]+): ([^;]+);/g))
+      assert.equal(new RegExp(`--${name}: ([^;]+);`).exec(sheet)[1], value, `${name} ${of}`);
+  const own = / {2}:root \{([^}]+)\}/.exec(night)[1];
+  for (const [, name, value] of /\[data-code="pure-night"\] \{([^}]+)\}/.exec(day)[1].matchAll(/--([\w-]+): ([^;]+);/g))
+    assert.equal(new RegExp(`--${name}: ([^;]+);`).exec(own)?.[1], value, `${name}, before a palette is known`);
   const colour = (sheet, name, within = sheet) => {
     const value = new RegExp(`--${name}: ([^;]+);`).exec(within)[1];
     if (value.startsWith("var(--")) return colour(sheet, value.slice(6, -1));
@@ -138,7 +148,8 @@ test("the colours of every palette can be read, day and night, also on lines tha
     const page = colour(sheet, "bg");
     const grounds = [page, colour(sheet, "up")].flatMap((g) => [g, over(colour(sheet, "add"), g), over(colour(sheet, "del"), g)]);
     for (const palette of PALETTES) {
-      const own = new RegExp(`\\[data-code="${palette}"\\] \\{([^}]+)\\}`).exec(sheet)[1];
+      const name = sheet === day ? palette : `${palette}-night`;
+      const own = new RegExp(`\\[data-code="${name}"\\] \\{([^}]+)\\}`).exec(day)[1];
       for (const kind of KINDS)
         for (const ground of grounds) {
           const [a, b] = [light(colour(sheet, `code-${kind}`, own)), light(ground)].sort((x, y) => y - x);

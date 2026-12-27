@@ -41,7 +41,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ink2);
-  font: 400 12.5px / 20px var(--mono);
+  font: 400 var(--codesize) / var(--codeline) var(--mono);
 }
 .deal .doing {
   display: flex;

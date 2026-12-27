@@ -15,6 +15,8 @@
   /* The Chinese is what the design was drawn with: Windows has it, and it goes with Geist. */
   --text: Geist, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   --code: "Geist Mono";
+  --codesize: 12.5px;
+  --codeline: 20px;
   --mono: var(--code), "Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
   --shell: #f7f7f8;
   --bg: #fff;
@@ -138,6 +140,73 @@
   --code-name: var(--ink);
   --code-note: var(--ink3);
 }
+/* The same at night. An element says which it is drawn with, so that a sample shows the one for the other time of day. */
+[data-code="pure-night"] {
+  --code-word: #cfa6ea;
+  --code-string: #86cdd6;
+  --code-number: #e6bd7f;
+  --code-name: #93c0f2;
+  --code-note: #9b9ba2;
+}
+[data-code="github-night"] {
+  --code-word: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-name: #d2a8ff;
+  --code-note: #979ea7;
+}
+[data-code="one-night"] {
+  --code-word: #ca82df;
+  --code-string: #98c379;
+  --code-number: #d19a66;
+  --code-name: #61afef;
+  --code-note: #989eab;
+}
+[data-code="catppuccin-night"] {
+  --code-word: #cba6f7;
+  --code-string: #a6e3a1;
+  --code-number: #fab387;
+  --code-name: #89b4fa;
+  --code-note: #989eb5;
+}
+[data-code="solarized-night"] {
+  --code-word: #96a724;
+  --code-string: #45ada5;
+  --code-number: #e37dae;
+  --code-name: #57a5dc;
+  --code-note: #91a0a2;
+}
+[data-code="mono-night"] {
+  --code-word: var(--ink);
+  --code-string: var(--ink2);
+  --code-number: var(--ink2);
+  --code-name: var(--ink);
+  --code-note: var(--ink3);
+}
+.by-day {
+  color-scheme: light;
+  --bg: #fff;
+  --up: #f7f7f8;
+  --ink: #17171a;
+  --ink2: #47474c;
+  --ink3: #67676d;
+  --add: rgba(40, 160, 90, 0.11);
+  --del: rgba(220, 60, 50, 0.09);
+  --addbar: #4bb07a;
+  --delbar: #dd7a72;
+}
+.by-night {
+  color-scheme: dark;
+  --bg: #131315;
+  --up: #1f1f22;
+  --ink: #f3f3f4;
+  --ink2: #c8c8cc;
+  --ink3: #9b9ba2;
+  --add: rgba(70, 210, 130, 0.14);
+  --del: rgba(255, 95, 90, 0.15);
+  --addbar: #46b878;
+  --delbar: #dc5b55;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -195,48 +264,10 @@
     --weight: 350;
     --mid: 480;
     --big: 580;
-  }
-  :root,
-  [data-code="pure"] {
     --code-word: #cfa6ea;
     --code-string: #86cdd6;
     --code-number: #e6bd7f;
     --code-name: #93c0f2;
     --code-note: #9b9ba2;
-  }
-  [data-code="github"] {
-    --code-word: #ff7b72;
-    --code-string: #a5d6ff;
-    --code-number: #79c0ff;
-    --code-name: #d2a8ff;
-    --code-note: #979ea7;
-  }
-  [data-code="one"] {
-    --code-word: #ca82df;
-    --code-string: #98c379;
-    --code-number: #d19a66;
-    --code-name: #61afef;
-    --code-note: #989eab;
-  }
-  [data-code="catppuccin"] {
-    --code-word: #cba6f7;
-    --code-string: #a6e3a1;
-    --code-number: #fab387;
-    --code-name: #89b4fa;
-    --code-note: #989eb5;
-  }
-  [data-code="solarized"] {
-    --code-word: #96a724;
-    --code-string: #45ada5;
-    --code-number: #e37dae;
-    --code-name: #57a5dc;
-    --code-note: #91a0a2;
-  }
-  [data-code="mono"] {
-    --code-word: var(--ink);
-    --code-string: var(--ink2);
-    --code-number: var(--ink2);
-    --code-name: var(--ink);
-    --code-note: var(--ink3);
   }
 }

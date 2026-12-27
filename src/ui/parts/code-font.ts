@@ -23,17 +23,21 @@ const KNOWN = [
 const PROBE = "mmWil10@#编";
 
 let found: string[] | undefined;
+let ruler: CanvasRenderingContext2D | undefined;
 
-/** Those of the known fonts that are installed. A font that is missing is drawn, and so measured, as the one after it. */
+function wide(font: string): number {
+  ruler ??= document.createElement("canvas").getContext("2d")!;
+  ruler.font = `72px ${font}`;
+  return ruler.measureText(PROBE).width;
+}
+
+/** Whether a font is installed. One that is missing is drawn, and so measured, as the one after it. */
+export const hasFont = (name: string): boolean =>
+  ["serif", "sans-serif"].every((other) => wide(`${JSON.stringify(name)}, ${other}`) !== wide(other));
+
+/** Those of the known fonts that are installed. */
 export function codeFonts(): string[] {
-  if (found) return found;
-  const ruler = document.createElement("canvas").getContext("2d")!;
-  const wide = (font: string): number => {
-    ruler.font = `72px ${font}`;
-    return ruler.measureText(PROBE).width;
-  };
-  const without = { serif: wide("serif"), "sans-serif": wide("sans-serif") };
-  found = KNOWN.filter((name) => Object.entries(without).every(([other, width]) => wide(`"${name}", ${other}`) !== width));
+  found ??= KNOWN.filter(hasFont);
   return found;
 }
 
@@ -46,12 +50,19 @@ export const familyOf = (name: string): { fontFamily: string } => ({
 export const drawnWith = (name: string): CSSProperties =>
   ({ "--mono": `${JSON.stringify(name || "Geist Mono")}, ${codeFamily()}` }) as CSSProperties;
 
-/** Draw code with this font from now on; "" is the app's own. What the font lacks comes from the usual ones. */
-export function drawCodeWith(name: string): void {
+/** Lines stand this much apart for each px of a letter. */
+const APART = 1.6;
+
+/** Draw code with this font from now on, and so large; "" is the app's own. What the font lacks comes from the usual ones. */
+export function drawCodeWith(name: string, size: number): void {
   const root = document.documentElement;
+  root.style.setProperty("--codesize", `${size}px`);
+  root.style.setProperty("--codeline", `${Math.round(size * APART)}px`);
   if (name) root.style.setProperty("--code", JSON.stringify(name));
   else root.style.removeProperty("--code");
 }
 
 /** The fonts for code, as they are now, the first one first. */
 export const codeFamily = (): string => getComputedStyle(document.documentElement).getPropertyValue("--mono").trim();
+/** How large it is, in px. */
+export const codeSize = (): number => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--codesize"));

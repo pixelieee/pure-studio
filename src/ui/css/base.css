@@ -85,7 +85,7 @@ pre,
 .count,
 .tally,
 .lines {
-  font: 400 12.5px / 20px var(--mono);
+  font: 400 var(--codesize) / var(--codeline) var(--mono);
 }
 /* A text that is quoted looks the same wherever it stands. What the app shows a list of is in a line instead (.boxed). */
 .slab {

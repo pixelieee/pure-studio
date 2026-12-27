@@ -20,7 +20,7 @@ import { hintOf, press } from "./keys.ts";
 import { Overview } from "./overview/overview.tsx";
 import { SidePane } from "./pane/pane.tsx";
 import { PaneEdge } from "./pane/pane-edge.tsx";
-import { paletteOf } from "./parts/code-colours.ts";
+import { paletteOf, sheetOf } from "./parts/code-colours.ts";
 import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
@@ -259,11 +259,18 @@ function App(): ReactNode {
   }, [lang]);
   const codeFont = state.boot?.settings.codeFont ?? "";
   // Before the terminals look which font it is.
-  useLayoutEffect(() => drawCodeWith(codeFont), [codeFont]);
-  const palette = paletteOf(state.boot?.settings.codeColours ?? "");
+  const codeSize = state.boot?.settings.codeSize ?? 12.5;
+  useLayoutEffect(() => drawCodeWith(codeFont, codeSize), [codeFont, codeSize]);
+  const { codeColours = "", nightColours = "" } = state.boot?.settings ?? {};
   useLayoutEffect(() => {
-    document.documentElement.dataset.code = palette;
-  }, [palette]);
+    const night = matchMedia("(prefers-color-scheme: dark)");
+    const draw = () => {
+      document.documentElement.dataset.code = sheetOf(paletteOf(night.matches ? nightColours : codeColours), night.matches);
+    };
+    draw();
+    night.addEventListener("change", draw);
+    return () => night.removeEventListener("change", draw);
+  }, [codeColours, nightColours]);
   useEffect(() => {
     const root = document.documentElement;
     // The ring around what has the focus is for who walks with Tab, until the mouse is used again.

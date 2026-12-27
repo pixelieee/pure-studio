@@ -1,15 +1,13 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
 import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
-import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
-import { CALLED, PALETTES, type Palette, paletteOf } from "../parts/code-colours.ts";
-import { codeFonts, drawnWith, familyOf } from "../parts/code-font.ts";
 import { textOf } from "../parts/press.ts";
 import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
+import { CodeLook } from "./code-look.tsx";
 import { SavedLogins } from "./logins.tsx";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
@@ -38,12 +36,6 @@ const PROPOSALS: [Proposal, Word][] = [
   ["tidy", "改动提交后归档"],
   ["long", "对话变长时新开任务"],
 ];
-
-/** Has what tells one font for code from another: signs that look alike, arrows, and Chinese beside Latin. */
-const SAMPLE = `// 0O 1lI 你好
-const total = items
-  .filter((i) => i.price >= 10 && i.kind !== "gift")
-  .reduce((sum, i) => sum + i.price, 0);`;
 
 /** What the web pages have kept, and a way to be rid of it. */
 function PageData(): ReactNode {
@@ -91,11 +83,7 @@ function PageData(): ReactNode {
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
-  /** The font that the user is at in the menu. */
-  const [tried, setTried] = useState<string | null>(null);
-  /** The same for the palette of code. */
-  const [tint, setTint] = useState<Palette | null>(null);
-  const { theme, lang, size, codeFont, codeColours, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
+  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
     <>
@@ -108,33 +96,7 @@ export function General({ state }: { state: State }): ReactNode {
         />
         <Choice name={t("主题")} value={theme} options={said(THEMES)} pick={(v) => save({ theme: v })} />
         <Choice name={t("界面大小")} value={size} options={said(SIZES)} pick={(v) => save({ size: v })} />
-        <Choice
-          name={t("代码字体")}
-          value={codeFonts().includes(codeFont) ? codeFont : ""}
-          options={[["", "Geist Mono"], ...codeFonts().map((f): [string, string] => [f, f])]}
-          pick={(v) => save({ codeFont: v })}
-          drawn={familyOf}
-          near={setTried}
-        />
-        <Choice
-          name={t("代码配色")}
-          value={paletteOf(codeColours)}
-          options={PALETTES.map((p) => {
-            const called = CALLED[p];
-            return [p, typeof called === "string" ? called : t(called.word)];
-          })}
-          pick={(v) => save({ codeColours: v })}
-          near={setTint}
-        />
-        <div
-          className="sample"
-          role="img"
-          aria-label={t("代码示例")}
-          data-code={tint ?? undefined}
-          style={tried === null ? undefined : drawnWith(tried)}
-        >
-          <Code text={SAMPLE} lang="ts" />
-        </div>
+        <CodeLook settings={settings} />
       </Group>
       <Group title={t("消息")}>
         <Choice name={t("发送用")} value={enter} options={ENTER} pick={(v) => save({ enter: v })} />
