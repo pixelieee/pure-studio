@@ -24,7 +24,7 @@ export async function reread(project: string): Promise<void> {
     ...again.map(async ({ id }) => {
       const first = await firstMark(id);
       if (!first) return;
-      const files = await window.studio.changes(project, first);
+      const { files } = await window.studio.changes(project, first);
       change(id, (t) => ({ ...t, files }));
     }),
   ]);
@@ -34,9 +34,9 @@ export async function reread(project: string): Promise<void> {
 export async function count({ id, project }: Task): Promise<void> {
   const first = await firstMark(id);
   if (!first) return;
-  const files = await window.studio.changes(project, first).catch(() => null);
+  const seen = await window.studio.changes(project, first).catch(() => null);
   // A turn that has ended in the meantime has counted for itself.
-  if (files && taskOf(id)?.thread.running) change(id, (t) => ({ ...t, files }));
+  if (seen && taskOf(id)?.thread.running) change(id, (t) => ({ ...t, files: seen.files }));
 }
 
 /** Open the changes. */
@@ -80,10 +80,10 @@ export async function load(task: Task, of = ofTask(task)): Promise<void> {
   if (!state.review && of === "task" && task.files && state.open === id && !state.settings) set({ review: { of, files: task.files } });
   const since = of === "task" ? await marks.get(id)?.first : undefined;
   try {
-    const files = await window.studio.changes(project, since);
-    if (mine === loads && state.open === id && !state.settings) set({ review: { of, files } });
+    const seen = await window.studio.changes(project, since);
+    if (mine === loads && state.open === id && !state.settings) set({ review: { of, ...seen } });
   } catch (e) {
-    if (mine === loads && state.open === id) set({ review: { of, files: [] }, trouble: reason(e) });
+    if (mine === loads && state.open === id) set({ review: { of, files: [], trouble: reason(e) } });
   }
   if (mine === loads) reading = "";
   void suggest(id); // a commit in the pane reads the changes again

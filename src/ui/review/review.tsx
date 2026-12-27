@@ -4,6 +4,7 @@ import type { AboutCommit, FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
 import { useKept } from "../pane/kept.ts";
+import { Broken } from "../parts/broken.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -238,6 +239,38 @@ const Soon = (): ReactNode => (
   </div>
 );
 
+/** Git could not say what changed. It is asked again on a click, when the user has put it right. */
+function Unread({ pane, why }: { pane: Pane; why: string }): ReactNode {
+  const { t } = useWords();
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    await review(pane.of);
+    setBusy(false);
+  };
+  return (
+    <Broken says={t("读不到改动")} detail={why} covered>
+      <div className="remedies">
+        <button type="button" disabled={busy} onClick={() => void again()}>
+          {t("重试")}
+        </button>
+      </div>
+    </Broken>
+  );
+}
+
+/** Below the files: that there are none, or more than are shown. */
+function Rest({ files, more, bare }: Pane): ReactNode {
+  const { t, lang } = useWords();
+  if (more)
+    return (
+      <p className="none">
+        {lang === "zh" ? `还有 ${more} 个新文件没有显示` : `${more} more new ${more === 1 ? "file is" : "files are"} not shown`}
+      </p>
+    );
+  return files.length ? null : <p className="none">{t(bare ? "这个文件夹没有使用 git，无法显示改动" : "没有改动")}</p>;
+}
+
 /**
  * `both`: the task's own changes are known, so there is something to choose. `pane` is null until git has answered.
  * `still`: no task works in the project, so its files may be changed.
@@ -309,7 +342,7 @@ export function Review({
             undo={free && !f.committed ? ask : null}
           />
         ))}
-        {!pane.files.length && !left.length && <p className="none">{t("没有改动")}</p>}
+        {pane.trouble !== undefined ? <Unread pane={pane} why={pane.trouble} /> : !left.length && <Rest {...pane} />}
       </div>
       <Foot
         task={task}

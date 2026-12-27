@@ -47,7 +47,11 @@ export async function suggest(id: string): Promise<void> {
   if (!wanted || !allowed(before)) return;
   // Nothing is asked of git for a task that changed nothing.
   const first = wanted.tidy && before.files?.length ? await firstMark(id) : "";
-  const ask = (since?: string) => window.studio.changes(before.project, since).catch(() => null);
+  const ask = (since?: string) =>
+    window.studio.changes(before.project, since).then(
+      (seen) => seen.files,
+      () => null,
+    );
   // What it changed is read again: undone is not committed.
   const [mine, open] = first ? await Promise.all([ask(first), ask()]) : [null, null];
   const task = taskOf(id); // it may have gone on meanwhile

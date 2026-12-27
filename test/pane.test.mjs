@@ -53,7 +53,7 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   await app.gone(".review");
   await app.click("nav .row", "which pane");
   await app.is(tabs, "文件,改动*");
-  await app.see(".files .none", "没有改动");
+  await app.see(".files .none", "没有使用 git");
   await app.click("header .changes[aria-pressed=true]");
   await app.gone(".review");
   await app.click("header .changes");

@@ -1,10 +1,9 @@
 // A task that went wrong: what happened in a plain sentence, the original words for who wants them, and what can be done.
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Models } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
-import { Icon } from "../parts/icons.tsx";
+import { Broken } from "../parts/broken.tsx";
 import { Menu } from "../parts/menu.tsx";
-import { Motion } from "../parts/motion.tsx";
 import { again, canGoOn, goOn } from "../state/messages.ts";
 import { compact, loadModels } from "../state/settings.ts";
 import { front, type State, type Task, useStore } from "../state/state.ts";
@@ -31,30 +30,14 @@ const headOf = ({ note, detail }: Note): Word => {
 /** `note` is a failure of the model service or of the agent's process. */
 export function Failure({ note }: { note: Note }): ReactNode {
   const { t } = useWords();
-  const [open, setOpen] = useState(false);
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
   const folder = note.detail.startsWith(NO_FOLDER) && note.detail.slice(NO_FOLDER.length);
   // What a process leaves behind is for who mends it; the words of a service say what to do.
   const covered = !folder && !!note.detail && (!!cause || ofProcess(note));
   return (
-    <div className="failure">
-      <div className="wrong">
-        <p className="note bad" role="alert">
-          <Icon name="alert" size={15} />
-          {t(cause?.says ?? headOf(note))}
-        </p>
-        <Remedies note={note} />
-        {covered && (
-          <button type="button" className="words" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t("详情")}
-          </button>
-        )}
-      </div>
-      {!covered && note.detail && <p className="original">{folder || note.detail}</p>}
-      <Motion on={open} kind="grow">
-        <p className="original mono">{note.detail}</p>
-      </Motion>
-    </div>
+    <Broken says={t(cause?.says ?? headOf(note))} detail={folder || note.detail} covered={covered}>
+      <Remedies note={note} />
+    </Broken>
   );
 }
 

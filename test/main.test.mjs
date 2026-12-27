@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { agentLaunch } from "../src/main/agent-launch.ts";
 import { AgentProcess } from "../src/main/agent-process.ts";
-import { changesOf, Snapshots } from "../src/main/changes.ts";
+import { changesOf, readChanges, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
 import { textMenu } from "../src/main/text-menu.ts";
 import { parseLine } from "../src/shared/protocol.ts";
@@ -146,7 +146,7 @@ test("changes: edited, new, deleted and binary files, with names as they are", a
   const dir = folder(t);
   const git = (...args) =>
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", ...args], { cwd: dir });
-  assert.deepEqual(await changesOf(dir), []);
+  assert.deepEqual(await readChanges(dir), { files: [], bare: true });
   git("init", "-q");
   fs.writeFileSync(path.join(dir, "a.txt"), "one\ntwo\n");
   fs.writeFileSync(path.join(dir, "gone.txt"), "x\n");
@@ -171,6 +171,20 @@ test("changes: edited, new, deleted and binary files, with names as they are", a
       ["新 文件.txt", 1, 0],
     ],
   );
+});
+
+test("changes that can't be read are not told as none, and new files that are left out are counted", async (t) => {
+  const dir = folder(t);
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir });
+  git("init", "-q");
+  git("commit", "-qm", "first", "--allow-empty");
+  const s = new Snapshots(folder(t));
+  const tree = await s.take(dir);
+  for (let i = 0; i < 203; i++) fs.writeFileSync(path.join(dir, `${i}.txt`), "x\n");
+  for (const seen of await Promise.all([readChanges(dir), s.read(dir, tree)])) assert.deepEqual([seen.files.length, seen.more], [200, 3]);
+  fs.writeFileSync(path.join(dir, ".git", "index"), "no index at all, but long enough to be one");
+  await assert.rejects(readChanges(dir), (e) => /index/.test(e.message));
+  await assert.rejects(s.read(dir, tree), (e) => /index/.test(e.message));
 });
 
 test("a snapshot tells what changed since, from what was there before, and leaves the repository alone", async (t) => {

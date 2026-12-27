@@ -310,3 +310,24 @@ test("the changes in view are committed with a message, and a hook that says no 
   assert.equal(git("show", "--name-status", "--format=", "HEAD"), "D\told.txt\nM\tsrc/cart.mjs\n");
   assert.equal(git("status", "--porcelain"), "?? new.txt\n"); // it was there before the task
 });
+
+test("changes that git can't read are not told as none: its words are there, and it is asked again", async () => {
+  const index = path.join(project, ".git/index");
+  const good = fs.readFileSync(index);
+  fs.writeFileSync(index, "no index at all, but long enough to be one");
+  try {
+    await app.key("D", 2 + 8);
+    await app.gone(".review");
+    await app.key("D", 2 + 8);
+    await app.see(".review .failure", "读不到改动");
+    await app.gone(".review .none");
+    await app.gone(".say .trouble");
+    await app.click(".review .failure .words", "详情");
+    await app.see(".review .original", "index");
+  } finally {
+    fs.writeFileSync(index, good);
+  }
+  await app.click(".review .remedies button", "重试");
+  await app.gone(".review .failure");
+  await app.see(".review .file, .review .none");
+});

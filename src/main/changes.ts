@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { FileChange, Shown } from "../shared/bridge.ts";
+import type { Changes, FileChange, Shown } from "../shared/bridge.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 
 /** New files shown at most, so a folder that is missing from .gitignore can't stall the pane. */
@@ -64,6 +64,8 @@ export const listed = (paths: Iterable<string>): string => [...paths].map((p) =>
 /** Files that git doesn't know. A repository inside the project is not one. */
 const newFiles = async (git: Git) => names(await git(["ls-files", "--others", "--exclude-standard", "-z"])).filter((f) => !f.endsWith("/"));
 const headOf = async (git: Git) => (await git(["rev-parse", "--verify", "-q", "HEAD"], { okay: 1 })).trim();
+/** `more`: new files that are not among them. */
+const seen = (files: FileChange[], more: number): Changes => ({ files: byPath(files), ...(more > 0 && { more }) });
 const byPath = (files: FileChange[]) => files.sort((a, b) => a.path.localeCompare(b.path));
 
 /** The changes that were shown, or null when one of them is not there any more. */
@@ -74,24 +76,30 @@ export function picked(shown: readonly Shown[], now: FileChange[]): FileChange[]
   return files.length && files.length === wanted.size ? files : null;
 }
 
-/** Changed and new files, against the last commit. Empty outside a git repository. */
-export async function changesOf(cwd: string): Promise<FileChange[]> {
+/** The files of `readChanges`. */
+export const changesOf = async (cwd: string): Promise<FileChange[]> => (await readChanges(cwd)).files;
+
+/** Changed and new files, against the last commit. Rejects with git's own words when it can't tell. */
+export async function readChanges(cwd: string): Promise<Changes> {
   const git = gitIn(cwd);
   // At once, as starting git is what takes the time. All of them end before anything is said: a running git holds on to
   // the folder.
   const [repository, head, found] = await Promise.allSettled([
-    git(["rev-parse", "--path-format=absolute", "--git-path", "index", "--show-prefix"]),
+    git(["rev-parse", "--path-format=absolute", "--git-path", "index", "--show-prefix"], { env: { LC_ALL: "C" } }),
     headOf(git),
     newFiles(git),
   ]);
-  if (repository.status === "rejected") return [];
+  if (repository.status === "rejected") {
+    if (/not a git repository/i.test(wordsOf(repository.reason))) return { files: [], bare: true };
+    throw repository.reason;
+  }
   if (head.status === "rejected") throw head.reason;
   if (found.status === "rejected") throw found.reason;
   const [real, prefix = ""] = repository.value.split(/\r?\n/);
   const fresh = found.value.slice(0, MAX_NEW);
   const base = head.value || (await git(["hash-object", "-t", "tree", "--stdin"], { input: "" })).trim();
   const compare = async (env: Record<string, string> = {}) => splitDiff(await git([...DIFF, "--relative", base, "--"], { env }));
-  if (!fresh.length) return byPath(await compare());
+  if (!fresh.length) return seen(await compare(), 0);
   // A copy of the index that knows the new files too, as empty ones: git then compares them all at once, and one that is
   // gone by then is no change.
   const index = path.join(os.tmpdir(), `pure-studio-index-${randomUUID()}`);
@@ -113,7 +121,7 @@ export async function changesOf(cwd: string): Promise<FileChange[]> {
         .filter((name) => removed.has(name))
         .map(async (name) => splitDiff(await git([...DIFF, "--no-index", "--", "/dev/null", name], { okay: 1 }))),
     ]);
-    return byPath(files.flat());
+    return seen(files.flat(), found.value.length - fresh.length);
   } finally {
     await fs.promises.rm(index, { force: true });
   }
@@ -172,44 +180,43 @@ export class Snapshots {
     return names(await git(["diff", "--no-renames", "--no-ext-diff", "--name-only", "--relative", "-z", head, tree, "--"], { env }));
   }
 
+  /** The files of `read`. */
+  since = async (cwd: string, tree: string): Promise<FileChange[]> => (await this.read(cwd, tree)).files;
+
   /**
-   * What changed since a snapshot. What was there already but is not in it, for its size or because git was to ignore
+   * What changed since a snapshot. Rejects with git's own words when it can't tell. What was there already but is not in it, for its size or because git was to ignore
    * it, is no change: it must never pass for a new file of the task.
    */
-  async since(cwd: string, tree: string): Promise<FileChange[]> {
-    try {
-      return await this.withIndex(cwd, async (git, env) => {
-        const left = new Set(names(await fs.promises.readFile(this.leftOf(tree), "utf8").catch(() => "")));
-        const known = (f: string) => left.has(f) || [...f.matchAll(/\//g)].some((m) => left.has(f.slice(0, m.index + 1)));
-        const compare = async () => {
-          await this.update(git, env);
-          const out = names(await git(["diff", "--cached", "--no-renames", "--name-status", "--relative", "-z", tree, "--"], { env }));
-          return (sign: string) => out.filter((_, i) => i % 2 && out[i - 1] === sign);
-        };
-        const [by, found] = await Promise.all([compare(), newFiles(git)]);
-        const off = by("D");
-        // Gone from the list of git, but maybe not from the disk.
-        const there = await Promise.all(off.map((f) => isThere(cwd, f)));
-        const here = off.filter((_, i) => there[i]);
-        const old = new Set(off);
-        const fresh = found.filter((f) => !old.has(f) && !known(f)).slice(0, MAX_NEW);
-        const fits = await this.small(cwd, [...here, ...fresh]);
-        await this.add(git, env, ["-f"], fits);
-        const big = here.filter((f) => !fits.includes(f));
-        if (big.length) await setIndex(git, env, tree, big);
-        const more = by("A").filter(known);
-        if (more.length) await git(["update-index", "--force-remove", "-z", "--stdin"], { env, input: listed(more) });
-        const [text, head] = await Promise.all([git([...DIFF, "--cached", "--relative", tree, "--"], { env }), headOf(git)]);
-        const files = byPath(splitDiff(text));
-        if (!head || !files.length) return files;
-        const open = new Set(
-          names(await git(["diff", "--cached", "--no-renames", "--name-only", "--relative", "-z", head, "--"], { env })),
-        );
-        return files.map((f) => (open.has(f.path) || (f.from && open.has(f.from)) ? f : { ...f, committed: true as const }));
-      });
-    } catch {
-      return [];
-    }
+  read(cwd: string, tree: string): Promise<Changes> {
+    return this.withIndex(cwd, async (git, env) => {
+      const left = new Set(names(await fs.promises.readFile(this.leftOf(tree), "utf8").catch(() => "")));
+      const known = (f: string) => left.has(f) || [...f.matchAll(/\//g)].some((m) => left.has(f.slice(0, m.index + 1)));
+      const compare = async () => {
+        await this.update(git, env);
+        const out = names(await git(["diff", "--cached", "--no-renames", "--name-status", "--relative", "-z", tree, "--"], { env }));
+        return (sign: string) => out.filter((_, i) => i % 2 && out[i - 1] === sign);
+      };
+      const [by, found] = await Promise.all([compare(), newFiles(git)]);
+      const off = by("D");
+      // Gone from the list of git, but maybe not from the disk.
+      const there = await Promise.all(off.map((f) => isThere(cwd, f)));
+      const here = off.filter((_, i) => there[i]);
+      const old = new Set(off);
+      const added = found.filter((f) => !old.has(f) && !known(f));
+      const fresh = added.slice(0, MAX_NEW);
+      const fits = await this.small(cwd, [...here, ...fresh]);
+      await this.add(git, env, ["-f"], fits);
+      const big = here.filter((f) => !fits.includes(f));
+      if (big.length) await setIndex(git, env, tree, big);
+      const more = by("A").filter(known);
+      if (more.length) await git(["update-index", "--force-remove", "-z", "--stdin"], { env, input: listed(more) });
+      const [text, head] = await Promise.all([git([...DIFF, "--cached", "--relative", tree, "--"], { env }), headOf(git)]);
+      const all = seen(splitDiff(text), added.filter((f) => !fits.includes(f)).length);
+      if (!head || !all.files.length) return all;
+      const open = new Set(names(await git(["diff", "--cached", "--no-renames", "--name-only", "--relative", "-z", head, "--"], { env })));
+      const isOpen = (f: FileChange) => open.has(f.path) || (!!f.from && open.has(f.from));
+      return { ...all, files: all.files.map((f) => (isOpen(f) ? f : { ...f, committed: true as const })) };
+    });
   }
 
   /** Run git with a copy of the index, and new objects in a place of our own. */

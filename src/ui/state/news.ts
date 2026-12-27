@@ -89,8 +89,8 @@ async function tell(id: string): Promise<void> {
   const end = task.thread.items.findLast((i) => i.kind === "end");
   let [last, files]: FileChange[][] = [[], []];
   try {
-    last = await window.studio.changes(task.project, latest);
-    files = first === latest ? last : await window.studio.changes(task.project, first);
+    last = (await window.studio.changes(task.project, latest)).files;
+    files = first === latest ? last : (await window.studio.changes(task.project, first)).files;
   } catch {
     return; // the folder is gone, or git gave up on it: the turn ends without a list
   }

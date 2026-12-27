@@ -1,7 +1,7 @@
 // The window's state: what it is, who hears of a change, and the few ways to look at it. Only `set` writes it.
 
 import { useSyncExternalStore } from "react";
-import type { Boot, Bridge, FileChange } from "../../shared/bridge.ts";
+import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
 import type { Config } from "../../shared/config.ts";
 import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
@@ -64,9 +64,10 @@ export interface Task {
 }
 
 /** The changes in the pane: what this task changed, or everything that is not committed. */
-export interface Pane {
+export interface Pane extends Changes {
   of: "task" | "all";
-  files: FileChange[];
+  /** They could not be read: why, in the words of git. */
+  trouble?: string;
 }
 
 export type Page =

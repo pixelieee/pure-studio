@@ -259,6 +259,8 @@ const EN = {
   "撤销（Ctrl+Z）": "Undo (Ctrl+Z)",
   任务名称: "Name of the task",
   没有改动: "No changes",
+  读不到改动: "The changes can’t be read",
+  "这个文件夹没有使用 git，无法显示改动": "This folder does not use git, so its changes can’t be shown",
   这个任务的改动: "Changes of this task",
   全部未提交的改动: "All uncommitted changes",
   二进制文件: "Binary file",

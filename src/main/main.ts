@@ -20,7 +20,7 @@ import {
 import { isLocal, isWeb } from "../shared/address.ts";
 import type { Boot, PageAct, PagePlace, Shown } from "../shared/bridge.ts";
 import { agentLaunch } from "./agent-launch.ts";
-import { changesOf, Snapshots } from "./changes.ts";
+import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
@@ -274,7 +274,7 @@ handle("mark", (dir) => {
 });
 handle("changes", (dir, since) => {
   const mark = snapshot(since);
-  return mark ? snapshots.since(project(dir), mark) : changesOf(project(dir));
+  return mark ? snapshots.read(project(dir), mark) : readChanges(project(dir));
 });
 handle("undo", (dir, files, since) => {
   const [cwd, picked, mark] = [project(dir), shown(files), snapshot(since)];

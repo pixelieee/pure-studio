@@ -90,6 +90,15 @@ export interface FileChange {
   removed: number;
 }
 
+/** The changes of a project. */
+export interface Changes {
+  files: FileChange[];
+  /** So many new files more are not among them, as nobody would read them all. */
+  more?: number;
+  /** The folder is in no git repository, so nobody knows what changed. */
+  bare?: true;
+}
+
 /** One change the window has shown, for doing something with exactly that. */
 export type Shown = Pick<FileChange, "path" | "id">;
 
@@ -225,7 +234,7 @@ export interface Bridge {
   /** Remember the project as it is now; "" where git can't. */
   mark(project: string): Promise<string>;
   /** What changed since a mark of this run, or without one since the last commit. */
-  changes(project: string, since?: string): Promise<FileChange[]>;
+  changes(project: string, since?: string): Promise<Changes>;
   /** Put files back to how they were at a mark, or without one at the last commit. Only what was shown is touched. */
   undo(project: string, shown: Shown[], since?: string): Promise<Undone>;
   /** Take the last undo back, by its name; once, and only while its files are as it left them. */
