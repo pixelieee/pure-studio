@@ -90,8 +90,9 @@ test("tasks that were used here come back to where they stood", async () => {
   }
   await app.key("n", 2);
   const rows = "[...document.querySelectorAll('nav .line .row > .cut')].map(r => r.textContent)";
-  await app.is(`${rows}.slice(0, 2)`, ["which two", "which one"]);
-  const before = await app.run(rows);
+  // Both have left the front, so the project shows its latest five.
+  const before = ["which two", "which one", "first", "second", "third"];
+  await app.is(rows, before);
   await archive("which two");
   await archive("which one");
   await app.click(".gone button", "撤销");

@@ -355,7 +355,15 @@ test("changes that git can't read are not told as none: its words are there, and
     await app.click(".review .failure .words", "详情");
     await app.see(".review .original", "index");
   } finally {
-    fs.writeFileSync(index, good);
+    // On Windows a file can't be written while git reads it.
+    await app.until("git to let go of its index", () => {
+      try {
+        fs.writeFileSync(index, good);
+        return true;
+      } catch (e) {
+        if (e.code !== "EBUSY") throw e;
+      }
+    });
   }
   await app.click(".review .remedies button", "重试");
   await app.gone(".review .failure");
