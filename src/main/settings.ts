@@ -54,7 +54,7 @@ const times = (all: unknown, about: string): number => {
 const keysOf = (all: unknown): Settings["keys"] =>
   typeof all === "object" && all !== null
     ? Object.fromEntries(
-        Object.entries(all).filter(([id, chord]) => /^[a-z-]{1,30}$/.test(id) && typeof chord === "string" && chord.length < 40),
+        Object.entries(all).filter(([id, chord]) => /^[a-z-]{1,30}$/.test(id) && typeof chord === "string" && chord.length < 120),
       )
     : {};
 

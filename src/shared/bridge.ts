@@ -42,7 +42,7 @@ export interface Settings {
   /** The palette of code by day, and at night; "" is the app's own. */
   codeColours: string;
   nightColours: string;
-  /** The chords the user gave to shortcuts, by their ids (ui/keys.ts); "" for one that has none any more. */
+  /** The chords the user gave to shortcuts, by their ids (ui/keys.ts): several with a space between, "" for none any more. */
   keys: Record<string, string>;
   /** The models used last ("service/id"), the latest first, each with how hard it thought. */
   models: { model: string; effort?: Effort }[];

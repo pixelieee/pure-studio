@@ -1,7 +1,7 @@
 // Ctrl+K: one box that finds a task in any project, archived ones too, what was said in it, and everything the window can do.
 import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
-import { keysOf } from "./keys.ts";
+import { isFor, keysOf } from "./keys.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
 import { nameAmong } from "./parts/path.ts";
 import { fits, pagesFor } from "./settings/pages.ts";
@@ -168,7 +168,7 @@ export function Find({ state }: { state: State }): ReactNode {
       setAt(next);
       document.getElementById(`hit${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") pick(all[at]);
-    else if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) leave();
+    else if (isFor(e.nativeEvent, "搜索")) leave();
     else return;
     e.preventDefault();
   };

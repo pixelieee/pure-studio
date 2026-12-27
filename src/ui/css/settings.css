@@ -284,8 +284,26 @@
   flex: 1;
   margin: 0;
 }
-.plain + .takes {
+.plain + .chords {
   margin-left: 8px;
+}
+/* One below the other, so that they stand at the edge in every row. */
+.chords {
+  padding-block: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.chords > span {
+  display: flex;
+  align-items: center;
+}
+/* What can be done with a row is there when the pointer or the focus is. */
+.setting .quiet {
+  opacity: 0;
+}
+.setting:is(:hover, :focus-within) .quiet {
+  opacity: 1;
 }
 /* The keys of a shortcut are a button: a click, and the next keys are its new ones. */
 .takes {

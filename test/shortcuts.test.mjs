@@ -129,3 +129,38 @@ test("a Mac sees its own signs, and its own keys work", () =>
     await app.key("k", 4);
     await app.see("dialog[open]:not(.prefs) input");
   }));
+
+test("a shortcut can have several keys: one more is added, each can be taken away, and all of them work", () =>
+  opened(async (app) => {
+    await goThere(app);
+    const click = (name, label) => app.run(`${row(name)}.querySelector('[aria-label=${label}]').click()`);
+    await click("搜索", "再加一组快捷键");
+    await app.is("document.activeElement.className", "keys takes listens");
+    await app.key("g", 2);
+    await app.is(caps("搜索"), "Ctrl+K+Ctrl+G");
+    await app.until("saved", () => app.settings().keys.search === "Ctrl+K Ctrl+G");
+    // Another one takes one of the two, and the other stays.
+    await click("改名", "再加一组快捷键");
+    await app.key("g", 2);
+    await app.see(".setting [role=alert]", "Ctrl+G 已用于搜索");
+    await app.click(".setting .plain", "改用在这里");
+    await app.is(caps("搜索"), "Ctrl+K");
+    await app.is(caps("改名"), "F2+Ctrl+G");
+    await app.is(`!!${row("搜索")}.querySelector('[aria-label=恢复默认]')`, false);
+    await click("改名", "去掉快捷键");
+    await app.is(caps("改名"), "Ctrl+G");
+    await click("改名", "去掉快捷键");
+    await app.see(".setting", "改名没有快捷键");
+    await click("搜索", "再加一组快捷键");
+    await app.key("g", 2);
+    await app.is(caps("搜索"), "Ctrl+K+Ctrl+G");
+    await app.key("Escape");
+    await app.gone("dialog[open]");
+    // Each opens the search, and the other one closes it.
+    for (const [open, close] of ["kg", "gk"]) {
+      await app.key(open, 2);
+      await app.see("dialog.find[open] input");
+      await app.key(close, 2);
+      await app.gone("dialog.find");
+    }
+  }));

@@ -227,21 +227,22 @@ export function usualOf(k: Shortcut): string {
   if (now().boot?.settings.enter === "line" && (k.id === "send" || k.id === "line")) return k.id === "send" ? "Ctrl+Enter" : "Enter";
   return (isMac() && k.mac) || k.keys;
 }
-/** The chord it has now; "" when the user took it away. */
-export const keysFor = (k: Shortcut): string => (k.fixed ? undefined : now().boot?.settings.keys[k.id]) ?? usualOf(k);
+/** The chords it has now: several when the user gave it more, none when they took them away. */
+export const chordsFor = (k: Shortcut): string[] =>
+  ((k.fixed ? undefined : now().boot?.settings.keys[k.id]) ?? usualOf(k)).split(" ").filter(Boolean);
+/** The one that is shown beside its name; "" when it has none. */
+export const keysFor = (k: Shortcut): string => chordsFor(k)[0] ?? "";
+const has = (k: Shortcut, chord: string): boolean => chordsFor(k).some((own) => answers(own, chord));
 
 /** Another one that answers to a chord. Two that share theirs from the start never stand in each other's way. */
 export const holderOf = (chord: string, k: Shortcut): Shortcut | undefined =>
-  ALL.find((o) => o !== k && keysFor(o) === chord && !(usualOf(o) === chord && usualOf(k) === chord));
+  ALL.find((o) => o !== k && chordsFor(o).includes(chord) && !(usualOf(o) === chord && usualOf(k) === chord));
 
 /** The keys that a page of the web does not get. */
-export const inPage = (): string[] =>
-  ALL.filter((k) => k.everywhere || k.overPage)
-    .map(keysFor)
-    .filter(Boolean);
+export const inPage = (): string[] => ALL.filter((k) => k.everywhere || k.overPage).flatMap(chordsFor);
 /** Do what one of these is for: it was pressed in a page. */
 export const pressInPage = (chord: string, s: State): void =>
-  ALL.find((k) => (k.everywhere || k.overPage) && keysFor(k) === chord)?.run?.(s, new KeyboardEvent("keydown"));
+  ALL.find((k) => (k.everywhere || k.overPage) && has(k, chord))?.run?.(s, new KeyboardEvent("keydown"));
 
 /** The chord of a shortcut by its name, "" when it has none. */
 export const chordFor = (name: Word): string => {
@@ -257,10 +258,13 @@ export function hintOf(label: string, name: Word, lang: "zh" | "en"): string {
   return !keys ? label : lang === "zh" ? `${label}（${keys}）` : `${label} (${keys})`;
 }
 
+/** Whether a key press is for the shortcut with this name. */
+export const isFor = (e: KeyboardEvent, name: Word): boolean => ALL.some((k) => k.name === name && has(k, chordIn(e)));
+
 /** Whether a key works inside a terminal too, and is not for its shell. */
 export const isTerminalKey = (e: KeyboardEvent): boolean => {
   const chord = chordIn(e);
-  return ALL.some((k) => k.everywhere && keysFor(k) === chord);
+  return ALL.some((k) => k.everywhere && has(k, chord));
 };
 
 /**
@@ -276,7 +280,7 @@ export function press(e: KeyboardEvent, s: State): void {
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
   const chord = chordIn(e);
   if (!chord) return;
-  const all = (s.settings ? OVER : ALL).filter((k) => k.run && answers(keysFor(k), chord) && (k.when?.(s) ?? true));
+  const all = (s.settings ? OVER : ALL).filter((k) => k.run && has(k, chord) && (k.when?.(s) ?? true));
   // The one that is for a certain place goes before the one that is for everywhere.
   const hit = all.find((k) => k.when) ?? all[0];
   if (!hit) return;
