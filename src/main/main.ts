@@ -56,6 +56,7 @@ import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
 import { SignIns } from "./sign-ins.ts";
+import { Skills } from "./skills.ts";
 import { isOver, Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 import { Undo } from "./undo.ts";
@@ -338,10 +339,11 @@ const adopt = (dir: string | undefined): string | null => {
   writeSettings(file, settings);
   return dir;
 };
-handle("pickProject", async () => {
-  const picked = !window || aside ? null : await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"] });
-  return adopt(picked?.filePaths[0]);
-});
+/** A folder that the user picks; undefined when they don't. */
+async function askFolder(...more: "createDirectory"[]): Promise<string | undefined> {
+  return !window || aside ? undefined : (await dialog.showOpenDialog(window, { properties: ["openDirectory", ...more] })).filePaths[0];
+}
+handle("pickProject", async () => adopt(await askFolder("createDirectory")));
 handle("dropProject", (dir) => adopt(fs.statSync(text(dir), { throwIfNoEntry: false })?.isDirectory() ? text(dir) : undefined));
 // Not a folder that the window names: one where the agent itself says that it has worked.
 handle("adoptTask", async (agent, session, days, looks) => {
@@ -460,6 +462,10 @@ handle("clearPages", () => {
   visits.clear();
   return pages.clear();
 });
+const skills = new Skills(path.join(process.env.PURE_HOME || path.join(os.homedir(), ".pure"), "skills"), process.env.PURE_STUDIO_HOME);
+handle("skillSources", () => skills.sources());
+handle("findSkills", (source) => skills.find(source, askFolder));
+handle("bringSkills", (chosen) => skills.bring(Array.isArray(chosen) ? chosen.map(Number) : []));
 // The window names a browser by its place in the list, never by a folder.
 const signIns = new SignIns();
 handle("signInSources", () => ({ open: sources().map((s) => s.name), closed: closed() }));

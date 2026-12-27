@@ -612,6 +612,14 @@ const EN = {
     "Give the agent other tools and data, such as GitHub, a database or a browser.",
   "它的命令和密钥会从你的配置里删掉。只想停用的话，关掉开关就行。":
     "Its command and keys are deleted from your configuration. To stop using it for now, switch it off instead.",
+  添加技能: "Add skills",
+  "从文件夹导入…": "Import from a folder…",
+  "让 agent 写一个": "Let the agent write one",
+  "agent 会照着技能做事，也可能运行里面的脚本。点开可以先看内容。":
+    "The agent follows a skill and may run the scripts in it. Open one to see what it says.",
+  "这个文件夹里没有技能（SKILL.md）": "There are no skills (SKILL.md) in this folder",
+  已经有了: "You have it already",
+  文件太多或太大: "Too many files, or too large",
   "在 ~/.pure/skills 里新建一个技能，用来": "Create a new skill in ~/.pure/skills that ",
   "把常做的事写成技能，agent 需要时会自己用，你也可以用 / 叫它。":
     "Write what you do often as a skill: the agent uses it when it fits, and you can call it with /.",

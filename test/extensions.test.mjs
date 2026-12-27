@@ -133,6 +133,7 @@ test("a skill is switched off by its name, and a new one is asked of the agent",
   await app.is(isOn("release-notes"), "false");
   await app.is(isOn("add-provider"), "true");
   await app.click("h2 button", "添加");
+  await app.click(".bring .origin", "让 agent 写一个");
   await app.see("h1", "接下来做什么");
   assert.match(await app.run("document.querySelector('#message').value"), /新建一个技能/);
   await app.key(",", 2);

@@ -62,7 +62,6 @@ export function SettingsNav({ page, state }: { page: Page; state: State }): Reac
                 >
                   <Icon name={icon} />
                   <span className="cut">{t(name)}</span>
-                  <span className="fill" />
                   {count(id) > 0 && (
                     <span className={id === "memory" ? "wait calm" : "wait"} title={t(id === "memory" ? "待确认" : "待批准")}>
                       {count(id)}

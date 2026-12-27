@@ -1,0 +1,56 @@
+/* Skills that could be brought in: each with what it says (settings/extensions/bring-skills.tsx). */
+.sure.roomy > div {
+  width: min(640px, 100%);
+}
+.bring .row.origin .hint {
+  margin-left: auto;
+}
+.gifts {
+  height: min(440px, 55vh);
+}
+.gift.is-off .site {
+  color: var(--ink3);
+}
+.gift .tells {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.gift .tells > span {
+  flex: none;
+  max-width: 45%;
+}
+.gift .tells small {
+  min-width: 0;
+  color: var(--ink3);
+}
+.gift .chev {
+  flex: none;
+  color: var(--ink3);
+  transition: rotate 0.2s;
+}
+.gift .chev.is-open {
+  rotate: 90deg;
+}
+.gift .written {
+  padding: 2px 12px 16px 38px;
+  overflow-wrap: anywhere;
+}
+.gift .written h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  font-weight: var(--mid);
+}
+.gift .written > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink2);
+}
+.gift .written p {
+  margin: 0 0 10px;
+}

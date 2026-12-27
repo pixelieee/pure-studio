@@ -87,7 +87,7 @@
   .prefs nav {
     width: 52px;
   }
-  .prefs nav :is(.seek, h6, .cut, .fill) {
+  .prefs nav :is(.seek, h6, .cut) {
     display: none;
   }
   .prefs nav .row {

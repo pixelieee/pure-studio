@@ -208,6 +208,24 @@ export interface Visit {
   title: string;
 }
 
+/** Another agent of this computer that has skills. */
+export interface SkillSource {
+  name: string;
+  count: number;
+}
+/** A skill that could be brought in. */
+export interface FoundSkill {
+  name: string;
+  description: string;
+  /** Its SKILL.md, or the beginning of a very long one. */
+  text: string;
+  /** The files that would be copied, by their paths in it. */
+  files: string[];
+  /** The agent has one in a folder of this name. */
+  there: boolean;
+  /** Too much to be a skill: it can't be brought in. */
+  big: boolean;
+}
 export interface SignInSources {
   open: string[];
   closed: string[];
@@ -361,6 +379,12 @@ export interface Bridge {
   localServers(): Promise<LocalServer[]>;
   /** Forget which web pages were opened and what they kept, and begin anew with those that are open. */
   clearPages(): Promise<void>;
+  /** The other agents of this computer that have skills. */
+  skillSources(): Promise<SkillSource[]>;
+  /** Look at the skills of one of them, by its place in that list, or in a folder that the user is asked for; null when they pick none. */
+  findSkills(source?: number): Promise<FoundSkill[] | null>;
+  /** Copy these of what was found last, by their places in it, to the agent's own. Says how many. */
+  bringSkills(chosen: number[]): Promise<number>;
   /** The browsers of this computer, by name: `open` can be read, `closed` keep their cookies to themselves. */
   signInSources(): Promise<SignInSources>;
   /** Read the cookies of one that is open, or of a file, and name their sites. The cookies themselves are not told. */
