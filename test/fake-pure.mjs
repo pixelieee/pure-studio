@@ -231,7 +231,8 @@ function prompt(content, images = []) {
     const command = `git diff && echo "--- README ---" && cat README.md && ${"echo a long one && ".repeat(8)}node --version`;
     return asks("shell", { command }, "exec", content.includes("parts") ? `git diff, ${"echo, cat, node --version, ".repeat(8)}` : command);
   }
-  if (content.includes("rewrite")) return asks("write", { path: "src/tax.mjs", content: REWRITTEN }, "write", "accept-edits");
+  const place = /rewrite in (\S+)/.exec(content)?.[1] ?? "src/tax.mjs";
+  if (content.includes("rewrite")) return asks("write", { path: place, content: REWRITTEN }, "write", "accept-edits");
   if (content.includes("change")) {
     const old = "export function total(items) {\n  return items.length;\n}\n";
     const edits = [{ old_text: old, new_text: old.replace("items.length", "items.reduce((sum, i) => sum + i.price * i.count, 0)") }];

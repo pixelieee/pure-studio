@@ -120,6 +120,13 @@
   gap: 8px;
   border-bottom: 1px solid var(--soft);
 }
+.replaced {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--soft);
+  font-size: 13px;
+  color: var(--ink2);
+}
 .change .lines {
   padding: 6px 0;
   overflow-x: auto;

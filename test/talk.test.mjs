@@ -182,6 +182,30 @@ test("a file that is written anew is shown by what is other in it, a new one who
   }
 });
 
+test("of a file that can't be compared the card says that it is covered, and names one outside the project first", async () => {
+  fs.mkdirSync(path.join(project, "src"), { recursive: true });
+  const file = path.join(project, "src/blob.bin");
+  fs.writeFileSync(file, Buffer.from([1, 0, 2, 0]));
+  try {
+    await start("rewrite in src/blob.bin");
+    await app.see(".ask .replaced", "会覆盖原来的内容");
+    await app.click(".ask .once");
+    await app.gone(".ask");
+  } finally {
+    fs.rmSync(file);
+  }
+  const far =
+    process.platform === "win32"
+      ? "C:\\a\\a-folder-with-many-letters\\and-one-below-it\\notes\\tax.mjs"
+      : "/a/a-folder-with-many-letters/and-one-below-it/notes/tax.mjs";
+  await start(`rewrite in ${far}`);
+  await app.see(".ask .file-row .base", "tax.mjs");
+  await app.see(".ask .replaced", "项目外的文件，已有的内容会被覆盖");
+  await app.gone(".ask .file-row .link");
+  await app.click(".ask .once");
+  await app.gone(".ask");
+});
+
 test("the card shows what an edit would change, and a long command stays in it", async () => {
   await start("change it");
   await app.see(".ask .del", "return items.length");
