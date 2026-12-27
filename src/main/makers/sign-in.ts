@@ -1,10 +1,10 @@
 // Starts the sign-in of a maker's own program. The program opens the browser and keeps what comes of it; here only its
 // end is seen.
 import { type ChildProcess, spawn } from "node:child_process";
-import { Connection, RpcError } from "../acp/connection.ts";
-import { hello } from "../acp/guest.ts";
-import { kill, Program, type Start } from "../acp/program.ts";
-import { fields, items } from "../acp/read.ts";
+import { hello } from "../acp/speech.ts";
+import { Connection, RpcError } from "../guests/connection.ts";
+import { kill, Program, type Start } from "../guests/program.ts";
+import { fields, items } from "../guests/read.ts";
 import { run } from "./ask.ts";
 
 /** A sign-in that is under way. */
@@ -24,7 +24,7 @@ export function byMethod(start: Start, cwd: string, version: string, method: str
   );
   const link: Connection = new Connection((line) => program.write(line), {
     request: (name) => {
-      throw new RpcError(-32601, `unknown method: ${name}`);
+      throw RpcError.unknown(name);
     },
     notice: () => {},
   });

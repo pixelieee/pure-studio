@@ -11,8 +11,7 @@ openShared({
       maker("one", "One"),
       maker("two", "Two", "unsigned"),
       maker("three", "Three", "", { program: { name: "surely-not-there" } }),
-      maker("four", "Four", "", { speaker: { name: "surely-not-there-acp", page: "https://example.com/acp", finds: "FOUR" } }),
-      maker("five", "Five", "", { signIn: { method: "gone" }, status: { args: ["-e", "process.exit(7)"] } }),
+      maker("four", "Four", "", { signIn: { method: "gone" }, status: { args: ["-e", "process.exit(7)"] } }),
     ]),
   },
 });
@@ -23,13 +22,7 @@ test("each says whether it is there, its version, and whether somebody is signed
   await app.key(",", 2);
   await app.click(".settings-nav button, nav button", "Agents");
   await app.see("h2", "其他 agent");
-  await app.is(rows, [
-    "One|1.2.3|已登录",
-    "Two|1.2.3|未登录|登录",
-    "Three|未安装|安装说明",
-    "Four|1.2.3 · 还需要 surely-not-there-acp|已登录|安装说明",
-    "Five|1.2.3|不清楚是否已登录|登录",
-  ]);
+  await app.is(rows, ["One|1.2.3|已登录", "Two|1.2.3|未登录|登录", "Three|未安装|安装说明", "Four|1.2.3|不清楚是否已登录|登录"]);
   assert.doesNotMatch(await app.run("document.body.innerText"), /somebody@example\.com/);
 });
 
@@ -39,8 +32,8 @@ test("the sign-in is its maker's, and what comes of it is shown", async () => {
 });
 
 test("one that did not work says why, and can be tried again", async () => {
-  await app.click('[aria-label="Five 登录"]');
-  await app.is(`${rows}[4]`, "Five|1.2.3|不清楚是否已登录|登录|its way to sign in has changed");
+  await app.click('[aria-label="Four 登录"]');
+  await app.is(`${rows}[3]`, "Four|1.2.3|不清楚是否已登录|登录|its way to sign in has changed");
 });
 
 test("they are found by the search of the settings", async () => {

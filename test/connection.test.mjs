@@ -1,7 +1,7 @@
 // JSON-RPC over lines, without a program at the other end.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Connection, RpcError } from "../src/main/acp/connection.ts";
+import { Connection, RpcError } from "../src/main/guests/connection.ts";
 
 const opened = (side = {}) => {
   const sent = [];

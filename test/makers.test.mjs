@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { Kept } from "../src/main/acp/kept.ts";
+import { Kept } from "../src/main/guests/kept.ts";
 import { signedIn, versionIn } from "../src/main/makers/ask.ts";
 import { cleanEnv, findProgram, here } from "../src/main/makers/find.ts";
 import { Makers } from "../src/main/makers/makers.ts";
@@ -21,9 +21,9 @@ test("a program that npm put there is started without the shell", () => {
     "C:\\npm\\opencode.cmd": "",
     "C:\\npm\\node_modules\\opencode-ai\\package.json": '{"bin":{"opencode":"./bin/opencode.exe"}}',
     "C:\\npm\\node_modules\\opencode-ai\\bin\\opencode.exe": "",
-    "C:\\npm\\codex-acp.cmd": "",
-    "C:\\npm\\node_modules\\@agentclientprotocol\\codex-acp\\package.json": '{"bin":{"codex-acp":"dist/index.js"}}',
-    "C:\\npm\\node_modules\\@agentclientprotocol\\codex-acp\\dist\\index.js": "",
+    "C:\\npm\\other-agent.cmd": "",
+    "C:\\npm\\node_modules\\@someone\\other-agent\\package.json": '{"bin":{"other-agent":"dist/index.js"}}',
+    "C:\\npm\\node_modules\\@someone\\other-agent\\dist\\index.js": "",
     "C:\\node\\node.exe": "",
   };
   const machine = {
@@ -37,9 +37,9 @@ test("a program that npm put there is started without the shell", () => {
     command: "C:\\npm\\node_modules\\opencode-ai\\bin\\opencode.exe",
     args: [],
   });
-  assert.deepEqual(findProgram({ name: "codex-acp", pack: "@agentclientprotocol/codex-acp" }, machine), {
+  assert.deepEqual(findProgram({ name: "other-agent", pack: "@someone/other-agent" }, machine), {
     command: "C:\\node\\node.exe",
-    args: ["C:\\npm\\node_modules\\@agentclientprotocol\\codex-acp\\dist\\index.js"],
+    args: ["C:\\npm\\node_modules\\@someone\\other-agent\\dist\\index.js"],
   });
   assert.equal(findProgram({ name: "agy" }, machine), null);
   const mac = { platform: "darwin", env: { PATH: "/usr/bin" }, home: "/Users/me", read: () => "" };
@@ -149,7 +149,7 @@ test("a task with it starts the maker's program, which gets no keys", async () =
   assert.equal(await over, "");
 });
 
-test("one that is not there can't be started, nor one that lacks what speaks for it", async () => {
+test("one that is not there can't be started, nor one that nobody knows", async () => {
   const gone = standIn("", { program: { name: "surely-not-there" } });
   assert.equal(gone.list()[0].found, false);
   assert.throws(
@@ -162,22 +162,9 @@ test("one that is not there can't be started, nor one that lacks what speaks for
       ),
     /Fake: not found on this computer/,
   );
-  const speaker = { name: "surely-not-there-acp", page: "https://example.com/acp", finds: "FAKE_PATH" };
-  const mute = standIn("", { speaker });
-  assert.deepEqual(mute.list()[0].lacks, { name: "surely-not-there-acp", page: "https://example.com/acp" });
   assert.throws(
     () =>
-      mute.begin(
-        "fake",
-        home,
-        () => {},
-        () => {},
-      ),
-    /surely-not-there-acp: not found/,
-  );
-  assert.throws(
-    () =>
-      mute.begin(
+      gone.begin(
         "other",
         home,
         () => {},

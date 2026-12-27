@@ -30,14 +30,20 @@ export class Story {
   #plans = 0;
   /** Of a conversation that is told again: what the user said, until something else comes. */
   #said: string[] = [];
+  #saying = "";
 
   /** What the window is told after an update. `again`: a conversation from before is told, with the user's part of it. */
   hear(update: Json, again = false): AgentEvent[] {
     const kind = words(update.sessionUpdate);
     if (kind === "user_message_chunk") {
       // Of a message that was just sent the window knows.
-      if (again) this.#said.push(textIn(fields(update.content)));
-      return [];
+      if (!again) return [];
+      const id = words(update.messageId);
+      // The turn between two messages may have been stopped before anything came of it.
+      const before = id === this.#saying ? [] : this.#user();
+      this.#saying = id;
+      this.#said.push(textIn(fields(update.content)));
+      return before;
     }
     const before = this.#user();
     switch (kind) {

@@ -11,7 +11,7 @@ import { Group } from "./rows.tsx";
 function One({ one }: { one: Other }): ReactNode {
   const { t } = useWords();
   const [told, setTold] = useState(false);
-  const { id, name, found, lacks, standing, signing, typed, trouble } = one;
+  const { id, name, found, standing, signing, typed, trouble } = one;
   const page = (address: string) => (
     <button type="button" className="plain" title={address} onClick={() => void window.studio.openOutside(address).catch(() => {})}>
       {t("安装说明")}
@@ -19,11 +19,7 @@ function One({ one }: { one: Other }): ReactNode {
   );
   const signs = standing && !standing.signedIn;
   const stands = standing && t(standing.signedIn ? "已登录" : standing.signedIn === null ? "不清楚是否已登录" : "未登录");
-  const note = [
-    standing?.version,
-    lacks && `${t("还需要")} ${lacks.name}`,
-    told && typed && signs && `${t("在终端里运行")} ${typed}`,
-  ].filter(Boolean);
+  const note = [standing?.version, told && typed && signs && `${t("在终端里运行")} ${typed}`].filter(Boolean);
   return (
     <div className="other">
       <Row name={name} note={note.join(" · ")} off={!found}>
@@ -54,7 +50,7 @@ function One({ one }: { one: Other }): ReactNode {
             </button>
           )
         )}
-        {(!found || lacks) && page(lacks?.page ?? one.page)}
+        {!found && page(one.page)}
       </Row>
       <Trouble>{trouble}</Trouble>
     </div>

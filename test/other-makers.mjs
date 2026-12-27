@@ -11,7 +11,7 @@ export const maker = (id, name, like = "", more = {}) => {
     name,
     page: `https://example.com/${id}`,
     program: { name: "node" },
-    acp: run("acp"),
+    talk: { protocol: "acp", args: run("acp") },
     version: run("--version"),
     status: { args: run("status") },
     signIn: { method: "browser" },

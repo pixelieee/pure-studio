@@ -7,8 +7,6 @@ export interface OtherAgent {
   /** Where its maker tells how to install it. */
   page: string;
   found: boolean;
-  /** A program that it needs besides, and that is not there. */
-  lacks?: { name: string; page: string };
   /** The command for its sign-in, where the user has to type it in a terminal. */
   typed?: string;
 }

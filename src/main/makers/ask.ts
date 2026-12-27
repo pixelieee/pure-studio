@@ -1,7 +1,7 @@
 // Asks a maker's program something that it answers and ends: its version, whether somebody is signed in.
 import { type ChildProcess, spawn } from "node:child_process";
 import type { Standing } from "../../shared/guests.ts";
-import { kill, plain, type Start } from "../acp/program.ts";
+import { kill, plain, type Start } from "../guests/program.ts";
 import type { Maker } from "./records.ts";
 
 /** What it printed, and how it ended: null when it was started in vain or took too long. */

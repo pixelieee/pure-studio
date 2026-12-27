@@ -60,10 +60,10 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, the agents of other makers (`makers`) and the protocol they speak (`acp`), a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
+| `src/main` | The window, one agent process per open task, the agents of other makers (`makers`) with what they have in common (`guests`) and the protocols they speak (`acp`, `codex`), a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface, a folder per part of the window (below) |
-| `test` | Tests; `fake-pure.mjs` stands in for the agent, `fake-acp.mjs` for one of another maker |
+| `test` | Tests; `fake-pure.mjs` stands in for the agent, `fake-acp.mjs` and `fake-codex.mjs` for those of other makers |
 
 Inside `src/ui`:
 
@@ -112,11 +112,12 @@ ways that nobody can tell, nor from commands that an agent runs on this computer
 ### Agents of other makers
 
 opencode, Antigravity and Codex run as their makers' own, unmodified programs that the user has installed; nothing of
-them comes with the app. They speak the [Agent Client Protocol](https://agentclientprotocol.com), version 1. `src/main/acp`
-presents one of them by the same lines as pure, so that the window does not know which it is: only what it can do
-(`Guest` in `src/shared/protocol.ts`), and what it can't do is not offered. A maker is one record in
-`src/main/makers/records.ts`: the program, how it says its version and whether somebody is signed in, its own sign-in,
-and what its modes mean here.
+them comes with the app. opencode and Antigravity speak the [Agent Client Protocol](https://agentclientprotocol.com),
+version 1 (`src/main/acp`); Codex speaks the protocol of its own `codex app-server` (`src/main/codex`).
+`src/main/guests` presents either by the same lines as pure, so that the window does not know which it is: only what it
+can do (`Guest` in `src/shared/protocol.ts`), and what it can't do is not offered. A maker is one record in
+`src/main/makers/records.ts`: the program, what it speaks, how it says its version and whether somebody is signed in,
+its own sign-in, and what its modes mean here.
 
 - The app never asks for, reads, stores or passes on a token, a key or a file with one. The sign-in is the maker's
   program's: it opens the user's browser and keeps what comes of it. The app sees a yes or a no.
@@ -125,7 +126,7 @@ and what its modes mean here.
   the first place, everything else in the second. A question that is not understood is shown as it is.
 - opencode runs commands and edits files without asking unless it is told otherwise. Its process gets a setting that
   makes it ask, on top of the user's own. What is set up inside an agent, such as its MCP servers, follows its own rules.
-- Codex needs the adapter [codex-acp](https://github.com/agentclientprotocol/codex-acp) besides.
+- Codex is told to ask, with a sandbox that only reads, whatever the user's own settings say.
 - They are lent none of the app's own tools, neither the browser nor the programs, and so no saved login either.
 - The app remembers which conversations it had with whom, in `guests.json` of its data folder: their names, not their
   words. These stay with the agent, which is asked for them when one is opened again.

@@ -1,12 +1,15 @@
 // The agents of other makers, one record each. They run as the maker's own program that the user has installed and signed
 // in to: nothing of them is shipped, and no key or sign-in of theirs is read here. A new one is a new record.
-import type { Modes } from "../acp/choices.ts";
+import type { Modes } from "../guests/choices.ts";
 
 /** A program by the name that one types, and the npm package it may come in. */
 export interface Named {
   name: string;
   pack?: string;
 }
+
+/** Those that can be spoken here. */
+export type Protocol = "acp" | "codex";
 
 export interface Maker {
   id: string;
@@ -17,10 +20,8 @@ export interface Maker {
   program: Named;
   /** Its installer puts it here, which is not always on PATH: "~" is the user's folder. */
   places?: string[];
-  /** The program that speaks the protocol, where it is not the same. `finds`: the variable that leads it to `program`. */
-  speaker?: Named & { page: string; finds: string };
-  /** What makes it speak the protocol. */
-  acp: string[];
+  /** How it is talked to: the protocol, and what makes the program speak it. */
+  talk: { protocol: Protocol; args: string[] };
   /** Set for its process only, never in its settings. */
   env?: Record<string, string>;
   version: string[];
@@ -56,7 +57,7 @@ export const MAKERS: readonly Maker[] = [
     page: "https://opencode.ai/docs/",
     program: { name: "opencode", pack: "opencode-ai" },
     places: ["~/.opencode/bin"],
-    acp: ["acp"],
+    talk: { protocol: "acp", args: ["acp"] },
     env: { OPENCODE_CONFIG_CONTENT: JSON.stringify(ASKING) },
     version: ["--version"],
     status: { args: ["auth", "list"], count: "(\\d+) credentials?" },
@@ -69,7 +70,7 @@ export const MAKERS: readonly Maker[] = [
     name: "Antigravity",
     page: "https://antigravity.google/docs/cli",
     program: { name: "agy" },
-    acp: ["acp"],
+    talk: { protocol: "acp", args: ["acp"] },
     version: ["--version"],
     status: { args: ["login", "--status"] },
     signIn: { method: "oauth-personal" },
@@ -80,17 +81,11 @@ export const MAKERS: readonly Maker[] = [
     name: "Codex",
     page: "https://developers.openai.com/codex/cli",
     program: { name: "codex", pack: "@openai/codex" },
-    speaker: {
-      name: "codex-acp",
-      pack: "@agentclientprotocol/codex-acp",
-      page: "https://github.com/agentclientprotocol/codex-acp",
-      finds: "CODEX_PATH",
-    },
-    acp: [],
+    talk: { protocol: "codex", args: ["app-server"] },
     version: ["--version"],
     status: { args: ["login", "status"] },
     signIn: { args: ["login"] },
-    // Its "workspace-write" runs commands unasked in a sandbox, and in "agent" another model decides: neither is one of ours.
-    modes: { "read-only": "ask", "agent-full-access": "auto" },
+    // It could also run commands unasked in a sandbox, or let another model decide: neither is one of ours.
+    modes: { "read-only": "ask", "full-access": "auto" },
   },
 ];

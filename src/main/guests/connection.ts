@@ -1,14 +1,17 @@
-// JSON-RPC 2.0 the way the Agent Client Protocol uses it: one message per line, and requests go both ways. It knows no
-// method and starts nothing; what the other side sent is unchecked here.
+// JSON-RPC 2.0, one message per line, and requests go both ways. It knows no method and starts nothing; what the other
+// side sent is unchecked here.
 
-/** Codes of the protocol that somebody has to know. */
-export const CODES = { signIn: -32000, notFound: -32002, noMethod: -32601, broken: -32603 } as const;
+const CODES = { noMethod: -32601, broken: -32603 } as const;
 
 export class RpcError extends Error {
   readonly code: number;
   constructor(code: number, message: string) {
     super(message);
     this.code = code;
+  }
+
+  static unknown(method: string): RpcError {
+    return new RpcError(CODES.noMethod, `unknown method: ${method}`);
   }
 }
 

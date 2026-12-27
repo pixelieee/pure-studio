@@ -10,7 +10,7 @@ import { openSettings } from "../state/view.ts";
 export function Who({ close }: { close: () => void }): ReactNode {
   const { t } = useWords();
   const chosen = usePart((s) => s.chosen?.id);
-  const others = (usePart((s) => s.others) ?? []).filter((o) => o.found && !o.lacks);
+  const others = (usePart((s) => s.others) ?? []).filter((o) => o.found);
   if (!others.length) return null;
   const pick = (who: { id: string; name: string } | null) => () => {
     close();

@@ -117,6 +117,8 @@ export function shown(call: Call): Shown[] {
   if (call.diffs.length) return call.diffs.map((d, i) => ({ id: i ? `${call.id}#${i + 1}` : call.id, ...changing(d) }));
   if (call.kind === "execute")
     return [{ id: call.id, name: "shell", input: { command: commandOf(call) || bare(call.title) || call.given } }];
+  // A tool of an MCP server has a name of its own in the window, which shows what it was given.
+  if (/^mcp__.+?__./.test(call.title)) return [{ id: call.id, name: call.title, input: call.raw }];
   const [name, field, from] = KINDS[call.kind] ?? [OTHER, "name", []];
   const onFiles = field === "path" && call.paths[0];
   const said = from.map((k) => words(call.raw[k])).find(Boolean);
@@ -132,13 +134,14 @@ export interface Question extends Omit<Shown, "id"> {
 
 /**
  * What the user is asked about. Nothing that the call was given is left out, whatever the agent calls it: a command
- * is always shown as one, and of several files each.
+ * is always shown as one, and of several files each. That it works in the folder of the task, `cwd`, goes without saying.
  */
-export function asked(call: Call): Question {
+export function asked(call: Call, cwd = ""): Question {
   const command = commandOf(call);
   const writes = ["edit", "delete", "move"].includes(call.kind) || call.diffs.length > 0;
   const permission = command || call.kind === "execute" ? "exec" : writes ? "write" : "other";
   const told = (input: Json): string => {
+    if (call.title === shown(call)[0]?.name) return "";
     // A title that is only the name of the file that is shown says nothing more.
     const seen = Object.values(input).flatMap((v) => (typeof v === "string" ? [v, v.split(/[\\/]/).at(-1)] : []));
     return call.title && !seen.includes(call.title) && !seen.includes(bare(call.title)) ? call.title : "";
@@ -150,7 +153,8 @@ export function asked(call: Call): Question {
   const first = command ? { name: "shell", input: { command } } : shown({ ...call, diffs: [] })[0]!;
   const input: Json = { ...first.input };
   const seen = new Set<unknown>(Object.values(input));
-  for (const [k, v] of Object.entries(call.raw)) if (!(k in input) && !seen.has(v) && !(command && commandIn(v) === command)) input[k] = v;
+  const known = (v: unknown) => seen.has(v) || (!!command && commandIn(v) === command);
+  for (const [k, v] of Object.entries(call.raw)) if (!(k in input) && !known(v) && !(k === "cwd" && cwd && v === cwd)) input[k] = v;
   if (call.given && !seen.has(call.given)) input.input = call.given;
   for (const { path, old, now } of call.diffs) input[path] = signs(old, now);
   const others = call.paths.filter((p) => !seen.has(p) && !(p in input));

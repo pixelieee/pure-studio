@@ -23,7 +23,6 @@ import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
-import { Kept } from "./acp/kept.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
@@ -43,6 +42,7 @@ import { cookiesIn } from "./cookie-file.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
+import { Kept } from "./guests/kept.ts";
 import { identity } from "./identity.ts";
 import { Logins } from "./logins.ts";
 import { here } from "./makers/find.ts";

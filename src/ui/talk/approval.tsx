@@ -22,6 +22,9 @@ const each = (rule: string): string => [...new Set(rule.split(", "))].filter(Boo
 /** A command of several, or with a redirection: its rule is the whole text. The rule of a plain one also covers more arguments, so it is shown. */
 const CHAINED = /[|&;<>()$`\n]/;
 
+/** How long a yes of another maker's agent lasts, where it has no words of its own for it. */
+const LASTS = { turn: "本轮内始终允许", session: "本任务内始终允许" } as const;
+
 /** A tab of the user, as it is now. */
 type Own = Pick<PageNow, "title" | "url">;
 
@@ -99,7 +102,10 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   const { ways } = ask;
   // The ways of another maker's agent are in its words, on one line: they do not decide how they look.
   const more: Further[] = ways
-    ? ways.more.map(({ id, name }) => ({ name: exactLine(name), pick: () => say(true, { way: id }) }))
+    ? ways.more.map(({ id, name, lasts }) => ({
+        name: name ? exactLine(name) : lasts ? t(LASTS[lasts]) : id,
+        pick: () => say(true, { way: id }),
+      }))
     : (ask.deed ? site : ask.always)
       ? [{ ...always, pick: () => say(true, site ? { site } : { always: true }) }]
       : [];

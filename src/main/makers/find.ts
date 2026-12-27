@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { onPath } from "../programs.ts";
-import type { Maker, Named } from "./records.ts";
+import type { Named } from "./records.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -75,12 +75,6 @@ export function findProgram(what: Named, machine: Machine, places: readonly stri
     if (exists(file)) return { command: file, args: [] };
   }
   return win ? inPackage(what, machine) : null;
-}
-
-/** A maker's programs: the one to sign in to, and the one that is talked to. Null where one is not there. */
-export function programsOf(maker: Maker, machine: Machine): { own: Found | null; speaker: Found | null } {
-  const own = findProgram(maker.program, machine, maker.places);
-  return { own, speaker: maker.speaker ? findProgram(maker.speaker, machine) : own };
 }
 
 /**

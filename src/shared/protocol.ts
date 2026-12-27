@@ -16,7 +16,7 @@ type Block = { type: string; text?: string; source?: { type: string; media_type?
 /** How a guest may be allowed something: `once` when it can be just this time, and whatever else, in its own words. */
 export interface Ways {
   once: boolean;
-  more: { id: string; name: string }[];
+  more: { id: string; name?: string; lasts?: "turn" | "session" }[];
 }
 
 /**

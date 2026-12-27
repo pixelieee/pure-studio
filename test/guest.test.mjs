@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { GuestAgent } from "../src/main/acp/guest.ts";
-import { Kept } from "../src/main/acp/kept.ts";
+import { AcpSpeech } from "../src/main/acp/speech.ts";
 import { clean } from "./clean.mjs";
+import { guestOf, outer, prompt } from "./guest-of.mjs";
 
 const fake = path.join(import.meta.dirname, "fake-acp.mjs");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "guest-"));
@@ -15,59 +15,15 @@ after(async () => {
   await Promise.all([...open].map((g) => g.stop()));
   clean(home);
 });
-/** What the tests were started with, without anybody's keys. */
-const outer = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|BASE_URL|^PURE_/i.test(k)));
 const MODES = { default: "ask", plan: "plan", auto: "auto" };
 
-/** One process of it. `heard` has its lines; `until` waits for one of them. */
 function guest(like = "", { untitled } = {}) {
-  const heard = [];
-  const waits = new Set();
-  const look = () => {
-    for (const w of [...waits])
-      if (heard.some(w.fits)) {
-        waits.delete(w);
-        w.done(heard.find(w.fits));
-      }
-  };
-  let ended;
-  const end = new Promise((resolve) => {
-    ended = resolve;
-  });
-  const start = {
-    command: process.execPath,
-    args: [fake, "acp"],
-    env: { ...outer, FAKE_ACP: like, FAKE_ACP_HOME: home },
-  };
-  const agent = new GuestAgent(
-    { id: "fake", name: "Fake", start, modes: MODES, untitled },
-    home,
-    "1.0.0",
-    new Kept(path.join(home, "guests.json")),
-    (line) => {
-      heard.push(line);
-      look();
-    },
-    (why) => {
-      open.delete(agent);
-      ended(why);
-    },
-  );
-  open.add(agent);
-  const until = (fits) =>
-    new Promise((done) => {
-      waits.add({ fits, done });
-      look();
-    });
-  const events = (type) => heard.flatMap((l) => (l.kind === "event" && (!type || l.event.type === type) ? [l.event] : []));
-  const event = async (type, more = () => true) => (await until((l) => l.kind === "event" && l.event.type === type && more(l.event))).event;
-  const said = () =>
-    events("text")
-      .map((e) => e.delta)
-      .join("");
-  return { agent, heard, until, events, event, said, end };
+  const start = { command: process.execPath, args: [fake, "acp"], env: { ...outer, FAKE_ACP: like, FAKE_ACP_HOME: home } };
+  const g = guestOf({ id: "fake", name: "Fake", start, speak: (at, to) => new AcpSpeech(at, to), modes: MODES, untitled }, home);
+  open.add(g.agent);
+  void g.end.then(() => open.delete(g.agent));
+  return g;
 }
-const prompt = (g, content, more = {}) => g.agent.send({ type: "prompt", content, ...more });
 
 test("it says what can be chosen, and what of that the window has words for", async () => {
   const { agent } = guest("loose");
