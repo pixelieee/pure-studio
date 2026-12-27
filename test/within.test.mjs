@@ -129,3 +129,21 @@ test("who is at a file in the pane finds words in that file, and it stays open w
   await app.see(".source");
   await app.call("Emulation.clearDeviceMetricsOverride");
 });
+
+test("a long message shows its beginning, all of it on a click, and what is looked for in it", async () => {
+  const lines = Array.from({ length: 60 }, (_, i) => `row ${i} which`).join("\n");
+  await start(lines);
+  await app.see(".end");
+  const tall = "[...document.querySelectorAll('.mine')].at(-1).getBoundingClientRect().height";
+  assert.ok((await app.run(tall)) < 320);
+  await app.click(".mine button", "展开");
+  await app.see(".mine button", "收起");
+  assert.ok((await app.run(tall)) > 1400);
+  await app.click(".mine button", "收起");
+  await app.key("f", 2);
+  await seek("row 57");
+  await app.is(tally, "1/1");
+  await app.is(here, "row 57");
+  await app.key("Escape");
+  await app.see(".mine button", "展开");
+});

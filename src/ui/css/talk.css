@@ -417,6 +417,26 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A long message: its beginning, going out, and the way to the rest. */
+.all-of-it {
+  display: block;
+}
+.cut-off {
+  max-height: 240px;
+  overflow: clip;
+  mask-image: linear-gradient(#000 calc(100% - 64px), transparent);
+}
+.more-of-it {
+  margin: 6px 0 0 -8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.more-of-it:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
 .waiting,
 .mine.side {
   color: var(--ink2);

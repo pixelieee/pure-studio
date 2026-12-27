@@ -1,8 +1,9 @@
 // The answer the agent gives at once to a message sent while it works. It is set apart from the words of the task.
-import type { ReactNode } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import type { Aside } from "./asides.ts";
+import { Wanted } from "./fold.tsx";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
 
@@ -25,18 +26,38 @@ export function Reply({ text, missed = false, side = false }: { text: string | n
   );
 }
 
-/** What the user said; a side question says that it is one. */
+/** A message with more lines than this, by a guess at how much one holds, shows only its beginning at first. */
+const LONG = 16;
+const linesOf = (text: string): number => text.split("\n").reduce((sum, line) => sum + 1 + Math.floor(line.length / 70), 0);
+
+/** What the user said; a side question says that it is one. A long one is not to stand between the user and the answer. */
 export function Mine({ text, side, told }: { text: string; side?: boolean | undefined; told?: boolean | undefined }): ReactNode {
   const { t } = useWords();
+  const [open, setOpen] = useState(false);
+  const words = useContext(Wanted);
   if (told)
     return (
       <div className="mine told">
         <Prose text={text} />
       </div>
     );
+  const folds = linesOf(text) > LONG;
+  // Words that are looked for are never hidden in it.
+  const cut = folds && !open && !(words && text.toLowerCase().includes(words));
   return (
     <p className={side ? "mine side" : "mine"}>
-      <Said message={text} />
+      {folds ? (
+        <>
+          <span className={cut ? "all-of-it cut-off" : "all-of-it"}>
+            <Said message={text} />
+          </span>
+          <button type="button" className="more-of-it" aria-expanded={!cut} onClick={() => setOpen(cut)}>
+            {t(cut ? "展开" : "收起")}
+          </button>
+        </>
+      ) : (
+        <Said message={text} />
+      )}
       {side && <span>{t("顺便问")}</span>}
     </p>
   );
