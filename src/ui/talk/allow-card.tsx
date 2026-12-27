@@ -11,6 +11,7 @@ import { useCardKeys } from "./card-keys.ts";
 
 export function AllowCard({
   icon,
+  picture,
   title,
   beside,
   children,
@@ -22,6 +23,8 @@ export function AllowCard({
   decide,
 }: {
   icon: IconName;
+  /** Stands in place of the icon: a data URL. */
+  picture?: string | undefined;
   title: string;
   /** Stands after the title. */
   beside?: ReactNode;
@@ -48,9 +51,13 @@ export function AllowCard({
   return (
     <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
       <div className="asking">
-        <span className="badge">
-          <Icon name={icon} />
-        </span>
+        {picture ? (
+          <img className="emblem" src={picture} alt="" />
+        ) : (
+          <span className="badge">
+            <Icon name={icon} />
+          </span>
+        )}
         <h2>{title}</h2>
         {beside}
       </div>

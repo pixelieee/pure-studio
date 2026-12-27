@@ -3,7 +3,9 @@
 
 import type { Boot } from "../shared/bridge.ts";
 import { pageTool } from "../shared/browser.ts";
+import { computerTool } from "../shared/computer.ts";
 import { nameAmong } from "./parts/path.ts";
+import { calledBy, type Use } from "./talk/on-computer.ts";
 
 const EN = {
   新任务: "New task",
@@ -405,6 +407,29 @@ const EN = {
   网页再问时: "If the page asks",
   "回答“确定”": "Answer OK",
   查看网页: "See the page",
+  记事本: "Notepad",
+  计算器: "Calculator",
+  画图: "Paint",
+  文件资源管理器: "File Explorer",
+  系统设置: "Settings",
+  一个程序: "a program",
+  打开的窗口: "the open windows",
+  "在{}里": "In {}: ",
+  "、": ", ",
+  "，": ", ",
+  勾选: "Check",
+  取消勾选: "Uncheck",
+  选择: "Choose",
+  收拢: "Collapse",
+  滚动: "Scroll",
+  滚动到: "Scroll to",
+  窗口中的一处: "a place in the window",
+  文件位置: "Location",
+  窗口: "Window",
+  收件人: "To",
+  "它能改动你的所有文件。": "It can change all your files.",
+  "它能改动这台电脑的设置。": "It can change the settings of this computer.",
+  "这一步可能无法撤销。": "This step may be impossible to undo.",
   分给: "Give to",
   告诉: "Tell",
   权限模式: "Permission mode",
@@ -679,7 +704,10 @@ const FEW = 2;
 const SHORT = 32;
 
 /** What a fold says: which files were read and changed, and what ran. What the user did not allow has not been done. */
-export function tally(all: readonly { tool: string; what: string; refused?: boolean }[], lang: "zh" | "en"): string {
+export function tally(
+  all: readonly { tool: string; what: string; refused?: boolean; use?: Pick<Use, "names"> }[],
+  lang: "zh" | "en",
+): string {
   const steps = all.filter((s) => !s.refused);
   const refused = all.length - steps.length;
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
@@ -695,6 +723,8 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
   // What is said to workers, and that they stop, goes with the work being shared.
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
   const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
+  const inPrograms = steps.filter((s) => computerTool(s.tool));
+  const programs = [...new Set(inPrograms.filter((s) => s.what).map((s) => calledBy(s.what, s.use?.names, translator(lang))))];
   const edited = each("edit", "write");
   // Who edits a file has read it.
   const read = each("read").filter((f) => !edited.includes(f));
@@ -709,7 +739,7 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
     named(shared, "个 agent", "agent"),
     named(skills, "个技能", "skill"),
   ];
-  const other = steps.filter((s) => !known.includes(s.tool)).length - own.length;
+  const other = steps.filter((s) => !known.includes(s.tool)).length - own.length - inPrograms.length;
   const opened = [...new Set(steps.filter((s) => pageTool(s.tool) === "browser_open").map((s) => s.what))].length;
   const inPages = own.filter((tool) => tool !== "browser_open").length;
   const parts: [number, string, string][] = [
@@ -721,6 +751,11 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
     [web, `搜索网页 ${web} 次`, `Searched the web ${many(web, "time")}`],
     [pages + opened, `打开 ${pages + opened} 个网页`, `Opened ${many(pages + opened, "page")}`],
     [inPages, `使用网页 ${inPages} 次`, `Used pages ${many(inPages, "time")}`],
+    [
+      inPrograms.length,
+      `使用 ${named(programs, "个程序", "program") || "程序"}`,
+      `Used ${named(programs, "个程序", "program") || "programs"}`,
+    ],
     [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],

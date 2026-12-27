@@ -102,6 +102,7 @@ export function Now({ thread }: { thread: Thread }): ReactNode {
   const thinks = end?.kind === "thought" && !end.took ? end.text : "";
   const prints = step?.output.trimEnd().slice(-LAST) ?? "";
   const [label, what] = useDoing(thread);
+  const last = steps.at(-1);
   return (
     <div className="going">
       <div className="now-and">
@@ -111,7 +112,7 @@ export function Now({ thread }: { thread: Thread }): ReactNode {
             {label}
           </span>
           {what && (
-            <span key={what} className="mono cut ink">
+            <span key={what} className={last?.deed || last?.use ? "cut ink" : "mono cut ink"}>
               {what}
             </span>
           )}

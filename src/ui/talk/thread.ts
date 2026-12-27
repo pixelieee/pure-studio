@@ -2,10 +2,12 @@
 
 import type { Changes, FileChange } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
+import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
 import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
+import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
 import { shellResult } from "./shell-result.ts";
@@ -33,6 +35,8 @@ export interface Step {
   refused?: boolean;
   /** What it did in a web page of the task. */
   deed?: Deed;
+  /** What it did in a desktop program. */
+  use?: onComputer.Use;
 }
 
 export type Item =
@@ -116,6 +120,8 @@ export interface Thread {
   running: boolean;
   /** What each agent knows of the web pages of the task. */
   pages: Readonly<Record<string, Told>>;
+  /** What the agent of the task knows of the windows of desktop programs. */
+  programs: onComputer.Shown;
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
@@ -136,6 +142,7 @@ export const EMPTY: Thread = {
   todos: null,
   running: false,
   pages: {},
+  programs: onComputer.UNSHOWN,
   began: 0,
   edited: false,
   next: 1,
@@ -286,16 +293,18 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
       const rows = changeOf(e.name, e.input);
       const deed = deedOf(e.name, e.input, known);
+      const use = onComputer.workOf(e.name, e.input, t.programs);
       const s: Step = {
         id: e.id,
         tool: e.name,
-        what: whatOf(e.input, e.name),
+        what: use ? use.program : whatOf(e.input, e.name),
         state: "running",
         output: "",
         began: time,
         took: 0,
         ...(rows.length && { change: rows }),
         ...(deed && { deed }),
+        ...(use && { use }),
       };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
@@ -303,7 +312,9 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
       const pictures = picturesIn(e.output);
-      const text = readable(textOf(e.output));
+      const all = textOf(e.output);
+      const uses = computerTool(e.name);
+      const text = uses ? onComputer.readable(all) : readable(all);
       const told = e.name === "shell" && !e.isError ? shellResult(text) : null;
       const stopped =
         told?.killed === "interrupted" || (e.isError && /^(?:Cancelled: the user interrupted\.|interrupted)$/.test(text.trim()));
@@ -318,7 +329,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       // A command that failed may still have changed something, but one that was refused has not run.
       const refused = t.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.id === e.id && s.refused));
       const edited = t.edited || (!refused && (e.name === "shell" || (!e.isError && (e.name === "write" || e.name === "edit"))));
-      return { ...done, edited, asks: done.asks.filter((a) => a.id !== e.id) };
+      const programs = uses ? onComputer.shown(t.programs, all) : t.programs;
+      return { ...done, edited, programs, asks: done.asks.filter((a) => a.id !== e.id) };
     }
     case "retry":
       return end?.kind === "note" && end.note === "retry" ? t : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });
@@ -404,8 +416,24 @@ export function unsent(t: Thread, note = t.items.at(-1)): (Waiting & { rest: Thr
 /** The app has something to ask. */
 export const waits = (t: Thread, about: OwnAsk): Thread => ({ ...t, asks: [...t.asks, { kind: "own", id: about.id, agent: LEAD, about }] });
 
+/** A program has told what it is called: the steps in it go by that. */
+export function called(t: Thread, program: string, name: string): Thread {
+  const programs = onComputer.withName(t.programs, program, name);
+  if (programs === t.programs) return t;
+  const named = (s: Step): Step => (s.use ? { ...s, use: { ...s.use, names: programs.names } } : s);
+  return { ...t, programs, items: t.items.map((i) => (i.kind === "steps" ? { ...i, steps: i.steps.map(named) } : i)) };
+}
+
 /** An answer goes out: its card leaves at once. */
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });
+
+/** The user said no to what the app asked: the step that waited for it did not run, or not to its end. */
+export function denied(t: Thread, { id, ...about }: OwnAsk): Thread {
+  const waited = (s: Step) => (about.kind === "tab" ? s.deed?.tab === about.page : !!s.use && onComputer.isIn(s.use, about.program));
+  const steps = t.items.flatMap((i) => (i.kind === "steps" ? i.steps : []));
+  const at = steps.findLast((s) => s.state === "running" && waited(s));
+  return answered(at ? step(t, at.id, (s) => ({ ...s, refused: true })) : t, id);
+}
 
 /** The files a task changed, at its end. */
 /** What the turn changed. `more`: new files that are not among them. */

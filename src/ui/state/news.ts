@@ -7,6 +7,7 @@ import { readBy } from "../review/second-look.ts";
 import { testedIn } from "../review/tested.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
+import { onComputer } from "./computer.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
 import { marks, markTests } from "./marks.ts";
 import { goAlong } from "./messages.ts";
@@ -23,6 +24,7 @@ export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
   window.studio.onPage(onPage);
   window.studio.onAsk(onAsk);
+  window.studio.onComputer(onComputer);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;

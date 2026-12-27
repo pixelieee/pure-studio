@@ -2,6 +2,7 @@
 import { shortOf } from "../../shared/address.ts";
 import { pageTool } from "../../shared/browser.ts";
 import type { T, Word } from "../words.ts";
+import { type Use, usedAs } from "./on-computer.ts";
 import { type Deed, toldOf, verbIn } from "./on-page.ts";
 
 const VERBS: Record<string, Word> = {
@@ -26,7 +27,8 @@ export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 export const mcp = (tool: string): RegExpExecArray | null => /^mcp__(.+?)__(.+)$/.exec(tool);
 
 /** What a step does, and to what: "读取 config.ts", "github create_issue". */
-export function told(step: { tool: string; what: string; deed?: Deed }, t: T): [verb: string, what: string] {
+export function told(step: { tool: string; what: string; deed?: Deed; use?: Use }, t: T): [verb: string, what: string] {
+  if (step.use) return usedAs(step.use, t);
   if (step.deed) return toldOf(step.deed, t);
   const own = pageTool(step.tool);
   if (own) return [t(verbIn(own)), shortOf(step.what)];

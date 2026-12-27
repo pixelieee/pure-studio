@@ -24,6 +24,7 @@
 .asking h2 {
   margin: 0;
   font: inherit;
+  text-autospace: normal;
   overflow-wrap: anywhere;
 }
 .told,
@@ -40,6 +41,9 @@
 .told > * {
   flex: none;
 }
+.told:empty {
+  display: none;
+}
 .ask > .buttons {
   flex: none;
 }
@@ -52,6 +56,12 @@
   border-radius: 9px;
   background: var(--hotbg);
   color: var(--hot);
+}
+/* The icon of the program that it is about. */
+.emblem {
+  width: 28px;
+  height: 28px;
+  flex: none;
 }
 .who {
   font-size: 13px;

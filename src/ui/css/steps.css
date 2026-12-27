@@ -34,6 +34,7 @@
 .step {
   min-height: 28px;
   gap: 8px;
+  text-autospace: normal;
 }
 .step > .icon:first-child,
 .step > .swap {

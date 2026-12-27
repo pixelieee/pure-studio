@@ -19,7 +19,7 @@ export function TabCard({ task, ask }: { task: string; ask: OwnAsk & { kind: "ta
       why={t("只对这个网页有效，任务结束后失效")}
       yes="允许"
       reasons={false}
-      decide={(allow) => answerOwn(task, ask.id, allow)}
+      decide={(allow) => answerOwn(task, ask, allow)}
     />
   );
 }
