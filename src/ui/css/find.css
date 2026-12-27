@@ -179,6 +179,7 @@ input.name:focus {
   color: var(--ink);
 }
 .entry:hover,
+.entry.next,
 .entry[aria-expanded="true"],
 .entry:focus-visible {
   background: var(--hov);
@@ -214,11 +215,11 @@ input.name:focus {
 .menu input {
   width: 100%;
   height: 34px;
-  margin-bottom: 4px;
-  padding: 0 10px;
+  margin-bottom: 6px;
+  padding: 0 10px 4px;
   border: 0;
-  border-radius: 8px;
-  background: var(--hov);
+  border-bottom: 1px solid var(--soft);
+  background: none;
   outline: none;
 }
 .hint {

@@ -72,6 +72,56 @@ test("going to a branch takes changes along or leaves all as it is, and a new on
   assert.deepEqual(await switchBranch(r.cwd, "main", false), { kind: "done" });
 });
 
+test("the name that was typed is the one that is taken, and a list from before is read again first", async () => {
+  const r = repo();
+  r.git("branch", "maintenance");
+  r.git("commit", "-q", "--allow-empty", "-m", "x");
+  r.git("branch", "domain");
+  r.git("switch", "-q", "feat/new");
+  const app = await openApp({ agent: path.join(import.meta.dirname, "fake-pure.mjs"), settings: { projects: [r.cwd], lang: "zh" } });
+  const names =
+    "[...document.querySelectorAll('.menu:popover-open .entry')].map(e => (e.querySelector('.unseen') ?? e).textContent.trim())";
+  try {
+    await app.see(".branch", "feat/new");
+    await app.click(".branch");
+    await app.is("document.activeElement.placeholder", "搜索或新建分支");
+    await app.call("Input.insertText", { text: "main" });
+    await app.is(names, ["main", "maintenance", "domain"]);
+    await app.is("document.querySelector('.menu:popover-open .entry.next').textContent.trim()", "main");
+    await app.key("Enter");
+    await app.see(".branch", "main");
+    assert.equal(r.now(), "main");
+
+    // It never touches the edge of a narrow window.
+    await app.call("Emulation.setDeviceMetricsOverride", { width: 700, height: 520, deviceScaleFactor: 1, mobile: false });
+    await app.click(".branch");
+    await app.is("innerWidth - Math.round(document.querySelector('.menu:popover-open').getBoundingClientRect().right) >= 10", true);
+    await app.key("Escape");
+    await app.gone(".menu:popover-open");
+    await app.call("Emulation.clearDeviceMetricsOverride");
+
+    // Made elsewhere while this window was in front all the time.
+    r.git("branch", "feat/tax");
+    await app.click(".branch");
+    await app.call("Input.insertText", { text: "tax" });
+    await app.see(".menu:popover-open .entry.next", "feat/tax");
+    await app.key("Escape");
+    await app.gone(".menu:popover-open");
+
+    // In a terminal of the window itself.
+    await app.key("`", 2);
+    await app.see(".xterm-rows");
+    await app.until("a prompt", async () => (await app.run("document.querySelector('.xterm-rows').textContent.trim()")).length > 1);
+    await app.click(".xterm-screen");
+    await app.call("Input.insertText", { text: "git switch -c from-terminal" });
+    await app.key("Enter");
+    await app.see(".branch", "from-terminal");
+    assert.equal(r.now(), "from-terminal");
+  } finally {
+    await app.close();
+  }
+});
+
 test("the branch beside the project opens a list; a click goes there, a name that is new makes one", async () => {
   const r = repo();
   const long = "a-branch-with-a-name-that-no-menu-has-the-room-for-1";

@@ -160,6 +160,11 @@
   display: flex;
   justify-content: flex-end;
 }
+/* Branches have long names. In a narrow window it ends before the window's edge. */
+.menu:has(> .branches) {
+  width: 340px;
+  max-width: calc(100% - 12px);
+}
 /* The changed files: as in their list, each with its lines at the right. */
 .menu:has(> .changed) {
   width: 380px;

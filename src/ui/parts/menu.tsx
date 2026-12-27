@@ -110,6 +110,7 @@ function Row({
 /**
  * One entry of a menu. With `on` it is one of several choices, or a switch, and the chosen one carries a mark. `also`: its
  * keys, or its value; `off`: it can't be done now, and why where a word says it. `tip` says more to who asks for it, `note` always.
+ * `next`: Enter takes it, from the field above.
  */
 export function Entry({
   name,
@@ -119,6 +120,7 @@ export function Entry({
   tip,
   on,
   off = false,
+  next = false,
   pick,
 }: {
   name: ReactNode;
@@ -128,13 +130,14 @@ export function Entry({
   tip?: string;
   on?: boolean;
   off?: string | boolean;
+  next?: boolean;
   pick: () => void;
 }): ReactNode {
   return (
     <button
       type="button"
       {...(on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on })}
-      className="entry"
+      className={next ? "entry next" : "entry"}
       title={tip}
       disabled={!!off}
       onClick={pick}

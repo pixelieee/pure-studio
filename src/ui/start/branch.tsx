@@ -1,5 +1,5 @@
 // The branch that a new task would work on, beside the name of its project, and the way to another one.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { Branches, Switched } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
@@ -17,18 +17,59 @@ const REFUSED: Record<Exclude<Switched["kind"], "done" | "failed">, Word> = {
   unsaved: "没提交的改动会被覆盖，先提交再切换",
 };
 
-/** One field finds a branch, or gives a new one its name. */
-function Choices({ project, all, close }: { project: string; all: Branches; close: () => void }): ReactNode {
+/** Asks git again. What it says is known from then on, also when nobody waits for it. */
+const read = async (project: string): Promise<Branches | null> => {
+  const all = await window.studio.branches(project).catch(() => null);
+  known.set(project, all);
+  return all;
+};
+
+/** Those with these words in their name: the one that is called so comes first, then those that begin so. */
+function matching(names: Branches["names"], words: string): Branches["names"] {
+  const find = words.trim().toLowerCase();
+  const rank = (name: string) => (name === find ? 0 : name.startsWith(find) ? 1 : 2);
+  return names
+    .filter((b) => b.name.toLowerCase().includes(find))
+    .sort((a, b) => (find ? rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()) : 0));
+}
+
+/** One field finds a branch, or gives a new one its name. `look`: read them again. */
+function Choices({
+  project,
+  all,
+  look,
+  close,
+}: {
+  project: string;
+  all: Branches;
+  look: () => Promise<Branches | null>;
+  close: () => void;
+}): ReactNode {
   const { t, lang } = useWords();
   const [find, setFind] = useState("");
   const [why, setWhy] = useState("");
   const field = useRef<HTMLInputElement>(null);
-  useEffect(() => field.current?.focus(), []);
+  const latest = useRef<Promise<Branches | null>>(null);
+  useEffect(() => {
+    field.current?.focus();
+    // A branch may have been made elsewhere since.
+    latest.current = look();
+  }, [look]);
   const busy = usePart((s) => s.tasks.some((k) => k.project === project && !!k.state?.session && !restful(k)));
-  const shown = all.names.filter((b) => b.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const shown = matching(all.names, find);
   // As everywhere: words become one name.
   const fresh = find.trim().replace(/\s+/g, "-");
   const makes = !!fresh && !all.names.some((b) => b.name === fresh);
+  /** Where Enter leads among these branches. */
+  const target = (names: Branches["names"]) => matching(names, find).find((b) => !b.elsewhere)?.name ?? `+${fresh}`;
+  const first = fresh && !busy ? target(all.names) : "";
+  const enter = async () => {
+    // Nothing is done that was not to be seen: when there are others by now, they are shown first.
+    const now = await latest.current;
+    if (!now || target(now.names) !== first) return;
+    if (!first.startsWith("+")) await go(first, false);
+    else if (makes) await go(fresh, true);
+  };
   const go = async (name: string, make: boolean) => {
     const is = await window.studio.switchBranch(project, name, make).catch((e): Switched => ({ kind: "failed", why: reason(e) }));
     if (is.kind !== "done") return setWhy(is.kind === "failed" ? is.why : t(REFUSED[is.kind]));
@@ -49,19 +90,17 @@ function Choices({ project, all, close }: { project: string; all: Branches; clos
           setWhy("");
         }}
         onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.nativeEvent.isComposing || busy || !fresh) return;
-          const first = shown.find((b) => !b.elsewhere);
-          if (first) void go(first.name, false);
-          else if (makes) void go(fresh, true);
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && first) void enter();
         }}
       />
-      <div className="list scroll">
+      <div className="list scroll branches">
         {shown.map(({ name, elsewhere }) => (
           <Entry
             key={name}
             name={<Middle text={name} keep={12} />}
             tip={elsewhere ? `${name}\n${elsewhere}` : name}
             on={name === all.branch && !all.loose}
+            next={name === first}
             off={elsewhere ? t("在另一个文件夹里") : busy && name !== all.branch}
             pick={() => (name === all.branch ? close() : void go(name, false))}
           />
@@ -74,6 +113,7 @@ function Choices({ project, all, close }: { project: string; all: Branches; clos
             icon="plus"
             name={<span className="cut">{lang === "zh" ? `新建分支“${fresh}”` : `New branch “${fresh}”`}</span>}
             off={busy}
+            next={first === `+${fresh}`}
             pick={() => void go(fresh, true)}
           />
         </>
@@ -86,26 +126,28 @@ function Choices({ project, all, close }: { project: string; all: Branches; clos
 /** Nothing where there is no repository. Without a branch it is the commit. */
 export function Branch({ project }: { project: string }): ReactNode {
   const { t } = useWords();
-  const [, drawn] = useState(0);
+  const [, drawn] = useState("");
+  const look = useCallback(async () => {
+    const all = await read(project);
+    drawn(JSON.stringify(all));
+    return all;
+  }, [project]);
   useEffect(() => {
-    let current = true;
-    const look = () =>
-      void window.studio
-        .branches(project)
-        .catch(() => null)
-        .then((all) => {
-          if (JSON.stringify(known.get(project)) === JSON.stringify(all)) return;
-          known.set(project, all);
-          if (current) drawn((n) => n + 1);
-        });
-    look();
+    void look();
     // Whoever comes back to the window may have changed it elsewhere.
     addEventListener("focus", look);
+    // Or in a terminal of this window: a command that is over leaves a prompt, and then it is quiet.
+    let quiet = 0;
+    const off = window.studio.onShell(() => {
+      clearTimeout(quiet);
+      quiet = window.setTimeout(look, 400);
+    });
     return () => {
-      current = false;
+      clearTimeout(quiet);
+      off();
       removeEventListener("focus", look);
     };
-  }, [project]);
+  }, [look]);
   const all = known.get(project);
   if (!all) return null;
   return (
@@ -119,7 +161,7 @@ export function Branch({ project }: { project: string }): ReactNode {
         </>
       }
     >
-      {(close) => <Choices project={project} all={all} close={close} />}
+      {(close) => <Choices project={project} all={all} look={look} close={close} />}
     </Menu>
   );
 }
