@@ -366,6 +366,7 @@ const EN = {
   "已告诉主 agent": "The main agent knows",
   找不到项目的文件夹: "The project’s folder is not there",
   重试: "Try again",
+  这里没能显示出来: "This part could not be shown",
   图: "Diagram",
   放大: "Enlarge",
   预览: "Show the picture",

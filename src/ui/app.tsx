@@ -24,6 +24,7 @@ import { paletteOf } from "./parts/code-colours.ts";
 import { drawCodeWith } from "./parts/code-font.ts";
 import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
+import { Fence } from "./parts/fence.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { Count, total } from "./review/count.tsx";
@@ -193,7 +194,12 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
         <p>{state.boot.problem}</p>
       </div>
     );
-  if (state.settings) return <Settings state={state} page={state.settings} />;
+  if (state.settings)
+    return (
+      <Fence key={state.settings}>
+        <Settings state={state} page={state.settings} />
+      </Fence>
+    );
   if (state.opening)
     return (
       <div className="opening">
@@ -220,21 +226,27 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
     <section className="front" aria-label={state.worker || task.title}>
       {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
       <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
-        <Talk
-          name={task.id}
-          thread={task.thread}
-          unfold={!!state.boot?.settings.unfold}
-          uses={task.uses}
-          spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
-          finds={state.within === task.id ? state.wanted : null}
-        />
+        <Fence>
+          <Talk
+            name={task.id}
+            thread={task.thread}
+            unfold={!!state.boot?.settings.unfold}
+            uses={task.uses}
+            spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
+            finds={state.within === task.id ? state.wanted : null}
+          />
+        </Fence>
       </Activity>
       {state.worker ? (
-        <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />
+        <Fence key={`${task.id}/${state.worker}`}>
+          <Visit state={state} task={task} name={state.worker} />
+        </Fence>
       ) : (
         <div className="foot">
           {behind && <Behind key={`behind ${task.id}`} thread={task.thread} />}
-          <Asks task={task} />
+          <Fence key={`asks ${task.id}`}>
+            <Asks task={task} />
+          </Fence>
           <Composer state={state} />
         </div>
       )}
@@ -340,7 +352,9 @@ function App(): ReactNode {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Fence>
+      <App />
+    </Fence>
   </StrictMode>,
 );
 void begin();

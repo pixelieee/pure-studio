@@ -296,6 +296,8 @@ function prompt(content, images = []) {
       text(`答案：${JSON.stringify(message.answers ?? null)}`);
       done();
     };
+    // Nothing the window can draw.
+    if (content.includes("nonsense")) return say({ type: "question_request", id: "q", questions: [] });
     return say({ type: "question_request", id: "q", questions: content.includes("two") ? [first, second] : [first] });
   }
   const asks = (name, input, permission, always) => {

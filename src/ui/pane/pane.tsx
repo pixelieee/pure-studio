@@ -3,6 +3,7 @@ import { memo, type ReactNode, useEffect, useLayoutEffect, useRef } from "react"
 import { useWords } from "../context.ts";
 import { Crew } from "../crew/crew.tsx";
 import { hintOf } from "../keys.ts";
+import { Fence } from "../parts/fence.tsx";
 import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
@@ -72,7 +73,9 @@ const Sheet = memo(
         onScrollCapture={moved}
       >
         <OnView value={on}>
-          <Shows tab={tab} on={on} state={state} task={task} />
+          <Fence>
+            <Shows tab={tab} on={on} state={state} task={task} />
+          </Fence>
         </OnView>
       </div>
     );
