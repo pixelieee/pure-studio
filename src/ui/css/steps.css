@@ -231,6 +231,8 @@
   animation: appear 0.2s 0.2s backwards;
 }
 .now {
+  /* A button is else as wide as the words in it, also when they are cut. */
+  max-width: 100%;
   min-height: 28px;
   display: flex;
   align-items: center;

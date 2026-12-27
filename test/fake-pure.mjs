@@ -264,7 +264,13 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("half")) return text("写到一半的句子");
-  if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
+  if (content.includes("wait"))
+    return say({
+      type: "tool_call",
+      id: "w",
+      name: "shell",
+      input: { command: content.includes("wide") ? `find ${'"C:/some/folder/with/a/name" '.repeat(20)}` : "npm test" },
+    });
   say({ type: "thinking", delta: "配置坏了就启动不了。" });
   say({ type: "thinking", delta: "先看它怎么读。" });
   text("先看一下现在怎么读配置。");

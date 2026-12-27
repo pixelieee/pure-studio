@@ -482,3 +482,16 @@ test("a call of an MCP server shows all that it is given", async () => {
   await app.click(".ask .once");
   await app.gone(".ask");
 });
+
+test("a command that is longer than a line does not push the conversation aside", async () => {
+  await start("wait wide");
+  await app.see(".now .cut", "find");
+  const over = () =>
+    app.run(
+      "(() => { const t = document.querySelector('.talk'); t.scrollLeft = 500; return [t.scrollLeft, t.scrollWidth - t.clientWidth]; })()",
+    );
+  assert.deepEqual(await over(), [0, 0]);
+  await app.click(".now");
+  await app.see(".sofar .step", "find");
+  assert.deepEqual(await over(), [0, 0]);
+});
