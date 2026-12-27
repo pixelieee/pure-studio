@@ -1,9 +1,10 @@
 // The quiet line at the end of a task that is over: put it away, or go on in a new one.
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { front, useStore } from "../state/state.ts";
 import { archive, newTask, noHints, suggest, waveHint } from "../state/tasks.ts";
+import { useStay } from "./stay.ts";
 
 export function HintLine(): ReactNode {
   const { t } = useWords();
@@ -20,12 +21,7 @@ export function HintLine(): ReactNode {
   }, [id]);
   const { hint } = task ?? {};
   const shown = !!task && !!hint && !task.thread.running && task.thread.items.at(-1)?.id === hint.end;
-  // A reader at the end stays there; one who is elsewhere is left alone.
-  useLayoutEffect(() => {
-    const box = line.current?.closest(".talk");
-    if (!shown || !box || !line.current) return;
-    if (box.scrollHeight - box.scrollTop - box.clientHeight < line.current.offsetHeight + 60) box.scrollTop = box.scrollHeight;
-  }, [shown]);
+  useStay(line, shown);
   if (!shown) return null;
   const tidy = hint.kind === "tidy";
   return (

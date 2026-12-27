@@ -5,7 +5,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
-import { aboutMemory } from "./fake-memory.mjs";
+import { aboutMemory, remembers, suggest } from "./fake-memory.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
@@ -164,6 +164,18 @@ function prompt(content, images = []) {
       text("看完了。");
       return done();
     }
+  }
+  // "记住 a；b" would have it remember both. With "网页" it has read one before.
+  if (remembers && content.startsWith("记住")) {
+    const outside = content.includes("网页") ? ["docs.example.com", "mcp:wiki"] : [];
+    for (const [i, one] of content.slice("记住".length).trim().split("；").entries()) {
+      const level = one.includes("所有项目") ? "global" : "project";
+      say({ type: "tool_call", id: `m${i}`, name: "remember", input: { text: one, level } });
+      suggest(state.session, one, outside, level);
+      say({ type: "tool_result", id: `m${i}`, name: "remember", output: "Suggested, not saved: the user decides.", isError: false });
+    }
+    text("好，要不要记下由你决定。");
+    return done();
   }
   if (content.includes("shot")) {
     say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });

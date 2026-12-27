@@ -1,4 +1,4 @@
-/* What the agent remembers: the lines in the settings, and what it would add. */
+/* What the agent remembers: the lines in the settings, and what it would add, there and under an answer. */
 .setting.remembered {
   min-height: 42px;
 }
@@ -81,6 +81,12 @@
   position-area: bottom span-left;
   position-try-fallbacks: top span-left;
   transform-origin: top right;
+}
+/* Under an answer, close to where that ends. */
+.proposed {
+  margin-top: -12px;
+  font-size: 13px;
+  color: var(--ink2);
 }
 /* Beside the title of a list; the line of the title stays as high as without it. */
 .kept .round {

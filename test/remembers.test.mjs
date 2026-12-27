@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fullness, linesOf, saidIn } from "../src/ui/memory/lines.ts";
+import { proposed, waitingOf } from "../src/ui/memory/proposed.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
@@ -19,6 +20,27 @@ test("how full a file is counts only when it is nearly so", () => {
   assert.equal(fullness(3276, 4096), 0);
   assert.equal(fullness(3277, 4096), 80);
   assert.equal(fullness(5000, 4096), 122);
+});
+
+test("only what the last turn suggested is asked about, while it waits", () => {
+  const call = (id, what, tool = "remember") => ({ kind: "steps", id, steps: [{ tool, what }] });
+  const end = (id) => ({ kind: "end", id });
+  const items = [
+    call(1, "old"),
+    end(2),
+    { kind: "user", id: 3, text: "x" },
+    call(4, "a\n b"),
+    call(5, "c", "read"),
+    call(6, "gone"),
+    end(7),
+  ];
+  assert.deepEqual(proposed(items), ["a\n b", "gone"]);
+  assert.deepEqual(proposed([...items, { kind: "user", id: 8, text: "y" }, end(9)]), []);
+  const waits = ["old", "a b", "c"].map((text, id) => ({ id, text, level: "project", outside: [] }));
+  assert.deepEqual(
+    waitingOf(proposed(items), waits).map((s) => s.text),
+    ["a b"],
+  );
 });
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -122,14 +144,48 @@ test("how full a file is stands beside its title once that matters", async () =>
   await app.key("Escape");
 });
 
-test("a pure from before it: no page and no error", async () => {
+test("in a conversation: a suggestion is asked about under the answer, and only the click writes it down", async () => {
+  await app.see(".pick", "fake-1");
+  await app.type("记住 网页 port 5000");
+  await app.key("Enter");
+  // An ordinary message, and no work of the agent.
+  await app.see(".mine", "记住 网页 port 5000");
+  await app.see(".suggested", "网页 port 5000这次对话读过外部内容 · docs.example.com · wiki");
+  await app.is("document.querySelectorAll('.step').length", 0);
+  assert.equal(kept().project, "");
+  await app.press(".suggested .yes", "记住");
+  await app.gone(".suggested");
+  assert.match(kept().project, /: 网页 port 5000\n$/);
+  await app.press("nav .gone button", "撤销");
+  await app.until("the line to be out again", () => kept().project === "");
+  await app.gone("nav .gone");
+});
+
+test("in a conversation: it leaves with the next message, and goes on waiting in the settings", async () => {
+  await app.type("记住 所有项目 short answers");
+  await app.key("Enter");
+  await app.see(".suggested .pick", "所有项目");
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".prose", "fake-1");
+  await app.gone(".suggested");
+  await page();
+  await app.see(".page .suggested", "short answers");
+  assert.deepEqual([kept().global, kept().project], ["", ""]);
+});
+
+test("a pure from before it: no page, no row and no error", async () => {
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh" } });
   try {
     await older.see(".pick", "fake-1");
     await older.key(",", 2);
     await older.see("nav .row", "技能");
     await older.gone("nav .row", "记忆");
-    assert.equal(await older.run("document.querySelectorAll('.trouble').length"), 0);
+    await older.key("Escape");
+    await older.type("which 记住");
+    await older.key("Enter");
+    await older.see(".end");
+    assert.equal(await older.run("document.querySelectorAll('.suggested, .trouble').length"), 0);
   } finally {
     await older.close();
   }

@@ -1,6 +1,7 @@
 // The conversation: its turns one below the other, what goes on at the end, and where the reader is in it.
 import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { Offer } from "../memory/offer.tsx";
 import { forgetPlace, hasPlace, usePlace } from "../pane/kept.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -148,6 +149,7 @@ export const Talk = memo(function Talk({
           {!running && all.at(-1)?.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.deed)) && (
             <Look known={thread.pages.agent} />
           )}
+          <Offer />
           <HintLine />
           <Asides asides={asides} />
           {(items.length ? queued : []).map((q, i) => (

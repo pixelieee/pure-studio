@@ -16,6 +16,7 @@ const VERBS: Record<string, Word> = {
   send: "告诉",
   stop: "停止",
   skill: "使用技能",
+  remember: "建议记住",
   web_search: "搜索网页",
   web_fetch: "打开网页",
 };

@@ -368,6 +368,7 @@ const EN = {
   查找: "Search",
   使用: "Use",
   建议: "Suggestions",
+  建议记住: "Would remember",
   使用技能: "Use the skill",
   搜索网页: "Search the web",
   打开网页: "Open the page",

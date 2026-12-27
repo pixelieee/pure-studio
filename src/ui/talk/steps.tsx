@@ -167,12 +167,15 @@ const sign = (steps: Step[]): IconName => {
   return icons.size > 1 ? "tool" : ([...icons][0] ?? "idea");
 };
 
+/** What is over of a series of steps. What the agent would remember is no work: that is asked about under the answer. */
+const past = (steps: Step[]): Step[] => steps.filter((s) => s.state !== "running" && s.tool !== "remember");
+
 /** Thoughts and steps one after the other: one line that says what they were, and all of them on a click. */
 export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boolean }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(unfold);
   // What is under way is told by the line at the end, or by the question.
-  const over = items.flatMap((i) => (i.kind === "steps" ? i.steps.filter((s) => s.state !== "running") : []));
+  const over = items.flatMap((i) => (i.kind === "steps" ? past(i.steps) : []));
   const thoughts = items.filter((i) => i.kind === "thought");
   if (!over.length && !thoughts.length) return null;
   // One step needs no line above it that says there was one.
@@ -215,7 +218,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
           ) : i.kind === "text" ? (
             <Remark key={i.id} text={i.text} />
           ) : (
-            i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} among={files} />)
+            past(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
           ),
         )}
       </Fold>

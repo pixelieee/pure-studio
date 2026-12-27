@@ -35,6 +35,13 @@ function add(level, text) {
   return { added: { level, line } };
 }
 
+/** What the model would remember; it waits for the user. */
+export function suggest(session, text, outside = [], level = "project") {
+  const now = read();
+  const one = { id: now.last + 1, level, text, time: Date.now(), session, outside };
+  write({ ...now, last: one.id, suggestions: [...now.suggestions, one] });
+}
+
 const REQUESTS = {
   memory: () => ({}),
   remember: ({ level = "project", text }) => add(level, text),
