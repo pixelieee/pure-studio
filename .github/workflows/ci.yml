@@ -1,10 +1,8 @@
 name: ci
 
-# A pull request on top of another one is checked once its base is main: a stack would pay for each of its branches.
+# Each pull request, also one on top of another. A newer push ends the run of the one before.
 on:
   pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -16,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  # Windows only for now: it is where the app is used first, and a private repository pays for every minute.
+  # Windows only for now: it is where the app is used first.
   test:
     runs-on: windows-latest
     timeout-minutes: 10
