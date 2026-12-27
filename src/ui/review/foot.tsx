@@ -5,9 +5,11 @@ import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import type { After, Look, Pane, Task } from "../state/state.ts";
+import type { Word } from "../words.ts";
 import { CommitForm } from "./commit.tsx";
 import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
 import { lookOver, nameOf, stopLook } from "./second-look.ts";
+import { type Tested, testedIn } from "./tested.ts";
 
 /** How the last thing done with the changes went. */
 function Went({ after }: { after: After }): ReactNode {
@@ -79,6 +81,25 @@ function Read({ look, task }: { look: Look; task: Task }): ReactNode {
   );
 }
 
+const TESTED: Record<Tested, Word> = {
+  running: "测试正在运行",
+  passed: "测试通过",
+  failed: "测试没通过",
+  cut: "测试没跑完",
+  stale: "改动后没再测试",
+};
+
+/** Whether these changes were tested, as far as the agent's commands tell. */
+function Tests({ went, command }: { went: Tested; command: string }): ReactNode {
+  const { t } = useWords();
+  return (
+    <span className={went === "failed" ? "trouble cut" : "doing cut"} role="status" title={command}>
+      {went === "passed" && <Icon name="ok" size={15} />}
+      {t(TESTED[went])}
+    </span>
+  );
+}
+
 /** How much the reading found; each click leads to the next of it. */
 function Found({ count }: { count: number }): ReactNode {
   const { t, lang } = useWords();
@@ -112,6 +133,7 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
   const committing = went?.working === "正在提交";
   // What was read counts for as long as nothing has changed since.
   const look = task.look?.went === "reading" || (open && task.look?.of === nameOf(open.files)) ? task.look : undefined;
+  const tested = open && testedIn(task.thread.items);
   const writing = form?.task === task.id && (committing || form.of === open?.of) ? form : null;
   const begin = async () => {
     const about = open && (await askCommit(task, open));
@@ -153,8 +175,10 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
           !(writing && went.trouble) && <Went after={went} />
         ) : found > 0 && !writing ? (
           <Found count={found} />
+        ) : look && !writing ? (
+          <Read look={look} task={task} />
         ) : (
-          look && !writing && <Read look={look} task={task} />
+          tested && <Tests {...tested} />
         )}
         {(writing || !(went?.trouble || look?.went === "failed")) && <span className="fill" />}
         {open && writing && (

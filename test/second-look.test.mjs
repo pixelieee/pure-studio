@@ -88,6 +88,22 @@ test("what it finds are comments, which go out to the task or are ignored", asyn
   await app.gone(".send .square");
 });
 
+test("beside the changes stands how the tests of the task went, and that files changed after them", async () => {
+  await app.key("n", 2);
+  await app.see(".where");
+  await app.type("fix it");
+  await app.key("Enter");
+  await app.click(".ask .main", "允许");
+  await app.see(".end");
+  await now("first\nfifth\n", "fifth");
+  await app.see(".deal .trouble", "测试没通过");
+  await app.is("document.querySelector('.deal .trouble').title", "npm test");
+  await app.type("rewrite in list.txt");
+  await app.key("Enter");
+  await app.click(".ask .main", "允许");
+  await app.see(".deal .doing", "改动后没再测试");
+});
+
 test("nothing found is said until something changes; a look can be stopped, and can fail", async () => {
   await app.key("n", 2);
   await app.see(".where");
