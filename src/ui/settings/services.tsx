@@ -1,6 +1,6 @@
 // Model services on the settings page: which there are, which have a key, and whether it works.
 import { type ReactNode, useEffect, useState } from "react";
-import type { ProviderCheck, ProviderEntry } from "../../shared/protocol.ts";
+import type { Kept, ProviderCheck, ProviderEntry } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
@@ -33,17 +33,44 @@ function Standing({ check, configured, models }: { check: ProviderCheck | null; 
   return <span className="hint">{[t(says), ...(configured && count ? [modelsIn(count, lang)] : []), ...tested].join(" · ")}</span>;
 }
 
+const STAYS: Record<Kept["reason"], Word> = {
+  environment: "环境变量里还有它的密钥，要在那里删：",
+  shared: "还有别的服务在用，没有删：",
+  unused: "名字和它的密钥相近，但没有服务在用，没有删：",
+};
+
+/** A service that was removed, and what is still there of it. */
+interface Dropped {
+  title: string;
+  kept: Kept[];
+}
+
+/** Below the list, as the service itself may not be in it any more. */
+function Left({ title, kept }: Dropped): ReactNode {
+  const { t, lang } = useWords();
+  if (!kept.length) return null;
+  const reasons = [...new Set(kept.map((k) => k.reason))];
+  const all = reasons.map((why) => `${t(STAYS[why])}${kept.flatMap((k) => (k.reason === why ? [k.name] : [])).join(", ")}`);
+  return (
+    <p className="hint stays" role="status">
+      {lang === "zh" ? `已移除 ${title}。${all.join("；")}。` : `Removed ${title}. ${all.join("; ")}.`}
+    </p>
+  );
+}
+
 function Service({
   id,
   title,
   known,
   models = 0,
+  dropped = () => {},
 }: {
   id: string;
   title: string;
   known?: ProviderEntry | undefined;
   /** How many models it offers, as far as that is known. */
   models?: number;
+  dropped?: (what: Dropped) => void;
 }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(false);
@@ -60,8 +87,7 @@ function Service({
   const drop = async () => {
     setCheck(null);
     try {
-      const left = (await dropService(id)).filter((k) => k.reason === "environment").map((k) => k.name);
-      if (left.length) setTrouble(`${t("环境变量里还有它的密钥，要在那里删：")}${left.join(", ")}`);
+      dropped({ title, kept: await dropService(id) });
     } catch (e) {
       setTrouble(reason(e));
     }
@@ -145,6 +171,7 @@ function Service({
 export function Services({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   useEffect(() => void loadProviders(), []);
+  const [dropped, setDropped] = useState<Dropped | null>(null);
   const known = state.providers;
   if (!known) return null;
   const own = known.filter((p) => !SERVICES.some((s) => s.id === p.name));
@@ -159,11 +186,13 @@ export function Services({ state }: { state: State }): ReactNode {
               title={s.name}
               known={known.find((p) => p.name === s.id)}
               models={state.models?.filter((m) => m.provider === s.id).length}
+              dropped={setDropped}
             />
           ))}
           <Service id="" title={t("其他兼容接口")} />
         </div>
         <p className="hint">{t("密钥只保存在这台电脑上，只发给对应的服务。")}</p>
+        {dropped && <Left {...dropped} />}
       </section>
       <Dictation known={known} voice={state.boot!.settings.voice} />
     </>

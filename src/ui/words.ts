@@ -123,6 +123,8 @@ const EN = {
   正在测试: "Testing",
   "它不提供模型列表，发一条消息才知道": "It lists no models; the first message will tell",
   "环境变量里还有它的密钥，要在那里删：": "Its key is also in the environment. Remove it there: ",
+  "还有别的服务在用，没有删：": "Another service uses this too, so it stays: ",
+  "名字和它的密钥相近，但没有服务在用，没有删：": "No service uses this saved key, but its name is like the one removed, so it stays: ",
   "它的密钥会从这台电脑上删掉。对话都还在。": "Its key is deleted from this computer. Your conversations stay.",
   "文件刚在别处改过，已经重新读取，请再保存一次。": "The file was just changed elsewhere and has been read again. Save once more.",
   命令: "Commands",

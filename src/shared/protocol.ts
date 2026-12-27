@@ -83,10 +83,10 @@ export interface ProviderCheck {
   message?: string;
 }
 
-/** What is still there of a service that was removed, such as a key in the environment. */
+/** What is still there of a service that was removed, and why: `unused` is a saved key that only has a name like its own. */
 export interface Kept {
   name: string;
-  reason: "environment" | "shared";
+  reason: "environment" | "shared" | "unused";
 }
 
 /** Instructions kept under a name: a prompt that starts with "/skill:<name>" goes out with them. */

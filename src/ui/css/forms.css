@@ -191,6 +191,12 @@
 .page h2 + .card {
   margin-top: 10px;
 }
+/* What has just happened is told apart from what always holds. */
+.page .hint.stays {
+  padding: 0 2px;
+  margin-top: 6px;
+  color: var(--ink);
+}
 .page .card + .hint {
   margin-top: 10px;
   padding: 0 2px;

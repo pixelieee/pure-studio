@@ -355,7 +355,15 @@ input.on("line", (line) => {
       if (old) break;
       if (own === m.name) own = "";
       Object.assign(state, { provider: "openai", model: "gpt" });
-      return reply({ type: "provider_removed", name: m.name, kept: [{ name: "FAKE_KEY", reason: "environment" }], state });
+      return reply({
+        type: "provider_removed",
+        name: m.name,
+        kept: [
+          { name: "FAKE_KEY", reason: "environment" },
+          { name: "FAKE_3_KEY", reason: "unused" },
+        ],
+        state,
+      });
     case "setup": {
       key = m.key ?? key;
       if (m.key === "bad") return reply({ type: "error", message: "openai: 401 that is no key" });
