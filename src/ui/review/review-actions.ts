@@ -1,8 +1,8 @@
 // What the user does with the changes in the pane.
 import type { AboutCommit, Committed, FileChange, Shown, Undone } from "../../shared/bridge.ts";
 import { firstMark } from "../state/marks.ts";
-import { say } from "../state/messages.ts";
-import { type After, change, front, now, type Pane, reason, set, type Task } from "../state/state.ts";
+import { begin, say } from "../state/messages.ts";
+import { type After, atHand, change, now, type Pane, reason, set, type Task } from "../state/state.ts";
 import { busy, makeWay, reread } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { inOrder, type Line, messageOf, type Note } from "./notes.ts";
@@ -13,9 +13,9 @@ const drafts = new Map<number, string>();
 export const draftOf = (note: Note): string => drafts.get(note.id) ?? note.words;
 export const keepDraft = (id: number, words: string): void => void drafts.set(id, words);
 
-/** Begin a comment on a line of the task in front. One that is still empty elsewhere gives way to it. */
+/** Begin a comment on a line of the changes in the pane. One that is still empty elsewhere gives way to it. */
 export function openNote(line: Line): void {
-  const task = front(now());
+  const task = atHand(now());
   if (!task) return;
   const note = { ...line, id: ++count, words: "", open: true };
   const others = (task.notes ?? []).map((n) => (n.open && !draftOf(n).trim() ? { ...n, leaving: true as const } : n));
@@ -36,15 +36,16 @@ export function dropNote(task: string, id: number): void {
   change(task, (t) => ({ ...t, notes: (t.notes ?? []).filter((n) => n.id !== id) }));
 }
 
-/** Send the comments of the task in front as one message. One that is still being written stays. */
+/** Send the comments as one message, on the page of a new task as its first. One that is still being written stays. */
 export async function sendNotes(): Promise<void> {
   const state = now();
-  const task = front(state);
+  const task = atHand(state);
   const notes = task?.notes ?? [];
   const ready = inOrder(notes, state.review?.files ?? []);
   if (!task || !ready.length) return;
   makeWay();
-  await say(task, messageOf(ready), [], { notes: notes.filter((n) => n.open) });
+  const left = { notes: notes.filter((n) => n.open) };
+  await (state.open ? say(task, messageOf(ready), [], left) : begin(messageOf(ready), [], left));
 }
 
 /** What the user is told when an undo, or taking it back, did not happen. */
@@ -91,7 +92,7 @@ function refusalOf(said: Exclude<Committed, { kind: "done" }>): NonNullable<Afte
 /** Do something with the files of the project in front, tell how it went, and read the changes again. */
 async function deal(working: Word, work: (task: Task) => Promise<Omit<After, "project">>): Promise<void> {
   const state = now();
-  const task = front(state);
+  const task = atHand(state);
   if (!task || state.after?.working) return;
   const { project } = task;
   if (busy(state, project)) return set({ after: { project, trouble: { word: "任务进行中，暂时无法修改文件" } } });

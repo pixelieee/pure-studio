@@ -36,7 +36,7 @@ import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
-import { front, now, type State, type Task, useStore } from "./state/state.ts";
+import { atHand, front, needsKey, now, type State, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
 import { canGo, find, go, isNarrow, openWorker, tabInFront, toggleChanges, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
@@ -98,6 +98,7 @@ function SideButton({ state, open }: { state: State; open: boolean }): ReactNode
 function Header({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
   const task = front(state);
+  const beside = atHand(state);
   const open = !!state.boot?.settings.sideOpen;
   const tools = furnished(state);
   return (
@@ -146,12 +147,17 @@ function Header({ state }: { state: State }): ReactNode {
               <Count {...total(task.files)} />
             </button>
           )}
+        </>
+      )}
+      {beside && !state.settings && (
+        <>
+          {!task && <span className="fill" />}
           <button
             type="button"
             className="round aside"
             aria-label={t("右侧栏")}
             title={hintOf(t("右侧栏"), "打开或收起右侧栏", lang)}
-            aria-pressed={!!task.pane?.open}
+            aria-pressed={!!beside.pane?.open}
             onClick={togglePane}
           >
             <Icon name="right" />
@@ -162,8 +168,6 @@ function Header({ state }: { state: State }): ReactNode {
   );
 }
 
-/** Nothing can be asked before there is a service to ask. One that was chosen and is not there now is no first run. */
-const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider && !s.fresh.problem;
 /** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
 const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
 
@@ -196,37 +200,45 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
         <Spinner label={t("正在打开")} />
       </div>
     );
-  if (!task) return needsKey(state) ? <Welcome state={state} /> : <Fresh state={state} />;
-  const open = !!task.pane?.open;
+  if (needsKey(state) && !task) return <Welcome state={state} />;
+  const beside = atHand(state);
+  const open = !!beside?.pane?.open;
   return (
     <>
-      <section className="front" aria-label={state.worker || task.title}>
-        {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
-        <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
-          <Talk
-            name={task.id}
-            thread={task.thread}
-            unfold={!!state.boot?.settings.unfold}
-            spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
-            finds={state.within === task.id}
-          />
-        </Activity>
-        {state.worker ? (
-          <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />
-        ) : (
-          <div className="foot">
-            {open && over && <Behind key={`behind ${task.id}`} thread={task.thread} />}
-            <Asks task={task} />
-            <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
-            <Composer state={state} />
-          </div>
-        )}
-      </section>
+      {task ? <Front state={state} task={task} behind={open && over} /> : <Fresh state={state} />}
       {open && !over && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
       <Motion on={open} kind="slide">
-        {open && <SidePane state={state} task={task} />}
+        {open && <SidePane state={state} task={beside!} />}
       </Motion>
     </>
+  );
+}
+
+/** The conversation of the task in front, or of one of its workers. `behind`: the pane lies over it. */
+function Front({ state, task, behind }: { state: State; task: Task; behind: boolean }): ReactNode {
+  return (
+    <section className="front" aria-label={state.worker || task.title}>
+      {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
+      <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
+        <Talk
+          name={task.id}
+          thread={task.thread}
+          unfold={!!state.boot?.settings.unfold}
+          spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
+          finds={state.within === task.id}
+        />
+      </Activity>
+      {state.worker ? (
+        <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />
+      ) : (
+        <div className="foot">
+          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} />}
+          <Asks task={task} />
+          <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
+          <Composer state={state} />
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -270,7 +282,7 @@ function App(): ReactNode {
     };
   }, []);
   // What was in the pane had the keyboard, and is gone.
-  const pane = !!front(state)?.pane?.open && !state.settings;
+  const pane = !!atHand(state)?.pane?.open && !state.settings;
   useLayoutEffect(() => {
     const at = document.activeElement;
     if (!pane && at?.closest(".review")) document.getElementById("message")?.focus();
@@ -289,7 +301,7 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const over = narrow || !!front(state)?.pane?.wide;
+  const over = narrow || !!atHand(state)?.pane?.wide;
   const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers" : "";
   const side = !!state.settings || (state.boot.settings.sideOpen && furnished(state));
   return (

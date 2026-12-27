@@ -1,7 +1,5 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
 
-import { ALONE } from "../crew/swarm.ts";
-import { UNOPENED } from "../pane/tree.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
@@ -9,7 +7,7 @@ import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } 
 import { langOf, translator } from "../words.ts";
 import { mark, marked } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
-import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
+import { atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { addProject, nameless } from "./tasks.ts";
 import { makeWay, uncover } from "./view.ts";
 
@@ -86,35 +84,36 @@ export async function submit(): Promise<void> {
     makeWay();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });
   }
+  await begin(text, pictures, {}, { draft: "", pictures: [] });
+}
+
+/**
+ * Begin a task with a message. It takes over what is open beside the page of a new task, but for `left`; `taken` is what
+ * that page has no more.
+ */
+export async function begin(
+  text: string,
+  pictures: readonly string[],
+  left: Partial<Task> = {},
+  taken: Partial<State> = {},
+): Promise<void> {
   set({ trouble: "" });
   // The first message may come before the first folder.
   if (!state.project) await addProject();
   const { project } = state;
   if (!project) return;
+  makeWay();
+  const desk = atHand(state);
   // The task is there at once, also when its process still has to start.
   const { id, started, first } = take();
   mark({ id, project }, first);
   nameless.set(id, 2);
   const { fresh } = state;
   const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
-  const task: Task = {
-    id,
-    project,
-    title,
-    thread: EMPTY,
-    swarm: ALONE,
-    state: fresh,
-    live: true,
-    unread: false,
-    draft: "",
-    quotes: [],
-    pictures: [],
-    files: null,
-    tree: UNOPENED,
-  };
+  const task: Task = { ...(desk ?? blank("", project)), ...left, id, title, state: fresh, live: true };
   set({
-    draft: "",
-    pictures: [],
+    ...taken,
+    desks: state.desks.filter((d) => d.project !== project),
     tasks: [...state.tasks, { ...task, thread: sent(EMPTY, text, pictures) }],
   });
   bringUp(id);

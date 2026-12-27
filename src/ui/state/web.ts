@@ -5,7 +5,7 @@ import { pressInPage } from "../keys.ts";
 import { drop, put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
 import { addPictures } from "./messages.ts";
-import { reason, set, state, type Task } from "./state.ts";
+import { reason, set, state, type Task, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
 
 let pages = 0;
@@ -17,10 +17,10 @@ export const webTab = (url = "", id = `web ${++pages}`): Tab => ({
   now: { url, title: "", loading: false, back: false, forward: false },
 });
 
-/** Open an address beside the task in front, in the tab that shows it already or in a new one. */
+/** Open an address in the pane, in the tab that shows it already or in a new one. */
 export function openWeb(url: string): void {
   const task = inView();
-  // Without a task there is no pane.
+  // In the settings there is no pane.
   if (!task) {
     void window.studio.openOutside(url).catch(() => {});
     return;
@@ -60,7 +60,7 @@ export function visit(id: string, url: string, take: boolean): void {
 /** Begin with the address that a tab was opened for, when it is seen the first time. */
 export const begin = (id: string, url: string): void => void (begun.has(id) || visit(id, url, false));
 
-const ownerOf = (id: string): Task | undefined => state.tasks.find((t) => t.pane && tabOf(t.pane, id));
+const ownerOf = (id: string): Task | undefined => withPanes(state).find((t) => t.pane && tabOf(t.pane, id));
 
 /** What the main process tells of the pages. */
 export function onPage(news: PageNews): void {

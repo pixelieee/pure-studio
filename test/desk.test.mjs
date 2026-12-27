@@ -1,0 +1,82 @@
+// The pane beside the page of a new task, and what of it the task takes over that begins there.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, test } from "node:test";
+import { agent } from "./shared.mjs";
+import { openApp } from "./window.mjs";
+
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "desk-")));
+const [one, two] = ["one", "two"].map((name) => path.join(root, name));
+for (const dir of [one, two]) fs.mkdirSync(dir);
+const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: one });
+git("init", "-q");
+fs.writeFileSync(path.join(one, "list.txt"), "first\nsecond\n");
+git("add", ".");
+git("commit", "-qm", "first");
+fs.writeFileSync(path.join(one, "list.txt"), "first\nchanged\n");
+
+const app = await openApp({
+  agent,
+  settings: { projects: [one, two], last: one, lang: "zh", theme: "light" },
+  env: { PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HISTORY: "", NO_COLOR: "1" },
+});
+after(async () => {
+  await app.close();
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+const tabs = () => app.run("[...document.querySelectorAll('.tab [role=tab]')].map(t => t.textContent)");
+const screen = "document.querySelector('.xterm-rows')?.innerText ?? ''";
+const begin = async (project) => {
+  await app.run(
+    `[...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(project)}).querySelector('[aria-label="新任务"]').click()`,
+  );
+  await app.see(".where", path.basename(project));
+};
+
+test("what was opened beside the page of a new task goes along with the task that begins there", async () => {
+  await app.see(".where", "one");
+  await app.gone(".review");
+  await app.click("header .aside");
+  await app.see(".review .opener", "终端");
+  await app.click(".review .opener", "终端");
+  await app.until("the shell", async () => (await app.run(screen)).includes(">"));
+  await app.call("Input.insertText", { text: "6 * 7" });
+  await app.key("Enter");
+  await app.until("42", async () => (await app.run(screen)).includes("42"));
+
+  // Another project has a pane of its own.
+  await begin(two);
+  await app.gone(".review");
+  await begin(one);
+  await app.see(".review .tab");
+
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".mine", "which one");
+  assert.equal((await tabs()).length, 1);
+  await app.until("the same shell", async () => (await app.run(screen)).includes("42"));
+  await begin(one);
+  await app.gone(".review");
+});
+
+test("a comment on a change there is the first message of a task", async () => {
+  await begin(one);
+  await app.key("d", 10);
+  await app.see(".lines tr", "changed");
+  const [x, y] = await app.run(`(() => {
+    const r = [...document.querySelectorAll(".lines tr")].find(e => e.textContent.includes("changed")).getBoundingClientRect();
+    return [r.x + 120, r.y + r.height / 2];
+  })()`);
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.click(".mark-line.seen");
+  await app.see(".comment textarea");
+  await app.call("Input.insertText", { text: "which word is this" });
+  await app.key("Enter");
+  await app.click(".deal .main", "发送 1 条评论");
+  await app.see(".mine", "which word is this");
+  await app.gone(".deal .main", "条评论");
+  await app.see(".review", "changed");
+});

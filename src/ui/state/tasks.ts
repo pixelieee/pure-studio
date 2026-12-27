@@ -192,12 +192,14 @@ export function removeProject(path: string): void {
   if (!state.boot || !idle(state, path)) return;
   const mine = state.tasks.filter((t) => t.project === path);
   mine.forEach(end);
+  state.desks.filter((d) => d.project === path).forEach(end);
   const { projects: before, folded } = state.boot.settings;
   const projects = before.filter((p) => p !== path);
   const { [path]: read, ...saved } = state.saved;
   const next = state.project === path ? (projects[0] ?? null) : state.project;
   const inFront = mine.some((t) => t.id === state.open);
-  set({ tasks: state.tasks.filter((t) => t.project !== path), saved, project: next });
+  const others = (t: Task) => t.project !== path;
+  set({ tasks: state.tasks.filter(others), desks: state.desks.filter(others), saved, project: next });
   save({ projects, folded: folded.filter((p) => p !== path) });
   offerProject({ path, at: before.indexOf(path), folded: folded.includes(path), saved: read });
   if (inFront) newTask(next);

@@ -5,14 +5,14 @@ import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
 import type { Config } from "../../shared/config.ts";
 import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
-import type { Swarm } from "../crew/swarm.ts";
+import { ALONE, type Swarm } from "../crew/swarm.ts";
 import type { Talks } from "../crew/talks.ts";
 import type { Tabs } from "../pane/tabs.ts";
-import type { Tree } from "../pane/tree.ts";
+import { type Tree, UNOPENED } from "../pane/tree.ts";
 import type { Note } from "../review/notes.ts";
 import type { Hint } from "../talk/hints.ts";
 import type { Quote } from "../talk/quotes.ts";
-import type { Thread } from "../talk/thread.ts";
+import { EMPTY, type Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
 import { follow as followed, type Trail } from "./trail.ts";
 
@@ -107,6 +107,8 @@ export type Gone =
 export interface State {
   boot: Boot | null;
   tasks: Task[];
+  /** By project, what is open beside the page of a new task: the next task that begins there takes it over. */
+  desks: Task[];
   /** The task in front, or null for the new-task page. */
   open: string | null;
   /** The worker of that task whose conversation is shown in its place; "" for none. */
@@ -165,6 +167,7 @@ export interface State {
 export let state: State = {
   boot: null,
   tasks: [],
+  desks: [],
   open: null,
   worker: "",
   opening: "",
@@ -218,15 +221,55 @@ export const now = (): State => state;
 
 export const useStore = (): State => useSyncExternalStore(subscribe, () => state);
 
-export const change = (id: string, f: (t: Task) => Task) => set({ tasks: state.tasks.map((t) => (t.id === id ? f(t) : t)) });
+/** A task of a project that nothing is known of yet. */
+export const blank = (id: string, project: string): Task => ({
+  id,
+  project,
+  title: "",
+  thread: EMPTY,
+  swarm: ALONE,
+  state: null,
+  live: false,
+  unread: false,
+  draft: "",
+  quotes: [],
+  pictures: [],
+  files: null,
+  tree: UNOPENED,
+});
+
+const DESK = "desk ";
+const swap = (list: Task[], id: string, f: (t: Task) => Task) => list.map((t) => (t.id === id ? f(t) : t));
+
+/** Change a task, or the desk of a project, which is there from the first change on. */
+export const change = (id: string, f: (t: Task) => Task) => {
+  if (!id.startsWith(DESK)) return set({ tasks: swap(state.tasks, id, f) });
+  const { desks } = state;
+  const there = desks.some((t) => t.id === id) ? desks : [...desks, blank(id, id.slice(DESK.length))];
+  set({ desks: swap(there, id, f) });
+};
 
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
+
+/** Nothing can be asked before there is a service to ask. One that was chosen and is not there now is no first run. */
+export const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider && !s.fresh.problem;
+
+/** What the pane is beside: the task in front, or on the page of a new task the desk of its project. */
+export function atHand(s: State): Task | undefined {
+  if (s.open) return front(s);
+  if (!s.project || s.opening || s.boot?.problem || needsKey(s)) return undefined;
+  const id = DESK + s.project;
+  return s.desks.find((t) => t.id === id) ?? blank(id, s.project);
+}
+
+/** All that can have a pane. */
+export const withPanes = (s: State): Task[] => [...s.tasks, ...s.desks];
 
 /** One part of the state. Its reader is drawn again only when that is another one. */
 export const usePart = <T>(of: (s: State) => T): T => useSyncExternalStore(subscribe, () => of(state));
 
-/** The project of the task in front. Its reader is drawn again only when that is another one. */
-export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => front(state)?.project);
+/** The project of what is at hand. Its reader is drawn again only when that is another one. */
+export const useProject = (): string | undefined => useSyncExternalStore(subscribe, () => atHand(state)?.project);
 
 export const taskOf = (id: string) => state.tasks.find((t) => t.id === id);
 
