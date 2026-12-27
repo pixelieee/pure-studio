@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gist, opening, partsOf } from "../src/ui/crew/gist.ts";
-import { NODE, place } from "../src/ui/crew/place.ts";
+import { CARD, NODE, place } from "../src/ui/crew/place.ts";
 import { ALONE, at, follow, halted, received, sending } from "../src/ui/crew/swarm.ts";
 
 let clock = 0;
@@ -87,18 +87,20 @@ test("the next task's first worker begins a new picture; without one the old sta
   assert.equal(s.frames.length, 1);
 });
 
-test("one to twelve workers fit any width without touching", () => {
-  for (const width of [284, 320, 460, 720, 1100])
+test("one to twelve workers fit any width without touching, by name and as cards", () => {
+  for (const [width, size] of [284, 320, 460, 720, 1100].flatMap((w) => [NODE, CARD].map((s) => [w, s])))
     for (let n = 1; n <= 12; n++) {
       const p = place(
         Array.from({ length: n }, (_, i) => (i === 5 ? 240 : 100 + 4 * i)),
         110,
         width,
+        size,
       );
       assert.equal(p.workers.length, n);
       p.workers.forEach((b, i) => {
         assert.ok(b.x >= 0 && b.x + b.w <= width && b.w >= 96, `${n} in ${width}: ${JSON.stringify(b)}`);
-        for (const d of p.workers.slice(i + 1)) assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + NODE, `${n} in ${width}`);
+        for (const d of p.workers.slice(i + 1))
+          assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + size.high, `${n} in ${width}`);
       });
     }
 });

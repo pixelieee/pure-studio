@@ -3,9 +3,10 @@ import { type ReactNode, useMemo } from "react";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
-import { place } from "./place.ts";
+import { Took } from "./members.tsx";
+import { CARD, NODE, place } from "./place.ts";
 import type { Message, Worker } from "./swarm.ts";
-import { Sign } from "./worker.tsx";
+import { doing, Sign } from "./worker.tsx";
 
 /** What stands in a node beside its name; its sign is the last. */
 const BESIDE = 42;
@@ -21,7 +22,7 @@ function long(name: string): number {
 
 /**
  * `names`: everyone who has a place, also those who have not started. `since`: messages up to this one are no news.
- * `near`: the worker the pointer is on, here or in the list.
+ * `near`: the worker the pointer is on, here or in the list. `cards`: each worker also says what it does now.
  */
 export function Graph({
   names,
@@ -34,6 +35,7 @@ export function Graph({
   picked,
   pick,
   width,
+  cards,
 }: {
   names: readonly string[];
   workers: readonly Worker[];
@@ -46,14 +48,15 @@ export function Graph({
   picked: string;
   pick: (name: string) => void;
   width: number;
+  cards: boolean;
 }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const lead = t("主 agent");
   const key = names.join(" ");
   const p = useMemo(() => {
     const needs = key.split(" ").map((n) => BESIDE + SIGN + long(n));
-    return place(needs, BESIDE + long(lead) + (thinks ? SIGN : 0), width);
-  }, [key, lead, thinks, width]);
+    return place(needs, BESIDE + long(lead) + (thinks ? SIGN : 0), width, cards ? CARD : NODE);
+  }, [key, lead, thinks, width, cards]);
   const box = ({ x, y, w }: { x: number; y: number; w: number }) => ({ left: x, top: y, width: w });
   return (
     <div className="graph" style={{ height: p.height }}>
@@ -86,7 +89,7 @@ export function Graph({
           <button
             key={name}
             type="button"
-            className={`node${w ? ` is-${w.state}` : " is-coming"}${near === name ? " is-near" : ""}`}
+            className={`node${cards ? " card-of" : ""}${w ? ` is-${w.state}` : " is-coming"}${near === name ? " is-near" : ""}`}
             aria-pressed={picked === name}
             disabled={!w}
             title={name}
@@ -97,7 +100,9 @@ export function Graph({
           >
             <Mark of={i} size={18} />
             <span className="cut">{name}</span>
+            {cards && w && <Took worker={w} />}
             {w && <Sign key={w.state} state={w.state} />}
+            {cards && w && <span className="now-at">{doing(w, t, lang)}</span>}
           </button>
         );
       })}

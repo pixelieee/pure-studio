@@ -15,6 +15,9 @@ import { Said } from "./passed.tsx";
 import { Replay } from "./replay.tsx";
 import { at, busy } from "./swarm.ts";
 
+/** From this width on the drawing says what everyone does, and the messages stand beside it: a list would say it again. */
+const ROOMY = 860;
+
 export function Crew({ task, picked }: { task: Task; picked: string }): ReactNode {
   const { t, lang } = useWords();
   const { swarm } = task;
@@ -36,14 +39,21 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
     if (latest < before || (!live && latest > before + 1)) setSince(latest);
   }
   const box = useRef<HTMLDivElement>(null);
+  const all = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [roomy, setRoomy] = useState(false);
   useLayoutEffect(() => {
-    const look = () => setWidth(Math.floor(box.current!.clientWidth));
+    const look = () => {
+      setWidth(Math.floor(box.current!.clientWidth));
+      setRoomy(all.current!.clientWidth >= ROOMY);
+    };
     look();
     const watch = new ResizeObserver(look);
     watch.observe(box.current!);
+    watch.observe(all.current!);
     return () => watch.disconnect();
   }, []);
+  const listed = roomy ? "passed" : list;
   const told = swarm.messages.filter((m) => m.task);
   // The part of the work each instruction gives, by its message.
   // biome-ignore lint/correctness/useExhaustiveDependencies: instructions are only added, until a new swarm begins
@@ -61,7 +71,7 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
   };
   const goal = wordsOf(swarm.goal);
   return (
-    <div className="crew">
+    <div className={roomy ? "crew roomy" : "crew"} ref={all}>
       <div className="aim">
         {goal && (
           <p className="goal" title={goal}>
@@ -93,20 +103,23 @@ export function Crew({ task, picked }: { task: Task; picked: string }): ReactNod
               picked={picked}
               pick={pick}
               width={width}
+              cards={roomy}
             />
           )}
         </div>
       </div>
       <div className="lists">
-        <button type="button" aria-pressed={list === "members"} onClick={() => setList("members")}>
-          {t("成员")} <span>{shown.workers.length}</span>
-        </button>
-        <button type="button" aria-pressed={list === "passed"} onClick={() => setList("passed")}>
+        {!roomy && (
+          <button type="button" aria-pressed={listed === "members"} onClick={() => setList("members")}>
+            {t("成员")} <span>{shown.workers.length}</span>
+          </button>
+        )}
+        <button type="button" aria-pressed={listed === "passed"} onClick={() => setList("passed")}>
           {lang === "zh" ? "消息" : "Messages"} <span>{shown.messages.length}</span>
         </button>
       </div>
       <ol className="people scroll">
-        {list === "members"
+        {listed === "members"
           ? shown.workers.map((w) => (
               <Member
                 key={w.name}

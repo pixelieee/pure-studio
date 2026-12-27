@@ -45,6 +45,30 @@ test("the messages: the latest on top, an instruction as its part, all of it on 
   await app.see(".member", "parser");
 });
 
+test("with all the room the drawing says what everyone does, and the messages stand beside it instead of the list", async () => {
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await app.click(".widen");
+  await app.see(".node.is-failed .now-at", "模型服务繁忙");
+  await app.see(".node.is-waiting .now-at", "等待你确认");
+  await app.is('document.querySelectorAll(".node time").length', 4);
+  await app.see(".message", "模型服务繁忙");
+  await app.gone(".member");
+  await app.is(
+    "document.querySelector('.map').getBoundingClientRect().right <= document.querySelector('.people').getBoundingClientRect().left + 1",
+    true,
+  );
+  // The words of a card end inside it.
+  await app.is(
+    `[...document.querySelectorAll(".node .now-at")].every(e =>
+      e.getBoundingClientRect().bottom <= e.parentElement.getBoundingClientRect().bottom - 4)`,
+    true,
+  );
+  await app.click(".widen");
+  await app.see(".member", "parser");
+  await app.gone(".node .now-at");
+  await app.call("Emulation.clearDeviceMetricsOverride");
+});
+
 test("in a narrow window the pane leaves what waits for the user in view", async () => {
   await app.call("Emulation.setDeviceMetricsOverride", { width: 800, height: 700, deviceScaleFactor: 1, mobile: false });
   await app.see("main.narrow");

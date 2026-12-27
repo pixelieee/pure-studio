@@ -8,7 +8,7 @@ import { busy, type Worker } from "./swarm.ts";
 import { doing, Sign } from "./worker.tsx";
 
 /** How long it took, or has been at it. */
-function Took({ worker }: { worker: Worker }): ReactNode {
+export function Took({ worker }: { worker: Worker }): ReactNode {
   const { lang } = useWords();
   const now = useNow(busy(worker));
   return <time>{duration((worker.ended || now) - worker.began, lang)}</time>;
