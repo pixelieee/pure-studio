@@ -152,6 +152,7 @@ export class Undo {
         if ((await print(path.join(cwd, p))) !== left) return { kind: "stale" };
         if (!(await isFree(cwd, p, leaving))) return { kind: "blocked", path: p };
       }
+      await this.stage(kept);
       await this.putBack(kept);
     } catch (e) {
       return { kind: "failed", why: wordsOf(e) }; // the copies stay, so it can be tried again
@@ -212,9 +213,13 @@ export class Undo {
     }
   }
 
-  private async putBack({ cwd, staged, things }: Kept): Promise<void> {
+  private async stage({ cwd, staged, things }: Kept): Promise<void> {
     const git = gitIn(cwd);
     await setIndex(git, await this.snapshots.objects(git), staged, things.keys());
+  }
+
+  /** The files, as they were. It needs no git. */
+  private async putBack({ cwd, things }: Kept): Promise<void> {
     for (const [p, t] of things) if (t.kind === "none") await remove(cwd, p);
     for (const [p, t] of things) {
       if (t.kind === "none") continue;
@@ -226,10 +231,11 @@ export class Undo {
     }
   }
 
-  /** After a failure half-way: everything as it was. If even that fails, say where the copies are. */
+  /** After a failure half-way: everything as it was, the files first, as git may still fail. If so, say where the copies are. */
   private async rescue(kept: Kept): Promise<{ copies?: string }> {
     try {
       await this.putBack(kept);
+      await this.stage(kept);
       await this.drop(kept);
       return {};
     } catch {

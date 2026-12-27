@@ -339,6 +339,14 @@ test("a failure half-way puts everything back", async (t) => {
     fs.readdirSync(p.own).filter((f) => /^(undo|index)-/.test(f)),
     [],
   );
+  // Git may be of no use from then on: the files come back all the same, and the copies are kept.
+  p.git("config", "filter.odd.smudge", "touch .git/index.lock; exit 1");
+  const half = await p.undo.undo(p.dir, await p.snapshots.since(p.dir, mark), mark);
+  p.rm(".git/index.lock");
+  assert.equal(half.kind, "failed");
+  assert.ok(fs.readdirSync(half.copies).length);
+  assert.deepEqual(p.all().files, now.files);
+  p.git("config", "filter.odd.smudge", "exit 1");
   // And when git is busy, nothing begins.
   p.git("config", "--unset", "filter.odd.required");
   p.put(".git/index.lock", "");
