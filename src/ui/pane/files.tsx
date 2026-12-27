@@ -1,6 +1,6 @@
 // The project's files in the pane: its tree, and one file to read, each in a tab. What is in front is read again when the
 // agent may have changed something, and when the user comes back to it or to the window.
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { FileContent, Folder } from "../../shared/bridge.ts";
 import { useSource } from "../code/source.ts";
 import { useWords } from "../context.ts";
@@ -14,6 +14,7 @@ import { Prose } from "../talk/prose.tsx";
 import type { Item } from "../talk/thread.ts";
 import { fileActions, Kind } from "./file-name.tsx";
 import { FileSearch } from "./file-search.tsx";
+import { lastAsked } from "./last-asked.ts";
 import { useOnView } from "./on-view.ts";
 import { fullPath, type Tree } from "./tree.ts";
 
@@ -72,13 +73,13 @@ const NOTHING: Folder = { entries: [], more: 0 };
 const Folders = memo(function Folders(p: { task: string; project: string; tree: Tree; stamp: string }): ReactNode {
   const { task, project, tree, stamp } = p;
   const [lists, setLists] = useState<Lists>({});
-  const read = useCallback(
-    async (folders: readonly string[]) => {
-      const found = await Promise.all(folders.map(async (f) => [f, await window.studio.list(project, f).catch(() => NOTHING)] as const));
+  const read = useMemo(() => {
+    const ask = lastAsked((folder) => window.studio.list(project, folder).catch(() => NOTHING));
+    return async (folders: readonly string[]) => {
+      const found = await ask(folders);
       setLists((old) => ({ ...old, ...Object.fromEntries(found) }));
-    },
-    [project],
-  );
+    };
+  }, [project]);
   const on = useOnView();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a folder is read when it opens, all of them when the stamp changes
   useEffect(() => {
