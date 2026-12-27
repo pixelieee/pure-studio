@@ -12,7 +12,22 @@ import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
 import { firstMark, marks } from "./marks.ts";
-import { ask, atHand, awake, bringUp, closedHere, list, measure, nameless, nextId, recent, settle, spare, warm } from "./processes.ts";
+import {
+  ask,
+  atHand,
+  awake,
+  bringUp,
+  closedHere,
+  list,
+  measure,
+  nameless,
+  nextId,
+  recent,
+  settle,
+  spare,
+  stateOf,
+  warm,
+} from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
@@ -34,7 +49,9 @@ export async function christen(id: string): Promise<void> {
     nameless.set(id, tries - 1);
     const task = taskOf(id);
     // It gets none any more. The words of the user are better than what they are about, which stands before them.
-    if (tries === 1 && task?.state?.title?.startsWith(">")) await ask(id, { type: "rename", title: task.title }).catch(() => {});
+    // The agent is asked what it has: the state known here may be from before the message.
+    const its = tries === 1 ? await stateOf(id).catch(() => null) : null;
+    if (task && its?.title?.startsWith(">")) await ask(id, { type: "rename", title: task.title }).catch(() => {});
     if (!task?.thread.running) await christen(id); // its first turn is over already
   }
 }
