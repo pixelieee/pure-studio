@@ -5,14 +5,14 @@ import { duration } from "../words.ts";
 import { useNow } from "./now.ts";
 import type { Worker } from "./swarm.ts";
 
-/** In the order in which they started. */
 export function Far({ workers }: { workers: readonly Pick<Worker, "state" | "began" | "ended">[] }): ReactNode {
   const { lang } = useWords();
   const live = workers.some((w) => w.state === "working" || w.state === "waiting");
   const now = useNow(live);
   const count = (state: Worker["state"]) => workers.filter((w) => w.state === state).length;
   const [done, waiting, failed, stopped] = [count("done"), count("waiting"), count("failed"), count("stopped")];
-  const took = (live ? now : Math.max(...workers.map((w) => w.ended))) - workers[0]!.began;
+  const began = Math.min(...workers.map((w) => w.began || Number.POSITIVE_INFINITY));
+  const took = Math.max(0, (live ? now : Math.max(...workers.map((w) => w.ended))) - began);
   return (
     <p className="far">
       <span>{lang === "zh" ? `已完成 ${done}/${workers.length}` : `${done} of ${workers.length} done`}</span>

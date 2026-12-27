@@ -29,7 +29,7 @@ export interface Row {
 
 /** Workers under a task before the others are asked for. */
 const MATES = 6;
-const WEIGHT: Record<Worker["state"], number> = { waiting: 0, failed: 1, working: 2, stopped: 3, done: 3 };
+const WEIGHT: Record<Worker["state"], number> = { waiting: 0, failed: 1, working: 2, queued: 3, stopped: 3, done: 3 };
 
 /**
  * The workers that stand under a task when there are many: what waits, failed or works before what is over, always as

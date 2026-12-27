@@ -12,7 +12,7 @@ import { partsOf } from "./gist.ts";
 import { Graph } from "./graph.tsx";
 import { Said } from "./passed.tsx";
 import { Replay } from "./replay.tsx";
-import { at, busy } from "./swarm.ts";
+import { at, open } from "./swarm.ts";
 import { useWidth } from "./width.ts";
 
 /** From this width on the messages stand beside the drawing; else one of the two is seen. */
@@ -27,7 +27,7 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
   const [near, setNear] = useState("");
   /** The moment looked back at; null is now. */
   const [then, setThen] = useState<number | null>(null);
-  const live = swarm.workers.some(busy);
+  const live = swarm.workers.some(open);
   const last = swarm.frames.length - 1;
   const back = !live && then !== null;
   const shown = back ? at(swarm, swarm.frames[Math.min(then, last)]!) : swarm;

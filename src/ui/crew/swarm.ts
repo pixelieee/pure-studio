@@ -1,10 +1,11 @@
 // The workers of a task, built from the agent's lines: sub-agents, and the workers of a swarm. Pure functions: no
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
-import type { AgentLine } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { wordsOf } from "../talk/asides.ts";
 import { endOf, type Step, whatOf } from "../talk/thread.ts";
 
-export type WorkerState = "working" | "waiting" | "done" | "failed" | "stopped";
+/** "queued": it has not started, "waiting": for the user's answer. */
+export type WorkerState = "queued" | "working" | "waiting" | "done" | "failed" | "stopped";
 
 export interface Worker {
   name: string;
@@ -12,6 +13,8 @@ export interface Worker {
   role: string;
   /** What the main agent calls its task, in a few words; "" when it said none. */
   title: string;
+  /** Those whose work it builds on: it starts when they are done. */
+  after: readonly string[];
   state: WorkerState;
   /** What it was last told to do. */
   task: string;
@@ -22,6 +25,7 @@ export interface Worker {
   /** Requests of its own that wait for the user. */
   asks: string[];
   error: string;
+  /** 0 before it has started. */
   began: number;
   /** 0 while it works. */
   ended: number;
@@ -86,6 +90,10 @@ const FRAMES = 600;
 const SAID = 40_000;
 const LEAD = "agent";
 
+/** What a worker is to do, without what those before it said: the program puts that above it. */
+const ownPart = (task: string) =>
+  task.startsWith("Your task builds on the work of ") ? task.slice(task.lastIndexOf("\n\nYour task:\n") + 13) : task;
+
 /** `agent/parser/explore#1` is part of what parser does. */
 const nameOf = (path: string) => path.split("/")[1] ?? "";
 
@@ -121,19 +129,22 @@ const afresh = (s: Swarm): Swarm => {
   return s.over || !s.workers.length ? { ...ALONE, coming: s.over ? {} : s.coming, goal: asked, asked, roles } : s;
 };
 
-function start(before: Swarm, name: string, role: string, title: string, time: number): Swarm {
+type Begins = Extract<AgentEvent, { type: "subagent_start" | "subagent_queued" }>;
+
+function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
   const s = come(afresh(before), (_, n) => n === name);
   const fresh: Worker = {
     name,
-    role: role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
-    title,
-    state: "working",
+    role: e.role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
+    title: e.title ?? "",
+    after: e.after ?? [],
+    state: e.type === "subagent_queued" ? "queued" : "working",
     task: "",
     steps: [],
     said: "",
     asks: [],
     error: "",
-    began: time,
+    began: e.type === "subagent_queued" ? 0 : time,
     ended: 0,
   };
   const again = s.workers.some((w) => w.name === name);
@@ -169,8 +180,8 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
     }
     const name = nameOf(l.agent);
     const own = l.agent === `${LEAD}/${name}`;
-    if (e.type === "subagent_start") {
-      if (own && e.path === l.agent) s = start(s, name, e.role ?? "", e.title ?? "", time);
+    if (e.type === "subagent_start" || e.type === "subagent_queued") {
+      if (own && e.path === l.agent) s = start(s, name, e, time);
       continue;
     }
     const w = s.workers.find((x) => x.name === name);
@@ -178,7 +189,7 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
     switch (e.type) {
       case "user": {
         if (!own) break;
-        const text = typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? "");
+        const text = ownPart(typeof e.content === "string" ? e.content : (e.content.find((b) => b.type === "text")?.text ?? ""));
         if (e.steer) {
           const rest = received(s, name, text.trim());
           s = keep(tell(rest, { worker: name, way: "to", text, time, ...(rest !== s && { mine: true }) }), time);
@@ -239,10 +250,13 @@ const closed = (w: Worker, state: WorkerState, time: number): Worker => ({
 
 export const busy = (w: Worker): boolean => w.state === "working" || w.state === "waiting";
 
+/** At work, or to start by itself. */
+export const open = (w: Worker): boolean => busy(w) || w.state === "queued";
+
 /** The main agent ended, or its process did: whoever still worked was stopped with it, and has not finished. */
 export function halted(s: Swarm, time: number): Swarm {
-  if (!s.workers.some(busy)) return Object.keys(s.coming).length ? { ...s, coming: {} } : s;
-  return keep({ ...s, coming: {}, workers: s.workers.map((w) => (busy(w) ? closed(w, "stopped", time) : w)) }, time);
+  if (!s.workers.some(open)) return Object.keys(s.coming).length ? { ...s, coming: {} } : s;
+  return keep({ ...s, coming: {}, workers: s.workers.map((w) => (open(w) ? closed(w, "stopped", time) : w)) }, time);
 }
 
 /** The swarm as it was at a frame. */

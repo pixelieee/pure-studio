@@ -58,9 +58,9 @@ export function Team({ mates }: { mates: Mate[] }): ReactNode {
           >
             <Mark of={i} size={26} />
             <b className="cut">{m.name}</b>
-            <span className="cut">{m.w && doing(m.w, t, lang)}</span>
+            <span className="cut">{m.w && doing(m.w, t, lang, task.swarm.workers)}</span>
             <Sign state={m.state} />
-            <time>{duration((m.ended || now) - m.began, lang)}</time>
+            <time>{m.began > 0 && duration((m.ended || now) - m.began, lang)}</time>
             <Icon name="next" size={14} />
           </button>
         ))}

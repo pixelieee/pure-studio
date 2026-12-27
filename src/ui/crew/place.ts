@@ -1,15 +1,21 @@
-// Where things stand in the drawing of a swarm. Pure functions.
+// Where things stand in the drawing of a swarm whose workers all work side by side (order.ts: when some build on others).
+// Pure functions.
 
 export interface Box {
   x: number;
   y: number;
   w: number;
 }
+/** From one to another, by their places; -1 is the main agent. `d`: the way. */
+export interface Wire {
+  from: number;
+  to: number;
+  d: string;
+}
 export interface Places {
   lead: Box;
   workers: Box[];
-  /** From the main agent to each worker. */
-  wires: string[];
+  wires: Wire[];
   height: number;
 }
 
@@ -54,15 +60,15 @@ export function place(count: number, lead: number, width: number): Places {
   }));
   const [mx, my] = [Math.round(middle), top.y + LEAD];
   const bar = my + DROP / 2;
-  const wires = workers.map((b) => {
+  const wires = workers.map((b, i) => {
     const x = Math.round(one ? b.x + b.w / 2 : b.x - AISLE / 2);
     // Down, across and down, with round corners; right under the main agent, straight.
     const r = Math.min(ROUND, Math.abs(x - mx) / 2);
     const to = Math.sign(x - mx);
     const down = `M${mx} ${my}V${bar - r}Q${mx} ${bar} ${mx + to * r} ${bar}H${x - to * r}Q${x} ${bar} ${x} ${bar + r}`;
-    if (one) return `${down}V${first}`;
+    if (one) return { from: -1, to: i, d: `${down}V${first}` };
     const y = b.y + TAP;
-    return `${down}V${y - ROUND}Q${x} ${y} ${x + ROUND} ${y}H${b.x}`;
+    return { from: -1, to: i, d: `${down}V${y - ROUND}Q${x} ${y} ${x + ROUND} ${y}H${b.x}` };
   });
   return { lead: top, workers, wires, height: (workers.at(-1)?.y ?? top.y) + CARD.high + 1 };
 }

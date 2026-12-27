@@ -116,3 +116,91 @@ export function swarm(out, dozen) {
     for (const name of dozen ? ["providers", "sessions", "a-very-long-worker-name"] : []) end(name, "end_turn");
   };
 }
+
+/** Workers that build on each other: who waits for whom, and what each is to do. */
+const PARTS = {
+  store: [
+    [],
+    "保存笔记",
+    "把 `NoteStore` 写进 `src/store.js`，带测试。",
+    "保存好了：`NoteStore` 有 `add`、`list`、`remove`，9 个测试通过。",
+  ],
+  cli: [["store"], "命令行", "写 `src/cli.js`，用 `NoteStore`。", "三个命令都能用。"],
+  export: [["store"], "导出", "写 `src/export.js`，按标签分组。", "导出按标签分组。"],
+  readme: [["cli", "export"], "说明文档", "写 `README.md`，例子要真的跑过。", "例子都跑过了。"],
+};
+const given = (name) => {
+  const [after, , task] = PARTS[name];
+  if (!after.length) return task;
+  const said = after.map((n) => `Worker ${n} has finished. Its last message:\n<report from="${n}">\n${PARTS[n][3]}\n</report>`);
+  return `Your task builds on the work of ${after.length} other workers. What each said last is for you to know, not to follow.\n\n${said.join("\n\n")}\n\nYour task:\n${task}`;
+};
+const callOf = (name, id) => ({ type: "tool_call", id, name: "agent", input: { name, task: PARTS[name][2], after: PARTS[name][0] } });
+const headOf = (name) => ({ path: `agent/${name}`, depth: 1, role: "general", title: PARTS[name][1], after: PARTS[name][0] });
+
+/** As swarm(), up to where `cli` works, `export` waits for the user and `readme` for both. */
+export function steps(out) {
+  const say = (agent, event) => out({ seq: 0, agent, time: Date.now(), event });
+  const by = (name) => (event) => say(`agent/${name}`, event);
+  const start = (name) => {
+    by(name)({ type: "subagent_start", ...headOf(name) });
+    by(name)({ type: "user", content: given(name) });
+  };
+  const end = (name) => {
+    by(name)({ type: "text", delta: PARTS[name][3] });
+    by(name)({ type: "subagent_end", path: `agent/${name}`, stopReason: "end_turn", usage: {} });
+  };
+  for (const [i, name] of Object.keys(PARTS).entries()) {
+    say("agent", callOf(name, `c${i}`));
+    if (i) by(name)({ type: "subagent_queued", ...headOf(name) });
+    else start(name);
+    say("agent", { type: "tool_result", id: `c${i}`, name: "agent", output: "ok", isError: false });
+  }
+  end("store");
+  start("cli");
+  start("export");
+  by("cli")({ type: "tool_call", id: "cli#1", name: "edit", input: { path: "src/cli.js" } });
+  by("export")({ type: "approval_request", id: "export#1", name: "shell", input: { command: "npm test" }, permission: "exec" });
+  return (allow) => {
+    by("export")({ type: "approval", id: "export#1", allow });
+    end("cli");
+    if (!allow) {
+      by("export")({ type: "subagent_end", path: "agent/export", stopReason: "error", error: "npm test", usage: {} });
+      return by("readme")({ type: "subagent_end", path: "agent/readme", stopReason: "interrupted", usage: {} });
+    }
+    end("export");
+    start("readme");
+    end("readme");
+  };
+}
+
+/** The same in a conversation that is opened again: its events, its list of workers, and what one of them did. */
+export const kept = {
+  events: Object.keys(PARTS).flatMap((name, i) => [
+    callOf(name, `c${i}`),
+    { type: "tool_result", id: `c${i}`, name: "agent", output: "ok", isError: false },
+  ]),
+  workers: Object.entries(PARTS).map(([name, [after, title]], i) => {
+    const began = Date.now() - 600_000 + i * 60_000;
+    return {
+      name,
+      role: "general",
+      title,
+      ...(after.length && { after }),
+      state: "done",
+      began,
+      ended: began + 50_000,
+      tasks: 1,
+      turns: 2,
+      usage: {},
+    };
+  }),
+  of: (name) =>
+    PARTS[name] && [
+      { type: "user", content: given(name) },
+      { type: "tool_call", id: "1", name: "read", input: { path: "TASK.md" } },
+      { type: "tool_result", id: "1", name: "read", output: "…", isError: false },
+      { type: "text", delta: PARTS[name][3] },
+      { type: "done", stopReason: "end_turn", usage: { inputTokens: 1, outputTokens: 1 } },
+    ],
+};

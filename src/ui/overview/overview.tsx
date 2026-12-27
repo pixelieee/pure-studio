@@ -180,7 +180,7 @@ function Running({ task, leave }: { task: Task; leave: (then: () => void) => () 
               icon={<Mark of={i} size={16} />}
               name={w.name}
               note={since(w.began)}
-              hint={doing(w, t, lang)}
+              hint={doing(w, t, lang, workers)}
               open={leave(() => openWorker(task.id, w.name))}
               end={{ label: `${t("停止")} ${w.name}`, stop: () => void stopWorker(task.id, w.name).catch(told) }}
             />

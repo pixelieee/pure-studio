@@ -77,7 +77,8 @@ export type Item =
 /** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
 export interface Mate {
   name: string;
-  state: "working" | "done" | "failed" | "stopped";
+  state: "queued" | "working" | "done" | "failed" | "stopped";
+  /** 0 before it has started. */
   began: number;
   ended: number;
 }
@@ -305,9 +306,14 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     return e.allow ? { ...t, asks } : { ...step(t, e.id, (s) => ({ ...s, refused: true })), asks };
   }
   // Only the workers of the main agent itself; theirs are part of what they do.
-  if (e.type === "subagent_start" && e.path === agent && agent.split("/").length === 2) {
-    const mate: Mate = { name: agent.slice(LEAD.length + 1), state: "working", began: time, ended: 0 };
-    return team(t, (mates) => [...mates.filter((m) => m.name !== mate.name), mate]);
+  if ((e.type === "subagent_start" || e.type === "subagent_queued") && e.path === agent && agent.split("/").length === 2) {
+    const queued = e.type === "subagent_queued";
+    const mate: Mate = { name: agent.slice(LEAD.length + 1), state: queued ? "queued" : "working", began: queued ? 0 : time, ended: 0 };
+    // One that waited keeps its place in the list.
+    return team(t, (mates) => {
+      const at = mates.findIndex((m) => m.name === mate.name && m.state === "queued");
+      return at < 0 ? [...mates.filter((m) => m.name !== mate.name), mate] : mates.with(at, mate);
+    });
   }
   if (e.type === "subagent_end" && e.path === agent) {
     const state = endOf(e.stopReason);

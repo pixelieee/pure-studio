@@ -158,6 +158,10 @@
 .node:is(.is-done, .is-stopped) {
   color: var(--ink3);
 }
+.node.is-queued {
+  opacity: 0.6;
+  cursor: default;
+}
 .node.is-coming {
   opacity: 0.4;
   cursor: default;

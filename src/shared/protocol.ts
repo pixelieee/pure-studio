@@ -63,7 +63,9 @@ export type AgentEvent =
   | { type: "approval"; id: string; allow: boolean }
   | { type: "question_request"; id: string; questions: Question[] }
   /** A sub-agent or a worker of a swarm; its own events come with `agent` set to its path. */
-  | { type: "subagent_start"; path: string; role?: string; title?: string }
+  | { type: "subagent_start"; path: string; role?: string; title?: string; after?: string[] }
+  /** A worker waits to start: for those named in `after`, or for room. It starts, or ends without having started. */
+  | { type: "subagent_queued"; path: string; role?: string; title?: string; after: string[] }
   | { type: "subagent_end"; path: string; stopReason: string; error?: string }
   | { type: "retry"; reason: string }
   | { type: "compaction"; ok: boolean; tokensBefore: number }

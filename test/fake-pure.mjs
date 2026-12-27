@@ -7,7 +7,7 @@ import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
-import { swarm } from "./fake-swarm.mjs";
+import { kept, steps, swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
@@ -53,6 +53,9 @@ const sessions = [{ id: "s1", cwd: process.cwd(), title: "整理导入顺序", m
 /** A long conversation, for the tests that need one. */
 if (process.env.FAKE_LONG)
   sessions.push({ id: "s2", cwd: process.cwd(), title: "一段很长的对话", model: "fake-1", updated: Date.now() - 9_000_000 });
+/** A conversation that had a swarm, for the test that opens it. */
+const KEPT = "分步做的 swarm";
+if (process.env.FAKE_KEPT) sessions.push({ id: "s3", cwd: process.cwd(), title: KEPT, model: "fake-1", updated: Date.now() - 9_000_000 });
 /** What was asked and answered in a saved conversation, turn by turn. */
 const saidIn = ({ id, title }) =>
   id !== "s2"
@@ -302,7 +305,7 @@ function prompt(content, images = []) {
     return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   }
   if (content.includes("swarm") || content.includes("dozen")) {
-    const goOn = swarm(out, content.includes("dozen"));
+    const goOn = content.includes("in turns") ? steps(out) : swarm(out, content.includes("dozen"));
     after = (allow) => {
       goOn(allow);
       text("解析和测试改好了，`docs` 没有做完：它连不上模型。");
@@ -619,6 +622,11 @@ input.on("line", (line) => {
       if (store) fs.appendFileSync(path.join(store, "renamed"), `${m.title}\n`);
       reply(state);
       return answerName?.();
+    case "workers":
+      if (old) break;
+      return reply({ type: "workers", workers: state.title === KEPT ? kept.workers : [] });
+    case "open_worker":
+      return reply({ type: "worker_opened", name: m.name, events: kept.of(m.name) });
     case "open": {
       const meta = sessions.find((s) => s.id === m.id) ?? (m.id === "u1" && { id: "u1", title: "任务 2", model: "fake-1" });
       if (!meta) return reply({ type: "error", message: "no such session" });
@@ -628,6 +636,7 @@ input.on("line", (line) => {
         state,
         events: saidIn(meta).flatMap(([asked, answered]) => [
           { type: "user", content: asked },
+          ...(asked === KEPT ? kept.events : []),
           { type: "text", delta: answered },
           { type: "done", stopReason: "end_turn", usage },
         ]),

@@ -326,6 +326,7 @@ const EN = {
   已拒绝: "Denied",
   "网络不稳，正在重试": "Connection trouble, retrying",
   已停止: "Stopped",
+  没有开始: "Did not start",
   "已达上限，任务停止": "Reached a limit and stopped here",
   未继续: "Did not go on",
   尚未接入模型服务: "No model service is set up",

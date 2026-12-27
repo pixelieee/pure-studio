@@ -1,9 +1,11 @@
-// The drawing: the main agent, a card for each worker with what it was given and what it does, and a wire to each. It
+// The drawing: the main agent, a card for each worker with what it was given and what it does, and a wire to each
+// from the main agent, or from those whose work it builds on. It
 // stands still but for a message on its way.
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
+import { order } from "./order.ts";
 import { place } from "./place.ts";
 import type { Message, Worker } from "./swarm.ts";
 import { useWidth } from "./width.ts";
@@ -56,7 +58,13 @@ export function Graph({
   const lead = t("主 agent");
   const all = useRef<HTMLDivElement>(null);
   const width = useWidth(all);
-  const p = useMemo(() => place(names.length, BESIDE + long(lead) + (thinks ? SIGN : 0), width), [names.length, lead, thinks, width]);
+  const after = names.map((n) => (workers.find((w) => w.name === n)?.after ?? []).map((a) => names.indexOf(a)).filter((i) => i >= 0));
+  const shape = JSON.stringify(after);
+  const p = useMemo(() => {
+    const before = JSON.parse(shape) as number[][];
+    const room = BESIDE + long(lead) + (thinks ? SIGN : 0);
+    return before.some((a) => a.length) ? order(before, room, width) : place(before.length, room, width);
+  }, [shape, lead, thinks, width]);
   const box = ({ x, y, w }: { x: number; y: number; w: number }) => ({ left: x, top: y, width: w });
   // The cards move for one that joins them. For another width they are at their places at once: on the way they would
   // cross each other.
@@ -64,26 +72,38 @@ export function Graph({
   const [was, setWas] = useState({ count, width, resized: true });
   if (was.count !== count || was.width !== width) setWas({ count, width, resized: was.count === count });
   if (!width) return <div ref={all} />;
+  // What is on its way: work comes from those before a worker, and what it says goes to the main agent unless others go on with it.
+  const sent = names.flatMap((name, i) => {
+    const m = messages.findLast((x) => x.worker === name && !x.mine);
+    if (!m || m.id <= since) return [];
+    return p.wires
+      .filter((w) => w.to === i && (m.way === "to" || (w.from < 0 && !p.wires.some((x) => x.from === i))))
+      .map((w) => ({ m, w }));
+  });
   return (
     <div ref={all} className={was.resized ? "graph" : "graph moves"} style={{ height: p.height }}>
       <svg aria-hidden="true" width={width} height={p.height}>
         {/* Together, so that where they share a way it is no darker. */}
         <g>
-          {names.map((name, i) => (
-            <path key={name} d={p.wires[i]} className={workers.some((w) => w.name === name) ? "" : "is-coming"} />
+          {p.wires.map((w) => (
+            <path
+              key={`${names[w.from]} ${names[w.to]}`}
+              d={w.d}
+              className={workers.some((x) => x.name === names[w.to] && x.state !== "queued") ? "" : "is-coming"}
+            />
           ))}
         </g>
-        {near && names.includes(near) && <path d={p.wires[names.indexOf(near)]} className="is-near" />}
-        {names.map((name, i) => {
-          const last = messages.findLast((m) => m.worker === name && !m.mine);
-          return last && last.id > since && <path key={last.id} d={p.wires[i]} className="lit" />;
-        })}
+        {near &&
+          p.wires
+            .filter((w) => names[w.from] === near || names[w.to] === near)
+            .map((w) => <path key={`${w.from} ${w.to}`} d={w.d} className="is-near" />)}
+        {sent.map(({ m, w }) => (
+          <path key={`${m.id} ${w.from}`} d={w.d} className="lit" />
+        ))}
       </svg>
-      {names.map((name, i) => {
-        const last = messages.findLast((m) => m.worker === name && !m.mine);
-        if (!last || last.id <= since) return null;
-        return <span key={last.id} className={`bead ${last.way}`} style={{ offsetPath: `path("${p.wires[i]}")` }} />;
-      })}
+      {sent.map(({ m, w }) => (
+        <span key={`${m.id} ${w.from}`} className={`bead ${m.way}`} style={{ offsetPath: `path("${w.d}")` }} />
+      ))}
       <button type="button" className="node" aria-pressed={!picked} style={box(p.lead)} onClick={() => pick("")}>
         <Mark of={-1} size={18} />
         <span className="cut">{lead}</span>
@@ -91,14 +111,14 @@ export function Graph({
       </button>
       {names.map((name, i) => {
         const w = workers.find((x) => x.name === name);
-        const part = parts.get(name);
+        const part = parts.get(name) || w?.title;
         return (
           <button
             key={name}
             type="button"
             className={`node card-of${w ? ` is-${w.state}` : " is-coming"}${near === name ? " is-near" : ""}`}
             aria-pressed={picked === name}
-            disabled={!w}
+            disabled={!w?.began}
             title={part ? `${name}\n${part}` : name}
             style={box(p.workers[i]!)}
             onPointerEnter={() => over(name)}
@@ -110,7 +130,7 @@ export function Graph({
             {w && <Took worker={w} at={at} />}
             {w && <Sign key={w.state} state={w.state} />}
             {w && part && <span className="part">{part}</span>}
-            {w && <span className="now-at">{doing(w, t, lang)}</span>}
+            {w && <span className="now-at">{doing(w, t, lang, workers)}</span>}
           </button>
         );
       })}
