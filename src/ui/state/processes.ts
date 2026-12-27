@@ -1,5 +1,6 @@
 // The processes of the agent: one for each task in use, one kept ready for the next, and rest for those not in front. Also what they answer when asked: their state, their numbers, the saved conversations.
 import type { AgentState, SessionMeta } from "../../shared/protocol.ts";
+import { plainName } from "../parts/exact.ts";
 import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 
 /**
@@ -65,7 +66,7 @@ export async function list(id: string, project: string, elsewhere = false): Prom
     const { sessions, cwd } = await window.studio.ask(id, { type: "sessions", ...(elsewhere && { cwd: project }) });
     // Without `cwd` in its answer it can only list its own project.
     if (!Array.isArray(sessions) || (!cwd && elsewhere)) return;
-    const now = sessions as SessionMeta[];
+    const now = (sessions as SessionMeta[]).map((s) => ({ ...s, title: plainName(s.title) }));
     // A list may be from before this window closed a task: without it, or with an earlier name.
     const closed = (state.saved[project] ?? []).filter(
       (s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id && n.updated > s.updated),
@@ -121,7 +122,7 @@ export const stateOf = (id: string) => ask(id, { type: "state" });
 export async function refresh(id: string): Promise<void> {
   try {
     const s = await stateOf(id);
-    change(id, (t) => ({ ...t, state: sized(t.state, s), title: s.title || t.title }));
+    change(id, (t) => ({ ...t, state: sized(t.state, s), title: plainName(s.title) || t.title }));
     if (s.contextWindow === null) void measure(id);
   } catch {}
 }

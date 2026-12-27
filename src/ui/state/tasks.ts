@@ -6,6 +6,7 @@ import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
 import type { Tab } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
+import { plainName } from "../parts/exact.ts";
 import { stopLook } from "../review/second-look.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
@@ -146,7 +147,7 @@ export async function rename(id: string, name: string): Promise<void> {
   try {
     await awake(task);
     const s = await ask(id, { type: "rename", title });
-    change(id, (t) => ({ ...t, state: s, title: s.title || title }));
+    change(id, (t) => ({ ...t, state: s, title: plainName(s.title) || title }));
     void list(id, task.project);
   } catch (e) {
     change(id, (t) => ({ ...t, title: task.title }));

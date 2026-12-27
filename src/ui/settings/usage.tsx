@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from
 import type { TaskUsage, UsageReport } from "../../shared/usage.ts";
 import { cached, short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
+import { exactLine } from "../parts/exact.ts";
 import { nameAmong } from "../parts/path.ts";
 import { Seg } from "../parts/seg.tsx";
 import { Sure } from "../parts/sure.tsx";
@@ -159,7 +160,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
                 type="button"
                 key={task.id}
                 className="setting goes"
-                title={task.cwd}
+                title={exactLine(task.cwd)}
                 disabled={lost}
                 onClick={() => (meta ? void openSaved(meta, meta.cwd) : setAsks(task))}
               >
@@ -181,7 +182,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
       {asks && (
         <Sure
           title={lang === "zh" ? `把“${folder(asks)}”加入项目？` : `Add “${folder(asks)}” to your projects?`}
-          text={`${t("这个任务在项目以外的文件夹里，加入后才能打开。")}\n${asks.cwd}`}
+          text={`${t("这个任务在项目以外的文件夹里，加入后才能打开。")}\n${exactLine(asks.cwd)}`}
           yes={t("加入并打开")}
           act={() => void adopt(asks)}
           close={() => setAsks(null)}

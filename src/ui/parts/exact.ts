@@ -14,3 +14,7 @@ export const exact = (text: string): string => text.replace(UNSEEN, written);
 
 /** The same on one line, so that no part of it passes for a line of its own. */
 export const exactLine = (text: string): string => exact(text).replaceAll("\n", written);
+
+/** A name that is only to be read, such as the title of a task: on one line, without what turns or hides its letters. */
+export const plainName = (text: string): string =>
+  text.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c]+/gu, " ").trim();
