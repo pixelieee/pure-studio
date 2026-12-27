@@ -2,17 +2,19 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 
-/** `yes` names what `act` does. */
+/** `yes` names what `act` does. `mild`: nothing is lost by it. */
 export function Sure({
   title,
   text,
   yes,
+  mild = false,
   act,
   close,
 }: {
   title: string;
   text: string;
   yes: string;
+  mild?: boolean;
   act: () => void;
   close: () => void;
 }): ReactNode {
@@ -23,7 +25,7 @@ export function Sure({
     // biome-ignore lint/a11y/useKeyWithClickEvents: a click beside the box closes it; the key for that is Esc
     <dialog
       ref={box}
-      className="sure"
+      className={mild ? "sure mild" : "sure"}
       role="alertdialog"
       aria-label={title}
       onClose={close}

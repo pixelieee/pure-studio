@@ -231,11 +231,24 @@ test("the usage page shows the days, what is pointed at, and the tasks that used
 test("a task on the usage page opens; one from outside the projects only after a yes, and none from a folder that is gone", async () => {
   const projects = () => app.settings().projects;
   const [mine] = projects();
+  // Nobody is asked for what can't be done.
   await app.click(".goes", "任务 3");
-  await app.click(".sure .main", "Add and open");
   await app.see(".goes:disabled", "The folder is gone");
+  await app.gone(".sure");
   await app.click(".goes", "任务 2");
   await app.see(".sure h2", path.basename(path.dirname(mine)));
+  // It takes nothing away, so its button is not red.
+  const colour = (of) => app.run(`getComputedStyle(document.querySelector(${JSON.stringify(of)})).backgroundColor`);
+  assert.notEqual(
+    await colour(".sure .main"),
+    await app.run(`(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.background = "var(--bad)";
+    const red = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return red;
+  })()`),
+  );
   await app.click(".sure .plain", "Cancel");
   await app.gone(".sure");
   assert.deepEqual(projects(), [mine]);

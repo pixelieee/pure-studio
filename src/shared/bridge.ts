@@ -257,7 +257,7 @@ export interface Bridge {
    * Makes the folder of a saved conversation a project, and says which it is. The window names the conversation, not the
    * folder: `agent`, one of its processes, has to know it from the last `days`. Null when the folder is gone.
    */
-  adoptTask(agent: string, session: string, days: number): Promise<string | null>;
+  adoptTask(agent: string, session: string, days: number, looks?: boolean): Promise<string | null>;
   /**
    * Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. `reads`: one that
    * can read files and nothing else, and whose conversation is not saved.

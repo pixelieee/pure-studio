@@ -121,6 +121,10 @@ export async function addProject(folder?: File): Promise<void> {
   newTask(dir);
 }
 
+/** Whether the folder of such a conversation is still there. */
+export const stillThere = async (used: TaskUsage, days: number): Promise<boolean> =>
+  !!(await window.studio.adoptTask(await atHand(), used.id, days, true));
+
 /** Open a conversation from a folder that is no project yet: the folder becomes one. False when it is not there any more. */
 export async function openElsewhere(used: TaskUsage, days: number): Promise<boolean> {
   const agent = await atHand();

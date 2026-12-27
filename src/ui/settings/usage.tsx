@@ -9,7 +9,7 @@ import { Seg } from "../parts/seg.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { usageOf } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
-import { openElsewhere, openSaved } from "../state/tasks.ts";
+import { openElsewhere, openSaved, stillThere } from "../state/tasks.ts";
 import { showMore } from "../words.ts";
 import { SERVICES } from "./presets.ts";
 import { Group } from "./rows.tsx";
@@ -98,6 +98,11 @@ export function UsagePage({ state }: { state: State }): ReactNode {
       (is) => is || setGone([...gone, task.id]),
       (e) => set({ trouble: reason(e) }),
     );
+  const wants = (task: TaskUsage) =>
+    stillThere(task, range).then(
+      (is) => (is ? setAsks(task) : setGone([...gone, task.id])),
+      (e) => set({ trouble: reason(e) }),
+    );
   const savedAs = (id: string) => Object.values(state.saved).flatMap((list) => list.filter((s) => s.id === id))[0];
   return (
     <>
@@ -162,7 +167,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
                 className="setting goes"
                 title={exactLine(task.cwd)}
                 disabled={lost}
-                onClick={() => (meta ? void openSaved(meta, meta.cwd) : setAsks(task))}
+                onClick={() => (meta ? void openSaved(meta, meta.cwd) : void wants(task))}
               >
                 <span className="said">
                   <span className="cut">{task.title || "…"}</span>
@@ -184,6 +189,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
           title={lang === "zh" ? `把“${folder(asks)}”加入项目？` : `Add “${folder(asks)}” to your projects?`}
           text={`${t("这个任务在项目以外的文件夹里，加入后才能打开。")}\n${exactLine(asks.cwd)}`}
           yes={t("加入并打开")}
+          mild
           act={() => void adopt(asks)}
           close={() => setAsks(null)}
         />

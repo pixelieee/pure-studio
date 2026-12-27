@@ -250,10 +250,11 @@ handle("pickProject", async () => {
 });
 handle("dropProject", (dir) => adopt(fs.statSync(text(dir), { throwIfNoEntry: false })?.isDirectory() ? text(dir) : undefined));
 // Not a folder that the window names: one where the agent itself says that it has worked.
-handle("adoptTask", async (agent, session, days) => {
+handle("adoptTask", async (agent, session, days, looks) => {
   const { tasks: used } = (await running().ask(text(agent), { type: "usage", days: Number(days) })) as unknown as UsageReport;
   const cwd = used.find((u) => u.id === session)?.cwd;
-  return adopt(cwd && fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory() ? cwd : undefined);
+  const there = cwd && fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory() ? cwd : undefined;
+  return looks === true ? (there ?? null) : adopt(there);
 });
 // Without a folder: only to set a key up, before the first project.
 handle("start", (task, dir, reads) => {

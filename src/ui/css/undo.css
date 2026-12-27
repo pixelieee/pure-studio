@@ -50,6 +50,6 @@
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.sure:not(.bring) .main {
+.sure:not(.bring, .mild) .main {
   background: var(--bad);
 }
