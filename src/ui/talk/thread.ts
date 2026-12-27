@@ -285,7 +285,13 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   }
   if (e.type === "subagent_end" && e.path === agent) {
     const state = endOf(e.stopReason);
-    return team(t, (mates) => mates.map((m) => (`${LEAD}/${m.name}` === agent && !m.ended ? { ...m, state, ended: time } : m)));
+    // It stays with the message it was called for, whatever the user has said since.
+    const its = (m: Mate) => `${LEAD}/${m.name}` === agent && !m.ended;
+    const at = t.items.findLastIndex((i) => i.kind === "user" && i.team?.some(its));
+    const item = t.items[at];
+    if (item?.kind !== "user" || !item.team) return t;
+    const mates = item.team.map((m) => (its(m) ? { ...m, state, ended: time } : m));
+    return { ...t, items: t.items.with(at, { ...item, team: mates }) };
   }
   if (agent !== LEAD) return t;
   const end = last(t);

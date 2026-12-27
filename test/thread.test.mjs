@@ -405,6 +405,15 @@ test("the line for the steps names what there is little of, and counts the rest"
   assert.equal(tally(refused, "en"), "Read a.ts · 1 not allowed");
 });
 
+test("a worker that ends after the user said something more is over where it began", () => {
+  const start = ev({ type: "subagent_start", path: "agent/a" }, "agent/a", 10);
+  const end = (name) => ev({ type: "subagent_end", path: `agent/${name}`, stopReason: "end_turn" }, `agent/${name}`, 40);
+  const more = ev({ type: "user", content: [{ type: "text", text: "how far?" }], steer: true });
+  const t = run(user("split it"), call("1", "agent", { name: "a" }), start, more, end("a/explore#1"), end("a"));
+  const teams = t.items.filter((i) => i.kind === "user").map((i) => i.team);
+  assert.deepEqual(teams, [[{ name: "a", state: "done", began: 10, ended: 40 }], undefined]);
+});
+
 test("the workers a message was shared among stay with it: how long each took and how it ended", () => {
   const start = (name, time) => ev({ type: "subagent_start", path: `agent/${name}` }, `agent/${name}`, time);
   const end = (name, stopReason, time) => ev({ type: "subagent_end", path: `agent/${name}`, stopReason }, `agent/${name}`, time);
