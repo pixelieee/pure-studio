@@ -48,6 +48,7 @@ const bridge: Bridge = {
     return () => ipcRenderer.off("pageNews", on);
   },
   answerPage: (id, answer) => ipcRenderer.send("answerPage", id, answer),
+  lendOnce: (task, ask, page, url) => ipcRenderer.send("lendOnce", task, ask, page, url),
   lastPages: () => ipcRenderer.invoke("lastPages"),
   localServers: () => ipcRenderer.invoke("localServers"),
   clearPages: () => ipcRenderer.invoke("clearPages"),

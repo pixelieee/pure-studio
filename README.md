@@ -65,7 +65,8 @@ server of the app, on this computer only and with a secret of its own, through p
 text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Passwords
 and files stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
 has seen them or is to have them. In a tab of the user's it reads and takes pictures. Whatever acts there the app asks
-about itself, in every mode of the task (`src/main/browser/lending.ts`); a yes is for that page and that turn. While the user
+about itself, in every mode of the task (`src/main/browser/lending.ts`); a yes is for that page and that turn. Where pure asks about the act anyway, its card names the tab, and the yes there
+is for that one act (`once.ts`). While the user
 is at work in a page the agent waits. A frame of another site is
 read and used too, and what is done there is asked about as something at that site. A
 click at a place of a picture is asked about with that part of the picture, and is for that picture alone. Looking at a page asks nothing;

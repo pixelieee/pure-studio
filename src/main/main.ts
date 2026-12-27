@@ -26,6 +26,7 @@ import { branchesOf, switchBranch } from "./branches.ts";
 import { Access } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
 import { Lending } from "./browser/lending.ts";
+import { Once } from "./browser/once.ts";
 import { PageAsks } from "./browser/page-asks.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
@@ -84,7 +85,8 @@ const pageAsks = new PageAsks((news) => {
   window?.webContents.send("pageNews", news);
   return !!window;
 });
-const lending = new Lending(pages, pageAsks);
+const once = new Once();
+const lending = new Lending(pages, pageAsks, once);
 const server = new ToolServer(TOOLS);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
@@ -94,9 +96,13 @@ const access = new Access(path.join(entries, String(process.pid)), server, (task
 const tell = (news: TaskNews[]): void => {
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) {
-    for (const line of lines) asked.hear(task, line);
+    for (const line of lines) {
+      asked.hear(task, line);
+      once.hear(task, line);
+    }
     if (ended === undefined && !lines.some(isOver)) continue;
     asked.over(task, ended !== undefined);
+    once.over(task);
     pages.over(task);
   }
 };
@@ -396,6 +402,9 @@ ipcMain.on("actPage", (e, page, what) => {
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
 });
 ipcMain.on("answerPage", (e, id, answer) => e.senderFrame === window?.webContents.mainFrame && pageAsks.answer(text(id), answer));
+ipcMain.on("lendOnce", (e, task, ask, page, url) => {
+  if (e.senderFrame === window?.webContents.mainFrame) once.yes(text(task), text(ask), text(page), text(url));
+});
 ipcMain.on("ownPage", (e, page, task) => {
   if (e.senderFrame === window?.webContents.mainFrame) pages.own(text(page), text(task));
 });

@@ -156,6 +156,12 @@ export class Pages {
     page.lent = may;
   }
 
+  /** What was lent for one act goes back to how it was, if the page is still where it was. */
+  takeBack(id: string, url: string, was: boolean | undefined): void {
+    const page = this.all.get(id);
+    if (page) page.lent = page.now.url === url ? was : undefined;
+  }
+
   /** Whether the user is at work in a page: they did something there just now, or one of theirs has their keyboard in a field. */
   async inHand(task: string, id: string): Promise<boolean> {
     const { used, now, view } = this.mine(task, id);

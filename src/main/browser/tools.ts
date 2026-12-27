@@ -9,6 +9,7 @@ import type { Pages } from "../pages.ts";
 import type { Asked } from "./asked.ts";
 import type { Hand, Seen, Thing } from "./hand.ts";
 import type { Lending } from "./lending.ts";
+import type { Call } from "./once.ts";
 import { changesIn, ONLY_USER, oneLine, within } from "./outline.ts";
 import type { Content, Runs } from "./server.ts";
 import type { Shot } from "./shot.ts";
@@ -81,20 +82,21 @@ class Browser {
   }
 
   run: Runs = async (name, input, signal) => {
-    switch (name as PageTool) {
+    const call: Call = { tool: name as PageTool, input };
+    switch (call.tool) {
       case "browser_open":
-        return this.open(needed(input, "url"), given(input, "tab"), signal, input.keep === true);
+        return this.open(call, needed(input, "url"), given(input, "tab"), signal, input.keep === true);
       case "browser_read":
         return soon(signal, (signal) => this.read(this.tab(input), signal, given(input, "find"), input.keep === true));
       case "browser_click": {
-        if (input.x !== undefined || input.y !== undefined) return this.clickAt(input, signal);
+        if (input.x !== undefined || input.y !== undefined) return this.clickAt(call, signal);
         const thing = this.thing(needed(input, "ref"));
-        return this.step(thing.page, signal, (hand) => hand.click(this.still(hand, thing)), input.accept === true);
+        return this.step(call, thing.page, signal, (hand) => hand.click(this.still(hand, thing)), input.accept === true);
       }
       case "browser_type": {
         const thing = this.thing(needed(input, "ref"));
         const words = needed(input, "text");
-        return this.step(thing.page, signal, async (hand) => {
+        return this.step(call, thing.page, signal, async (hand) => {
           const now = await hand.type(this.still(hand, thing), words);
           if (now) hand.notes.push(`The field now holds something else: ${JSON.stringify(oneLine(now))}`);
           if (input.enter === true) await hand.strike("Enter");
@@ -105,7 +107,7 @@ class Browser {
         // Not into what the user happens to have in front.
         if (given(input, "tab") === undefined && !this.at) throw new Error("Click or type in a page first, or name the tab.");
         const id = given(input, "tab") === undefined && this.at ? this.tab({ tab: this.at }) : this.tab(input);
-        return this.step(id, signal, async (hand) => {
+        return this.step(call, id, signal, async (hand) => {
           // Who said yes to the key saw the site of before.
           if ((await this.siteOf(id, hand)) !== this.sites.get(id))
             throw new Error("The keys go to another site now. Read the page first.");
@@ -118,7 +120,7 @@ class Browser {
         if (to !== "down" && to !== "up") throw new Error('"to" has to be "down" or "up".');
         const ref = given(input, "ref");
         const thing = ref === undefined ? undefined : this.thing(ref);
-        return this.step(thing?.page ?? this.tab(input), signal, async (hand) => {
+        return this.step(call, thing?.page ?? this.tab(input), signal, async (hand) => {
           const [at, of] = await hand.scroll(to === "down", thing && this.still(hand, thing));
           hand.notes.push(`The page is at screen ${at} of ${of}.`);
         });
@@ -128,7 +130,7 @@ class Browser {
     }
   };
 
-  private async open(url: string, tab: string | undefined, signal: AbortSignal, keep: boolean): Promise<Content[]> {
+  private async open(call: Call, url: string, tab: string | undefined, signal: AbortSignal, keep: boolean): Promise<Content[]> {
     const address = addressOf(url);
     if (!address) throw new Error("Only http and https addresses can be opened here, such as localhost:3000 or https://example.com.");
     const tabs = this.pages.of(this.task);
@@ -136,15 +138,15 @@ class Browser {
     const own = tabs.filter((t) => t.now.led);
     const at = tab === "new" ? undefined : (tab ?? own.find((t) => t.now.url === address)?.id ?? own.find((t) => t.id === this.mine)?.id);
     if (!at && own.length >= TABS) throw new Error(`You have ${own.length} tabs already: use one of them. ${this.named(own)}`);
-    if (at) await this.lending.ready(this.task, at, signal);
-    return soon(signal, async (signal) => {
+    const go = async (signal: AbortSignal) => {
       const id = await this.pages.lead(this.task, address, signal, at);
       if (!at) this.mine = id;
       this.at = id;
       if (keep) this.pages.keep(this.task, id);
       this.seen.delete(id);
       return this.tell(id);
-    });
+    };
+    return at ? this.lending.during(this.task, at, signal, call, () => soon(signal, go)) : soon(signal, go);
   }
 
   private async read(id: string, signal: AbortSignal, find: string | undefined, keep: boolean): Promise<Content[]> {
@@ -155,9 +157,8 @@ class Browser {
     return this.tell(id, find);
   }
 
-  private async step(id: string, signal: AbortSignal, work: (hand: Hand) => Promise<unknown>, consent = false): Promise<Content[]> {
-    await this.lending.ready(this.task, id, signal);
-    return soon(signal, async (signal) => {
+  private step(call: Call, id: string, signal: AbortSignal, work: (hand: Hand) => Promise<unknown>, consent = false): Promise<Content[]> {
+    const go = async (signal: AbortSignal) => {
       const hand = await this.pages.hand(this.task, id, signal);
       await hand.step(signal, () => work(hand), consent);
       this.at = id;
@@ -168,7 +169,8 @@ class Browser {
       await other.step(signal, async () => {});
       other.notes.unshift(...notes, "This opened another tab, which is the one in use now.");
       return this.tell(opened);
-    });
+    };
+    return this.lending.during(this.task, id, signal, call, () => soon(signal, go));
   }
 
   private async picture(id: string, signal: AbortSignal): Promise<Content[]> {
@@ -184,7 +186,8 @@ class Browser {
   }
 
   /** A click on what has no ref, by its place in the last picture. */
-  private async clickAt(input: Input, signal: AbortSignal): Promise<Content[]> {
+  private async clickAt(call: Call, signal: AbortSignal): Promise<Content[]> {
+    const { input } = call;
     const { shot } = this;
     const { x, y, ref } = input;
     if (typeof x !== "number" || typeof y !== "number" || ref !== undefined)
@@ -197,7 +200,7 @@ class Browser {
       if (hand.stirs !== shot.stirs) throw new Error(STIRRED);
       await hand.clickAt(shot, { x, y });
     };
-    return this.step(shot.page, signal, work, input.accept === true);
+    return this.step(call, shot.page, signal, work, input.accept === true);
   }
 
   /** What a page has to say: all of it when it is a new one to this client, else what has changed. `find`: only these lines. */

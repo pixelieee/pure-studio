@@ -324,6 +324,8 @@ export interface Bridge {
   /** The keys that stay the window's while a page has the keyboard, such as "Ctrl+W". */
   keepKeys(keys: string[]): void;
   onPage(listener: (news: PageNews) => void): () => void;
+  /** The user is about to say yes to what the agent asks (`ask`), in a card that named this page of theirs and its address: for that one act. */
+  lendOnce(task: string, ask: string, page: string, url: string): void;
   /** The user's answer to a question about a page: "yes", or null for no. */
   answerPage(id: string, answer: string | null): void;
   /** The addresses that were opened last, the last one first. */

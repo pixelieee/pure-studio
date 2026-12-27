@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { after, test } from "node:test";
 import { Lending } from "../src/main/browser/lending.ts";
+import { Once } from "../src/main/browser/once.ts";
 import { PageAsks } from "../src/main/browser/page-asks.ts";
 import { clientOf, refIn } from "./mcp-client.mjs";
 import { app, openShared, start } from "./shared.mjs";
@@ -142,6 +143,89 @@ test("a yes is for this page and this turn", async () => {
   assert.match((await later).error, /This tab is the user's/);
 });
 
+/** Have the stand-in for pure do this in the task in front, and ask as pure does. */
+const browse = async (...acts) => {
+  await app.type(`browse ${JSON.stringify(acts)}`);
+  await app.key("Enter");
+};
+const ends = (n) => app.is("document.querySelectorAll('.end').length", n);
+
+test("where pure asks about the act, its card says whose tab it is, and its yes is for that one act", async () => {
+  await start("which");
+  await ends(1);
+  const page = await openByHand("/mine");
+  const tab = await app.run("decodeURIComponent(document.querySelector('.tab[data-on] [role=tab]').id).replace('tab-', '')");
+  await browse(
+    ["browser_read", {}],
+    ["browser_click", { ref: 'button "按"' }],
+    ["browser_type", { ref: 'textbox "内容"', text: "一" }],
+    ["browser_press", { key: "x", tab }],
+  );
+  await app.see(card, "允许在你打开的标签里点击“按”吗？");
+  await app.see(".ask dd", "页 /mine");
+  await app.see(".ask dd", at("/mine").replace("http://", ""));
+  await leave();
+  await app.click(".ask .once");
+  await app.see(card, "允许在你打开的标签里填写“内容”吗？");
+  assert.equal(await page.run("document.querySelector('button').textContent"), "按了");
+  await app.click(".ask .once");
+  await app.see(card, "允许在你打开的标签里按下 x 吗？");
+  assert.equal(await page.run("body.value"), "一");
+  await app.click(".ask .once");
+  await ends(2);
+  assert.equal(await page.run("body.value"), "一x");
+  await browse(["browser_open", { url: at("/mine2"), tab }]);
+  await app.see(card, "允许在你打开的标签里打开这个网页吗？");
+  await app.click(".ask .once");
+  await ends(3);
+  await app.see(".tab[data-on]", "页 /mine2");
+  assert.equal(await app.run("document.querySelectorAll('.tab').length"), 1);
+});
+
+test("a yes that did not name the tab, as one for the whole site, is none for the tab", async () => {
+  await start(`browse ${JSON.stringify([["browser_open", { url: at("/next") }]])}`);
+  await app.see(card, "允许打开这个网页吗？");
+  await app.click(".ask button.more, .ask .more button");
+  await app.click(".menu:popover-open .entry", "本任务内始终允许");
+  await ends(1);
+  const page = await openByHand("/mine");
+  await leave();
+  await browse(["browser_read", {}], ["browser_click", { ref: 'button "按"' }]);
+  await app.see(card, QUESTION);
+  assert.equal(await page.run("document.querySelector('button').textContent"), "按");
+  await app.click(".ask .no");
+  await ends(2);
+  assert.equal(await page.run("document.querySelector('button').textContent"), "按");
+});
+
+test("a yes counts for the very call, tab and address that it was given for, and once", () => {
+  const once = new Once();
+  const name = (tool) => `mcp__pure_studio__${tool}`;
+  const line = (event) => ({ kind: "event", agent: "agent", time: 0, event });
+  const asks = (id, input) =>
+    once.hear("t", line({ type: "approval_request", id, name: name("browser_click"), input, permission: "exec" }));
+  const take = (input, page = "web 1", url = "http://a.test/", task = "t") => once.take(task, { tool: "browser_click", input }, page, url);
+  asks("1", { ref: "e1" });
+  assert.equal(take({ ref: "e1" }), false, "nobody said yes yet");
+  asks("1", { ref: "e1" });
+  once.yes("t", "1", "web 1", "http://a.test/");
+  assert.deepEqual(
+    [
+      take({ ref: "e2" }),
+      take({ ref: "e1" }, "web 2"),
+      take({ ref: "e1" }, "web 1", "http://a.test/2"),
+      take({ ref: "e1" }, "web 1", "http://a.test/", "u"),
+      take({ ref: "e1" }),
+      take({ ref: "e1" }),
+    ],
+    [false, false, false, false, true, false],
+  );
+  asks("2", { ref: "e1" });
+  once.yes("t", "2", "web 1", "http://a.test/");
+  once.over("t");
+  assert.equal(take({ ref: "e1" }), false, "the turn is over");
+});
+
 test("an address without a tab goes to one of the agent's own, which has its mark in the row", async () => {
   const { page, use } = await agentAt();
   const before = await stands(page);
@@ -204,13 +288,23 @@ test("the agent gives up on a page that stays in the user's hand, and on a quest
     },
     inHand: async () => true,
   };
-  const waits = trying(new Lending(pages, asks).ready("t", "web 1", new AbortController().signal));
+  const during = (asks) =>
+    trying(
+      new Lending(pages, asks, new Once()).during(
+        "t",
+        "web 1",
+        new AbortController().signal,
+        { tool: "browser_click", input: {} },
+        async () => "done",
+      ),
+    );
+  const waits = during(asks);
   asks.answer("ask 1", "no such answer");
   assert.match((await waits).error, /This tab is the user's/);
   assert.deepEqual(told, ["ask", "askOver"]);
   lent = true;
   let end;
-  const hand = trying(new Lending(pages, asks).ready("t", "web 1", new AbortController().signal)).then((r) => {
+  const hand = during(asks).then((r) => {
     end = r;
   });
   for (let i = 0; i < 400 && !end; i++) {
@@ -221,6 +315,5 @@ test("the agent gives up on a page that stays in the user's hand, and on a quest
   await hand;
   assert.match(end.error, /The user is using this tab now/);
   lent = undefined;
-  const nobody = new Lending(pages, new PageAsks(() => false));
-  await assert.rejects(nobody.ready("t", "web 1", new AbortController().signal), /This tab is the user's/);
+  assert.match((await during(new PageAsks(() => false))).error, /This tab is the user's/);
 });

@@ -1,5 +1,6 @@
 // A tab of the user is theirs: an agent may look at it, and does anything more only when the user lends it the tab. And
 // nothing is done in a page that the user has in hand just then, whoever opened it.
+import type { Call, Once } from "./once.ts";
 import type { PageAsks } from "./page-asks.ts";
 import { IN_HAND, theirs } from "./why-not.ts";
 
@@ -8,6 +9,8 @@ export interface Lent {
   /** Whether an agent may act in a page: always in its own; in the user's undefined while they were not asked. */
   mayAct(task: string, id: string): boolean | undefined;
   lend(task: string, id: string, url: string, may: boolean): void;
+  /** What was lent for one act goes back to how it was, if the page is still where it was. */
+  takeBack(id: string, url: string, was: boolean | undefined): void;
   of(task: string): { id: string; now: { url: string; title: string } }[];
   inHand(task: string, id: string): Promise<boolean>;
 }
@@ -19,14 +22,44 @@ const LOOKS = 200;
 export class Lending {
   private readonly pages: Lent;
   private readonly asks: PageAsks;
+  private readonly once: Once;
+  /** The pages that are lent for one act just now, until it is over: no other act slips in. */
+  private readonly loans = new Map<string, Promise<unknown>>();
 
-  constructor(pages: Lent, asks: PageAsks) {
+  constructor(pages: Lent, asks: PageAsks, once: Once) {
     this.pages = pages;
     this.asks = asks;
+    this.once = once;
   }
 
-  /** Back once the agent of a task may act in a page, which can take as long as the user does. Throws what it is told when it may not. */
-  async ready(task: string, id: string, signal: AbortSignal): Promise<void> {
+  /**
+   * Do what a call of a task's agent does in a page, once it may, which can take as long as the user does. Throws what the
+   * agent is told when it may not.
+   */
+  async during<T>(task: string, id: string, signal: AbortSignal, call: Call, work: () => Promise<T>): Promise<T> {
+    while (this.loans.has(id)) await this.loans.get(id);
+    const { pages } = this;
+    const { url = "" } = pages.of(task).find((p) => p.id === id)?.now ?? {};
+    const was = pages.mayAct(task, id);
+    if (was || !this.once.take(task, call, id, url)) {
+      await this.ready(task, id, signal);
+      return work();
+    }
+    pages.lend(task, id, url, true);
+    const done = this.ready(task, id, signal)
+      .then(work)
+      .finally(() => {
+        this.loans.delete(id);
+        pages.takeBack(id, url, was);
+      });
+    this.loans.set(
+      id,
+      done.catch(() => {}),
+    );
+    return done;
+  }
+
+  private async ready(task: string, id: string, signal: AbortSignal): Promise<void> {
     const { pages } = this;
     const { url = "", title = "" } = pages.of(task).find((p) => p.id === id)?.now ?? {};
     if (pages.mayAct(task, id) === undefined) {

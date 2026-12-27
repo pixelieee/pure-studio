@@ -36,6 +36,8 @@ export interface Deed {
   tool: PageTool;
   /** The page in which it is done, or the one that is opened. */
   at: string;
+  /** The tab that it is done in, by its name; for a page that is opened only when one was named. */
+  tab: string;
   /** The element: what it is, and what it is called. */
   role: string;
   name: string;
@@ -101,6 +103,7 @@ export function deedOf(tool: string, input: Record<string, unknown>, known: Told
   return {
     tool: kind,
     at: kind === "browser_open" ? (addressOf(url) ?? url) : site || (known.tabs[tab] ?? ""),
+    tab: kind === "browser_open" ? said("tab") : tab,
     role: element?.role ?? "",
     // One that nobody has heard of is refused; until then it goes by its ref.
     name: element ? element.name : ref,
