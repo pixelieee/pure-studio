@@ -190,6 +190,14 @@ test("the changes and a file are where they were left when the pane opens again"
   await app.click("header .changes");
   await app.is(top, line);
   assert.equal(await app.run(folded), "false");
+  // As long as the pane is closed a file comes that stands above.
+  await app.click("header .changes[aria-pressed=true]");
+  await app.gone(".review");
+  put("Early.txt", "new\n");
+  await app.click("header .changes");
+  await app.see(".in-changes .file .base", "Early.txt");
+  await app.is(top, line);
+  fs.rmSync(path.join(project, "Early.txt"));
   // Read as a file, with another task in front in between.
   await app.click(".in-changes .file .link", "long.txt");
   await app.see(".source", "line 199");

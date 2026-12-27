@@ -60,7 +60,7 @@ const File = memo(function File({
     box.current!.scrollIntoView({ block: "start" });
   }, [led]);
   return (
-    <section ref={box} className="file">
+    <section ref={box} className="file" data-path={file.path}>
       <div className="head">
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={file.path}>
           <Icon name="next" size={14} />
@@ -341,7 +341,7 @@ export function Review({
       </div>
       <div className="files scroll">
         {left.map(([path, on]) => (
-          <section key={path} className="file">
+          <section key={path} className="file" data-path={path}>
             <div className="head">
               <FileName path={path} link />
             </div>
