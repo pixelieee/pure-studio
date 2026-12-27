@@ -50,6 +50,9 @@
 .step > .link {
   color: var(--ink2);
 }
+.step > .fate {
+  flex: none;
+}
 .step .bad,
 .step .count {
   flex: none;

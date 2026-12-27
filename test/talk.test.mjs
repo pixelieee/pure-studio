@@ -153,6 +153,10 @@ test("a question is answered with its buttons and their keys: for good, or no wi
   await app.call("Input.insertText", { text: "先别跑测试" });
   await app.key("Enter");
   await app.see(".prose", "好，没有运行。先别跑测试");
+  await app.see(".step .fate", "已拒绝");
+  const fate = "[...document.querySelectorAll('.step .fate')].at(-1)";
+  await app.run(`${fate}.parentElement.querySelector('.cut').textContent = 'a long command '.repeat(40)`);
+  assert.ok((await app.run(`${fate}.getBoundingClientRect().height`)) < 30, "it stays on one line beside a long command");
   // What is being written is not taken for an answer.
   await start("写到一半");
   await app.see(".ask .once:focus");

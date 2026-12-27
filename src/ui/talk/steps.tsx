@@ -57,7 +57,7 @@ const wrong = (step: Step): boolean =>
 function Exit({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
   if (!odd(step)) return null;
-  return <span className={wrong(step) ? "bad" : ""}>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>;
+  return <span className={wrong(step) ? "fate bad" : "fate"}>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>;
 }
 
 /** What is said of a step that did not simply end. */
@@ -67,7 +67,7 @@ const fateOf = (step: Step): "失败" | "已拒绝" | "已停止" | null =>
 function Fate({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
   const fate = fateOf(step);
-  return fate && <span className={fate === "失败" ? "bad" : ""}>{t(fate)}</span>;
+  return fate && <span className={fate === "失败" ? "fate bad" : "fate"}>{t(fate)}</span>;
 }
 
 /** How a command ended, and after how long. */
