@@ -111,6 +111,16 @@ export function renew(): void {
     else if (t.live) outdated.add(t.id);
 }
 
+/** As `renew`, and the process that waits for the next task begins anew too: it was told of this when it started. */
+export function renewAll(): void {
+  renew();
+  if (!spare) return;
+  const { id, project } = spare;
+  spare = null;
+  void window.studio.stop(id);
+  void warm(project);
+}
+
 export function bringUp(id: string, worker = ""): void {
   recent = [id, ...recent.filter((r) => r !== id)];
   set({ open: id, worker, opening: "", settings: null, ...CLEARED });

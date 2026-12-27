@@ -78,12 +78,12 @@ const pages = new Pages({
 const server = new ToolServer(TOOLS);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
-const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages));
+const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages, () => settings.browse));
 const tell = (news: TaskNews[]): void => {
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) if (ended !== undefined || lines.some(isOver)) pages.over(task);
 };
-const tasks = "problem" in launch ? null : new Tasks(launch, tell, access.give);
+const tasks = "problem" in launch ? null : new Tasks(launch, tell, (task) => (settings.browse ? access.give(task) : null));
 /** Set while the computer is kept awake. */
 let blocker: number | null = null;
 function keepAwake(on: boolean): void {

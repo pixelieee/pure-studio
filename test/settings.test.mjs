@@ -44,6 +44,7 @@ test("the language and the look change at once and are kept", async () => {
       sideOpen: true,
       notify: { waiting: true, over: false },
       mode: "ask",
+      browse: true,
       enter: "send",
       meanwhile: "answer",
       unfold: false,

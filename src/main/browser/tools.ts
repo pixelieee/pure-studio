@@ -345,5 +345,14 @@ function between(lines: readonly string[]): string[] {
   ];
 }
 
-/** Begin with a client of a task's agent. */
-export const browserOf = (task: string, pages: Pages): Runs => new Browser(task, pages).run;
+const OFF =
+  "The user has turned off the use of this browser in the settings of the app. Do not look for another way to open the page: tell them if it is needed.";
+
+/** Begin with a client of a task's agent. `allowed`: whether the user lets agents use the browser now. */
+export function browserOf(task: string, pages: Pages, allowed: () => boolean): Runs {
+  const { run } = new Browser(task, pages);
+  return async (...call) => {
+    if (!allowed()) throw new Error(OFF);
+    return run(...call);
+  };
+}

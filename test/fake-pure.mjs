@@ -220,7 +220,8 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("my tools")) {
-    text(`\`${process.argv[process.argv.indexOf("--mcp-config") + 1]}\``);
+    const at = process.argv.indexOf("--mcp-config");
+    text(at < 0 ? "none" : `\`${process.argv[at + 1]}\``);
     return done();
   }
   if (content.startsWith("link ")) {

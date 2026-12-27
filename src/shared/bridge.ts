@@ -39,6 +39,8 @@ export interface Settings {
   notify: Record<Notice, boolean>;
   /** What the agent of a new task may do unasked. */
   mode: Mode;
+  /** The agents may use the web tabs of their tasks. */
+  browse: boolean;
   /** What Enter does in the message box: send, or break the line, and then Ctrl+Enter sends. */
   enter: "send" | "line";
   /** What becomes of a message sent while the task works: an answer at once, or its turn after the task. */

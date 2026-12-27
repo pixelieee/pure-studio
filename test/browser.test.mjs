@@ -400,6 +400,37 @@ test("the tools go with the process of the task", async () => {
   assert.ok(fs.existsSync(file));
 });
 
+test("with the switch off nobody is given the tools, and who is at work with them is refused", async () => {
+  const flip = async (to) => {
+    const one = "[role=switch][aria-label=使用内置浏览器]";
+    await app.key(",", 2);
+    await app.click("nav .row", "权限");
+    await app.is(`document.querySelector("${one}")?.getAttribute("aria-checked")`, String(!to));
+    await app.click(one);
+    await app.is(`document.querySelector("${one}").getAttribute("aria-checked")`, String(to));
+    await app.key("Escape");
+  };
+  await start(
+    `browse ${JSON.stringify([
+      ["browser_open", { url: at("/shift") }],
+      ["browser_click", { ref: 'button "确定"' }],
+    ])}`,
+  );
+  await app.see(".ask h2", "打开");
+  await app.click(".ask .once");
+  await app.see(".ask h2", "点击");
+  await flip(false);
+  await app.click(".ask .once");
+  await app.see(".end");
+  await app.click(".run button");
+  await app.click(".run .step .over[aria-label^=点击]");
+  await app.see(".run", "turned off the use of this browser");
+  await start("my tools");
+  await app.see(".prose", "none");
+  await flip(true);
+  await (await agentOf()).use("browser_open", { url: at("/shift") });
+});
+
 test("an older pure starts without them", async () => {
   const older = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" }, env: { FAKE_OLD: "1" } });
   try {

@@ -4,7 +4,7 @@ import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
 import type { UsageReport } from "../../shared/usage.ts";
 import { plainName } from "../parts/exact.ts";
-import { ask, askAgent, atHand, awake, measure, renew, sized, spare, stateOf, warm } from "./processes.ts";
+import { ask, askAgent, atHand, awake, measure, renew, renewAll, sized, spare, stateOf, warm } from "./processes.ts";
 import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
 /** Draw everything one size larger or smaller. */
@@ -21,6 +21,12 @@ export function setDefaultMode(mode: Mode): void {
       (fresh) => set({ fresh }),
       () => {},
     );
+}
+
+/** Whether agents may use the web tabs. Those at work are refused at once when they may not. */
+export function setBrowse(browse: boolean): void {
+  save({ browse });
+  renewAll();
 }
 
 /** Summarize the conversation of a task, to make room in its context. */

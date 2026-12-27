@@ -134,6 +134,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       sideOpen: true,
       notify: { waiting: true, over: true },
       mode: "ask",
+      browse: true,
       enter: "send",
       meanwhile: "answer",
       unfold: false,

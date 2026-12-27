@@ -230,6 +230,7 @@ const EN = {
   "同时工作的 agent 上限": "Agents at work at once",
   由这个项目的设置文件决定: "Decided by this project's own settings file",
   "由环境变量决定：": "Decided by the environment variable ",
+  使用内置浏览器: "Use the built-in browser",
   始终询问的文件: "Files that always ask",
   "修改这些文件前一定会询问，全自动也不例外。git、编辑器和各家 agent 的配置始终包含在内。":
     "The settings of git, editors and agents are always among them. It asks even in full auto.",

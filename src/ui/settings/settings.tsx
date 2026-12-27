@@ -6,7 +6,7 @@ import { Menu } from "../parts/menu.tsx";
 import { ProjectEntries } from "../side/project-entries.tsx";
 import { ProjectName } from "../side/project-name.tsx";
 import { loadMemory } from "../state/memory.ts";
-import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
+import { aim, loadConfig, setBrowse, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
 import type { Word } from "../words.ts";
@@ -20,7 +20,7 @@ import { Servers } from "./extensions/servers.tsx";
 import { Skills } from "./extensions/skills.tsx";
 import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
-import { Group } from "./rows.tsx";
+import { Group, Switch } from "./rows.tsx";
 import { Services } from "./services.tsx";
 import { Shortcuts } from "./shortcuts.tsx";
 import { UsagePage } from "./usage.tsx";
@@ -39,6 +39,9 @@ function Access({ state }: { state: State }): ReactNode {
             pick={setDefaultMode}
           />
         </div>
+      </Group>
+      <Group>
+        <Switch name={t("使用内置浏览器")} on={state.boot!.settings.browse} set={setBrowse} />
       </Group>
       {state.config && <Guarded config={state.config} />}
     </>
