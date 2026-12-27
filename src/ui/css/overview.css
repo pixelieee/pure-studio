@@ -1,9 +1,12 @@
 /* The overview of a task: a card under its button in the title bar (overview/overview.tsx). */
 .menu.overview {
+  /* In the corner of the conversation, beside the words where there is room for it. */
+  inset: anchor(--view top, 44px) anchor(--view right, 0) auto auto;
+  margin: 10px 12px;
   width: 320px;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - 80px);
   padding: 8px;
-  position-area: bottom span-left;
+  position-area: none;
   position-try-fallbacks: none;
   transform-origin: top right;
   font-size: 14px;

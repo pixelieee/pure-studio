@@ -11,6 +11,7 @@
   min-height: 0;
   display: flex;
   container-type: inline-size;
+  anchor-name: --view; /* the overview stands in its corner */
 }
 /* Words that go under the message box fade out above it. */
 .view::after {
@@ -59,8 +60,8 @@
 .rail {
   position: absolute;
   z-index: 1;
-  /* Beside the words, also on a wide screen. */
-  left: max(14px, 50% - 440px);
+  /* At the very edge, whatever the width: that is where one looks for it. */
+  left: 10px;
   top: 50%;
   width: auto;
   max-height: 70%;

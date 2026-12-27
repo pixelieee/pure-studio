@@ -381,6 +381,10 @@ test("the rail leads back to what was said, in a conversation of any length", as
   }
   await app.see(".rail [aria-current=true]", "which");
   await app.see(".rail b", "which three");
+  await app.is(
+    "document.querySelector('.rail').getBoundingClientRect().left - document.querySelector('.view').getBoundingClientRect().left < 12",
+    true,
+  );
   await app.is("document.querySelectorAll('.rail small')[1].textContent.startsWith('第 0 段：一行 重点 和 code。')", true);
   const landed = (i) =>
     app.run(`new Promise(r => { let last = null, same = 0; const look = () => {
