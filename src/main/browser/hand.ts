@@ -51,6 +51,8 @@ const NOT_NOW = "The page is gone or has changed. Read it again.";
 const SECRET =
   "This is for a password or a code, which only the user may fill in. Stop here: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
 const FILE = "Only the user can choose a file: tell them in the conversation to do that in this tab, and to say when it is done.";
+/** Doing it again could order a thing twice. */
+const UNKNOWN = "The page does not answer. It is not known whether that was done: read the page before you do it again.";
 /** The refs of before are not to be trusted then. */
 export const STIRRED = "The user has clicked or typed in this page since you read it. Read it again before you go on.";
 
@@ -76,6 +78,8 @@ export class Hand {
   private steps = 0;
   private idle: NodeJS.Timeout | undefined;
   private consent = false;
+  /** Input has gone out in this step. */
+  private went = false;
 
   /** `unseen`: whether nobody sees the page now. */
   constructor(contents: WebContents, unseen: () => boolean) {
@@ -147,6 +151,7 @@ export class Hand {
         // Or a click could open a dialog of the system. The user's own clicks do.
         if (been) await this.send("Page.setInterceptFileChooserDialog", { enabled: true });
         this.consent = consent;
+        this.went = false;
         this.opened = undefined;
         const [done] = await Promise.all([work(), this.ready]);
         await this.parsed().catch(() => {}); // it went elsewhere meanwhile
@@ -281,7 +286,7 @@ export class Hand {
     if (this.contents.isDestroyed()) throw new Error(NOT_NOW);
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("The page does not answer.")), most);
+      timer = setTimeout(() => reject(new Error(this.went ? UNKNOWN : "The page does not answer.")), most);
     });
     try {
       return (await Promise.race([this.bug.sendCommand(method, params), late])) as T;
@@ -440,6 +445,7 @@ export class Hand {
 
   private async input(method: string, events: Record<string, unknown>[]): Promise<void> {
     this.sending = true;
+    this.went = true;
     try {
       for (const event of events) await this.send(method, event);
     } finally {

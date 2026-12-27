@@ -61,9 +61,9 @@ and the servers that run on this computer (`src/main/servers.ts`): the system is
 
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
-text and acts with real input, also in a tab out of sight. Passwords and files stay the user's.
-Its tabs open behind what the user looks at and close when its turn is over, unless the user has seen them or is to have
-them; it never closes a tab of the user's or sends it elsewhere. Looking at a page asks
+text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Passwords
+and files stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
+has seen them or is to have them; it never closes a tab of the user's or sends it elsewhere. Looking at a page asks
 nothing; opening one, clicking and typing ask as any other tool does in the mode of the task.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.

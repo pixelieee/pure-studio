@@ -106,6 +106,9 @@ export function outline(nodes: readonly AXNode[], o: OutlineOptions): string[] {
   const childrenOf = (n: AXNode) => (n.childIds ?? []).flatMap((id) => byId.get(id) ?? []);
   const textOf = (n: AXNode): string => (roleOf(n) === "StaticText" ? oneLine(n.name?.value) : childrenOf(n).map(textOf).join(" ").trim());
 
+  // They may stand in groups.
+  const choicesIn = (n: AXNode): AXNode[] => childrenOf(n).flatMap((c) => (roleOf(c) === "option" ? [c] : choicesIn(c)));
+
   const walk = (node: AXNode, depth: number, above: string): void => {
     const { role, name } = namedOf(node);
     if (DROPPED.has(role)) return;
@@ -135,7 +138,7 @@ export function outline(nodes: readonly AXNode[], o: OutlineOptions): string[] {
     else if ((VALUED.has(role) || file) && value && value !== name) parts.push(`value=${quote(value, 80)}`);
     const menu = role === "combobox" ? children.find((c) => roleOf(c) === "MenuListPopup") : undefined;
     if (menu) {
-      const names = childrenOf(menu).map((c) => clip(oneLine(c.name?.value), 60));
+      const names = choicesIn(menu).map((c) => clip(oneLine(c.name?.value), 60));
       const more = names.length - CHOICES;
       parts.push(`options=${JSON.stringify(names.slice(0, CHOICES))}${more > 0 ? ` (${more} more)` : ""}`);
     }

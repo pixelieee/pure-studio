@@ -168,6 +168,7 @@ class Browser {
           const { now } = this.pages.of(this.task).find((t) => t.id === id) ?? {};
           // Who said yes to the key saw the address of before.
           if (hostOf(now?.url ?? "") !== this.hosts.get(id)) throw new Error("The page is at another site now. Read it first.");
+          if (hand.stirs !== this.stirs.get(id)) throw new Error(STIRRED);
           await hand.strike(key);
         });
       }

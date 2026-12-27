@@ -36,7 +36,12 @@ test("a page is told by what it says and what can be used, without its scaffoldi
       { value: "ada@example.com", required: true, focused: true },
       ["generic", "", {}, ["StaticText", "ada@example.com"]],
     ],
-    ["combobox", "City", { value: "B", expanded: false }, ["MenuListPopup", "", {}, ["option", "A"], ["option", "B"]]],
+    [
+      "combobox",
+      "City",
+      { value: "B", expanded: false },
+      ["MenuListPopup", "", {}, ["none", "", { ignored: true }, ["option", "A"], ["group", "", {}, ["option", "B"]]]],
+    ],
     ["link", "Docs", {}, ["StaticText", "Docs"], ["img", ""]],
     ["generic", "Row", { focusable: true }],
     ["button", "Avatar", { value: "No file chosen" }],
@@ -47,10 +52,10 @@ test("a page is told by what it says and what can be used, without its scaffoldi
     '- text "Two words more"',
     '- textbox "Email" [ref=e9] [required] [focused] value="ada@example.com"',
     '- combobox "City" [ref=e12] [collapsed] value="B" options=["A","B"]',
-    '- link "Docs" [ref=e16]',
+    '- link "Docs" [ref=e18]',
     "  - img",
-    '- generic "Row" [ref=e19]',
-    '- file "Avatar" [ref=e20] value="No file chosen"',
+    '- generic "Row" [ref=e21]',
+    '- file "Avatar" [ref=e22] value="No file chosen"',
     '- iframe "Ad" (of another site: not shown)',
   ]);
 });
