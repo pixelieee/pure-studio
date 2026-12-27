@@ -331,6 +331,8 @@ test("a new page offers what was opened last and what runs here, and nothing onc
   t.after(() => own.close());
   let low = 1100;
   while (!(await new Promise((r) => own.once("error", () => r(false)).listen(low, "127.0.0.1", () => r(true))))) low++;
+  // The system names a program when it gets to it, which no time is long enough for. From then on the name is known.
+  assert.ok((await app.run("studio.localServers()")).some((s) => s.url === `http://localhost:${low}/`));
   await app.key("t", 2);
   await app.see(".offered .hit", `localhost:${low}`);
   await app.key("ArrowDown");

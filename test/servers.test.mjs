@@ -3,14 +3,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fromLinux, fromMac, fromWindows, pagesOf } from "../src/main/servers.ts";
+import { fromLinux, fromMac, fromWindows, Names, pagesOf } from "../src/main/servers.ts";
 import { Visits } from "../src/main/visits.ts";
 import { offersOf } from "../src/ui/pane/web-offers.ts";
 import { clean } from "./clean.mjs";
 
 const urls = (all) => pagesOf(all).map((s) => `${s.url} ${s.program}`);
 
-test("the servers are read from what Windows says, whatever its language", () => {
+test("the servers are read from what Windows says, whatever its language, and a program is named once", async () => {
   const ports = `
 Aktive Verbindungen
 
@@ -28,14 +28,31 @@ Aktive Verbindungen
   TCP    [::]:8000              [::]:0                 ABHÖREN         41
   UDP    0.0.0.0:6000           *:*                                    40
 `.replaceAll("\n", "\r\n");
-  const tasks =
-    '"svchost.exe","1200","Services","0","9.000 K"\r\n"node.exe","40","Console","1","9.000 K"\r\n"python.exe","41","Console","1","9 K"\r\n"Chat App.exe","42","Console","1","9 K"\r\n';
-  assert.deepEqual(urls(fromWindows(ports, tasks)), [
-    "http://localhost:3000/ node",
-    "http://localhost:5173/ node",
-    "http://localhost:8000/ python",
+  const running = new Map([
+    [40, "node"],
+    [41, "python"],
+    [42, "Chat App"],
   ]);
-  assert.deepEqual(urls(fromWindows("", "")), []);
+  const asked = [];
+  const names = new Names(async (pids) => {
+    asked.push(pids);
+    return new Map(pids.filter((p) => running.has(p)).map((p) => [p, running.get(p)]));
+  });
+  const now = async (text = ports) => urls(await names.of(fromWindows(text)));
+  const all = ["http://localhost:3000/ node", "http://localhost:5173/ node", "http://localhost:8000/ python"];
+  assert.deepEqual(await now(), all);
+  assert.deepEqual(await now(), all);
+  assert.deepEqual(asked.splice(0), [[41, 40, 42]], "those that may have a page, and not again");
+  // A server that is new, first too young to have a name.
+  const more = `${ports}  TCP    127.0.0.1:6100         0.0.0.0:0              ABHÖREN         43\r\n`;
+  assert.deepEqual(await now(more), all);
+  running.set(43, "bun");
+  assert.deepEqual(await now(more), [...all.slice(0, 2), "http://localhost:6100/ bun", all[2]]);
+  // The number of one that has ended goes to another program.
+  assert.deepEqual(await now(""), []);
+  running.set(40, "Mail");
+  assert.deepEqual(await now(), [all[2]]);
+  assert.deepEqual(asked, [[43], [43], [41, 40, 42]]);
 });
 
 test("and from what Linux and a Mac say", () => {
