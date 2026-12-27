@@ -389,6 +389,7 @@ const EN = {
   网页中的一处: "a place on the page",
   "允许在画面上点击吗？": "Click at a spot on the page?",
   要点击的位置: "Where it clicks",
+  计划模式下每次都会询问: "In plan mode it asks each time",
   位置: "Place",
   "允许打开这个网页吗？": "Open this page?",
   之后: "Then",

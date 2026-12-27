@@ -9,7 +9,7 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
 import { AskedChange } from "./asked-change.tsx";
-import { from, message, SETTLE_MS } from "./card.ts";
+import { from, message, REASONS, SETTLE_MS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
 import { Spot } from "./spot.tsx";
@@ -55,7 +55,9 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
   const deed = useDeed(ask.deed);
   const { spot } = ask.deed ?? {};
-  const site = ask.deed && hostOf(ask.deed.at);
+  // While a plan is made nothing is allowed for good.
+  const site = task.state?.mode !== "plan" && ask.deed && hostOf(ask.deed.at);
+  const reason = REASONS[ask.reason];
   const rest = deed?.rest ?? ask.rest;
   const title = deed
     ? deed.title
@@ -128,7 +130,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
             ))}
           </dl>
         )}
-        {ask.reason && <p className="why">{exact(ask.reason)}</p>}
+        {ask.reason && <p className="why">{reason ? t(reason) : exact(ask.reason)}</p>}
       </div>
       {no ? (
         <form

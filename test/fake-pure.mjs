@@ -147,7 +147,7 @@ function prompt(content, images = []) {
   }
   if (content.startsWith("browse")) {
     const allowed = () => new Promise((resolve) => (after = resolve));
-    return void browse(say, content, allowed).then(() => {
+    return void browse(say, content, allowed, state.mode === "plan").then(() => {
       text("看过了。");
       done();
     });

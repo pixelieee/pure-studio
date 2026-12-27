@@ -265,8 +265,9 @@ export function approve(
     );
 }
 
-/** Say yes to what is asked about pages of sites that the user has allowed for this task. */
-export function goAlong({ id, thread, sites = [] }: Task): void {
+/** Say yes to what is asked about pages of sites that the user has allowed for this task. Not while a plan is made: then each asks. */
+export function goAlong({ id, thread, state, sites = [] }: Task): void {
+  if (state?.mode === "plan") return;
   for (const ask of thread.asks)
     if (ask.kind === "approve" && ask.deed && !ask.deed.accept && sites.includes(hostOf(ask.deed.at))) approve(id, ask, true);
 }

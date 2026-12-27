@@ -540,8 +540,29 @@ test("a yes for the task is one for this site", async () => {
   await app.see(".end");
 });
 
+test("while a plan is made each page that is opened is asked about, also one of a site that was allowed", async () => {
+  const steps = (path) => `browse ${JSON.stringify([["browser_open", { url: at(path) }]])}`;
+  await start(steps("/ask"));
+  await app.see(".ask .more");
+  await app.click(".ask button.more, .ask .more button");
+  await app.click(".menu:popover-open .entry", "本任务内始终允许");
+  await app.is("document.querySelectorAll('.end').length", 1);
+  await app.click(".pick", "手动批准");
+  await app.click(".entry", "计划模式");
+  await app.see(".pick", "计划模式");
+  await app.type(steps("/late"));
+  await app.key("Enter");
+  await app.see(".ask .what", at("/late"));
+  await app.see(".ask .why", "计划模式下每次都会询问");
+  assert.equal(await app.run("!!document.querySelector('.ask .more')"), false, "no yes for good");
+  await app.click(".ask .once");
+  await app.is("document.querySelectorAll('.end').length", 2);
+});
+
 test("the tools go with the process of the task", async () => {
   const { file, say } = await agentOf();
+  // Only to look at a page may be asked for while a plan is made.
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers.pure_studio.askInPlan, ["browser_open"]);
   assert.equal((await say("ping")).status, 200);
   const line = await app.main("process.argv.join(' ')");
   assert.ok(!line.includes("Bearer"));

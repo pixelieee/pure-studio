@@ -67,7 +67,8 @@ and files stay the user's. Its tabs open behind what the user looks at and close
 has seen them or is to have them; it never closes a tab of the user's or sends it elsewhere. A frame of another site is
 read and used too, and what is done there is asked about as something at that site. A
 click at a place of a picture is asked about with that part of the picture, and is for that picture alone. Looking at a page asks nothing;
-opening one, clicking and typing ask as any other tool does in the mode of the task. A switch in the settings keeps
+opening one, clicking and typing ask as any other tool does in the mode of the task. In plan mode only opening one can be
+asked for, each time, with a pure that knows `askInPlan`. A switch in the settings keeps
 agents out of the browser.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.

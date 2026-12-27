@@ -3,7 +3,8 @@
 // with a third part is one of a sub-agent with that name.
 import { clientOf, refIn } from "./mcp-client.mjs";
 
-export async function browse(say, content, allowed) {
+/** `plan`: opening a page asks each time, and says so. */
+export async function browse(say, content, allowed, plan) {
   const client = await clientOf(process.argv[process.argv.indexOf("--mcp-config") + 1]);
   let seen = "";
   for (const [i, [tool, given, by]] of JSON.parse(content.slice(content.indexOf("["))).entries()) {
@@ -12,7 +13,13 @@ export async function browse(say, content, allowed) {
     const tell = (event) => say(event, by && `agent/${by}`);
     tell({ type: "tool_call", ...call, input });
     if (!content.startsWith("browse!") && !/read|scroll|screenshot/.test(tool)) {
-      tell({ type: "approval_request", ...call, input, permission: "exec", always: call.name });
+      tell({
+        type: "approval_request",
+        ...call,
+        input,
+        permission: "exec",
+        ...(plan ? { reason: "in plan mode this tool asks each time" } : { always: call.name }),
+      });
       const allow = await allowed();
       tell({ type: "approval", id: call.id, allow });
       if (!allow) {
