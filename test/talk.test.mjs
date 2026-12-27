@@ -1,7 +1,9 @@
 // What is said in a conversation, and the questions it asks.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
-import { app, openShared, start } from "./shared.mjs";
+import { app, openShared, project, start } from "./shared.mjs";
 
 openShared();
 
@@ -158,6 +160,26 @@ test("a question is answered with its buttons and their keys: for good, or no wi
   await app.is("document.activeElement.id", "message");
   await app.click(".ask .once");
   await app.gone(".ask");
+});
+
+test("a file that is written anew is shown by what is other in it, a new one whole", async () => {
+  await start("rewrite, not there yet");
+  await app.is("document.querySelectorAll('.ask .add').length", 41);
+  await app.click(".ask .once");
+  await app.gone(".ask");
+  fs.mkdirSync(path.join(project, "src"), { recursive: true });
+  const file = path.join(project, "src/tax.mjs");
+  fs.writeFileSync(file, Array.from({ length: 40 }, (_, i) => `line ${i}\r\n`).join(""));
+  try {
+    await start("rewrite, as it is there");
+    await app.see(".ask .del", "line 9");
+    const rows = "[...document.querySelectorAll('.ask .change tr:is(.add, .del, .gap)')].map(r => r.textContent).join('|')";
+    await app.is(rows, "6 行未改动|10−line 9|10+line 9, new|24 行未改动|41+and one more");
+    await app.click(".ask .once");
+    await app.gone(".ask");
+  } finally {
+    fs.rmSync(file);
+  }
 });
 
 test("the card shows what an edit would change, and a long command stays in it", async () => {

@@ -1,13 +1,12 @@
 // The card that asks whether the agent may do something: what it is, whole, and yes, yes for good, or no with a reason.
-import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
-import { FileName } from "../pane/file-name.tsx";
 import { exact, exactLine } from "../parts/exact.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { Lines } from "../review/lines.tsx";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
+import { AskedChange } from "./asked-change.tsx";
 import { from, message, SETTLE_MS } from "./card.ts";
 import type { Ask } from "./thread.ts";
 import { mcp } from "./verbs.ts";
@@ -23,11 +22,6 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   const card = useRef<HTMLElement>(null);
   const [born] = useState(() => performance.now());
   const [no, setNo] = useState(false);
-  // A line of a file with Windows line ends keeps its \r, which is no secret.
-  const change = useMemo(
-    () => ask.change.map((r) => (r.kind === "gap" ? r : { ...r, text: exactLine(r.text.replace(/\r$/, "")) })),
-    [ask.change],
-  );
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
   const title = server
     ? lang === "zh"
@@ -80,15 +74,8 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
         {from(ask.agent) && <span className="who">{exactLine(from(ask.agent))}</span>}
       </div>
       <div className="told scroll">
-        {change.length ? (
-          <div className="change">
-            <div className="file-row">
-              <FileName path={ask.what} link />
-            </div>
-            <div className="lines scroll">
-              <Lines rows={change} path={ask.what} />
-            </div>
-          </div>
+        {ask.change.length ? (
+          <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
         ) : (
           !server && <pre className="what">{exact(ask.what || ask.tool)}</pre>
         )}

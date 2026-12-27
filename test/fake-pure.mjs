@@ -6,6 +6,9 @@ import readline from "node:readline";
 import { aboutConfig } from "./fake-config.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
+// The whole text of a file of which two lines are other than before.
+const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
+
 // With FAKE_OLD it is a pure from before the checklist and `aside`.
 const old = !!process.env.FAKE_OLD;
 if (old && process.argv.includes("--checklist")) {
@@ -225,6 +228,7 @@ function prompt(content, images = []) {
     const command = `git diff && echo "--- README ---" && cat README.md && ${"echo a long one && ".repeat(8)}node --version`;
     return asks("shell", { command }, "exec", content.includes("parts") ? `git diff, ${"echo, cat, node --version, ".repeat(8)}` : command);
   }
+  if (content.includes("rewrite")) return asks("write", { path: "src/tax.mjs", content: REWRITTEN }, "write", "accept-edits");
   if (content.includes("change")) {
     const old = "export function total(items) {\n  return items.length;\n}\n";
     const edits = [{ old_text: old, new_text: old.replace("items.length", "items.reduce((sum, i) => sum + i.price * i.count, 0)") }];
