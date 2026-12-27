@@ -1,19 +1,22 @@
-// What a task stands on and has brought about, on one card under a button of the title bar: where it works, what it
-// made, what it changed, and what still runs. A part with nothing in it is not there.
-import { type ReactNode, useEffect, useId, useState } from "react";
+// What a task stands on and has brought about: where it works, what it made, what it changed, and what still runs. A
+// part with nothing in it is not there. It belongs to the conversation: a column at its right where there is room for
+// one, which stays, else a card over its corner.
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { busy } from "../crew/swarm.ts";
 import { doing } from "../crew/worker.tsx";
+import { hintOf } from "../keys.ts";
 import { Kind } from "../pane/file-name.tsx";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import type { Tab } from "../pane/tabs.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
+import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
-import { set, type Task } from "../state/state.ts";
+import { type State, set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
@@ -95,6 +98,14 @@ function Place({ task, about, leave }: { task: Task; about: About; leave: (then:
           note={about.files.length}
           hint={about.files.join("\n")}
           open={leave(() => openSettings("instructions"))}
+        />
+      )}
+      {about.memory && (
+        <Row
+          icon={<Icon name="bookmark" />}
+          name={t("记忆")}
+          note={about.suggested > 0 && (lang === "zh" ? `${about.suggested} 条待确认` : `${about.suggested} to confirm`)}
+          open={leave(() => openSettings("memory"))}
         />
       )}
       {all > 0 && (
@@ -223,27 +234,68 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
   );
 }
 
-/** The button and its card. The browser closes it on a click outside or Escape, as it does a menu. */
-export function Overview({ task }: { task: Task }): ReactNode {
-  const { t } = useWords();
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const close = () => document.getElementById(id)?.hidePopover();
+const CARD = "overview";
+
+/** The button, at the end of what the title bar has over the conversation. */
+export function OverviewButton({ state }: { state: State }): ReactNode {
+  const { t, lang } = useWords();
+  // The browser closes a card on a click outside or Escape, as it does a menu; the column is there until it is not wanted.
+  const how = state.roomy ? { "aria-pressed": state.glance, onClick: () => set({ glance: !state.glance }) } : { popoverTarget: CARD };
   return (
-    <>
-      <button type="button" className="round glance" aria-label={t("概览")} title={t("概览")} popoverTarget={id}>
-        <PaneIcon name="overview" />
-      </button>
-      <div
-        id={id}
-        popover="auto"
-        role="dialog"
-        aria-label={t("概览")}
-        className="menu overview scroll"
-        onBeforeToggle={(e) => setOpen(e.newState === "open")}
-      >
-        {open && <Card task={task} close={close} />}
-      </div>
-    </>
+    <button type="button" className="round glance" aria-label={t("概览")} title={hintOf(t("概览"), "概览", lang)} {...how}>
+      <PaneIcon name="overview" />
+    </button>
+  );
+}
+
+const stay = (): void => {};
+
+function OverCorner({ task }: { task: Task }): ReactNode {
+  const { t } = useWords();
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      id={CARD}
+      popover="auto"
+      role="dialog"
+      aria-label={t("概览")}
+      className="menu overview scroll"
+      onBeforeToggle={(e) => setOpen(e.newState === "open")}
+    >
+      {open && <Card task={task} close={() => document.getElementById(CARD)?.hidePopover()} />}
+    </div>
+  );
+}
+
+/** The text of a conversation at its widest, and the column beside it, in px. */
+const ROOM = 740 + 300;
+
+/** The conversation with its overview. What the title bar says about it ends where it ends, before the pane. */
+export function Desk({ state, task, children }: { state: State; task: Task; children: ReactNode }): ReactNode {
+  const { t } = useWords();
+  const watch = useCallback((desk: HTMLDivElement | null) => {
+    if (!desk) return;
+    const look = new ResizeObserver(() => {
+      const { width, right } = desk.getBoundingClientRect();
+      const titled = document.querySelector<HTMLElement>("header .titled");
+      if (titled) titled.style.flexBasis = `${right - titled.getBoundingClientRect().left - 8}px`;
+      set({ roomy: width >= ROOM });
+    });
+    look.observe(desk);
+    return () => look.disconnect();
+  }, []);
+  return (
+    <div className="desk" ref={watch}>
+      {children}
+      {state.roomy ? (
+        <Motion on={state.glance} kind="slide">
+          <aside className="overview facts scroll" aria-label={t("概览")}>
+            <Card key={task.id} task={task} close={stay} />
+          </aside>
+        </Motion>
+      ) : (
+        <OverCorner task={task} />
+      )}
+    </div>
   );
 }

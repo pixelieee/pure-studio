@@ -20,6 +20,9 @@ test("outside of a repository there is only the place, with what the agent reads
   await app.is(`document.querySelector('${card}').offsetWidth`, 320);
   await app.see(`${card} .fact`, "指令文件");
   await app.see(`${card} .fact`, "MCP 服务器已连接");
+  await app.key("O", 2 + 8);
+  await app.gone(card);
+  await app.key("O", 2 + 8);
   await app.is(parts, "环境");
   await app.click(`${card} .fact button`, "指令文件");
   await app.see("nav .row[aria-current=true]", "指令文件");
@@ -105,4 +108,37 @@ test("what runs is there with its time and an end of its own, and Escape closes 
   await app.click(`${card} .fact button`, "test-fixes");
   await app.see("header", "swarm it/test-fixes");
   assert.equal(await app.run("document.querySelectorAll('.overview .fact').length"), 0, "a closed card draws nothing");
+});
+
+test("in a wide window it is a column that stays; beside an open pane it is a card over the conversation again, under its button", async () => {
+  const size = (width) => app.call("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  const box = (of) =>
+    app.run(`(({ left, right, width }) => ({ left, right, width }))(document.querySelector('${of}').getBoundingClientRect())`);
+  await app.gone(card);
+  await size(1700);
+  await app.see("header .glance[aria-pressed=false]");
+  await app.click("header .glance");
+  await app.see(".facts .fact", path.basename(project));
+  await app.until("the column to be there", async () => (await box(".facts")).right === (await box(".desk")).right);
+  assert.ok((await box(".front")).right <= (await box(".facts")).left + 1, "it covers nothing");
+  // Neither a click elsewhere nor Escape takes it away, and it goes along to another task.
+  await app.click("#message");
+  await app.click("nav .row", "which picture");
+  await app.see(".facts .fact", "dot.png");
+  await app.click(".facts .fact button", "dot.png");
+  await app.see(".tab[data-on]", "dot.png");
+  await app.gone(".facts");
+  await app.until("the button at the end of the conversation", async () => {
+    const [button, desk] = [await box("header .glance"), await box(".desk")];
+    return button.right <= desk.right && button.right > desk.right - 20;
+  });
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, "dot.png");
+  assert.ok((await box(card)).right <= (await box(".desk")).right);
+  await app.key("Escape");
+  await app.gone(card);
+  await app.click("header .aside");
+  await app.see(".facts .fact", "dot.png");
+  await app.click("header .glance");
+  await app.gone(".facts");
 });

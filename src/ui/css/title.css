@@ -60,6 +60,17 @@ header .cut {
   pointer-events: none;
 }
 /* The project and the task: what the tools at both sides leave of the bar. */
+/* Over the conversation; how wide that is, overview/overview.tsx measures. */
+.titled {
+  flex: 0 1 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.titled + .fill {
+  margin-left: -8px;
+}
 .heading {
   flex: 1;
   min-width: 0;

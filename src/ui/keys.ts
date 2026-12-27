@@ -140,6 +140,13 @@ const IN_TASK: Shortcut[] = [
 const IN_PANE: Shortcut[] = [
   { id: "pane", name: "打开或收起右侧栏", keys: "Ctrl+Shift+B", everywhere: true, run: () => togglePane() },
   { id: "wide", name: "占满宽度", keys: "Ctrl+Shift+M", everywhere: true, run: () => toggleWide() },
+  {
+    id: "overview",
+    name: "概览",
+    keys: "Ctrl+Shift+O",
+    when: (s) => !!front(s),
+    run: () => document.querySelector<HTMLElement>("header .glance")?.click(),
+  },
   { id: "changes", name: "查看改动", keys: "Ctrl+Shift+D", run: () => toggleChanges() },
   { id: "files", name: "查找文件", keys: "Ctrl+P", run: () => openTab("files") },
   {
@@ -257,7 +264,7 @@ export function press(e: KeyboardEvent, s: State): void {
   const holds =
     e.key === "Escape"
       ? ":popover-open:not(.offers, .peek), dialog[open]:not(.prefs)"
-      : ":popover-open:not([popover=hint], .offers, .peek), dialog[open]:not(.prefs)";
+      : ":popover-open:not([popover=hint], .offers, .peek, .overview), dialog[open]:not(.prefs)";
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
   const chord = chordIn(e);
   if (!chord) return;

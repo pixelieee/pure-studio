@@ -11,7 +11,6 @@
   min-height: 0;
   display: flex;
   container-type: inline-size;
-  anchor-name: --view; /* the overview stands in its corner */
 }
 /* Words that go under the message box fade out above it. */
 .view::after {

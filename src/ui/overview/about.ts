@@ -1,7 +1,7 @@
 // What the overview says about the place a task works in: git tells the branch, the agent what it reads and is
 // connected to. Asked when the card opens; what was known the last time is shown until then.
 import { useEffect, useState } from "react";
-import { type Instructions, type Server, theirs } from "../../shared/config.ts";
+import { type Instructions, type Memory, type Server, theirs } from "../../shared/config.ts";
 import { ask, askAgent } from "../state/processes.ts";
 import type { Task } from "../state/state.ts";
 
@@ -11,18 +11,25 @@ export interface About {
   /** The instruction files that the agent reads. */
   files: string[];
   servers: Server[];
+  /** What the agent remembers can be looked at. */
+  memory: boolean;
+  /** So many things it would remember wait for the user. */
+  suggested: number;
 }
 
-const NOTHING: About = { branch: "", files: [], servers: [] };
+const NOTHING: About = { branch: "", files: [], servers: [], memory: false, suggested: 0 };
 
 /** The last answers, by project, and whether it is pure. */
 const known = new Map<string, About>();
 
-export function useAbout({ id, project, live, guest }: Task): About {
+export function useAbout({ id, project, live, guest, thread }: Task): About {
+  /** Beside the conversation it stays: when a turn is over it is asked again. */
+  const { running } = thread;
   // What the agent of another maker reads and is connected to is not known here.
   const others = !!guest;
   const place = others ? `others in ${project}` : project;
   const [about, setAbout] = useState(known.get(place) ?? NOTHING);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` is when, not what
   useEffect(() => {
     let current = true;
     // Its own process knows what it is connected to. One that rests is not started for this.
@@ -46,10 +53,14 @@ export function useAbout({ id, project, live, guest }: Task): About {
         (a) => tell({ servers: theirs((a as { servers: Server[] }).servers) }),
         () => tell({ servers: [] }),
       );
+      agent("memory").then(
+        (a) => tell({ memory: !(a as Memory).off, suggested: (a as Memory).suggestions.length }),
+        () => tell({ memory: false }),
+      );
     }
     return () => {
       current = false;
     };
-  }, [id, project, place, live, others]);
+  }, [id, project, place, live, others, running]);
   return about;
 }

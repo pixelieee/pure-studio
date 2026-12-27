@@ -1,7 +1,19 @@
-/* The overview of a task: a card under its button in the title bar (overview/overview.tsx). */
+/* The overview of a task (overview/overview.tsx): a column beside the conversation, or a card over its corner. */
+.desk {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  anchor-name: --desk;
+}
+.overview.facts {
+  width: 300px;
+  flex: none;
+  padding: 10px 8px;
+  border-left: 1px solid var(--soft);
+  font-size: 14px;
+}
 .menu.overview {
-  /* In the corner of the conversation, beside the words where there is room for it. */
-  inset: anchor(--view top, 44px) anchor(--view right, 0) auto auto;
+  inset: anchor(--desk top, 44px) anchor(--desk right, 0) auto auto;
   margin: 10px 12px;
   width: 320px;
   max-height: calc(100vh - 80px);

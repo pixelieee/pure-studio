@@ -17,7 +17,7 @@ import { useWords, WordsContext } from "./context.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
 import { hintOf, press } from "./keys.ts";
-import { Overview } from "./overview/overview.tsx";
+import { Desk, OverviewButton } from "./overview/overview.tsx";
 import { SidePane } from "./pane/pane.tsx";
 import { PaneEdge } from "./pane/pane-edge.tsx";
 import { paletteOf, sheetOf } from "./parts/code-colours.ts";
@@ -117,24 +117,27 @@ function Header({ state }: { state: State }): ReactNode {
       </div>
       {task && (
         <>
-          <div className="heading">
-            <span className="crumb">
-              <ProjectName path={task.project} />
-            </span>
-            <span className="crumb thin">/</span>
-            {state.worker ? (
-              <>
-                <button type="button" className="pick title" title={t("回到任务")} onClick={() => openWorker(task.id)}>
-                  <span className="cut">{task.title}</span>
-                </button>
-                <span className="crumb thin">/</span>
-                <span className="cut">{state.worker}</span>
-              </>
-            ) : (
-              <Title key={task.id} task={task} naming={state.naming === task.id} />
-            )}
+          <div className="titled">
+            <div className="heading">
+              <span className="crumb">
+                <ProjectName path={task.project} />
+              </span>
+              <span className="crumb thin">/</span>
+              {state.worker ? (
+                <>
+                  <button type="button" className="pick title" title={t("回到任务")} onClick={() => openWorker(task.id)}>
+                    <span className="cut">{task.title}</span>
+                  </button>
+                  <span className="crumb thin">/</span>
+                  <span className="cut">{state.worker}</span>
+                </>
+              ) : (
+                <Title key={task.id} task={task} naming={state.naming === task.id} />
+              )}
+            </div>
+            <OverviewButton state={state} />
           </div>
-          <Overview task={task} />
+          <span className="fill" />
           {!!task.files?.length && (
             <button
               type="button"
@@ -203,7 +206,13 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
   const open = !!beside?.pane?.open;
   return (
     <>
-      {task ? <Front state={state} task={task} behind={open && over} /> : <Fresh state={state} />}
+      {task ? (
+        <Desk state={state} task={task}>
+          <Front state={state} task={task} behind={open && over} />
+        </Desk>
+      ) : (
+        <Fresh state={state} />
+      )}
       {open && !over && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
       <Motion on={open} kind="slide">
         {open && <SidePane state={state} task={beside!} />}

@@ -169,7 +169,9 @@ test("in a conversation: it leaves with the next message, and goes on waiting in
   await app.key("Enter");
   await app.see(".prose", "fake-1");
   await app.gone(".suggested");
-  await page();
+  // The overview tells that something waits, and leads there.
+  await app.click("header .glance");
+  await app.click(".overview .fact button", "记忆1 条待确认");
   await app.see(".page .suggested", "short answers");
   assert.deepEqual([kept().global, kept().project], ["", ""]);
 });
