@@ -6,6 +6,7 @@ import readline from "node:readline";
 import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, remembers, suggest } from "./fake-memory.mjs";
+import { workIn } from "./fake-programs.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
@@ -92,6 +93,7 @@ const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
 let after; // what an answer goes on to
+let turn; // names the one that uses programs
 
 const text = (words) => {
   for (const delta of words.match(/[\s\S]{1,12}/g)) say({ type: "text", delta });
@@ -151,6 +153,16 @@ function prompt(content, images = []) {
     const allowed = () => new Promise((resolve) => (after = resolve));
     return void browse(say, content, allowed, state.mode === "plan").then(() => {
       text("看过了。");
+      done();
+    });
+  }
+  if (content.startsWith("programs")) {
+    const mine = Symbol();
+    turn = mine;
+    const runs = () => running && turn === mine;
+    return void workIn(say, content, runs).then(() => {
+      if (!runs() || content.startsWith("programs…")) return;
+      text("办好了。");
       done();
     });
   }

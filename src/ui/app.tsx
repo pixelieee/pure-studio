@@ -224,6 +224,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
           name={task.id}
           thread={task.thread}
           unfold={!!state.boot?.settings.unfold}
+          uses={task.uses}
           spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
           finds={state.within === task.id ? state.wanted : null}
         />

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
+import type { ComputerNow } from "../../shared/computer.ts";
 import type { Config, Memory } from "../../shared/config.ts";
 import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
@@ -48,6 +49,8 @@ export interface Task {
   pictures: string[];
   /** Its agent uses the pages of these sites without asking, by their hosts. */
   sites?: string[];
+  /** The desktop program that its agent uses at this moment. */
+  uses?: ComputerNow;
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
   /** So many new files more are not among them. */

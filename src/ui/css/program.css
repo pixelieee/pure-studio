@@ -1,0 +1,69 @@
+/* The desktop program that an agent uses: its window, small, and what the user can do about it. */
+.program {
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--up);
+}
+/* It stands close below what the agent does, and leaves no gap behind. */
+.column > .grow:has(> .program) {
+  margin-top: -14px;
+  transition-property: height, opacity, margin-top;
+}
+.column > .grow.leaving:has(> .program) {
+  margin-top: -28px;
+}
+.sight {
+  position: relative;
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sight img {
+  display: block;
+  max-width: 100%;
+}
+/* The agent's pointer: dark with a light edge in either theme, as what lies below it may be anything. */
+.point {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  fill: #17171a;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition:
+    left var(--open) var(--ease),
+    top var(--open) var(--ease);
+}
+.hold {
+  min-width: 260px;
+  min-height: 32px;
+  padding: 0 2px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.hold img {
+  width: 16px;
+  height: 16px;
+}
+.hold > .cut {
+  flex: 1;
+}
+.hold button {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--ink3);
+}
+.hold button:hover {
+  background: var(--hov);
+  color: var(--ink);
+}

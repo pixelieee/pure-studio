@@ -425,6 +425,8 @@ const EN = {
   滚动到: "Scroll to",
   窗口中的一处: "a place in the window",
   文件位置: "Location",
+  显示窗口: "Show the window",
+  没能显示: "Could not show it",
   窗口: "Window",
   收件人: "To",
   "它能改动你的所有文件。": "It can change all your files.",

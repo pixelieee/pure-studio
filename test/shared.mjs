@@ -17,12 +17,12 @@ const mark = path.join(project, "mark");
 export let app;
 
 /** Open the window before the first test, and close it after the last. `more`: what else `openApp` is told. */
-export function openShared(more = {}) {
+export function openShared({ env, ...more } = {}) {
   before(async () => {
     app = await openApp({
       agent,
       settings: { projects: [project], lang: "zh", theme: "dark" },
-      env: { FAKE_MARK: mark, FAKE_STORE: store },
+      env: { FAKE_MARK: mark, FAKE_STORE: store, ...env },
       ...more,
     });
   });

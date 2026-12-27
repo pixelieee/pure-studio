@@ -1,5 +1,6 @@
 // The conversation: its turns one below the other, what goes on at the end, and where the reader is in it.
 import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ComputerNow } from "../../shared/computer.ts";
 import { useWords } from "../context.ts";
 import { Offer } from "../memory/offer.tsx";
 import { forgetPlace, hasPlace, usePlace } from "../pane/kept.ts";
@@ -17,6 +18,7 @@ import { Asides } from "./reply.tsx";
 import { leadTo } from "./spot.ts";
 import { type Thread, turns } from "./thread.ts";
 import { TurnView } from "./turn.tsx";
+import { UsedProgram } from "./used-program.tsx";
 import { Within } from "./within.tsx";
 
 /** Farther from the end than this, in px, there is a button that leads back. */
@@ -24,18 +26,21 @@ const AWAY = 160;
 
 /**
  * `name` names it in the whole window, for the place where the reader leaves it. `unfold`: the work of a turn stays open
- * when it is over. `spot`: words that a search leads to. `finds`: the words that are looked for in it, null while the box for that is not open.
+ * when it is over. `uses`: the desktop program that its agent uses now. `spot`: words that a search leads to. `finds`: the
+ * words that are looked for in it, null while the box for that is not open.
  */
 export const Talk = memo(function Talk({
   name,
   thread,
   unfold,
+  uses,
   spot = null,
   finds = null,
 }: {
   name: string;
   thread: Thread;
   unfold: boolean;
+  uses?: ComputerNow | undefined;
   spot?: readonly string[] | null;
   finds?: string | null;
 }): ReactNode {
@@ -148,6 +153,9 @@ export const Talk = memo(function Talk({
               </p>
             ))}
           {running && !asks.length && <Now thread={thread} />}
+          <Motion on={!!uses} kind="grow">
+            {uses && <UsedProgram task={name} uses={uses} />}
+          </Motion>
           {/* What the agent left open for the user. */}
           {!running && all.at(-1)?.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.deed)) && (
             <Look known={thread.pages.agent} />
