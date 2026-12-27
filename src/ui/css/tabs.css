@@ -250,13 +250,27 @@
   font-size: 12.5px;
 }
 
-/* Without a tab. */
+/* Without a tab. The room above gives way first, then the height of the rows; after that they scroll. */
+.narrow .top:not(:has(.tabs)) {
+  display: none;
+}
 .begins {
   flex: 1;
   min-height: 0;
   width: min(100%, 460px);
   margin: 0 auto;
-  padding: 14vh 24px 0;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+}
+.begins::before {
+  content: "";
+  flex: 0 1000 14vh;
+  min-height: 12px;
+}
+.ways {
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -276,7 +290,9 @@
 .begins .hunt input {
   font-size: 14px;
 }
+/* As high as the rows whose place it takes, so that the field stays where it is. */
 .begins .found {
+  flex-basis: 144px;
   padding: 0 0 20px;
 }
 .begins .hit {
@@ -284,7 +300,8 @@
   gap: 10px;
 }
 .begins .opener {
-  min-height: 36px;
+  flex: 0 1 36px;
+  min-height: 28px;
   padding: 0 14px;
   gap: 10px;
 }

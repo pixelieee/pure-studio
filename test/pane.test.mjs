@@ -45,6 +45,23 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
     "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`,浏览器Ctrl+T",
   );
   await app.see(".begins input:focus");
+  // In the smallest window too all of them are there, and the field stays where it is while one types.
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 700, height: 440, deviceScaleFactor: 1, mobile: false });
+  await app.see(".narrow .review");
+  const field = "document.querySelector('.begins input').getBoundingClientRect().top";
+  await app.is(
+    "(() => { const end = document.querySelector('.review').getBoundingClientRect().bottom; return [...document.querySelectorAll('.begins .opener')].filter(o => o.getBoundingClientRect().bottom <= end).length; })()",
+    4,
+  );
+  await app.is("(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)(document.querySelector('.ways'))", 0);
+  const top = await app.run(field);
+  await app.call("Input.insertText", { text: "a" });
+  await app.see(".begins .found");
+  assert.equal(await app.run(field), top);
+  await app.key("a", 2);
+  await app.call("Input.dispatchKeyEvent", { type: "keyDown", key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+  await app.see(".begins .opener");
+  await app.call("Emulation.clearDeviceMetricsOverride");
   await app.tab("文件");
   await app.see(".leaf");
   await app.tab("改动");
