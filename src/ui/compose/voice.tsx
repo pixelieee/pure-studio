@@ -1,6 +1,7 @@
 // Speaking instead of typing: a recording takes the place of the bar under the message box, and its words go into the box.
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { hintOf } from "../keys.ts";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { transcribe } from "../state/settings.ts";
 import { change, state as now, reason, type State, set } from "../state/state.ts";
@@ -37,7 +38,7 @@ export interface Voice {
 }
 
 export function useVoice(box: RefObject<HTMLTextAreaElement | null>, state: State): Voice {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const speech = useRef<Speech | null>(null);
   /** What goes on, and for which box. */
   const [phase, setPhase] = useState<{ is: "on" | "writing"; place: string | null } | null>(null);
@@ -91,7 +92,9 @@ export function useVoice(box: RefObject<HTMLTextAreaElement | null>, state: Stat
   const here = phase?.place === place ? phase.is : null;
 
   return {
-    button: model && !phase && <IconButton id="voice" name="mic" label={t("语音输入（Ctrl+M）")} onClick={() => void begin()} />,
+    button: model && !phase && (
+      <IconButton id="voice" name="mic" label={hintOf(t("语音输入"), "语音输入", lang)} onClick={() => void begin()} />
+    ),
     bar:
       here === "on" && speech.current ? (
         <Recorded speech={speech.current} drop={drop} finish={() => void finish()} />
@@ -106,7 +109,7 @@ export function useVoice(box: RefObject<HTMLTextAreaElement | null>, state: Stat
 }
 
 function Recorded({ speech, drop, finish }: { speech: Speech; drop: () => void; finish: () => void }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const wave = useRef<HTMLCanvasElement>(null);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -133,7 +136,7 @@ function Recorded({ speech, drop, finish }: { speech: Speech; drop: () => void; 
       <IconButton name="x" label={t("取消")} onClick={drop} />
       <canvas ref={wave} role="img" aria-label={t("正在录音")} />
       <time>{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</time>
-      <button type="button" id="voice" className="send" aria-label={t("完成")} title={t("完成（Ctrl+M）")} onClick={finish}>
+      <button type="button" id="voice" className="send" aria-label={t("完成")} title={hintOf(t("完成"), "语音输入", lang)} onClick={finish}>
         <Icon name="ok" />
       </button>
     </div>

@@ -2,7 +2,7 @@
 import type { Changes, TaskNews } from "../../shared/bridge.ts";
 import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
-import { IN_PAGE } from "../keys.ts";
+import { inPage } from "../keys.ts";
 import { readBy } from "../review/second-look.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
@@ -19,12 +19,12 @@ import { onPage } from "./web.ts";
 export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
   window.studio.onPage(onPage);
-  window.studio.keepKeys(IN_PAGE);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;
   const project = projects.includes(last) ? last : (projects[0] ?? null);
   set({ boot, project, draft: draftOf() });
+  window.studio.keepKeys(inPage());
   keepDrafts();
   if (!boot.problem) await warm(project ?? "");
 }

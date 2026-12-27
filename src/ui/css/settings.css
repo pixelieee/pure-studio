@@ -259,3 +259,35 @@
 .card:has(> .sample) {
   display: flow-root;
 }
+/* A field over a list, and what can be done with all of it. */
+.over-list {
+  margin: 16px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.over-list .seek {
+  flex: 1;
+  margin: 0;
+}
+.plain + .takes {
+  margin-left: 8px;
+}
+/* The keys of a shortcut are a button: a click, and the next keys are its new ones. */
+.takes {
+  min-height: 32px;
+  margin-right: -8px;
+  padding: 0 8px;
+  align-items: center;
+  border-radius: 8px;
+}
+.takes:is(:hover, .listens) {
+  background: var(--hov);
+}
+.takes .hint {
+  padding: 0;
+}
+.listens {
+  color: var(--ink2);
+  font-size: 13px;
+}

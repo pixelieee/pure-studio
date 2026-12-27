@@ -4,6 +4,7 @@ import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { codeFonts, familyOf } from "../parts/code-font.ts";
+import { textOf } from "../parts/press.ts";
 import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
@@ -18,8 +19,8 @@ const SIZES: [Size, Word][] = [
   [1.25, "特大"],
 ];
 const ENTER: [Settings["enter"], string][] = [
-  ["send", "Enter"],
-  ["line", "Ctrl+Enter"],
+  ["send", textOf("Enter")],
+  ["line", textOf("Ctrl+Enter")],
 ];
 const MEANWHILE: [Settings["meanwhile"], Word][] = [
   ["answer", "立即回复"],

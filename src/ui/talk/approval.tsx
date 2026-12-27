@@ -1,6 +1,7 @@
 // The card that asks whether the agent may do something: what it is, whole, and yes, yes for good, or no with a reason.
 import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { keysOf } from "../keys.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
@@ -123,7 +124,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
             {t("拒绝")}
           </button>
           <span className="split">
-            <button type="button" className="main once" title="Ctrl+Enter" onClick={() => done(true)}>
+            <button type="button" className="main once" title={keysOf("允许一次")} onClick={() => done(true)}>
               {t("允许一次")}
             </button>
             {ask.always && (

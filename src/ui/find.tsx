@@ -1,6 +1,7 @@
 // Ctrl+K: one box that finds a task in any project, archived ones too, what was said in it, and everything the window can do.
 import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "./context.ts";
+import { keysOf } from "./keys.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
 import { nameAmong } from "./parts/path.ts";
 import { fits, pagesFor } from "./settings/pages.ts";
@@ -59,13 +60,13 @@ function commands(state: State, t: T, text: string): Hit[] {
   const typed = text.toLowerCase();
   const isMeant = (w: Word) => !!typed && fits(w, typed, t);
   return [
-    one(t("新任务"), "plus", () => newTask(), "Ctrl N"),
+    one(t("新任务"), "plus", () => newTask(), keysOf("新任务")),
     ...(front(state)
       ? [
-          one(t("查看改动"), "right", () => void review(), "Ctrl Shift D"),
-          one(t("查找文件"), "folder", () => openTab("files"), "Ctrl P"),
-          one(t("浏览器"), "web", () => openTab("web", true), "Ctrl T"),
-          one(t("新终端"), "term", () => openTab("terminal", true), "Ctrl Shift `"),
+          one(t("查看改动"), "right", () => void review(), keysOf("查看改动")),
+          one(t("查找文件"), "folder", () => openTab("files"), keysOf("查找文件")),
+          one(t("浏览器"), "web", () => openTab("web", true), keysOf("新网页")),
+          one(t("新终端"), "term", () => openTab("terminal", true), keysOf("新终端")),
         ]
       : []),
     one(t("打开文件夹"), "folder", () => void addProject()),

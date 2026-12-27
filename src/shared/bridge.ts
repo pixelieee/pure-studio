@@ -29,6 +29,8 @@ export interface Settings {
   size: Size;
   /** The font of code and terminals; "" for the app's own. */
   codeFont: string;
+  /** The chords the user gave to shortcuts, by their ids (ui/keys.ts); "" for one that has none any more. */
+  keys: Record<string, string>;
   /** The models used last ("service/id"), the latest first, each with how hard it thought. */
   models: { model: string; effort?: Effort }[];
   sideWidth: number;

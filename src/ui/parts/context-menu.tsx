@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { IconName } from "./icons.tsx";
 import { Entry, move } from "./menu.tsx";
-import { pressed } from "./press.ts";
+import { chordIn, textOf } from "./press.ts";
 
 /** An entry, or null for a line between groups. `on`: it is one of several choices, and whether it is the chosen one. `off`: why it can't be done now. While the menu is open its keys act on what it is for. */
 export type Action = { name: string; icon?: IconName; keys?: string; on?: boolean; off?: string | false; pick: () => void } | null;
@@ -78,7 +78,7 @@ export function ContextMenu(): ReactNode {
     pick();
   };
   const key = (e: KeyboardEvent<HTMLElement>) => {
-    const hit = actions.find((a) => a?.keys && pressed(e.nativeEvent, a.keys.split("+")));
+    const hit = actions.find((a) => a?.keys && a.keys === chordIn(e.nativeEvent));
     if (!hit) return move(e);
     e.preventDefault();
     if (!hit.off) take(hit.pick);
@@ -100,7 +100,7 @@ export function ContextMenu(): ReactNode {
             key={a.name}
             name={a.name}
             {...(a.icon && { icon: a.icon })}
-            also={a.keys}
+            also={a.keys && textOf(a.keys)}
             on={a.on}
             off={a.off || false}
             pick={() => take(a.pick)}

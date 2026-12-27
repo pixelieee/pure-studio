@@ -1,7 +1,7 @@
 // What can be done to a task and to a project: one menu each, wherever it is opened. What can't be done now stays in
 // its place, grey, and says why.
 import type { SessionMeta } from "../../shared/protocol.ts";
-import { keysOf } from "../keys.ts";
+import { chordFor } from "../keys.ts";
 import type { Action } from "../parts/context-menu.tsx";
 import { copyText } from "../parts/copy.ts";
 import { now, restful, taskOf } from "../state/state.ts";
@@ -24,15 +24,15 @@ export function taskActions(t: T, project: string, of: string | SessionMeta): Ac
     {
       name: t("改名"),
       icon: "pen",
-      keys: keysOf("改名"),
+      keys: chordFor("改名"),
       off: unsaved,
       pick: () => (task ? startNaming(task.id) : void openSaved(meta!, project).then(() => startNaming())),
     },
-    { name: t(pinned ? "取消置顶" : "置顶"), icon: "pin", keys: keysOf("置顶"), off: unsaved, pick: () => pin(session!, !pinned) },
+    { name: t(pinned ? "取消置顶" : "置顶"), icon: "pin", keys: chordFor("置顶"), off: unsaved, pick: () => pin(session!, !pinned) },
     {
       name: t(task?.unread ? "标为已读" : "标为未读"),
       icon: "unread",
-      keys: keysOf("标为未读"),
+      keys: chordFor("标为未读"),
       off: closed,
       pick: () => setUnread(task!.id, !task!.unread),
     },
@@ -41,7 +41,7 @@ export function taskActions(t: T, project: string, of: string | SessionMeta): Ac
     {
       name: t("归档"),
       icon: "archive",
-      keys: keysOf("归档"),
+      keys: chordFor("归档"),
       off: unsaved || (!!task && !restful(task) && t("运行中")),
       pick: () => archive(session!, title),
     },

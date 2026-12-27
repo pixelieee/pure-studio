@@ -82,11 +82,11 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 
 /** Opens and closes the sidebar. While it is closed a dot says that another task waits for the user, or has news. */
 function SideButton({ state, open }: { state: State; open: boolean }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const others = open || state.settings ? [] : state.tasks.filter((k) => k.id !== state.open);
   const waits = others.some((k) => k.thread.asks.length);
   const calls = waits ? t("有任务待确认") : others.some((k) => k.unread) ? t("有任务已结束") : "";
-  const name = t("侧栏（Ctrl+B）");
+  const name = hintOf(t("侧栏"), "收起或展开侧栏", lang);
   return (
     <span className="calls">
       <IconButton name="side" label={calls ? `${name}\n${calls}` : name} off={!!state.settings} onClick={toggleSide} />
@@ -107,11 +107,11 @@ function Header({ state }: { state: State }): ReactNode {
         {tools && (
           <>
             <SideButton state={state} open={open} />
-            <IconButton name="left" label={t("后退（Alt+←）")} off={!canGo(state, "back")} onClick={() => go("back")} />
-            <IconButton name="forth" label={t("前进（Alt+→）")} off={!canGo(state, "forward")} onClick={() => go("forward")} />
+            <IconButton name="left" label={hintOf(t("后退"), "后退", lang)} off={!canGo(state, "back")} onClick={() => go("back")} />
+            <IconButton name="forth" label={hintOf(t("前进"), "前进", lang)} off={!canGo(state, "forward")} onClick={() => go("forward")} />
             <span className="fill" />
             {!open && !state.settings && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
-            <IconButton name="find" label={t("搜索（Ctrl+K）")} onClick={find} />
+            <IconButton name="find" label={hintOf(t("搜索"), "搜索", lang)} onClick={find} />
           </>
         )}
       </div>

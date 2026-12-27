@@ -15,6 +15,7 @@ const DEFAULTS: Settings = {
   pinned: [],
   size: 1,
   codeFont: "",
+  keys: {},
   models: [],
   sideWidth: SIDE.usual,
   sideOpen: true,
@@ -45,6 +46,13 @@ const times = (all: unknown, about: string): number => {
   return Number.isSafeInteger(n) && (n as number) > 0 ? (n as number) : 0;
 };
 
+const keysOf = (all: unknown): Settings["keys"] =>
+  typeof all === "object" && all !== null
+    ? Object.fromEntries(
+        Object.entries(all).filter(([id, chord]) => /^[a-z-]{1,30}$/.test(id) && typeof chord === "string" && chord.length < 40),
+      )
+    : {};
+
 /** So many models are remembered. */
 const MODELS = 5;
 const LEVELS: readonly unknown[] = ["minimal", "low", "medium", "high", "xhigh", "max"] satisfies Effort[];
@@ -74,6 +82,7 @@ export function checkSettings(v: unknown): Settings {
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
     codeFont: typeof o.codeFont === "string" ? o.codeFont.slice(0, 100) : DEFAULTS.codeFont,
+    keys: keysOf(o.keys),
     models: modelsOf(o.models),
     sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
     sideOpen: o.sideOpen !== false,

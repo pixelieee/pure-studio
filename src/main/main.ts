@@ -9,6 +9,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  type MenuItemConstructorOptions,
   Notification,
   nativeTheme,
   powerSaveBlocker,
@@ -396,8 +397,14 @@ app.on("before-quit", (e) => {
 
 // Not a top-level await: Electron is ready only after this module has run to its end.
 void app.whenReady().then(async () => {
-  // Without the menu that Electron brings along: its keys reload the page and zoom past the settings. A Mac needs one to copy.
-  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
+  // Without the menu that Electron brings along: its keys reload the page, close the window and zoom past the settings.
+  // A Mac needs one to copy and to quit.
+  const mac: MenuItemConstructorOptions[] = [
+    { role: "appMenu" },
+    { role: "editMenu" },
+    { role: "windowMenu", submenu: [{ role: "minimize" }, { role: "zoom" }, { role: "togglefullscreen" }, { role: "front" }] },
+  ];
+  Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate(mac) : null);
   // Copying is a click of the user's, and so is speaking; everything else a page may ask for is refused, the camera too.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, answer, about) => {
     const kinds = "mediaTypes" in about ? about.mediaTypes : undefined;

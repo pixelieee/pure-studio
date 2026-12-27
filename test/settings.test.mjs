@@ -38,6 +38,7 @@ test("the language and the look change at once and are kept", async () => {
       pinned: [],
       size: 1.1,
       codeFont: "",
+      keys: {},
       models: [],
       sideWidth: 264,
       sideOpen: true,

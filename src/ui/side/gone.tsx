@@ -1,6 +1,7 @@
 // What was put away a moment ago, with the way back: in the sidebar, or over the page while that is closed.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
+import { hintOf } from "../keys.ts";
 import { Motion } from "../parts/motion.tsx";
 import type { Gone } from "../state/state.ts";
 import { takeBack } from "../state/undo.ts";
@@ -18,7 +19,7 @@ export function GoneNote({ gone, kind }: { gone: Gone | null; kind: "grow" | "fl
     <Motion on={!!gone} kind={kind}>
       <div className="gone" role="status">
         <span className="cut">{gone && said(gone)}</span>
-        <button type="button" title={t("撤销（Ctrl+Z）")} onClick={takeBack}>
+        <button type="button" title={hintOf(t("撤销"), "撤销", lang)} onClick={takeBack}>
           {t("撤销")}
         </button>
       </div>

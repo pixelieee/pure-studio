@@ -123,6 +123,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       pinned: [],
       size: 1,
       codeFont: "",
+      keys: {},
       models: [],
       sideWidth: 264,
       sideOpen: true,

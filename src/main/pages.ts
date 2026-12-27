@@ -63,6 +63,12 @@ interface Page {
   touched: number;
 }
 
+/** What a browser's own keys do in a page. */
+const PAGE_KEYS: Record<string, PageAct> = {
+  "Ctrl+R": "reload",
+  F5: "reload",
+  ...(process.platform === "darwin" ? { "Ctrl+[": "back", "Ctrl+]": "forward" } : { "Alt+←": "back", "Alt+→": "forward" }),
+};
 const BLANK: PageNow = { url: "", title: "", loading: false, back: false, forward: false };
 
 export class Pages {
@@ -429,7 +435,7 @@ export class Pages {
   private key(page: Page, e: { preventDefault(): void }, input: Input): void {
     if (input.type !== "keyDown" || input.isComposing) return;
     const key = keyOf(input);
-    const own = ({ "Ctrl+R": "reload", F5: "reload", "Alt+←": "back", "Alt+→": "forward" } as Record<string, PageAct>)[key];
+    const own = PAGE_KEYS[key];
     if (!own && !this.keys.has(key)) return;
     e.preventDefault();
     if (input.isAutoRepeat) return;

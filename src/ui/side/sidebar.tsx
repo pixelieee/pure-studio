@@ -4,6 +4,7 @@ import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { SessionMeta } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Sign } from "../crew/worker.tsx";
+import { chordFor, keysOf } from "../keys.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -282,7 +283,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
         <button type="button" className="row strong makes" aria-current={!state.open && !state.opening} onClick={() => newTask()}>
           <Icon name="plus" />
           <span className="cut">{t("新任务")}</span>
-          <kbd>Ctrl N</kbd>
+          {chordFor("新任务") && <kbd>{keysOf("新任务")}</kbd>}
         </button>
       </div>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the arrow keys walk between the buttons in it */}

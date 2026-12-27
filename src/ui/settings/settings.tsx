@@ -2,7 +2,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { ModeMenu } from "../compose/pickers.tsx";
 import { useWords } from "../context.ts";
-import { ANYWHERE, inTask, ON_TASK, type Shortcut } from "../keys.ts";
 import { Menu } from "../parts/menu.tsx";
 import { ProjectEntries } from "../side/project-entries.tsx";
 import { ProjectName } from "../side/project-name.tsx";
@@ -21,6 +20,7 @@ import { General } from "./general.tsx";
 import { pageOf } from "./pages.ts";
 import { Group } from "./rows.tsx";
 import { Services } from "./services.tsx";
+import { Shortcuts } from "./shortcuts.tsx";
 import { UsagePage } from "./usage.tsx";
 
 function Access({ state }: { state: State }): ReactNode {
@@ -42,24 +42,6 @@ function Access({ state }: { state: State }): ReactNode {
     </>
   );
 }
-
-const Keys = ({ title, list }: { title?: Word; list: Shortcut[] }): ReactNode => {
-  const { t } = useWords();
-  return (
-    <Group {...(title ? { title: t(title) } : {})}>
-      {list.map((k) => (
-        <div key={k.name} className="setting">
-          <span>{t(k.name)}</span>
-          <span className="keys">
-            {k.keys.map((key) => (
-              <kbd key={key}>{key}</kbd>
-            ))}
-          </span>
-        </div>
-      ))}
-    </Group>
-  );
-};
 
 /** Whose instructions, skills, servers and hooks are shown; the next task starts there too. */
 function Projects({ state }: { state: State }): ReactNode {
@@ -112,13 +94,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
         </p>
       )}
       {page === "general" && <General state={state} />}
-      {page === "keys" && (
-        <>
-          <Keys list={ANYWHERE} />
-          <Keys title="当前任务" list={ON_TASK} />
-          <Keys title="对话中" list={inTask(state.boot!.settings.enter)} />
-        </>
-      )}
+      {page === "keys" && <Shortcuts settings={state.boot!.settings} />}
       {page === "archived" && <Archived state={state} />}
       {page === "agents" && config && <Agents state={state} config={config} project={project} />}
       {page === "models" && <Services state={state} />}
