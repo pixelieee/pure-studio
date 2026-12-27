@@ -10,6 +10,7 @@ import { Count, total } from "../review/count.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { Failure, GoOn } from "./failure.tsx";
+import { NewsLine } from "./news-line.tsx";
 import { settled } from "./now.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
 import { Plan } from "./plan.tsx";
@@ -97,6 +98,8 @@ interface TurnProps {
   below: boolean;
   /** The series that the user has open, by its number. */
   opened: number;
+  /** The item from which on all of it came while nobody looked; 0 when that is in no part of it. */
+  news: number;
 }
 
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -108,7 +111,7 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
  * nothing folds, and the lines stay open.
  */
 export const TurnView = memo(
-  function TurnView({ turn, live, going, last, unfold, below, opened }: TurnProps): ReactNode {
+  function TurnView({ turn, live, going, last, unfold, below, opened, news }: TurnProps): ReactNode {
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end, after } = turn;
@@ -119,10 +122,11 @@ export const TurnView = memo(
     // The plan and the workers stand above the last words, which tell what came of them.
     const words = shown.findLastIndex((p) => p.item?.kind === "text");
     const at = words < shown.length - 1 || words < 0 ? shown.length : words;
+    const fresh = news ? shown.findIndex((p) => p.id >= news && !p.away) : -1;
     const rows = shown.map((p, n) => {
       const newest = live && n === shown.length - 1;
       if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
-      return (
+      const row = (
         <Motion key={p.id} on={!p.away && !(newest && below && p.run)} kind="grow">
           {p.run ? (
             <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold || p.id === opened} />
@@ -131,6 +135,8 @@ export const TurnView = memo(
           )}
         </Motion>
       );
+      // Right below what the user said themselves it would tell them nothing.
+      return n === fresh && shown.slice(0, n).some((q) => !q.away) ? [<NewsLine key="news" />, row] : row;
     });
     return (
       <>
@@ -139,7 +145,11 @@ export const TurnView = memo(
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? user.saying ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
-        <div className="came" onClickCapture={(e) => going && (e.target as Element).closest("[aria-expanded]") && setKept(true)}>
+        <div
+          className="came"
+          data-news={news > 0 || undefined}
+          onClickCapture={(e) => going && (e.target as Element).closest("[aria-expanded]") && setKept(true)}
+        >
           {rows.slice(0, at)}
           {user?.todos && !going && <Plan key="plan" todos={user.todos} last={last} />}
           {user?.team && !going && <Team key="team" mates={user.team} />}
@@ -168,6 +178,7 @@ export const TurnView = memo(
     a.last === b.last &&
     a.below === b.below &&
     a.opened === b.opened &&
+    a.news === b.news &&
     a.turn.user === b.turn.user &&
     a.turn.end === b.turn.end &&
     sameItems(a.turn.items, b.turn.items) &&

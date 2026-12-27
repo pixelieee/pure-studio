@@ -11,6 +11,7 @@ import { Wanted } from "./fold.tsx";
 import { Unfolded, useFollow } from "./follow.ts";
 import { HintCard } from "./hint.tsx";
 import { Look } from "./look.tsx";
+import { isNews, useBegin, useNews } from "./news-line.tsx";
 import { isEnd, Now } from "./now.tsx";
 import { Pending } from "./pending.tsx";
 import { Quoting, Said } from "./quote.tsx";
@@ -117,6 +118,8 @@ export const Talk = memo(function Talk({
   const unfolded = useCallback(() => setAway(follow.unfolded() > AWAY), [follow]);
   // Stay at the end while the reader is there; leave them alone when they scrolled up. Who says something wants to see it.
   const said = all.filter((turn) => turn.user).length + queued.length + asides.length;
+  const news = useNews(name, thread.next, said);
+  const newIn = news ? all.findIndex((turn) => turn.items.some((i) => isNews(i, news))) : -1;
   const before = useRef<number>(undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the conversation grows
   useLayoutEffect(() => {
@@ -127,6 +130,7 @@ export const Talk = memo(function Talk({
     const into = mine && running && asides.length > 0 && follow.pinned();
     if (mine || follow.pinned()) follow.toEnd(!first && !into && (mine || running));
   }, [items, thread.queued, asides, asks]);
+  useBegin(box, place, running || spot ? 0 : news, follow.leave);
   useEffect(() => {
     if (!spot) return;
     follow.leave();
@@ -166,6 +170,7 @@ export const Talk = memo(function Talk({
                     unfold={unfold}
                     below={running && !asks.length && i === all.length - 1}
                     opened={i === all.length - 1 ? opened : 0}
+                    news={i === newIn ? news : 0}
                   />
                 </div>
               ))}

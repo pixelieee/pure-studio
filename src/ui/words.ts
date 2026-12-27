@@ -106,6 +106,7 @@ const EN = {
   重新加载网页: "Reload the page",
   重新加载: "Reload",
   停止加载: "Stop loading",
+  新内容: "New",
   选取元素: "Select an element",
   选取网页元素: "Select an element of a web page",
   "退出选取（Esc）": "Stop selecting (Esc)",

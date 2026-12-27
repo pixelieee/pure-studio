@@ -251,6 +251,23 @@ function prompt(content, images = []) {
       say({ type: "thinking", delta: part });
     return;
   }
+  if (content.includes("meanwhile")) {
+    // The rest comes once the test has put a file there.
+    text("我先看一下。");
+    const look = () => {
+      say({ type: "tool_call", id: "m1", name: "read", input: { path: "a.ts" } });
+      say({ type: "tool_result", id: "m1", name: "read", output: "a", isError: false });
+    };
+    if (content.includes("half")) look();
+    const wait = fs.watch(".", () => {
+      if (!fs.existsSync("come.txt")) return;
+      wait.close();
+      if (!content.includes("half")) look();
+      for (let i = 0; i < (content.includes("much") ? 60 : 1); i++) text(`后来的第 ${i} 段。\n\n`);
+      done();
+    });
+    return;
+  }
   if (content.includes("long")) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();

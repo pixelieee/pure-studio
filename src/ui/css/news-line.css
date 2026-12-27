@@ -1,0 +1,17 @@
+/* The line above what came while nobody looked. It takes no more room than the gap between two parts of an answer. */
+.news-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 16px;
+  color: var(--ink3);
+  font-size: 12px;
+  scroll-margin-top: 24px;
+}
+.news-line::before,
+.news-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
