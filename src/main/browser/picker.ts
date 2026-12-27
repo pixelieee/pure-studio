@@ -14,6 +14,11 @@ import type { World } from "./world.ts";
 const LARGE = 800;
 const AROUND = 8;
 const PATIENCE = 2500;
+/** So long, in ms, an agent that needs the page waits for the user to point; and after that the next click is still not the page's. */
+const WAITS = 30_000;
+const AFTER = 1000;
+/** What the window is told when that was too long. */
+export const TAKEN = "The agent needs the page.";
 const NO_PARTS: { names: string[]; file: string } = { names: [], file: "" };
 
 const rgba = (r: number, g: number, b: number, a: number) => ({ r, g, b, a });
@@ -42,6 +47,9 @@ export class Picker {
   private found: ((node: Node | null) => void) | undefined;
   /** Chromium does not take the clicks yet, or not any more, and they are still not meant for the page. */
   private shut = false;
+  /** An agent waited too long. */
+  private taken = false;
+  private waiting: (() => void)[] = [];
 
   constructor(contents: WebContents, send: Send, frames: Frames, world: World, secrets: Secrets, hides: () => TakesOut) {
     this.send = send;
@@ -64,6 +72,21 @@ export class Picker {
     this.found?.(null);
   }
 
+  /** Resolves when nobody points any more, or `signal` ends the waiting. */
+  async over(signal: AbortSignal, waits = WAITS): Promise<void> {
+    if (!this.on) return;
+    const late = AbortSignal.timeout(waits);
+    const either = AbortSignal.any([signal, late]);
+    await new Promise<void>((resolve) => {
+      this.waiting.push(resolve);
+      either.addEventListener("abort", () => resolve(), { once: true });
+    });
+    if (!this.on || signal.aborted) return;
+    this.taken = true;
+    this.end();
+    setTimeout(() => (this.shut = this.on && this.shut), AFTER);
+  }
+
   hear(method: string, p: Record<string, unknown>, session: string): void {
     if (method === "Overlay.inspectNodeRequested") this.found?.({ id: Number(p.backendNodeId), session: session || undefined });
     if (method === "Overlay.inspectModeCanceled") this.end();
@@ -72,11 +95,13 @@ export class Picker {
   /** `step` does something in the page once it is ready for that; `take` takes a picture of all that is seen, covered. Null when nothing is picked. */
   async pick(step: <T>(work: () => Promise<T>) => Promise<T>, take: () => Promise<NativeImage | null>): Promise<Picked | null> {
     this.end();
+    this.taken = false;
     this.shut = true;
     const node = await new Promise<Node | null>((resolve) => {
       const mine = (n: Node | null) => {
         if (this.found === mine) this.found = undefined;
-        this.shut = !!n;
+        this.shut = !!n || this.taken;
+        for (const go of this.waiting.splice(0)) go();
         resolve(n);
       };
       this.found = mine;
@@ -88,6 +113,7 @@ export class Picker {
       }).catch(() => mine(null));
     });
     if (!this.on) await this.turn(false).catch(() => {});
+    if (!node && this.taken) throw new Error(TAKEN);
     if (!node) return null;
     try {
       return await step(() => this.tell(node, take));
@@ -126,8 +152,9 @@ export class Picker {
     const [role, parts, box] = await Promise.all([this.nameOf(node, session), this.partsOf(node, session), this.boxOf(node, session)]);
     const { tag, host, secret } = about;
     const picture = secret || !box ? null : await this.cut(box, take);
-    const called = secret ? "" : role.name || about.text;
-    const text = pickedText(`<${tag}>${called && ` "${called.slice(0, 60)}"`}${host && ` · ${host}`}`, [
+    // The words of a list, or of a whole page, are no name.
+    const called = secret ? "" : role.name ? role.name.slice(0, 40) : about.text.slice(0, 16);
+    const text = pickedText(`<${tag}>${called && ` "${called}"`}${host && ` · ${host}`}`, [
       ["page", about.at],
       ["selector", about.selector],
       ["role", `${role.role}${secret ? " for a password or code: what is in it is not told" : role.name && ` "${role.name}"`}`],

@@ -126,6 +126,22 @@ test("Escape in the page, the button and another page end it", async () => {
   await app.see(".tab", "bought");
 });
 
+test("an agent that needs the page waits until the user has pointed", async () => {
+  await app.click(toolbar);
+  await app.is(pressed, "true");
+  const count = await app.run("document.querySelectorAll('.quotes > div').length");
+  await app.type('browse! [["browser_tabs",{}],["browser_read",{"tab":1}]]');
+  await app.key("Enter");
+  await app.see(".now", "");
+  await new Promise((r) => setTimeout(r, 700));
+  await app.is(pressed, "true");
+  await app.until("the page to be ready", () => app.main("globalThis.points === true"));
+  await at(30, 80);
+  await app.see(".quotes .quoted", "Later");
+  assert.equal(await app.run("document.querySelectorAll('.quotes > div').length"), 1, `the ${count} before went with the message`);
+  await app.see(".end");
+});
+
 test("what was said shows the name, and the agent gets all of it", async () => {
   await app.type("make it larger");
   await app.key("Enter");

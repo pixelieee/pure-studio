@@ -57,6 +57,9 @@ export const DETAILS = `function () {
     const root = e.getRootNode();
     return (root.host ? selectorOf(root.host) + ' >>> ' : '') + pathIn(e, root);
   };
+  const SECRETS = /key|token|secret|passw|auth|session|credential|signature|csrf|nonce/i;
+  const PLACES = /^(href|src|action|formaction|poster|data|ping|xlink:href)$/i;
+  const said = ({ name, value }) => !value ? '' : SECRETS.test(name) ? '="…"' : '="' + clip(PLACES.test(name) ? value.replace(/[?#][^]*$/, '') : /^srcset$/i.test(name) ? '…' : value, ${ATTRIBUTE}).replace(/"/g, '&quot;') + '"';
   let left = ${HTML};
   const put = (s) => { s = s.slice(0, Math.max(left, 0)); left -= s.length; return s; };
   const write = (n, deep) => {
@@ -66,7 +69,7 @@ export const DETAILS = `function () {
     const tag = nameOf(n);
     if (secret(n)) return put('<' + tag + ' type="password">');
     const kept = [...n.attributes].filter((a) => !/^(value|on.*|srcdoc|nonce)$/i.test(a.name));
-    let out = put('<' + tag + kept.map((a) => ' ' + a.name + (a.value ? '="' + clip(a.value, ${ATTRIBUTE}).replace(/"/g, '&quot;') + '"' : '')).join('') + '>');
+    let out = put('<' + tag + kept.map((a) => ' ' + a.name + said(a)).join('') + '>');
     if (!/^(script|style|noscript|template|textarea|iframe)$/.test(tag)) for (const c of n.childNodes) out += write(c, deep + 1);
     return out + (/^(input|img|br|hr|meta|link|source)$/.test(tag) ? '' : put('</' + tag + '>'));
   };

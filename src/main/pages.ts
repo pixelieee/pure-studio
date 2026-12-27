@@ -136,7 +136,9 @@ export class Pages {
     const gone = !page.view;
     if (gone) this.bringBack(page);
     const hand = this.handIn(page);
-    hand.endPick();
+    // A click meant to point would go to the agent's step, and the other way round.
+    await hand.picked(signal);
+    signal.throwIfAborted();
     // One that did not open is not on its way.
     if (!page.ready && (gone || !page.now.failed)) await hand.step(signal, async () => void (page.ready || (await hand.arrive(() => {}))));
     this.used(page);

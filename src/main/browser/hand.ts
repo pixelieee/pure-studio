@@ -416,6 +416,10 @@ export class Hand {
   endPick(): void {
     this.picker.end();
   }
+  /** Once the user has pointed, or after a while, when that is ended for them. */
+  picked(signal: AbortSignal): Promise<void> {
+    return this.picker.over(signal);
+  }
 
   private async begin(): Promise<void> {
     if (!this.bug.isAttached()) this.bug.attach("1.3");

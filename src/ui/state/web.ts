@@ -3,7 +3,7 @@ import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
 import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
-import { langOf, translator } from "../words.ts";
+import { langOf, translator, type Word } from "../words.ts";
 import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
@@ -137,9 +137,13 @@ export async function pick(id: string): Promise<void> {
   set({ picking: id });
   // Escape is heard in the page, and the pointer goes there next.
   window.studio.actPage(id, "focus");
-  const picked = await window.studio.pickOnPage(id).catch(() => undefined);
+  let why: Word = "无法选取这个元素";
+  const picked = await window.studio.pickOnPage(id).catch((e) => {
+    if (reason(e).includes("The agent needs the page.")) why = "agent 要用这个网页，选取已结束";
+    return undefined;
+  });
   if (state.picking === id) set({ picking: null });
-  if (picked === undefined) return say(translator(langOf(state.boot))("无法选取这个元素"));
+  if (picked === undefined) return say(translator(langOf(state.boot))(why));
   if (!picked || (open && !taskOf(open))) return;
   quote(open, { text: picked.text, words: "" });
   if (state.open !== open) return;
