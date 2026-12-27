@@ -1,16 +1,19 @@
 // Stands in for the agent of another maker: speaks the Agent Client Protocol, version 1, over standard input and output,
 // with replies chosen by the words of the prompt. Its commands say how it stands and "sign in".
-// FAKE_ACP: words for what this one is like. FAKE_ACP_HOME: a folder where it keeps its conversations and the sign-in.
+// FAKE_ACP, or a first argument `--like=`: words for what this one is like. FAKE_ACP_HOME: a folder where it keeps its
+// conversations and the sign-in.
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 
-const like = new Set((process.env.FAKE_ACP ?? "").split(" ").filter(Boolean));
+const args = process.argv.slice(2);
+const words = args[0]?.startsWith("--like=") ? args.shift().slice("--like=".length) : (process.env.FAKE_ACP ?? "");
+const like = new Set(words.split(" "));
 const home = process.env.FAKE_ACP_HOME;
 const signed = home && path.join(home, "signed");
 const isSigned = () => !like.has("unsigned") || (!!signed && fs.existsSync(signed));
-const [command] = process.argv.slice(2);
+const [command] = args;
 
 if (command === "--version") {
   console.log("fake-agent 1.2.3 (stand-in)");

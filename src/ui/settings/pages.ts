@@ -52,7 +52,7 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
   {
     group: "模型和权限",
     pages: [
-      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], config: true, byProject: true },
+      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限", "其他 agent"], config: true, byProject: true },
       { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口", "语音模型"] },
       { id: "access", name: "权限", icon: "hand", rows: ["权限模式", "Agent 使用内置浏览器"] },
       {
@@ -95,6 +95,7 @@ const ALSO: Partial<Record<Word, string>> = {
   关于: "版本 更新 version update about",
   快捷键: "键盘 按键 hotkey keyboard shortcut",
   Agents: "模型 思考强度 子任务 subagent model effort thinking",
+  "其他 agent": "opencode antigravity agy codex acp openai google gemini 登录 订阅 login sign in subscription",
   模型服务: "密钥 接口 地址 key api token provider openai anthropic claude gemini deepseek",
   语音模型: "语音输入 麦克风 听写 voice speech microphone dictation",
   权限模式: "批准 询问 全自动 自动 计划 只读 approval approve auto plan",

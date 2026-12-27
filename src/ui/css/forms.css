@@ -213,6 +213,7 @@
   display: flex;
   align-items: center;
 }
+.other + .other,
 .service + .service {
   border-top: 1px solid var(--soft);
 }

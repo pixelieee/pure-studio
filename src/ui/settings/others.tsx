@@ -1,0 +1,81 @@
+// The agents of other makers: which are on this computer, and whether somebody is signed in to them. They sign in
+// themselves.
+import { type ReactNode, useEffect, useState } from "react";
+import { useWords } from "../context.ts";
+import { Spinner } from "../parts/icons.tsx";
+import { askOthers, loadOthers, type Other, signIn, stopSignIn } from "../state/guests.ts";
+import type { State } from "../state/state.ts";
+import { Row, Trouble } from "./extensions/parts.tsx";
+import { Group } from "./rows.tsx";
+
+function One({ one }: { one: Other }): ReactNode {
+  const { t } = useWords();
+  const [told, setTold] = useState(false);
+  const { id, name, found, lacks, standing, signing, typed, trouble } = one;
+  const page = (address: string) => (
+    <button type="button" className="plain" title={address} onClick={() => void window.studio.openOutside(address).catch(() => {})}>
+      {t("安装说明")}
+    </button>
+  );
+  const signs = standing && !standing.signedIn;
+  const stands = standing && t(standing.signedIn ? "已登录" : standing.signedIn === null ? "不清楚是否已登录" : "未登录");
+  const note = [
+    standing?.version,
+    lacks && `${t("还需要")} ${lacks.name}`,
+    told && typed && signs && `${t("在终端里运行")} ${typed}`,
+  ].filter(Boolean);
+  return (
+    <div className="other">
+      <Row name={name} note={note.join(" · ")} off={!found}>
+        {signing ? (
+          <span className="hint">{t("等待登录")}</span>
+        ) : found ? (
+          stands ? (
+            <span className="hint">{stands}</span>
+          ) : (
+            <Spinner label={t("正在查看")} />
+          )
+        ) : (
+          <span className="hint">{t("未安装")}</span>
+        )}
+        {signing ? (
+          <button type="button" className="plain" onClick={() => stopSignIn(id)}>
+            {t("取消")}
+          </button>
+        ) : (
+          signs && (
+            <button
+              type="button"
+              className="plain"
+              aria-label={`${name} ${t("登录")}`}
+              onClick={() => (typed ? setTold(true) : void signIn(id))}
+            >
+              {t("登录")}
+            </button>
+          )
+        )}
+        {(!found || lacks) && page(lacks?.page ?? one.page)}
+      </Row>
+      <Trouble>{trouble}</Trouble>
+    </div>
+  );
+}
+
+export function Others({ state }: { state: State }): ReactNode {
+  const { t } = useWords();
+  useEffect(() => {
+    void askOthers();
+    // Back from the page that tells how to install one.
+    const again = () => void loadOthers();
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, []);
+  if (!state.others?.length) return null;
+  return (
+    <Group title={t("其他 agent")}>
+      {state.others.map((one) => (
+        <One key={one.id} one={one} />
+      ))}
+    </Group>
+  );
+}

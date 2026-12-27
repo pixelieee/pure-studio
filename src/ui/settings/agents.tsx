@@ -17,6 +17,7 @@ import { useAgent } from "./agent.ts";
 import { AgentForm } from "./agent-form.tsx";
 import { useOverruled } from "./config.tsx";
 import { Row, Sources, Trouble } from "./extensions/parts.tsx";
+import { Others } from "./others.tsx";
 import { Choice, Group } from "./rows.tsx";
 
 /** What pure brings; its own words about them are for the model. */
@@ -210,6 +211,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
           pick={(n) => void saveConfig({ "swarm.workers": n })}
         />
       </Group>
+      <Others state={state} />
       {going && (
         <Sure
           title={t("移除这个 agent？")}

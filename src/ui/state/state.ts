@@ -16,6 +16,7 @@ import type { Hint } from "../talk/hints.ts";
 import type { Quote } from "../talk/quotes.ts";
 import { EMPTY, type Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
+import type { Other } from "./guests.ts";
 import { follow as followed, type Trail } from "./trail.ts";
 
 declare global {
@@ -157,6 +158,8 @@ export interface State {
   models: ModelEntry[] | null;
   /** The model services, for the settings page; null until it asked for them. */
   providers: ProviderEntry[] | null;
+  /** The agents of other makers; null until somebody asked for them. */
+  others: Other[] | null;
   /** The agent's own settings, for the settings page; undefined until it has answered, null when it can't tell them. */
   config: Config | null | undefined;
   /** Why it can't: it is older than they are, or what it said. */
@@ -212,6 +215,7 @@ export let state: State = {
   asked: false,
   models: null,
   providers: null,
+  others: null,
   config: undefined,
   untold: null,
   configFile: "",

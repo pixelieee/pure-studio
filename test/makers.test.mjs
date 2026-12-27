@@ -11,6 +11,7 @@ import { Makers } from "../src/main/makers/makers.ts";
 import { MAKERS } from "../src/main/makers/records.ts";
 import { inWindow } from "../src/main/makers/sign-in.ts";
 import { clean } from "./clean.mjs";
+import { maker } from "./other-makers.mjs";
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "makers-"));
 after(() => clean(home));
@@ -95,36 +96,21 @@ test("a window for a sign-in gets the program by its whole path", () => {
 /** The stand-in as a maker's program: a file of its own on PATH. */
 function standIn(like, record = {}) {
   const machine = here();
-  const fake = path.join(import.meta.dirname, "fake-acp.mjs");
   const env = {
     ...machine.env,
     SOME_API_KEY: "x",
     PURE_HOME: "y",
     PATH: path.dirname(process.execPath),
-    FAKE_ACP: like,
     FAKE_ACP_HOME: home,
   };
   delete env.Path;
-  const node = path.basename(process.execPath).replace(/\.exe$/i, "");
-  const maker = {
-    id: "fake",
-    name: "Fake",
-    page: "https://example.com/install",
-    program: { name: node },
-    acp: [fake, "acp"],
-    version: [fake, "--version"],
-    status: { args: [fake, "status"] },
-    signIn: { method: "browser" },
-    modes: { default: "ask" },
-    ...record,
-  };
   const place = { machine: { ...machine, env }, folder: home, version: "1", kept: new Kept(path.join(home, "guests.json")), aside: true };
-  return new Makers([maker], place);
+  return new Makers([maker("fake", "Fake", like, record)], place);
 }
 
 test("one that is there tells its version, and signs in by the protocol", async () => {
   const makers = standIn("unsigned");
-  assert.deepEqual(makers.list(), [{ id: "fake", name: "Fake", page: "https://example.com/install", found: true }]);
+  assert.deepEqual(makers.list(), [{ id: "fake", name: "Fake", page: "https://example.com/fake", found: true }]);
   assert.deepEqual(await makers.standing("fake"), { version: "1.2.3", signedIn: false });
   await makers.signIn("fake");
   assert.deepEqual(await makers.standing("fake"), { version: "1.2.3", signedIn: true });
