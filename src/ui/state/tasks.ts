@@ -1,9 +1,11 @@
 // The tasks and projects of the sidebar: open, name, pin, put away and bring back.
 import type { Proposal } from "../../shared/bridge.ts";
-import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentState, SessionMeta } from "../../shared/protocol.ts";
 import type { TaskUsage } from "../../shared/usage.ts";
 import { fullness } from "../compose/tokens.ts";
-import { ALONE } from "../crew/swarm.ts";
+import { type Kept, lastOf, linesOf, withWorkers } from "../crew/before.ts";
+import { ALONE, follow } from "../crew/swarm.ts";
+import { overhear } from "../crew/talks.ts";
 import type { Tab } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { plainName } from "../parts/exact.ts";
@@ -260,6 +262,21 @@ export function bringBack(session: string): void {
   forget(session);
 }
 
+/** What the workers of a conversation did before it was opened again. Until it is read, the conversation is there without them. */
+async function recall(id: string, events: AgentEvent[], kept: Kept[]): Promise<void> {
+  const did = new Map<string, AgentEvent[]>();
+  for (const { name } of kept) {
+    // One whose conversation can't be read is drawn without it.
+    const told = await window.studio.ask(id, { type: "open_worker", name }).catch(() => null);
+    if (told) did.set(name, told.events as AgentEvent[]);
+  }
+  const { asked, workers } = lastOf(events, kept);
+  const swarm = follow(ALONE, linesOf(workers, did, asked));
+  const talks = overhear({}, linesOf(kept, did));
+  // The user may have gone on meanwhile, and new ones work.
+  change(id, (t) => ({ ...t, talks: { ...talks, ...t.talks }, ...(!t.swarm.workers.length && { swarm }) }));
+}
+
 /** Go on with a saved session: a process of its own, and the conversation it saved. */
 export async function openSaved(meta: SessionMeta, project: string): Promise<void> {
   const known = state.tasks.find((t) => t.state?.session === meta.id);
@@ -278,8 +295,12 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     // It goes on with the model it had, where that still works. The agent of another maker sees to that itself.
     const same = !!meta.agent || meta.model === `${opened.provider}/${opened.model}`;
     const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
-    const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
-    const thread = { ...apply(EMPTY, lines), running: false };
+    // An agent that has no swarm, or an older one, does not know the question.
+    const kept = await window.studio.ask(id, { type: "workers" }).then(
+      (r) => (r.workers as Kept[] | undefined) ?? [],
+      () => [],
+    );
+    const thread = { ...apply(EMPTY, withWorkers(events, kept)), running: false };
     // The user went elsewhere, and may have come back this way meanwhile.
     const wanted = state.opening === meta.id;
     if (state.tasks.some((t) => t.state?.session === meta.id)) return void window.studio.stop(id);
@@ -305,6 +326,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
       ],
     });
     void measure(id);
+    if (kept.length) void recall(id, events, kept);
     if (wanted) return show(id);
     recent.push(id);
     settle();
