@@ -225,30 +225,6 @@
 .item.live {
   content-visibility: visible;
 }
-/* The answer to a side question, under it: smaller and quieter than the words of the task. */
-.reply {
-  max-width: 82%;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: var(--ink3);
-}
-.reply > .icon {
-  flex: none;
-  margin-top: 4px;
-}
-.reply > .beat {
-  margin-top: 6px;
-}
-.reply .prose {
-  min-width: 0;
-  color: var(--ink2);
-  font-size: 14px;
-  line-height: 23px;
-}
-.reply > div {
-  min-width: 0;
-}
 .missed {
   color: var(--ink3);
   font-size: 13px;

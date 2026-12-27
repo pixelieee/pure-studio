@@ -1,7 +1,7 @@
 // The answer the agent gives at once to a message sent while it works: words like all others, which only a side question sets apart.
 import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
-import { Beat, Icon } from "../parts/icons.tsx";
+import { Beat } from "../parts/icons.tsx";
 import type { Aside } from "./asides.ts";
 import { Wanted } from "./fold.tsx";
 import { Unfolded } from "./follow.ts";
@@ -24,8 +24,7 @@ export function Reply({
   const { t } = useWords();
   if (side)
     return (
-      <div className="reply" role="note" aria-label={t("顺便问")} title={t("不计入对话")}>
-        <Icon name="reply" size={15} />
+      <div className="at-once" role="note" aria-label={t("顺便问")} title={t("不计入对话")}>
         {text === null ? <Beat label={t("思考中")} /> : <Prose text={text} live={live} />}
       </div>
     );

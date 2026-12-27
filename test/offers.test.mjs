@@ -252,7 +252,7 @@ test("a side question is answered beside the conversation, and is given back whe
   await app.type("改了哪个文件？");
   await app.key("Enter");
   await app.see(".mine.side", "改了哪个文件？");
-  await app.see(".reply", "src/config.ts");
+  await app.see(".at-once", "src/config.ts");
   await app.see(".now");
   await app.click(".send");
   await app.see(".note", "已停止");

@@ -1,4 +1,4 @@
-// Text that is being written: the newest words fade in where they stand. Nothing moves and nothing is held back.
+// Text that is being written: the newest words fade in where they stand. Nothing moves.
 import { type ReactNode, useRef } from "react";
 
 /** How long a piece stays an element of its own; the fade in css/steps.css (`.ink`) is shorter. */

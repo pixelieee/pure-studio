@@ -60,7 +60,12 @@ export const Talk = memo(function Talk({
   const [away, setAway] = useState(false);
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
-  const { items, asides, running, asks } = thread;
+  const { asides, running, asks } = thread;
+  // One voice at a time: while the answer to a message is being written, what the task says above it waits.
+  const speaks = running && !asks.length && asides.some((a) => a.reply === null && !!a.saying);
+  const [held, setHeld] = useState(thread.items);
+  if (!speaks && held !== thread.items) setHeld(thread.items);
+  const items = speaks ? held : thread.items;
   // One of pictures alone is drawn when the agent has it.
   const queued = thread.queued.filter((q) => q.text);
   const all = useMemo(() => turns(items), [items]);

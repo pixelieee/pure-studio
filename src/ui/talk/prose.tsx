@@ -9,6 +9,7 @@ import { IconButton } from "../parts/icons.tsx";
 import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { Ink } from "./ink.tsx";
 import { type Block, blocks, type Inline } from "./markdown.ts";
+import { useSteady } from "./steady.ts";
 
 function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
   switch (part.kind) {
@@ -117,5 +118,6 @@ const Same = memo(
 
 /** `live`: the text is still being written. */
 export const Prose = memo(function Prose({ text, live = false }: { text: string; live?: boolean }): ReactNode {
-  return <div className="prose">{many(blocks(text), live)}</div>;
+  const shown = useSteady(text, live);
+  return <div className="prose">{many(blocks(shown), live || shown !== text)}</div>;
 });
