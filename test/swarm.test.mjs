@@ -13,6 +13,14 @@ const end = (name, stopReason = "end_turn", error) =>
 const by = (name, event) => ev(`agent/${name}`, event);
 const states = (s) => Object.fromEntries(s.workers.map((w) => [w.name, w.state]));
 
+test("a worker has the title its task was given, or none", () => {
+  const titled = ev("agent/docs", { type: "subagent_start", path: "agent/docs", depth: 1, title: "Write the docs" });
+  assert.deepEqual(
+    follow(ALONE, [start("parser"), titled]).workers.map((w) => w.title),
+    ["", "Write the docs"],
+  );
+});
+
 test("a worker: its role and task, what it does, and its report", () => {
   let s = follow(ALONE, [lead({ type: "tool_call", id: "1", name: "agent", input: { name: "parser", task: "fix it", role: "general" } })]);
   s = follow(s, [

@@ -51,10 +51,12 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
     if (listed) comeBack(people.current!, place);
   }, [place, drawn, listed]);
   const told = swarm.messages.filter((m) => m.task);
-  // The part of the work each instruction gives, by its message and by its worker.
+  // The part of the work each instruction gives, by its message and by its worker: as the main agent calls it, or found.
   // biome-ignore lint/correctness/useExhaustiveDependencies: instructions are only added, until a new swarm begins
   const [parts, given] = useMemo(() => {
-    const all = partsOf(told.map((m) => m.text));
+    const titles = new Map(swarm.workers.map((w) => [w.name, w.title]));
+    const found = partsOf(told.map((m) => m.text));
+    const all = told.map((m, i) => titles.get(m.worker) || found[i]!);
     return [new Map(told.map((m, i) => [m.id, all[i]!])), new Map(told.map((m, i) => [m.worker, all[i]!]))];
   }, [told.length, swarm.workers[0]?.began]);
   const names = [...swarm.workers.map((w) => w.name), ...Object.values(swarm.coming)];

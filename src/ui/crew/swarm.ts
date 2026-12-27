@@ -10,6 +10,8 @@ export interface Worker {
   name: string;
   /** What kind of agent it is, where the agent says so. */
   role: string;
+  /** What the main agent calls its task, in a few words; "" when it said none. */
+  title: string;
   state: WorkerState;
   /** What it was last told to do. */
   task: string;
@@ -119,11 +121,12 @@ const afresh = (s: Swarm): Swarm => {
   return s.over || !s.workers.length ? { ...ALONE, coming: s.over ? {} : s.coming, goal: asked, asked, roles } : s;
 };
 
-function start(before: Swarm, name: string, role: string, time: number): Swarm {
+function start(before: Swarm, name: string, role: string, title: string, time: number): Swarm {
   const s = come(afresh(before), (_, n) => n === name);
   const fresh: Worker = {
     name,
     role: role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
+    title,
     state: "working",
     task: "",
     steps: [],
@@ -167,7 +170,7 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
     const name = nameOf(l.agent);
     const own = l.agent === `${LEAD}/${name}`;
     if (e.type === "subagent_start") {
-      if (own && e.path === l.agent) s = start(s, name, e.role ?? "", time);
+      if (own && e.path === l.agent) s = start(s, name, e.role ?? "", e.title ?? "", time);
       continue;
     }
     const w = s.workers.find((x) => x.name === name);

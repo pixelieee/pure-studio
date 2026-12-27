@@ -46,6 +46,9 @@ export const REPORTS = {
   "a-very-long-worker-name": "Removed 6 unused exports.",
 };
 
+/** What the main agent calls some of the tasks, when there are twelve. */
+const TITLES = { parser: "拆开配置的读取和检查", keymap: "Gather the key names" };
+
 /** Prints the lines up to the question, and returns what prints the rest once it is answered. */
 export function swarm(out, dozen) {
   let time = Date.now() - 95_000;
@@ -59,7 +62,16 @@ export function swarm(out, dozen) {
   for (const [i, name] of names.entries())
     say("agent", { type: "tool_call", id: `c${i}`, name: "agent", input: { name, task: TASKS[name], role: roleOf(name) } }, 10);
   for (const [i, name] of names.entries()) {
-    by(name)({ type: "subagent_start", path: `agent/${name}`, depth: 1, role: roleOf(name) }, 300);
+    by(name)(
+      {
+        type: "subagent_start",
+        path: `agent/${name}`,
+        depth: 1,
+        role: roleOf(name),
+        ...(dozen && TITLES[name] && { title: TITLES[name] }),
+      },
+      300,
+    );
     say("agent", { type: "tool_result", id: `c${i}`, name: "agent", output: `Started ${name}.`, isError: false }, 10);
     by(name)({ type: "user", content: TASKS[name] }, 100);
   }
