@@ -132,7 +132,7 @@ const textOf = (c: string | { type: string; text?: string }[]): string =>
 export function whatOf(input: Record<string, unknown>, tool = ""): string {
   // A search is known by what it looks for, not by where.
   if (["grep", "glob"].includes(tool) && typeof input.pattern === "string" && input.pattern) return input.pattern;
-  for (const k of ["path", "file_path", "command", "pattern", "query", "url", "name", "task", "prompt"])
+  for (const k of ["path", "file_path", "command", "pattern", "query", "url", "name", "to", "task", "prompt"])
     if (typeof input[k] === "string" && input[k]) return input[k];
   return "";
 }

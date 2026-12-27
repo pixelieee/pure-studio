@@ -18,7 +18,7 @@ export interface Row {
   task?: Task;
   /** What the agent's list says about it, once it is saved. */
   meta?: SessionMeta;
-  /** How many of its workers stand under it. */
+  /** How many of its workers stand under it: while it runs, and then until the user leaves it. */
   crew: number;
   /** One of the older tasks of its project. */
   old: boolean;
@@ -101,10 +101,14 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
   const crewOf = (r: Row): number => {
     if (!r.task) return 0;
     const { workers, over } = r.task.swarm;
+    const { running } = r.task.thread;
     const old = was(r);
-    // Bringing a task to the front is asking for its workers; else the list neither grows nor shrinks when held.
-    if (held && old && (!isFront(r) || before!.front === front)) return Math.min(old.crew, workers.length);
-    return !over && (r.task.thread.running || isFront(r)) ? workers.length : 0;
+    const stays = !isFront(r) || before?.front === front;
+    // Bringing a task at work to the front is asking for its workers; else the list neither grows nor shrinks when held.
+    if (held && old && (stays || !running)) return Math.min(old.crew, workers.length);
+    if (over) return 0;
+    // Once they are done they stand there until one leaves the task: coming back to it moves nothing.
+    return running || (isFront(r) && stays && old?.crew) ? workers.length : 0;
   };
   const row = (r: Spot): Row => {
     const made: Row = { ...r, key: r.task?.state?.session ?? r.task?.id ?? r.meta!.id, crew: 0, old: false };

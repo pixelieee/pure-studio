@@ -157,7 +157,7 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
   ) : null;
 }
 
-/** The workers of a task, under it while they are news: as long as it runs, and while it is in front. */
+/** The workers of a task, under it while they are news (side-order.ts). */
 function Crewmates({ task, count, picked }: { task: Task; count: number; picked: string }): ReactNode {
   const { t, lang } = useWords();
   const [all, setAll] = useState(false);
@@ -204,7 +204,7 @@ function Rows({
     <div key={key} data-glide={key}>
       <Motion on={all || !old} kind="grow">
         {task ? (
-          <Open task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} up={up} />
+          <Open task={task} on={state.open === task.id && !(state.worker && crew)} when={meta ? age(meta.updated, now, lang) : ""} up={up} />
         ) : (
           <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
         )}

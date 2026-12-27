@@ -117,7 +117,7 @@ test("the older ones fill up what is archived, and none leaves under the pointer
   assert.equal(see(order(state([], { saved }), without, true))[1], "9 8 7 6 5 4", "taken back, to its old place");
 });
 
-test("workers stand under a task that runs or is in front, and their number holds still under the pointer", () => {
+test("workers stand under a task that runs, and their number holds still under the pointer", () => {
   const count = (o) => o.active.concat(o.projects.a).map((r) => r.crew);
   const running = state([task("x", "running", { swarm: crew(2) })]);
   const o = order(running, null, false);
@@ -126,7 +126,13 @@ test("workers stand under a task that runs or is in front, and their number hold
   assert.deepEqual([count(order(more, o, true)), count(order(more, o, false))], [[2], [3]]);
   const idle = order(state([task("x", "idle", { swarm: crew(2) })]), null, false);
   assert.deepEqual(count(idle), [0]);
-  assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2) })], { open: "x" }), idle, true)), [2], "clicked");
+  const clicked = state([task("x", "idle", { swarm: crew(2) })], { open: "x" });
+  assert.deepEqual([count(order(clicked, idle, true)), count(order(clicked, idle, false))], [[0], [0]], "coming back moves nothing");
+  const watched = order(state([task("x", "running", { swarm: crew(2) })], { open: "x" }), null, false);
+  const done = order(clicked, watched, false);
+  assert.deepEqual(count(done), [2], "done before one's eyes");
+  assert.deepEqual(count(order(clicked, done, false)), [2]);
+  assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2) })]), done, false)), [0], "left");
   assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2, true) })], { open: "x" }), null, false)), [0]);
 });
 
