@@ -238,6 +238,14 @@ function prompt(content, images = []) {
     const edits = [{ old_text: old, new_text: old.replace("items.length", "items.reduce((sum, i) => sum + i.price * i.count, 0)") }];
     return asks("edit", { path: "src/cart.mjs", edits }, "write", "accept-edits");
   }
+  if (content.includes("twins")) {
+    for (const path of ["src/index.ts", "test/index.ts", "src/config.ts"]) {
+      say({ type: "tool_call", id: path, name: "read", input: { path } });
+      say({ type: "tool_result", id: path, name: "read", output: "1" });
+    }
+    text("看完了。");
+    return done();
+  }
   if (content.includes("half")) return text("写到一半的句子");
   if (content.includes("wait")) return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   say({ type: "thinking", delta: "配置坏了就启动不了。" });

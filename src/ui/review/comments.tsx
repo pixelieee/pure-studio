@@ -4,6 +4,7 @@ import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEf
 import { useWords } from "../context.ts";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { nearName } from "../parts/path.ts";
 import type { Row } from "./diff.ts";
 import { Lines } from "./lines.tsx";
 import { type Line, type Note, place } from "./notes.ts";
@@ -164,7 +165,7 @@ export const NotesSaid = ({ notes }: { notes: readonly (Line & { words: string }
   notes.map((n, i) => (
     <span key={i} className="noted-said">
       <span className="about cut" title={`${n.path}:${n.line}`}>
-        {n.path.slice(n.path.lastIndexOf("/") + 1)}:{n.line}
+        {nearName(n.path)}:{n.line}
         <code>{n.text.trim()}</code>
       </span>
       {n.words}

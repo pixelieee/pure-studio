@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { baseName, nameAmong } from "../parts/path.ts";
 import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { duration, tally } from "../words.ts";
@@ -32,7 +33,6 @@ const ICONS: Record<string, IconName> = {
 };
 const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
 
-const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
 /** Commands whose 1 is an answer and no failure: nothing was found, or two things differ. */
@@ -106,7 +106,8 @@ function Result({ step }: { step: Step }): ReactNode {
   );
 }
 
-export function StepRow({ step }: { step: Step }): ReactNode {
+/** `among`: the files of the steps around it. One of the same name as another says where it lies. */
+export function StepRow({ step, among = [] }: { step: Step; among?: readonly string[] }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const [verb, what] = told(step, t);
@@ -117,7 +118,7 @@ export function StepRow({ step }: { step: Step }): ReactNode {
         <Icon name={iconOf(step.tool)} size={15} />
         <span>{verb}</span>
         {onFile(step) ? (
-          <FileLink path={what} text={nameOf(what)} className="cut" />
+          <FileLink path={what} text={nameAmong(what, among)} className="cut" />
         ) : (
           <span className={step.what ? "mono cut" : "cut"}>{what}</span>
         )}
@@ -168,12 +169,13 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
   if (!over.length && !thoughts.length) return null;
   // One step needs no line above it that says there was one.
   const [one] = over;
+  const files = over.filter(onFile).map((s) => s.what);
   const last = over.at(-1);
   if (one && over.length === 1 && !thoughts.length && items.length === 1) return <StepRow step={one} />;
   const done =
     one && over.length === 1
       ? told(one, t)
-          .map((x) => (onFile(one) ? nameOf(x) : x))
+          .map((x) => (onFile(one) ? baseName(x) : x))
           .join(" ")
       : tally(over, lang);
   const failed = over.length > 1 ? over.filter((s) => s.state === "failed" && !s.refused).length : 0;
@@ -206,7 +208,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
             ) : i.kind === "text" ? (
               <Remark key={i.id} text={i.text} />
             ) : (
-              i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} />)
+              i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} among={files} />)
             ),
           )}
         </div>

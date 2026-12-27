@@ -182,6 +182,16 @@ test("a file that is written anew is shown by what is other in it, a new one who
   }
 });
 
+test("steps on two files of one name say where each lies", async () => {
+  await start("twins");
+  await app.see(".prose", "看完了。");
+  await app.click(".run > .step");
+  await app.is(
+    '[...document.querySelectorAll(".run .hang .link")].map((e) => e.textContent).join()',
+    "src/index.ts,test/index.ts,config.ts",
+  );
+});
+
 test("of a file that can't be compared the card says that it is covered, and names one outside the project first", async () => {
   fs.mkdirSync(path.join(project, "src"), { recursive: true });
   const file = path.join(project, "src/blob.bin");

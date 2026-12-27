@@ -3,6 +3,9 @@
 /** The last part of a path: the name of the file or folder. */
 export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
+/** The name with the folder it lies in, for a place where nobody can see which others there are. */
+export const nearName = (path: string): string => path.split(/[\\/]/).filter(Boolean).slice(-2).join("/");
+
 /** Where the file or folder lies. */
 export const folderOf = (path: string): string => path.replace(/(?<=.)[\\/][^\\/]+[\\/]?$/, "");
 
