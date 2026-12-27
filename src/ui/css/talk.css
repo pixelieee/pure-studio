@@ -221,7 +221,12 @@
   margin: 0 -8px;
   padding: 0 8px;
 }
-/* The answer given at once, under the message it is for: smaller and quieter than the words of the task. */
+/* What the task works on now, and the last turn, have their real height always: a guess at it, for one frame, would move
+   all that is below. */
+.item.live {
+  content-visibility: visible;
+}
+/* The answer to a side question, under it: smaller and quieter than the words of the task. */
 .reply {
   max-width: 82%;
   display: flex;
@@ -246,6 +251,7 @@
   min-width: 0;
 }
 .missed {
+  color: var(--ink3);
   font-size: 13px;
   line-height: 23px;
 }

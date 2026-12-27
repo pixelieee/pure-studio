@@ -116,7 +116,7 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.gone(".deal .main", "条评论");
   await app.see(".mine .about", "src/cart.mjs:3return items.reduce((n, i) => n + i.price, 0);");
   await app.see(".mine", "空的时候呢？要返回 0");
-  await app.see(".reply", "还在跑测试");
+  await app.see(".at-once", "还在跑测试");
   await app.is("document.querySelector('#message').value", "还没写完");
   await app.key("Escape");
   await app.see(".note", "已停止");

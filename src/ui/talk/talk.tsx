@@ -11,11 +11,12 @@ import { Wanted } from "./fold.tsx";
 import { Unfolded, useFollow } from "./follow.ts";
 import { HintLine } from "./hint.tsx";
 import { Look } from "./look.tsx";
-import { Now } from "./now.tsx";
+import { isEnd, Now } from "./now.tsx";
 import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides } from "./reply.tsx";
 import { leadTo } from "./spot.ts";
+import { Standing } from "./standing.tsx";
 import { type Thread, turns } from "./thread.ts";
 import { TurnView } from "./turn.tsx";
 import { UsedProgram } from "./used-program.tsx";
@@ -63,6 +64,9 @@ export const Talk = memo(function Talk({
   // One of pictures alone is drawn when the agent has it.
   const queued = thread.queued.filter((q) => q.text);
   const all = useMemo(() => turns(items), [items]);
+  /** Where the running task begins, among the items and among the turns. */
+  const from = running ? items.findLastIndex(isEnd) + 1 : items.length;
+  const begun = running ? all.findLastIndex((turn) => turn.end || turn.notes.length) + 1 : all.length;
   const column = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(0);
   /** Turns are in order, so the one at the top is found by halving. */
@@ -112,7 +116,9 @@ export const Talk = memo(function Talk({
     const first = before.current === undefined;
     const mine = !first && said > before.current!;
     before.current = said;
-    if (mine || follow.pinned()) follow.toEnd(!first && (mine || running));
+    // What is said into a task opens its own room above what stands below it, and that is to stay where it is.
+    const into = mine && running && asides.length > 0 && follow.pinned();
+    if (mine || follow.pinned()) follow.toEnd(!first && !into && (mine || running));
   }, [items, thread.queued, asides, asks]);
   useEffect(() => {
     if (!spot) return;
@@ -140,8 +146,18 @@ export const Talk = memo(function Talk({
           <Unfolded value={unfolded}>
             <Wanted value={words}>
               {all.map((turn, i) => (
-                <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
-                  <TurnView turn={turn} live={running && i === all.length - 1} last={i === all.length - 1} unfold={unfold} />
+                <div
+                  key={turn.id}
+                  className={`item${i >= begun || i === all.length - 1 ? " live" : ""}${turn.id < seen || turn.user?.aside ? "" : " rise"}`}
+                  data-path={`turn ${turn.id}`}
+                >
+                  <TurnView
+                    turn={turn}
+                    live={running && i === all.length - 1}
+                    going={i >= begun}
+                    last={i === all.length - 1}
+                    unfold={unfold}
+                  />
                 </div>
               ))}
             </Wanted>
@@ -152,7 +168,13 @@ export const Talk = memo(function Talk({
                 <Said message={q.text} />
               </p>
             ))}
-          {running && !asks.length && <Now thread={thread} />}
+          {running && <Asides asides={asides} />}
+          {running && (
+            <div className="tray">
+              <Standing items={items.slice(from)} />
+              {!asks.length && <Now thread={thread} />}
+            </div>
+          )}
           <Motion on={!!uses} kind="grow">
             {uses && <UsedProgram task={name} uses={uses} />}
           </Motion>
@@ -162,7 +184,7 @@ export const Talk = memo(function Talk({
           )}
           <Offer />
           <HintLine />
-          <Asides asides={asides} />
+          {!running && <Asides asides={asides} />}
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">
               <Said message={q.text} />

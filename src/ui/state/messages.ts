@@ -189,11 +189,18 @@ let asideCount = 0;
 /** Send a message while a task runs: it is answered at once, and the task gets it too. */
 async function interject(task: Task, text: string, pictures: readonly string[], gone: Partial<Task>): Promise<void> {
   const mine = ++asideCount;
-  change(task.id, (t) => ({ ...t, ...gone, thread: asked(t.thread, mine, text) }));
+  change(task.id, (t) => ({ ...t, ...gone, thread: asked(t.thread, mine, text, pictures) }));
   try {
     await awake(task);
     await marked(task.id);
-    const reply = await window.studio.ask(task.id, { type: "aside", content: text, steer: true, ...forAgent(pictures) });
+    const reply = await window.studio.ask(task.id, {
+      type: "aside",
+      req: -mine,
+      content: text,
+      steer: true,
+      stream: true,
+      ...forAgent(pictures),
+    });
     // Stopped before the task got it: said and answered all the same.
     const take = reply.steered === false ? leftOver : replied;
     change(task.id, (t) => ({ ...t, thread: take(t.thread, mine, String(reply.text ?? "")) }));
@@ -224,10 +231,16 @@ async function askBeside(task: Task): Promise<void> {
   uncover();
   const mine = ++asideCount;
   const text = withQuotes(quotes, words);
-  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, true) }));
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, pictures, true) }));
   try {
     await awake(task);
-    const reply = await window.studio.ask(task.id, { type: "aside", content: text, ...forAgent(pictures) });
+    const reply = await window.studio.ask(task.id, {
+      type: "aside",
+      req: -mine,
+      content: text,
+      stream: true,
+      ...forAgent(pictures),
+    });
     if (typeof reply.text !== "string" || !reply.text) throw new Error(translator(langOf(state.boot))("没有回答"));
     const answer = reply.text;
     change(task.id, (t) => ({ ...t, thread: replied(t.thread, mine, answer) }));

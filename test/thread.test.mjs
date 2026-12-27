@@ -302,9 +302,21 @@ test("a message sent while a task runs keeps its answer, whichever comes first",
   assert.deepEqual([unanswered(going, 1).asides, ended(going, "crash").asides], [[], []]);
 });
 
+test("the answer to a message comes word by word, and the whole of it counts, whichever comes last", () => {
+  const word = (delta, req = -1) => ({ kind: "reply", type: "aside_text", req, body: { delta } });
+  const going = asked(run(user("go")), 1, "how far?", ["data:image/png;base64,AA"]);
+  const some = apply(going, [word("ha"), word("lf"), word("other", -2)]);
+  assert.deepEqual([some.asides[0].saying, some.asides[0].reply, some.asides[0].pictures.length], ["half", null, 1]);
+  const taken = apply(some, [ev(user("how far?", { steer: true }))]);
+  assert.deepEqual([taken.items[1].saying, taken.items[1].reply], ["half", null], "it stays while the end of it is on its way");
+  assert.equal(replied(taken, 1, "half way").items[1].reply, "half way");
+  const late = apply(replied(some, 1, "half way"), [word(" more")]);
+  assert.equal(late.asides[0].reply, "half way");
+});
+
 test("a side question stays out of the task, and gets its place when both it and the task are done", () => {
   const done = ev({ type: "done", stopReason: "end_turn", usage: {} });
-  const side = (t) => asked(t, 1, "which file?", true);
+  const side = (t) => asked(t, 1, "which file?", [], true);
   const place = (t) => [t.asides.length, t.items.map((i) => (i.side ? [i.text, i.reply] : i.kind))];
   const both = [0, ["user", "text", "end", ["which file?", "a.ts"]]];
   const going = side(run(user("go"), { type: "text", delta: "wo" }));

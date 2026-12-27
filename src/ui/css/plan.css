@@ -1,9 +1,17 @@
 /* The agent's checklist, in the conversation. */
+.plan {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.plan > .step {
+  height: 44px;
+  padding: 0 14px;
+}
 .plan > .step > .icon:first-child {
   transform: none;
 }
 .plan ol {
-  padding: 7px 12px;
+  padding: 0 14px 10px;
   list-style: none;
 }
 .plan li {

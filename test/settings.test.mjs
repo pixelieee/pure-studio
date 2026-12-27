@@ -104,7 +104,7 @@ test("the message box sends with the key of the user's choice, and a message may
   await app.type("which one");
   await app.key("Enter", 2);
   await app.see(".prose", "fake-1");
-  await app.is("document.querySelectorAll('.reply').length", 0);
+  await app.is("document.querySelectorAll('.at-once').length", 0);
   await app.click("nav .row", "Settings");
   await app.click(".seg button", "Enter");
   await app.click(".seg button", "Answer at once");

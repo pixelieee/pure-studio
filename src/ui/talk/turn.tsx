@@ -81,19 +81,29 @@ function Changed({ files, unlisted }: { files: FileChange[]; unlisted: number })
   );
 }
 
+interface TurnProps {
+  turn: Turn;
+  live: boolean;
+  going: boolean;
+  last: boolean;
+  unfold: boolean;
+}
+
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
  * While it runs, all of it shows as it comes. Then passing remarks go into the lines of the steps, unless the reader has
- * opened something meanwhile: what one looks at is not taken away. `last`: no other comes after it. `unfold`: nothing folds, and the lines stay open.
+ * opened something meanwhile: what one looks at is not taken away. `live`: it is what the task works on now. `going`: it is part of
+ * the task that runs, whose plan and workers stand below all of it (standing.tsx). `last`: no other comes after it. `unfold`:
+ * nothing folds, and the lines stay open.
  */
 export const TurnView = memo(
-  function TurnView({ turn, live, last, unfold }: { turn: Turn; live: boolean; last: boolean; unfold: boolean }): ReactNode {
+  function TurnView({ turn, live, going, last, unfold }: TurnProps): ReactNode {
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end } = turn;
     const all = parts(items);
-    const shown: Placed[] = live || kept ? all : folded(all);
+    const shown: Placed[] = going || kept ? all : folded(all);
     const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
     // The plan and the workers stand above the last words, which tell what came of them.
     const words = shown.findLastIndex((p) => p.item?.kind === "text");
@@ -112,12 +122,12 @@ export const TurnView = memo(
         {user?.pictures && <Thumbs pictures={user.pictures} />}
         {user?.text && <Mine text={user.text} side={user.side} told={user.told} />}
         {(user?.missed || user?.reply !== undefined) && (
-          <Reply text={user.reply ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
+          <Reply text={user.reply ?? user.saying ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
-        <div className="came" onClickCapture={(e) => live && (e.target as Element).closest("[aria-expanded]") && setKept(true)}>
+        <div className="came" onClickCapture={(e) => going && (e.target as Element).closest("[aria-expanded]") && setKept(true)}>
           {rows.slice(0, at)}
-          {user?.todos && <Plan key="plan" todos={user.todos} running={live} last={last} />}
-          {user?.team && <Team key="team" mates={user.team} />}
+          {user?.todos && !going && <Plan key="plan" todos={user.todos} last={last} />}
+          {user?.team && !going && <Team key="team" mates={user.team} />}
           {rows.slice(at)}
         </div>
         {notes.map((i) => (
@@ -136,6 +146,7 @@ export const TurnView = memo(
   },
   (a, b) =>
     a.live === b.live &&
+    a.going === b.going &&
     a.last === b.last &&
     a.turn.user === b.turn.user &&
     a.turn.end === b.turn.end &&

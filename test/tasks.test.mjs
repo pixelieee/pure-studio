@@ -233,7 +233,7 @@ test("a message sent while a task runs is answered at once, and the task goes on
   await app.see(".now", "npm test");
   await app.type("到哪了？");
   await app.key("Enter");
-  await app.see(".reply", "跑完就改");
+  await app.see(".at-once", "跑完就改");
   await app.see(".item .mine", "到哪了？");
   await app.see(".now");
   await app.is("[...document.querySelectorAll('.mine')].filter(e => e.textContent.includes('到哪了')).length", 1);
@@ -243,7 +243,20 @@ test("a message sent while a task runs is answered at once, and the task goes on
   await app.see(".item .mine", "mute");
   await app.gone(".waiting");
   // Its place for an answer is there until the agent has said that there will be none.
-  await app.is("document.querySelectorAll('.reply').length", 1);
+  await app.is("document.querySelectorAll('.at-once').length", 1);
+  await app.click(".send");
+  await app.see(".note", "已停止");
+});
+
+test("the answer to a message is read while it is written", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.type("到哪了，bit by bit");
+  await app.key("Enter");
+  await app.is("document.querySelector('.at-once')?.textContent", "还在跑");
+  await app.type("好");
+  await app.key("Enter");
+  await app.see(".at-once", "还在跑测试，跑完就改。");
   await app.click(".send");
   await app.see(".note", "已停止");
 });
@@ -262,7 +275,7 @@ test("an older pure still works: no checklist, and a message waits its turn", as
     await older.type("which one");
     await older.key("Enter");
     await older.see(".prose", "fake-1");
-    await older.is("document.querySelectorAll('.reply, .waiting').length", 0);
+    await older.is("document.querySelectorAll('.at-once, .waiting').length", 0);
   } finally {
     await older.close();
   }

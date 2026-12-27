@@ -1,5 +1,5 @@
 // The line at the end while a task runs: what the agent does at this moment, how long the task has been going, and
-// below it the last of what it thinks or of what a command prints. A click opens all steps since the last message.
+// below it the last of what it thinks or of what a command prints. A click opens all steps of the task.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
@@ -8,7 +8,7 @@ import { duration } from "../words.ts";
 import { Look } from "./look.tsx";
 import { Prose } from "./prose.tsx";
 import { StepRow } from "./steps.tsx";
-import type { Step, Thread } from "./thread.ts";
+import type { Item, Step, Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
 
 /** A small window on something that grows: its end shows, what is older fades out above. */
@@ -84,6 +84,9 @@ export function useDoing({ items }: Thread): [string, string] {
   return useHeld(...does);
 }
 
+/** The task that runs is what came after the end of the one before; a message sent into it does not divide it. */
+export const isEnd = (i: Item): boolean => i.kind === "end" || (i.kind === "note" && i.note !== "retry");
+
 /** How much of a command's output is looked at for its last lines. */
 const LAST = 1200;
 
@@ -96,7 +99,7 @@ export function Now({ thread }: { thread: Thread }): ReactNode {
   }, []);
   const [open, setOpen] = useState(false);
   const { items } = thread;
-  const steps = items.slice(items.findLastIndex((i) => i.kind === "user") + 1).flatMap((i) => (i.kind === "steps" ? i.steps : []));
+  const steps = items.slice(items.findLastIndex(isEnd) + 1).flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const end = items.at(-1);
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took ? end.text : "";

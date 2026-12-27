@@ -6,7 +6,7 @@ import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
 import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
-import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
+import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
 import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
@@ -41,7 +41,7 @@ export interface Step {
 
 export type Item =
   /**
-   * `reply`: what was answered at once, when it was sent while a task ran (null: not yet); `aside` is its number. `side`:
+   * `reply`: what was answered at once, when it was sent while a task ran (null: not yet, `saying` is what there is of it); `aside` is its number. `side`:
    * a side question, which the agent does not know of. `unsent`: the agent was gone before it took the message in.
    */
   | {
@@ -51,6 +51,7 @@ export type Item =
       text: string;
       aside?: number;
       reply?: string | null;
+      saying?: string;
       missed?: true;
       side?: true;
       unsent?: true;
@@ -404,6 +405,8 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
   let next = t;
   for (const l of lines) {
     if (l.kind === "event") next = onEvent(next, l.event, l.agent, l.time);
+    // The number of the request is that of the message, below zero (see `interject`).
+    else if (l.type === "aside_text") next = saying(next, -(l.req ?? 0), String(l.body.delta ?? ""));
     else if (l.type === "error" && next.running && last(next)?.kind !== "note")
       next = stop(add(untaken(next), { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }), 0);
   }

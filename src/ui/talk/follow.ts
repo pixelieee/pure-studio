@@ -32,10 +32,12 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
   const stood = useRef(0);
   /** The reader pressed something in the conversation: what opens there grows below their pointer, and nothing moves. */
   const pressed = useRef(false);
+  /** `data-glides`: what stands at the end stays at its place meanwhile (css/motion.css). */
   const halt = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
-  }, []);
+    box.current?.removeAttribute("data-glides");
+  }, [box]);
   const left = useCallback(() => {
     const b = box.current;
     return b ? b.scrollHeight - b.scrollTop - b.clientHeight : 0;
@@ -65,8 +67,10 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
         last = now;
         const there = end - at < 1;
         bring(b, there ? end : at);
-        frame.current = there ? 0 : requestAnimationFrame(go);
+        if (there) halt();
+        else frame.current = requestAnimationFrame(go);
       };
+      b.setAttribute("data-glides", "");
       frame.current = requestAnimationFrame(go);
     },
     [box, halt, bring],

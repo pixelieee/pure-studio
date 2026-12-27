@@ -93,6 +93,7 @@ const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
 let after; // what an answer goes on to
+let rest = null; // tells the end of an answer that was begun
 let turn; // names the one that uses programs
 
 const text = (words) => {
@@ -417,6 +418,14 @@ input.on("line", (line) => {
       }
       const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";
       const notice = { type: "text", text: `<notice source="reply">\nYou already replied: ${text}\n</notice>` };
+      // Half of it, as far as the model has come; the rest once the user says more.
+      if (m.content.includes("bit by bit")) {
+        if (m.stream) reply({ type: "aside_text", delta: "还在跑" });
+        rest = () => reply({ type: "aside", text, tools: [] });
+        return;
+      }
+      rest?.();
+      rest = null;
       if (text) reply({ type: "aside", text, tools: [] });
       else reply({ type: "error", message: "no route" });
       return say({ type: "user", content: [...(text ? [notice] : []), { type: "text", text: m.content }], steer: true });

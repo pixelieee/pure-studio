@@ -96,8 +96,10 @@ export class AgentProcess {
     this.child.stdin!.write(line);
   }
 
+  /** The window may number a request itself, below zero, to know what comes before the reply; those lines go to it. */
   ask(message: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const req = this.nextReq++;
+    const own = message.req;
+    const req = typeof own === "number" && own < 0 ? own : this.nextReq++;
     return new Promise((resolve, reject) => {
       if (this.child.exitCode !== null && !this.early) return reject(new Error("stopped"));
       this.waiting.set(req, { resolve, reject });
@@ -115,7 +117,7 @@ export class AgentProcess {
   }
 
   private settle(line: AgentLine): boolean {
-    if (line.kind !== "reply" || line.req === undefined) return false;
+    if (line.kind !== "reply" || line.req === undefined || line.type === "aside_text") return false;
     const w = this.waiting.get(line.req);
     this.waiting.delete(line.req);
     if (line.type === "error") w?.reject(new Error(String(line.body.message ?? "failed")));

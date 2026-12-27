@@ -1,12 +1,14 @@
 // Messages sent while a task runs. The agent answers them at once, beside the task, and then gives them to the task.
-// Until the task takes one in it stands at the end of the conversation; then it is part of it, with its answer.
+// Until the task takes one in it stands below all that the task has said; then it is part of it, with its answer, at the same place.
 import type { Item, Thread } from "./thread.ts";
 
 export interface Aside {
   id: number;
   text: string;
-  /** The answer; null while it is on its way. */
+  pictures?: readonly string[];
+  /** The answer; null while it is on its way, and `saying` what there is of it by then. */
   reply: string | null;
+  saying?: string;
   /** The task stopped without it. */
   missed?: true;
   /** A side question: the task never gets it, and the agent will not know of it. */
@@ -23,12 +25,19 @@ export function wordsOf(content: string | { type: string; text?: string }[]): st
   return own.length || !content.length ? (own.find((b) => b.type === "text")?.text ?? "") : null;
 }
 
-export const asked = (t: Thread, id: number, text: string, side?: true): Thread => ({
+export const asked = (t: Thread, id: number, text: string, pictures: readonly string[] = [], side?: true): Thread => ({
   ...t,
-  asides: [...t.asides, { id, text, reply: null, ...(side && { side }) }],
+  asides: [...t.asides, { id, text, reply: null, ...(pictures.length && { pictures }), ...(side && { side }) }],
 });
 
 type Said = Extract<Item, { kind: "user" }>;
+
+/** More of the answer that is on its way. The whole one may have been here first. */
+export const saying = (t: Thread, id: number, delta: string): Thread => ({
+  ...t,
+  asides: t.asides.map((a) => (a.id === id && a.reply === null ? { ...a, saying: (a.saying ?? "") + delta } : a)),
+});
+
 const change = (t: Thread, id: number, reply: string | undefined): Thread => ({
   ...t,
   asides: t.asides.flatMap((a) => (a.id !== id ? [a] : reply === undefined ? [] : [{ ...a, reply }])),
@@ -66,6 +75,7 @@ export function putDown(t: Thread): Thread {
       kind: "user",
       id: t.next + i,
       text: a.text,
+      ...(a.pictures && { pictures: [...a.pictures] }),
       aside: a.id,
       reply: a.reply || undefined,
       ...(a.side ? { side: true } : { missed: true }),
@@ -75,11 +85,11 @@ export function putDown(t: Thread): Thread {
 }
 
 /** The task takes in a message: what stays with it, and the thread without it at the end. */
-export function takenIn(t: Thread, text: string): [Thread, Pick<Said, "aside" | "reply">] {
+export function takenIn(t: Thread, text: string): [Thread, Pick<Said, "aside" | "reply" | "saying">] {
   const aside = t.asides.find((a) => a.text === text && !a.missed && !a.side);
   if (!aside) return [t, {}];
   return [
     { ...t, asides: t.asides.filter((a) => a !== aside) },
-    { aside: aside.id, reply: aside.reply },
+    { aside: aside.id, reply: aside.reply, ...(aside.saying && { saying: aside.saying }) },
   ];
 }

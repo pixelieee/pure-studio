@@ -69,6 +69,51 @@
 .rise > .mine {
   animation: rise 0.26s var(--ease);
 }
+/* What stands at the end of a running task. While the conversation moves to its end it is at its place there already, and
+   what is said comes up from behind it. */
+.tray {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.tray:empty {
+  display: none;
+}
+[data-glides] .tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+/* The gap before it goes and comes with it. */
+.tray > .grow {
+  transition-property: height, opacity, margin-top;
+}
+.tray > .grow.leaving:not(:first-child) {
+  margin-top: -28px;
+}
+@starting-style {
+  .tray > .grow:not(:first-child) {
+    margin-top: -28px;
+  }
+}
+/* Said into a running task: it opens its room, and what it comes in above stays where it is. The gap before it is that of
+   the conversation (.column). */
+.put {
+  min-height: 0;
+  overflow: clip;
+  transition:
+    height var(--open) var(--ease),
+    margin-top var(--open) var(--ease),
+    opacity var(--open) var(--ease);
+}
+@starting-style {
+  .item.put {
+    height: 0;
+    margin-top: -28px;
+    opacity: 0;
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;

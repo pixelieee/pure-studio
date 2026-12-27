@@ -1,4 +1,4 @@
-// The answer the agent gives at once to a message sent while it works. It is set apart from the words of the task.
+// The answer the agent gives at once to a message sent while it works: words like all others, which only a side question sets apart.
 import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
@@ -7,23 +7,38 @@ import { Wanted } from "./fold.tsx";
 import { Unfolded } from "./follow.ts";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
+import { Thumbs } from "./thumbs.tsx";
 
-/** `text` is null while the answer is on its way. `missed`: the task stopped before it got the message. `side`: it never gets it. */
-export function Reply({ text, missed = false, side = false }: { text: string | null; missed?: boolean; side?: boolean }): ReactNode {
+/** `text` is null while nothing of the answer is there, `live`: more of it comes. `missed`: the task stopped before it got the message. `side`: it never gets it. */
+export function Reply({
+  text,
+  live = false,
+  missed = false,
+  side = false,
+}: {
+  text: string | null;
+  live?: boolean;
+  missed?: boolean;
+  side?: boolean;
+}): ReactNode {
   const { t } = useWords();
-  const title = side ? t("不计入对话") : missed ? undefined : t("即时回复，任务仍在进行");
+  if (side)
+    return (
+      <div className="reply" role="note" aria-label={t("顺便问")} title={t("不计入对话")}>
+        <Icon name="reply" size={15} />
+        {text === null ? <Beat label={t("思考中")} /> : <Prose text={text} live={live} />}
+      </div>
+    );
+  // Until it comes, the line of the task shows that the agent is there.
   return (
-    <div className="reply" role="note" aria-label={t(side ? "顺便问" : "即时回复")} title={title}>
-      <Icon name="reply" size={15} />
-      {text === null ? (
-        <Beat label={t("思考中")} />
-      ) : (
-        <div>
-          {text && <Prose text={text} />}
-          {missed && <p className="missed">{t("任务已停止，这条未执行")}</p>}
+    <>
+      {text && (
+        <div className="at-once" role="note" aria-label={t("即时回复")}>
+          <Prose text={text} live={live} />
         </div>
       )}
-    </div>
+      {missed && <p className="missed">{t("任务已停止，这条未执行")}</p>}
+    </>
   );
 }
 
@@ -74,8 +89,9 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
 /** The messages that the task has not taken in yet, each with its answer. */
 export const Asides = ({ asides }: { asides: readonly Aside[] }): ReactNode =>
   asides.map((a) => (
-    <div key={a.id} className="item">
-      <Mine text={a.text} side={a.side} />
-      <Reply text={a.reply} missed={a.missed} side={a.side} />
+    <div key={a.id} className="item live put">
+      {a.pictures && <Thumbs pictures={a.pictures} />}
+      {a.text && <Mine text={a.text} side={a.side} />}
+      <Reply text={a.reply ?? a.saying ?? null} live={a.reply === null} missed={a.missed} side={a.side} />
     </div>
   ));

@@ -538,7 +538,6 @@ const EN = {
   进行中: "In progress",
   已完成: "Done",
   即时回复: "Quick answer",
-  "即时回复，任务仍在进行": "A quick answer. The task goes on.",
   "任务已停止，这条未执行": "The task had stopped. This was not done.",
   无法启动: "Cannot start",
   正在打开: "Opening",

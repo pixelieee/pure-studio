@@ -9,8 +9,8 @@ import type { Todo } from "./todos.ts";
 
 const STATUS: Record<Todo["status"], Word> = { pending: "待办", active: "进行中", done: "已完成" };
 
-/** `last`: it is for the last message. Once the task goes on elsewhere, or all is done and the task has ended, only the line is left. */
-export function Plan({ todos, running, last }: { todos: readonly Todo[]; running: boolean; last: boolean }): ReactNode {
+/** `last`: it is for the last message. Once all is done, or another message came, and the task has ended, only the line is left. */
+export function Plan({ todos, running = false, last }: { todos: readonly Todo[]; running?: boolean; last: boolean }): ReactNode {
   const { t } = useWords();
   /** What the user chose. */
   const [wish, setWish] = useState<boolean | null>(null);
@@ -27,7 +27,7 @@ export function Plan({ todos, running, last }: { todos: readonly Todo[]; running
         <Icon name="next" size={14} />
       </button>
       <Motion on={open} kind="grow">
-        <ol className="boxed">
+        <ol>
           {todos.map((s, i) => {
             // Nothing is under way once the task has stopped.
             const status = s.status === "active" && !running ? "pending" : s.status;

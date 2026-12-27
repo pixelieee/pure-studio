@@ -152,7 +152,7 @@ test("a message that the stopped task never got says so, for good", async () => 
   await app.see(".now", "npm test");
   await app.type("late: 再写一个命令行版本");
   await app.key("Enter");
-  await app.see(".reply", "我会接着写");
+  await app.see(".at-once", "我会接着写");
   await app.see(".missed", "任务已停止，这条未执行");
   await app.type("which now");
   await app.key("Enter");
