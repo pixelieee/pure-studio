@@ -21,9 +21,17 @@ function keep(session: string, text: string): void {
 const written = ({ thread, draft }: Task): string =>
   [...thread.items.flatMap((i) => (i.kind === "user" && i.unsent ? [i.text] : [])), draft].filter((w) => w.trim()).join("\n\n");
 
+/** The agent has nothing of this task, not even its first message: no later window will know of it. */
+const never = ({ thread }: Task): boolean => {
+  const said = thread.items.filter((i) => i.kind === "user");
+  return said.length > 0 && said.every((i) => i.unsent);
+};
+
 const look = ({ tasks, draft }: State): void => {
-  keep("", draft);
-  for (const t of tasks) if (t.state?.session) keep(t.state.session, written(t));
+  const lost = tasks.filter(never);
+  // The words of those are for the new-task page.
+  keep("", [draft, ...lost.map(written)].filter((w) => w.trim()).join("\n\n"));
+  for (const t of tasks) if (t.state?.session) keep(t.state.session, lost.includes(t) ? "" : written(t));
 };
 
 /** From now on what is typed is kept. The state has the draft of the new-task page by then. */

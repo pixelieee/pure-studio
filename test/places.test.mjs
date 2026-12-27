@@ -59,14 +59,20 @@ test("two long names differ at their ends, and the ends stay", async () => {
   // Read aloud it is one word.
   await app.is("document.querySelector('nav .folder .middle :not([aria-hidden])').textContent", path.basename(web));
   assert.equal(await cutInside("nav .folder"), true);
-  // In the smallest window the project gives way, not the name of the task.
-  await app.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 480, deviceScaleFactor: 1, mobile: false });
-  try {
-    assert.equal(await cutInside(".crumb"), true);
-    const [project, task, last] = await app.run(
-      "['.crumb', 'header .title', 'header .changes'].map(s => document.querySelector(s).getBoundingClientRect()).map(({ width, right }) => ({ width, right }))",
+  // In a small window the project gives way, not the name of the task; in the smallest it stands in the sidebar only.
+  const size = (width) => app.call("Emulation.setDeviceMetricsOverride", { width, height: 480, deviceScaleFactor: 1, mobile: false });
+  const places = () =>
+    app.run(
+      "['.crumb', 'header .title .cut', 'header .changes'].map(s => document.querySelector(s).getBoundingClientRect()).map(({ width, right }) => ({ width, right }))",
     );
+  try {
+    await size(800);
+    assert.equal(await cutInside(".crumb"), true);
+    const [project, task] = await places();
     assert.ok(project.width > 80 && task.width > 80, `${project.width} and ${task.width}`);
+    await size(720);
+    const [gone, alone, last] = await places();
+    assert.ok(gone.width === 0 && alone.width > 120, `${gone.width} and ${alone.width}`);
     assert.ok(last.right <= 720 - 140, "the buttons of the system keep their room");
   } finally {
     await app.call("Emulation.clearDeviceMetricsOverride");

@@ -56,19 +56,23 @@ header .cut {
 }
 /* With the folder that tells it from another one it stays readable. */
 .crumb:has(.named) {
-  min-width: 104px;
+  flex: none;
   max-width: 160px;
 }
-/* What is left belongs to the task; its project is in the sidebar. A long name with its folder goes first. */
+.crumb:has(.named .middle) {
+  flex: 0 8 auto;
+  min-width: 116px;
+}
+/* What is left belongs to the task; its project is in the sidebar. A long name goes first. */
 @media (width < 780px) {
-  .crumb:has(.named .middle),
-  .crumb:has(.named .middle) + .thin {
+  .crumb:has(.middle),
+  .crumb:has(.middle) + .thin {
     display: none;
   }
 }
-@media (width < 640px) {
-  .crumb:has(.cut, .middle),
-  .crumb:has(.cut, .middle) + .thin {
+@media (width < 700px) {
+  .crumb:has(.cut),
+  .crumb:has(.cut) + .thin {
     display: none;
   }
 }

@@ -138,6 +138,7 @@ test("a pure that is gone is told once, and the message goes out when it is back
   const dead = path.join(one, "dead");
   const app = await openApp({ agent, settings: { projects: [one, two], lang: "zh" }, env: { FAKE_DEAD: dead } });
   const failures = "document.querySelectorAll('.failure').length";
+  const start = "localStorage.getItem('draft ')";
   try {
     await app.see(".pick", "fake-1");
     fs.writeFileSync(dead, "");
@@ -148,6 +149,8 @@ test("a pure that is gone is told once, and the message goes out when it is back
     await app.see(".remedies button", "重试");
     await app.is(failures, 1);
     await app.gone(".original");
+    // Nobody else knows of this task: should the window close now, the next new-task page has the words.
+    await app.is(start, "which one");
     await app.click(".remedies button", "重试");
     await app.see(".remedies button", "重试");
     await app.is(failures, 1);
@@ -156,6 +159,7 @@ test("a pure that is gone is told once, and the message goes out when it is back
     await app.see(".end");
     await app.is(failures, 0);
     await app.is("[...document.querySelectorAll('.mine')].map(e => e.innerText.trim())", ["which one"]);
+    await app.is(start, null);
   } finally {
     await app.close();
     for (const dir of [one, two]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

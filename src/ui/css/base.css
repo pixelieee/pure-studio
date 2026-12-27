@@ -100,7 +100,7 @@ pre,
   flex: none;
 }
 .named > .middle {
-  min-width: 72px;
+  min-width: 84px;
 }
 .named > .middle + small {
   flex: none;
