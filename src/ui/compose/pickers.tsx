@@ -198,8 +198,8 @@ export function ModelPicker({
       label={t(next ? "下一轮生效" : "模型")}
       text={
         <>
-          <span className="cut">{short(agent.model ?? "")}</span>
-          {agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
+          <span className="cut">{agent.model ? short(agent.model) : t("选择模型")}</span>
+          {agent.model && agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
           {next && <span className="level">{t("下一轮生效")}</span>}
         </>
       }

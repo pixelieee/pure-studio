@@ -75,6 +75,18 @@ test("a message the agent was gone too early to take in stays in the conversatio
   assert.equal(unsent(ended(apply(died, [ev(user("new"))]), "crash")), null);
 });
 
+test("a message that the agent refuses was never taken in: it stands before the reason, and can go out again", () => {
+  const no = apply(sent(run(user("first"), { type: "end", stopReason: "end_turn" }), "look"), [
+    { kind: "reply", type: "error", body: { message: "no provider is set up" } },
+  ]);
+  assert.deepEqual([no.queued, no.running], [[], false]);
+  assert.deepEqual(
+    no.items.slice(-2).map((i) => i.text ?? i.detail),
+    ["look", "no provider is set up"],
+  );
+  assert.equal(unsent(no).text, "look");
+});
+
 test("a message of pictures alone is not lost either", () => {
   const picture = "data:image/png;base64,AA";
   assert.deepEqual(unsent(ended(sent(EMPTY, "", [picture]), "crash")).pictures, [picture]);

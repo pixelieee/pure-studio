@@ -173,10 +173,12 @@ export function awake(task: Task): Promise<void> {
     // One that died before it took in the first message has saved nothing: the task begins again.
     const saved = task.thread.items.some((i) => i.kind === "user" && !i.unsent);
     if (s?.session && saved) await ask(task.id, { type: "open", id: s.session });
-    if (s?.provider && s.model) {
+    if (s) {
+      // Without a service it takes the one that is chosen now.
+      const chosen = s.provider && s.model ? { model: `${s.provider}/${s.model}`, effort: s.effort } : null;
       const swarm = s.swarm ? { swarm: true } : {}; // opening a conversation turned it off
-      const now = await ask(task.id, { type: "set", model: `${s.provider}/${s.model}`, effort: s.effort, mode: s.mode, ...swarm });
-      if (!saved) change(task.id, (t) => ({ ...t, state: sized(t.state, now) }));
+      const now = await ask(task.id, { type: "set", ...chosen, mode: s.mode, ...swarm });
+      if (!saved || !chosen) change(task.id, (t) => ({ ...t, state: sized(t.state, now) }));
     }
     change(task.id, (t) => ({ ...t, live: true }));
   };

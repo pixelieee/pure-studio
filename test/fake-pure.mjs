@@ -71,7 +71,7 @@ let key = "";
 if (keys && !fs.existsSync(keys)) Object.assign(state, { provider: null, model: null });
 else if (keys && fs.readFileSync(keys, "utf8") !== "later") Object.assign(state, { provider: "openai", model: "gpt" });
 // With FAKE_PROBLEM the service that was chosen can't be used, for that reason, until one is set up.
-const { FAKE_PROBLEM: problem } = process.env;
+const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
 let after; // what an answer goes on to
@@ -298,6 +298,7 @@ input.on("line", (line) => {
   const reply = (body) => out({ ...body, ...(m.req === undefined ? {} : { req: m.req }) });
   switch (m.type) {
     case "prompt":
+      if (state.problem) return reply({ type: "error", message: `no provider is set up: ${state.problem}` });
       return prompt(m.content, m.images);
     case "aside": {
       if (old) break;

@@ -309,6 +309,7 @@ const EN = {
   对话变长时新开任务: "A new task when the conversation is long",
   继续: "Continue",
   换用其他模型: "Another model",
+  选择模型: "Choose a model",
   "pure 意外退出": "pure ended unexpectedly",
   任务没能启动: "The task could not be started",
   "已告诉主 agent": "The main agent knows",

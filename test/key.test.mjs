@@ -121,7 +121,11 @@ test("a service that could not be saved says so, and shows as the one in use", a
 
 test("a chosen service that can't be used is no first run: the window stays, says so, and leads to the services", async () => {
   const why = 'the saved provider "corp" can\'t be used: CORP_KEY is not set';
-  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "light" }, env: { FAKE_PROBLEM: why } });
+  const own = await openApp({
+    agent,
+    settings: { projects: [project], lang: "zh", theme: "light" },
+    env: { FAKE_PROBLEM: why, FAKE_KEYS: path.join(project, "later") },
+  });
   try {
     await own.see(".begin .failure", "选中的模型服务无法使用");
     await own.gone(".welcome");
@@ -129,7 +133,13 @@ test("a chosen service that can't be used is no first run: the window stays, say
     await own.click(".begin .failure .words", "详情");
     await own.see(".begin .original", why);
     await own.is("new Set([...document.querySelectorAll('.unready :is(p, button)')].map((e) => getComputedStyle(e).color)).size", 1);
-    await own.click(".begin .remedies button", "模型服务");
+    await own.see(".bar .pick", "选择模型");
+    // What is sent all the same comes back as never taken in.
+    await own.type("look around");
+    await own.key("Enter");
+    await own.see(".view .failure", "选中的模型服务无法使用");
+    await own.gone(".waiting");
+    await own.click(".view .remedies button", "模型服务");
     await own.click(".service .plain", "添加");
     await own.see("input[name=key]");
     await own.run("document.querySelector('input[name=key]').select()");
@@ -137,6 +147,12 @@ test("a chosen service that can't be used is no first run: the window stays, say
     await own.click(".form .main");
     await own.gone(".form");
     await own.click("nav .row", "返回");
+    await own.click(".view .remedies button", "继续");
+    await own.see(".view .prose");
+    await own.gone(".view .failure");
+    await own.is("[...document.querySelectorAll('.view .mine')].length", 1);
+    await own.see(".bar .pick", "gpt");
+    await own.click("nav .row", "新任务");
     await own.see(".ideas");
     await own.gone(".begin .failure");
   } finally {

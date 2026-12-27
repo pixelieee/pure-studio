@@ -321,17 +321,22 @@ export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
   for (const l of lines) {
     if (l.kind === "event") next = onEvent(next, l.event, l.agent, l.time);
     else if (l.type === "error" && next.running && last(next)?.kind !== "note")
-      next = stop(add(next, { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }), 0);
+      next = stop(add(untaken(next), { kind: "note", tone: "bad", note: "failed", detail: String(l.body.message ?? "") }), 0);
   }
   return next;
 }
 
+/** What still waited stays in the conversation, as what the agent never got. */
+const untaken = (t: Thread): Thread =>
+  t.queued.reduce<Thread>(
+    (thread, { text, pictures }) => add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true }),
+    { ...t, queued: [] },
+  );
+
 /** The thread once its process is gone, or could not be started. `why` is empty when it was asked to stop. */
 export function ended(t: Thread, why: string, note: "ended" | "unstarted" = "ended"): Thread {
   const asides = t.asides.flatMap((a) => (!a.side ? [{ ...a, missed: true as const }] : a.reply === null ? [] : [a]));
-  const items = (thread: Thread, { text, pictures }: Waiting) =>
-    add(thread, { kind: "user", text, ...(pictures.length && { pictures: [...pictures] }), unsent: true });
-  const rest = t.queued.reduce(items, { ...t, queued: [], asides });
+  const rest = untaken({ ...t, asides });
   // Its end is told once, although both the process and the message that waited for it report it.
   const before = last(rest);
   if (before?.kind === "note" && (before.note === "ended" || before.note === "unstarted")) return stop(rest, 0);
