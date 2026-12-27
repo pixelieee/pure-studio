@@ -11,6 +11,7 @@ export function GoneNote({ gone, kind }: { gone: Gone | null; kind: "grow" | "fl
   const { t, lang } = useWords();
   const removed = useProjectName(gone?.kind === "project" ? gone.path : "");
   const said = (gone: Gone): string => {
+    if (gone.kind === "memory") return `${t(gone.removed ? "已移除" : "已记住")} · ${gone.text}`;
     if (gone.kind === "project") return `${t("已移除")} · ${removed}`;
     const [first, ...more] = gone.tasks;
     return `${t("已归档")}${more.length ? ` ${more.length + 1}${lang === "zh" ? " 个" : ""}` : ` · ${first?.title}`}`;

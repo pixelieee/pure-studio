@@ -310,11 +310,7 @@ function App(): ReactNode {
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">
-          {state.settings ? (
-            <SettingsNav page={state.settings} config={!!state.config} waiting={state.waiting} />
-          ) : (
-            <Sidebar state={state} />
-          )}
+          {state.settings ? <SettingsNav page={state.settings} state={state} /> : <Sidebar state={state} />}
         </Motion>
         {side && (
           <Edge

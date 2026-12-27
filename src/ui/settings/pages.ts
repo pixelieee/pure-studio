@@ -1,4 +1,5 @@
 // The table of the settings: the pages with their groups, and what can be searched for on each.
+import type { Config } from "../../shared/config.ts";
 import type { IconName } from "../parts/icons.tsx";
 import type { Page } from "../state/state.ts";
 import type { T, Word } from "../words.ts";
@@ -11,6 +12,8 @@ export interface PageEntry {
   rows: Word[];
   /** Only a pure that tells its settings can fill it. */
   config?: true;
+  /** Only a pure that remembers something. */
+  memory?: true;
   /** It differs from one project to the next. */
   byProject?: true;
 }
@@ -66,6 +69,7 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
     pages: [
       { id: "instructions", name: "指令文件", icon: "book", rows: [], config: true, byProject: true },
       { id: "skills", name: "技能", icon: "bolt", rows: [], config: true, byProject: true },
+      { id: "memory", name: "记忆", icon: "bookmark", rows: [], config: true, memory: true, byProject: true },
       { id: "servers", name: "MCP 服务器", icon: "plug", rows: [], config: true, byProject: true },
       { id: "hooks", name: "钩子", icon: "hook", rows: [], config: true, byProject: true },
     ],
@@ -98,15 +102,20 @@ const ALSO: Partial<Record<Word, string>> = {
   用量: "花费 费用 统计 token cost tokens stats",
   指令文件: "提示词 规则 记忆 agents.md claude.md prompt rules memory",
   技能: "skill",
+  记忆: "记住 偏好 memory remember preference",
   "MCP 服务器": "工具 连接器 插件 扩展 github mcp tools connector plugin extension",
   钩子: "自动运行 hook automation",
 };
 
 export const pageOf = (id: Page): PageEntry => PAGES.flatMap((g) => g.pages).find((p) => p.id === id)!;
 
-/** `config`: whether the agent tells its settings. */
-export const pagesFor = (config: boolean): typeof PAGES =>
-  PAGES.map((g) => ({ ...g, pages: g.pages.filter((p) => config || !p.config) })).filter((g) => g.pages.length);
+/** What the agent tells of its settings, null when it can't. */
+export type Told = Pick<Config, "memory"> | null;
+
+export const pagesFor = (config: Told): typeof PAGES =>
+  PAGES.map((g) => ({ ...g, pages: g.pages.filter((p) => (config || !p.config) && (config?.memory || !p.memory)) })).filter(
+    (g) => g.pages.length,
+  );
 
 /** A page, or a row of one. */
 export interface Setting {
@@ -135,7 +144,7 @@ export function fits(w: Word, typed: string, t: T): boolean {
 }
 
 /** What is meant by the text, in the order of the pages. */
-export function searched(text: string, config: boolean, t: T): Setting[] {
+export function searched(text: string, config: Told, t: T): Setting[] {
   const typed = text.trim().toLowerCase();
   const has = (w: Word) => fits(w, typed, t);
   return pagesFor(config).flatMap(({ pages }) =>

@@ -1,0 +1,81 @@
+// The part of the fake agent that remembers. As with pure, all processes share it: FAKE_MEMORY names the file that it is
+// in, and without one this pure is from before it.
+import fs from "node:fs";
+import path from "node:path";
+
+const { FAKE_MEMORY } = process.env;
+export const remembers = !!FAKE_MEMORY;
+const LIMIT = 4096;
+const day = () => new Date().toISOString().slice(0, 10);
+
+const read = () => ({ global: "", project: "", suggestions: [], last: 0, ...JSON.parse(fs.readFileSync(FAKE_MEMORY, "utf8")) });
+const write = (now) => fs.writeFileSync(FAKE_MEMORY, JSON.stringify(now));
+
+const reply = (more = {}) => {
+  const now = read();
+  return {
+    type: "memory",
+    off: !!now.off,
+    limit: LIMIT,
+    files: ["global", "project"].map((level) => {
+      const bytes = Buffer.byteLength(now[level]);
+      return { level, path: path.join(path.dirname(FAKE_MEMORY), `${level}.md`), text: now[level], bytes, given: Math.min(bytes, LIMIT) };
+    }),
+    suggestions: now.suggestions,
+    ...more,
+  };
+};
+
+function add(level, text) {
+  const now = read();
+  if (now[level].includes(`: ${text}\n`)) throw new Error(`nothing to save: ${level}.md says that already`);
+  const line = `- ${day()}: ${text}`;
+  if (Buffer.byteLength(`${now[level]}${line}\n`) > LIMIT) throw new Error(`not saved: ${level}.md is full. It has too much of it`);
+  write({ ...now, [level]: `${now[level]}${line}\n` });
+  return { added: { level, line } };
+}
+
+const REQUESTS = {
+  memory: () => ({}),
+  remember: ({ level = "project", text }) => add(level, text),
+  accept_memory({ id, level, text }) {
+    const one = read().suggestions.find((s) => s.id === id);
+    if (!one) throw new Error(`no suggestion ${id} waits`);
+    if (read()[level ?? one.level].includes(`: ${text ?? one.text}\n`)) {
+      REQUESTS.drop_memory({ id });
+      throw new Error(`memory says that already, so suggestion ${id} no longer waits`);
+    }
+    const added = add(level ?? one.level, text ?? one.text);
+    REQUESTS.drop_memory({ id });
+    return added;
+  },
+  drop_memory({ id }) {
+    const now = read();
+    write({ ...now, suggestions: now.suggestions.filter((s) => s.id !== id) });
+    return {};
+  },
+  forget({ level, line }) {
+    const now = read();
+    const lines = now[level].split("\n");
+    const at = lines.lastIndexOf(line);
+    if (at < 0) throw new Error(`nothing to take back: ${level}.md has no such line any more`);
+    write({ ...now, [level]: lines.toSpliced(at, 1).join("\n") });
+    // With "plain" in the file it is a pure that can't put a line back.
+    return now.plain ? {} : { removed: { level, line, at } };
+  },
+  restore_memory({ level, line, at }) {
+    const now = read();
+    write({ ...now, [level]: now[level].split("\n").toSpliced(at, 0, line).join("\n") });
+    return { added: { level, line } };
+  },
+};
+
+/** The reply to a request about it, or undefined when it is about something else. */
+export function aboutMemory(m) {
+  if (!remembers || !Object.hasOwn(REQUESTS, m.type)) return undefined;
+  try {
+    return reply(REQUESTS[m.type](m));
+  } catch (e) {
+    return { type: "error", message: e.message };
+  }
+}

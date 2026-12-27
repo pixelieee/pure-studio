@@ -19,6 +19,8 @@ export interface Config {
   repeatGuard: Setting<unknown>;
   protectedPaths: Setting<string[]>;
   "swarm.workers": Setting<number>;
+  /** Absent in a pure that remembers nothing. */
+  memory?: Setting<boolean>;
 }
 
 /** New values by name; null goes back to the default. */
@@ -60,6 +62,32 @@ export interface OwnInstructions {
   text: string;
   /** The text as it was read, sent back with a change; null while there is no file. */
   version: string | null;
+}
+
+/** Whom something is remembered for: every project, or one. */
+export type Level = "global" | "project";
+
+/** Something the agent would remember, and asks the user about first. */
+export interface Suggestion {
+  id: number;
+  level: Level;
+  text: string;
+  /** What the conversation had read by then that is neither the user's nor the project's: "example.com", "mcp:docs". */
+  outside: string[];
+}
+
+/** What every conversation begins with: the lines kept for all projects and those for this one. */
+export interface Memory {
+  /** The user has turned it off: no conversation gets any of it. */
+  off: boolean;
+  /** The most of a file that a conversation gets, in bytes. */
+  limit: number;
+  files: { level: Level; path: string; text: string; bytes: number; problem?: string }[];
+  suggestions: Suggestion[];
+  /** The line that was just written, as it stands in the file. */
+  added?: { level: Level; line: string };
+  /** The line that was just taken out, and which of the file's it was. */
+  removed?: { level: Level; line: string; at: number };
 }
 
 export interface Hook {

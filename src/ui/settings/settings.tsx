@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { Menu } from "../parts/menu.tsx";
 import { ProjectEntries } from "../side/project-entries.tsx";
 import { ProjectName } from "../side/project-name.tsx";
+import { loadMemory } from "../state/memory.ts";
 import { aim, loadConfig, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
@@ -14,6 +15,7 @@ import { Archived } from "./archived.tsx";
 import { Context, Guarded } from "./config.tsx";
 import { Hooks } from "./extensions/hooks.tsx";
 import { InstructionFiles } from "./extensions/instructions.tsx";
+import { MemoryPage } from "./extensions/memory.tsx";
 import { Servers } from "./extensions/servers.tsx";
 import { Skills } from "./extensions/skills.tsx";
 import { General } from "./general.tsx";
@@ -70,6 +72,13 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
   const project = state.project ?? "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: another project may set it otherwise
   useEffect(() => void loadConfig(), [project]);
+  const remembers = !!config?.memory;
+  const reads = page === "memory";
+  // For the count beside its name, and again for who looks: a task may have suggested more meanwhile.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the page is opened
+  useEffect(() => {
+    if (remembers && project) void loadMemory(project);
+  }, [remembers, project, reads]);
   const { name, byProject } = pageOf(page);
   const box = useRef<HTMLDivElement>(null);
   // Lead to the row that was searched for. Some rows are there only once the agent has answered.
@@ -103,6 +112,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
       {page === "usage" && <UsagePage state={state} />}
       {page === "instructions" && <InstructionFiles project={project} />}
       {page === "skills" && <Skills project={project} />}
+      {page === "memory" && remembers && <MemoryPage project={project} memory={state.memory[project]} />}
       {page === "servers" && <Servers project={project} />}
       {page === "hooks" && <Hooks project={project} />}
     </div>

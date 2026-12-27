@@ -71,7 +71,7 @@ function commands(state: State, t: T, text: string): Hit[] {
       : []),
     one(t("打开文件夹"), "folder", () => void addProject()),
     // All of them only for who looks for one.
-    ...pagesFor(!!state.config).flatMap(({ pages }) =>
+    ...pagesFor(state.config).flatMap(({ pages }) =>
       pages.flatMap((p) => [
         ...(text || ["general", "models", "keys"].includes(p.id)
           ? [one(t(p.name), p.icon, () => openSettings(p.id), t("设置"), isMeant(p.name))]

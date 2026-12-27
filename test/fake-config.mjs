@@ -1,4 +1,6 @@
 // The part of the fake agent that is about its settings and extensions: answers as `pure --rpc` gives them.
+import { remembers } from "./fake-memory.mjs";
+
 const config = {
   provider: { value: "fake", source: "user", user: "fake" },
   model: { value: "fake-1", source: "user", user: "fake-1" },
@@ -7,6 +9,7 @@ const config = {
   repeatGuard: { value: { stopAt: 13 }, source: "default" },
   protectedPaths: { value: [], source: "default" },
   "swarm.workers": { value: 6, source: "environment", variable: "FAKE_WORKERS", user: 4 },
+  ...(remembers && { memory: { value: true, source: "default" } }),
 };
 const DEFAULTS = structuredClone(config);
 const home = "C:/home/.pure";

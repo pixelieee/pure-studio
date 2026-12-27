@@ -5,6 +5,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
+import { aboutMemory } from "./fake-memory.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
@@ -549,7 +550,7 @@ input.on("line", (line) => {
       });
     }
   }
-  const said = !old && aboutConfig(m, process.cwd());
+  const said = !old && (aboutMemory(m) ?? aboutConfig(m, process.cwd()));
   if (said) return reply(said);
   return reply({ type: "error", message: `unknown type: ${m.type}` });
 });

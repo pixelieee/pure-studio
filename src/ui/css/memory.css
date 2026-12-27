@@ -1,0 +1,94 @@
+/* What the agent remembers: the lines in the settings, and what it would add. */
+.setting.remembered {
+  min-height: 42px;
+}
+.remembered .said {
+  overflow-wrap: anywhere;
+}
+.remembered input {
+  height: 42px;
+  padding: 0;
+}
+.remembered > .hint {
+  padding: 0 0 0 12px;
+}
+.remembered .round {
+  width: 28px;
+  height: 28px;
+  margin-right: -7px;
+  opacity: 0;
+}
+.remembered:hover .round,
+.remembered .round:focus-visible {
+  opacity: 1;
+}
+.remembered .yes,
+.suggested > .right > button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.remembered .yes,
+.suggested > .right {
+  margin-right: -8px;
+}
+.remembered .yes,
+.suggested > .right > .yes {
+  color: var(--ink);
+}
+.remembered .yes:hover,
+.suggested > .right > button:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.suggested {
+  padding: 7px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 16px;
+}
+.suggested + .suggested {
+  border-top: 1px solid var(--soft);
+}
+.suggested > .icon {
+  margin: 6px -8px 0 0;
+  color: var(--ink3);
+}
+.suggested > p {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.suggested small {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink3);
+}
+.suggested small.bad {
+  color: var(--bad);
+}
+.suggested > .right {
+  flex: none;
+  margin-left: auto;
+  gap: 4px;
+}
+.suggested .menu {
+  width: 168px;
+  position-area: bottom span-left;
+  position-try-fallbacks: top span-left;
+  transform-origin: top right;
+}
+/* Beside the title of a list; the line of the title stays as high as without it. */
+.kept .round {
+  margin: -5px 2px -5px 4px;
+}
+.kept .hint {
+  font-weight: var(--weight);
+}
+.wait.calm {
+  color: var(--ink3);
+}

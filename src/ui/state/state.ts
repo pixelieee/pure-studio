@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
-import type { Config } from "../../shared/config.ts";
+import type { Config, Memory } from "../../shared/config.ts";
 import type { AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
 import { ALONE, type Swarm } from "../crew/swarm.ts";
@@ -100,6 +100,7 @@ export type Page =
   | "usage"
   | "instructions"
   | "skills"
+  | "memory"
   | "servers"
   | "hooks";
 
@@ -119,7 +120,9 @@ export interface After {
 /** What was put away a moment ago. `at`: where the project stood; `saved`: its tasks, as last read. */
 export type Gone =
   | { kind: "tasks"; tasks: { session: string; title: string }[] }
-  | { kind: "project"; path: string; at: number; folded: boolean; saved: SessionMeta[] | undefined };
+  | { kind: "project"; path: string; at: number; folded: boolean; saved: SessionMeta[] | undefined }
+  /** A line that was remembered, or `removed` from what is. `back`: what to ask pure for to undo it. */
+  | { kind: "memory"; project: string; text: string; removed: boolean; back: Record<string, unknown> };
 
 export interface State {
   boot: Boot | null;
@@ -176,6 +179,8 @@ export interface State {
   gone: Gone | null;
   /** The skills of one place (see `placeOf`), as last read. */
   skills: { of: string; list: SkillEntry[] } | null;
+  /** What pure remembers, by project, as last read. */
+  memory: Record<string, Memory>;
   /** This pure can summarize a conversation when it is asked to. */
   packs: boolean;
   /** What came with the project and waits for the user to approve it. */
@@ -213,6 +218,7 @@ export let state: State = {
   trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
   gone: null,
   skills: null,
+  memory: {},
   packs: false,
   waiting: { servers: 0, hooks: 0 },
   after: null,

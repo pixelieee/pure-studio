@@ -2,14 +2,18 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
+import { GoneNote } from "../side/gone.tsx";
 import type { Page, State } from "../state/state.ts";
 import { leaveSettings, openSettings } from "../state/view.ts";
 import { pagesFor, searched } from "./pages.ts";
 
-export function SettingsNav({ page, config, waiting }: { page: Page; config: boolean; waiting: State["waiting"] }): ReactNode {
+export function SettingsNav({ page, state }: { page: Page; state: State }): ReactNode {
   const { t } = useWords();
-  /** How much on a page waits for approval. */
-  const count = (id: Page): number => (id === "servers" || id === "hooks" ? waiting[id] : 0);
+  const { config, waiting, gone } = state;
+  /** What the agent would remember, and asks about. */
+  const asks = state.memory[state.project ?? ""]?.suggestions.length ?? 0;
+  /** How much on a page waits for the user. */
+  const count = (id: Page): number => (id === "servers" || id === "hooks" ? waiting[id] : id === "memory" ? asks : 0);
   const [text, setText] = useState("");
   const hits = text.trim() ? searched(text, config, t) : null;
   return (
@@ -57,7 +61,7 @@ export function SettingsNav({ page, config, waiting }: { page: Page; config: boo
                   {t(name)}
                   <span className="fill" />
                   {count(id) > 0 && (
-                    <span className="wait" title={t("待批准")}>
+                    <span className={id === "memory" ? "wait calm" : "wait"} title={t(id === "memory" ? "待确认" : "待批准")}>
                       {count(id)}
                     </span>
                   )}
@@ -67,6 +71,7 @@ export function SettingsNav({ page, config, waiting }: { page: Page; config: boo
           ))}
         </div>
       )}
+      <GoneNote gone={gone} kind="grow" />
     </nav>
   );
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { searched } from "../src/ui/settings/pages.ts";
 import { translator } from "../src/ui/words.ts";
 
-const found = (text, lang = "zh") => searched(text, true, translator(lang)).map(({ page, row }) => row ?? page.name);
+const found = (text, lang = "zh") => searched(text, { memory: {} }, translator(lang)).map(({ page, row }) => row ?? page.name);
 
 test("a setting is found by its name, by the choices in it, and by what other apps call it, in both languages", () => {
   assert.deepEqual(found("主题"), ["主题"]);
@@ -14,6 +14,8 @@ test("a setting is found by its name, by the choices in it, and by what other ap
     ["API Key", "模型服务"],
     ["key", "模型服务"],
     ["提示词", "指令文件"],
+    ["memory", "记忆"],
+    ["偏好", "记忆"],
     ["cookie", "网页数据"],
     // As people say it, with a word that goes with any setting.
     ["dark mode", "主题"],

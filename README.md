@@ -42,12 +42,13 @@ Inside `src/ui`:
 
 | Folder | Holds |
 |---|---|
-| `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news` |
+| `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news`; `memory` beside them |
 | `talk` | The conversation. `thread.ts` builds it from the agent's lines |
 | `compose` | The message box: files, commands, model, mode, context |
 | `side`, `pane` | The sidebar; the pane on the right with files, terminals and web pages |
 | `review` | The changes: comments, undo, commit |
 | `crew` | The workers of a swarm and their picture |
+| `memory` | What pure remembers, and what the agent would add to it: that is written down only on a click |
 | `overview` | One card with what a task stands on, made and still runs |
 | `start`, `settings` | The new-task page with its water; the settings pages |
 | `code` | Code in colour |

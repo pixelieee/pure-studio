@@ -30,7 +30,9 @@ export async function warm(project: string): Promise<void> {
   const mine: Ready = { id, project, started, first: started.then(() => beginning(id)).catch(() => null) };
   spare = mine;
   if (old) void window.studio.stop(old.id);
-  set({ fresh: null });
+  // What was remembered in another project can't be undone from this one.
+  const { gone } = state;
+  set({ fresh: null, ...(gone?.kind === "memory" && gone.project !== project && { gone: null }) });
   try {
     await mine.started;
   } catch {
