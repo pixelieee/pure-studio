@@ -30,7 +30,7 @@ function useDeed(deed: Deed | undefined): { title: string; what: string; rest: [
   const it = exactLine(elementOf(deed, t));
   const titles: Partial<Record<Deed["tool"], string>> = {
     browser_open: t("允许打开这个网页吗？"),
-    browser_click: zh ? `允许点击${it}吗？` : `Click ${it}?`,
+    browser_click: deed.spot ? t("允许在画面上点击吗？") : zh ? `允许点击${it}吗？` : `Click ${it}?`,
     browser_type: zh ? `允许填写${it}吗？` : `Type into ${it}?`,
     browser_press: zh ? `允许按下 ${exactLine(text)} 吗？` : `Press ${exactLine(text)}?`,
   };

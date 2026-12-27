@@ -7,7 +7,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { Access } from "../src/main/browser/access.ts";
 import { ToolServer } from "../src/main/browser/server.ts";
-import { TOOLS } from "../src/main/browser/tools.ts";
+import { TOOLS } from "../src/main/browser/tool-list.ts";
 import { clientOf } from "./mcp-client.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "access-"));

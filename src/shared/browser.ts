@@ -25,3 +25,6 @@ export function pageTool(tool: string): PageTool | null {
 
 /** The first line of a result: the address of the page that it is about. Written by the main process, never by a page. */
 export const AT = "page: ";
+/** Lines below it: the refs that are in a frame of another site, and such a site that has the keyboard. */
+export const FRAME = "frame of ";
+export const KEYS = "keyboard in a frame of ";

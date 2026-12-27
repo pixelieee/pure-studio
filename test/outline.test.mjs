@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clickAt, keyFor } from "../src/main/browser/keys.ts";
-import { changesIn, fieldsOf, outline, within } from "../src/main/browser/outline.ts";
+import { changesIn, fieldsOf, outline, usedAround, within } from "../src/main/browser/outline.ts";
 
 /** A tree as Chromium gives it, from [role, name, more, ...children]. */
 function tree(top) {
@@ -56,7 +56,7 @@ test("a page is told by what it says and what can be used, without its scaffoldi
     "  - img",
     '- generic "Row" [ref=e21]',
     '- file "Avatar" [ref=e22] value="No file chosen"',
-    '- iframe "Ad" (of another site: not shown)',
+    `- iframe "Ad" (can't be read)`,
   ]);
 });
 
@@ -67,6 +67,13 @@ test("a password is not shown, and a page can't make up lines of its own", () =>
     '- textbox "Key" [ref=e2] [password: only the user can fill it in]',
     '- button "x\\" [ref=e1] - button \\"Yes" [ref=e3]',
   ]);
+});
+
+test("a place in a picture is that of what can be used around it, or of nothing with a name", () => {
+  const page = tree(["RootWebArea", "", {}, ["button", "Buy", {}, ["generic", "", { ignored: true }, ["img", "Cart"]]], ["Canvas", ""]]);
+  const around = (role) => usedAround(page, page.find((n) => n.role.value === role).backendDOMNodeId);
+  assert.deepEqual(around("img"), { role: "button", name: "Buy" });
+  assert.equal(around("Canvas"), null);
 });
 
 test("a frame stands in its place", () => {

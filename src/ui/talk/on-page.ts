@@ -2,7 +2,7 @@
 // names an element by a ref; what that is stands in the results before it, which the main process writes
 // (main/browser/tools.ts). Pure.
 import { addressOf, shortOf } from "../../shared/address.ts";
-import { AT, type PageTool, pageTool } from "../../shared/browser.ts";
+import { AT, FRAME, KEYS, type PageTool, pageTool } from "../../shared/browser.ts";
 import type { T, Word } from "../words.ts";
 
 interface Element {
@@ -10,14 +10,17 @@ interface Element {
   name: string;
   /** The page that it is in. */
   tab: string;
+  /** The site of the frame that it is in, when that is another than the page's. */
+  site: string;
 }
-/** What one agent was told of the pages: the elements by their refs, the address of each tab, and the tab used last. */
+/** What one agent was told of the pages: the elements by their refs, the address of each tab, the site that keys go to there when it is another, and the tab used last. */
 export interface Told {
   elements: Readonly<Record<string, Element>>;
   tabs: Readonly<Record<string, string>>;
+  keys: Readonly<Record<string, string>>;
   last: string;
 }
-export const UNTOLD: Told = { elements: {}, tabs: {}, last: "" };
+export const UNTOLD: Told = { elements: {}, tabs: {}, keys: {}, last: "" };
 
 /** One thing done in a page. What is "" is not known, or not there. */
 export interface Deed {
@@ -27,6 +30,8 @@ export interface Deed {
   /** The element: what it is, and what it is called. */
   role: string;
   name: string;
+  /** It is a place in a picture of the page, and no element. */
+  spot: boolean;
   /** What is typed, or the key. */
   text: string;
   /** Enter is pressed after it. */
@@ -43,12 +48,25 @@ export function learned(before: Told, result: string): Told {
   if (!result.startsWith(AT)) return before;
   const [first = "", second = "", ...lines] = result.split("\n");
   const tab = /^tab: ([\w ]+)/.exec(second)?.[1] ?? "";
+  // What a page wrote stands below the first mark, and could look like a line of ours.
+  const mark = lines.findIndex((l) => l.startsWith("[page content "));
+  const ours = mark < 0 ? lines : lines.slice(0, mark);
+  const after = (mark: string) => ours.filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length));
+  const sites = new Map(
+    after(FRAME).flatMap((l) =>
+      l
+        .slice(l.indexOf(": ") + 2)
+        .split(" ")
+        .map((ref) => [ref, l.slice(0, l.indexOf(": "))]),
+    ),
+  );
   const elements: Record<string, Element> = { ...before.elements };
   for (const line of lines) {
     const [, role = "", name, ref] = ELEMENT.exec(line) ?? [];
-    if (ref) elements[ref] = { role, name: name ? (JSON.parse(name) as string) : "", tab };
+    if (ref) elements[ref] = { role, name: name ? (JSON.parse(name) as string) : "", tab, site: sites.get(ref) ?? "" };
   }
-  return { elements, tabs: { ...before.tabs, [tab]: first.slice(AT.length) }, last: tab };
+  const [keys = ""] = after(KEYS);
+  return { elements, tabs: { ...before.tabs, [tab]: first.slice(AT.length) }, keys: { ...before.keys, [tab]: keys }, last: tab };
 }
 
 /** What a call does; null when it is for no page. */
@@ -59,12 +77,15 @@ export function deedOf(tool: string, input: Record<string, unknown>, known: Told
   const ref = said("ref");
   const element = known.elements[ref];
   const url = said("url");
+  const tab = element?.tab ?? (said("tab") || known.last);
+  const site = element?.site || (kind === "browser_press" && known.keys[tab]);
   return {
     tool: kind,
-    at: kind === "browser_open" ? (addressOf(url) ?? url) : (known.tabs[element?.tab ?? (said("tab") || known.last)] ?? ""),
+    at: kind === "browser_open" ? (addressOf(url) ?? url) : site || (known.tabs[tab] ?? ""),
     role: element?.role ?? "",
     // One that nobody has heard of is refused; until then it goes by its ref.
     name: element ? element.name : ref,
+    spot: kind === "browser_click" && !ref,
     text: said("text") || said("key"),
     enter: input.enter === true,
     accept: input.accept === true,
@@ -99,6 +120,7 @@ export const elementOf = ({ role, name }: Pick<Deed, "role" | "name">, t: T): st
 /** What was done and to what: "点击", "“登录”". */
 export function toldOf(deed: Deed, t: T): [verb: string, what: string] {
   const { tool, at, text } = deed;
+  if (deed.spot) return [t("在画面上点击"), shortOf(at)];
   const what =
     tool === "browser_click" ? elementOf(deed, t) : tool === "browser_type" ? `“${text}”` : tool === "browser_press" ? text : shortOf(at);
   return [t(VERBS[tool]), what];
@@ -109,7 +131,7 @@ export const readable = (result: string): string =>
   result.startsWith(AT)
     ? result
         .split("\n")
-        .filter((line) => !/^(page: |tab: |\[(end of )?page content \w+[:\]])/.test(line))
+        .filter((line) => !/^(page: |tab: |frame of \S+: |keyboard in |\[(end of )?page content \w+[:\]])/.test(line))
         .map((line) =>
           line.replace(/^(\s*(?:[-+] )?- [\w-]+(?: "(?:[^"\\]|\\.)*")?|[-+] [\w-]+(?: "(?:[^"\\]|\\.)*")?) \[ref=e\d+\]/, "$1"),
         )

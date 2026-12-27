@@ -30,7 +30,7 @@ export interface OutlineOptions {
   refFor(node: number, what: Named): string;
   /** Fields whose value is the user's secret. */
   secret(node: number): boolean;
-  /** The lines of the frame that an <iframe> holds, by its node. One that is not there is of another site. */
+  /** The lines of the frame that an <iframe> holds, by its node. One that is not there could not be read. */
   frames: ReadonlyMap<number, string[]>;
 }
 
@@ -71,6 +71,14 @@ const prop = (node: AXNode, name: string): unknown => node.properties?.find((p) 
 
 /** What a node is and is called, as the outline has it. */
 export const namedOf = (node: AXNode): Named => ({ role: roleOf(node), name: clip(oneLine(node.name?.value), 120) });
+
+/** What can be used of what a node is, or is in, by its own nodes and those above; null when it is none and has no ref. */
+export function usedAround(nodes: readonly AXNode[], node: number): Named | null {
+  const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+  let now = nodes.find((n) => n.backendDOMNodeId === node);
+  while (now && (now.ignored || !USED.has(roleOf(now)))) now = byId.get(now.parentId ?? "");
+  return now ? namedOf(now) : null;
+}
 
 /** The nodes of a tree that hold what somebody wrote. */
 export const fieldsOf = (nodes: readonly AXNode[]): number[] =>
@@ -143,7 +151,7 @@ export function outline(nodes: readonly AXNode[], o: OutlineOptions): string[] {
       parts.push(`options=${JSON.stringify(names.slice(0, CHOICES))}${more > 0 ? ` (${more} more)` : ""}`);
     }
     const frame = role === "Iframe" ? o.frames.get(at ?? -1) : undefined;
-    if (role === "Iframe" && !frame) parts.push("(of another site: not shown)");
+    if (role === "Iframe" && !frame) parts.push("(can't be read)");
     emit(depth, parts.join(" "));
     // What is in a field is its value.
     if (menu || FIELDS.has(role) || DATES.has(role)) return;
