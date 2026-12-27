@@ -74,7 +74,7 @@ export function Questions({ task, ask }: { task: Task; ask: Extract<Ask, { kind:
   };
   return (
     <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
-      <div className="title">
+      <div className="asking">
         <h2>{q.question}</h2>
         {many && <span className="who">{t("可多选")}</span>}
         {from(ask.agent) && <span className="who">{from(ask.agent)}</span>}

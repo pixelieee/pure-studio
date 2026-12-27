@@ -57,7 +57,7 @@ export const Said = memo(function Said({
               <span className="more" />
             )}
           </div>
-          <div ref={words} className={`words${open ? "" : long ? " short long" : " short"}${m.failed ? " bad" : ""}`}>
+          <div ref={words} className={`words${open ? "" : long ? " capped long" : " capped"}${m.failed ? " bad" : ""}`}>
             <Prose text={open ? m.text : short} />
           </div>
         </div>

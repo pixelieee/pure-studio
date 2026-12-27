@@ -69,7 +69,7 @@
     var(--lift);
   font: var(--weight) 14px / 22px var(--text);
 }
-.comment.writing {
+.comment.drafting {
   box-shadow:
     0 0 0 1px var(--line),
     var(--float);

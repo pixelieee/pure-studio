@@ -66,7 +66,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   };
   return (
     <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
-      <div className="title">
+      <div className="asking">
         <span className="badge">
           <Icon name={ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"} />
         </span>

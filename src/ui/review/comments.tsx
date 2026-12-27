@@ -39,7 +39,7 @@ function Comment({ note, task }: { note: Note; task: string }): ReactNode {
   return (
     <Motion on={on && !note.leaving} kind="grow" gone={drop}>
       {open ? (
-        <div className="comment writing">
+        <div className="comment drafting">
           <textarea
             ref={(box) => {
               // Behind the last word, not before the first.

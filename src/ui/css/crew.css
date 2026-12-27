@@ -363,11 +363,11 @@
   line-height: 20px;
   gap: 6px;
 }
-.short {
+.capped {
   max-height: 84px;
   overflow: hidden;
 }
-.short.long {
+.capped.long {
   mask-image: linear-gradient(#000 50%, transparent);
 }
 .words {
