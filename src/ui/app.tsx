@@ -28,6 +28,7 @@ import { Edge } from "./parts/edge.tsx";
 import { Fence } from "./parts/fence.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
+import { useOver } from "./parts/over.ts";
 import { Count, total } from "./review/count.tsx";
 import { SettingsBox } from "./settings/box.tsx";
 import { Welcome } from "./settings/welcome.tsx";
@@ -332,6 +333,7 @@ function App(): ReactNode {
   }, []);
   const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
   useEffect(() => window.studio.keepAwake(awake), [awake]);
+  useOver(state.slim && state.aside);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;

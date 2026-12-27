@@ -4,6 +4,7 @@ import { useWords } from "../context.ts";
 import { copyText } from "./copy.ts";
 import { Icon } from "./icons.tsx";
 import { Motion } from "./motion.tsx";
+import { useOver } from "./over.ts";
 
 const TIME = 1800;
 type Said = "" | "done" | "refused";
@@ -32,6 +33,7 @@ const watch = (l: () => void) => {
 export function CopiedNote(): ReactNode {
   const { t } = useWords();
   const now = useSyncExternalStore(watch, () => said);
+  useOver(!!now);
   return (
     <div className="copied" role="status">
       <Motion on={!!now} kind="float">

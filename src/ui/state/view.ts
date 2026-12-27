@@ -362,8 +362,12 @@ export async function stopWorker(task: string, name: string): Promise<void> {
 
 /** Where there is no room beside the conversation, the sidebar comes over it, and what the user has chosen stays as it is. */
 export function toggleSide(): void {
-  if (state.slim) set({ aside: !state.aside });
-  else save({ sideOpen: !state.boot?.settings.sideOpen });
+  if (state.slim) {
+    set({ aside: !state.aside });
+    // The keyboard goes with it, and back to the message.
+    const to = state.aside ? ".slim nav [aria-current], .slim nav button" : "#message";
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(to)?.focus());
+  } else save({ sideOpen: !state.boot?.settings.sideOpen });
 }
 
 /** A window narrower than this, in px, has room for the conversation only. */
@@ -392,7 +396,7 @@ export function go(way: "back" | "forward"): void {
 }
 
 /** `row`: the one to lead to. */
-export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row });
+export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row, aside: false });
 
 /** The row that was searched for is on screen. */
 export const sought = (): void => set({ sought: "" });

@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
 import { Motion } from "../parts/motion.tsx";
+import { useOver } from "../parts/over.ts";
 import type { Gone } from "../state/state.ts";
 import { takeBack } from "../state/undo.ts";
 import { useProjectName } from "./project-name.tsx";
 
 export function GoneNote({ gone, kind }: { gone: Gone | null; kind: "grow" | "float" }): ReactNode {
   const { t, lang } = useWords();
+  useOver(!!gone);
   const removed = useProjectName(gone?.kind === "project" ? gone.path : "");
   const said = (gone: Gone): string => {
     if (gone.kind === "memory") return `${t(gone.removed ? "已移除" : "已记住")} · ${gone.text}`;

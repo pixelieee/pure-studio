@@ -17,6 +17,7 @@ import type { PageFailure, PageNow } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
 import { Icon } from "../parts/icons.tsx";
+import { ALL_OVER, PART_OVER } from "../parts/over.ts";
 import { usePart } from "../state/state.ts";
 import { tabInFront } from "../state/view.ts";
 import { begin, isNew, pick, sendPicture, unsay, visit } from "../state/web.ts";
@@ -256,10 +257,8 @@ function usePlace(box: RefObject<HTMLDivElement | null>, id: string, shown: bool
     });
     const look = async () => {
       const at = here.getBoundingClientRect();
-      // Behind a dialog all of the window is in the shade.
-      const over = [...document.querySelectorAll(":popover-open, dialog[open]")].some(
-        (o) => o.matches("dialog") || meets(o.getBoundingClientRect(), at),
-      );
+      const over =
+        !!document.querySelector(ALL_OVER) || [...document.querySelectorAll(PART_OVER)].some((o) => meets(o.getBoundingClientRect(), at));
       if (over === covered.current) return;
       covered.current = over;
       gone.disconnect();

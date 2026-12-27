@@ -1,6 +1,7 @@
 // A narrow window: the conversation keeps its room, and the sidebar comes over it when it is called.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
@@ -9,7 +10,7 @@ import { openApp } from "./window.mjs";
 let app;
 before(async () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "studio-slim-"));
-  app = await openApp({ agent: path.resolve("test/fake-pure.mjs"), settings: { projects: [project], lang: "zh" } });
+  app = await openApp({ inspect: true, agent: path.resolve("test/fake-pure.mjs"), settings: { projects: [project], lang: "zh" } });
   await app.see("nav", "新任务");
 });
 after(() => app.close());
@@ -61,4 +62,33 @@ test("the narrowest window has everything in it, and the settings show their pag
   assert.deepEqual(await app.run(outside), []);
   await app.key("Escape");
   await app.gone(".prefs");
+});
+
+test("the sidebar lies over a web page too, which the system draws above the window, and has the keyboard", async () => {
+  await app.key("Escape");
+  await size(560);
+  await app.key("t", 2);
+  await app.is("document.activeElement.className", "address");
+  const server = http.createServer((_, a) => a.setHeader("content-type", "text/html").end("<title>Page</title>Hello"));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    await app.call("Input.insertText", { text: `localhost:${server.address().port}/` });
+    await app.key("Enter");
+    await app.see(".tab", "Page");
+    const seen = () =>
+      app.main(
+        "require('electron').BrowserWindow.getAllWindows()[0].contentView.children.filter((v) => v.webContents?.getURL().startsWith('http://localhost') && v.getVisible()).length",
+      );
+    await app.until("the page to be seen", async () => (await seen()) === 1);
+    await app.key("b", 2);
+    await app.see(".body nav", "新任务");
+    await app.until("the page to give way", async () => (await seen()) === 0);
+    await app.is("!!document.activeElement.closest('nav')", true);
+    await app.key("b", 2);
+    await app.gone(".body nav");
+    await app.until("the page to be back", async () => (await seen()) === 1);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
