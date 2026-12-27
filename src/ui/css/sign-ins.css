@@ -1,0 +1,39 @@
+/* Bringing sign-ins in: from where, and which sites (settings/sign-ins.tsx). */
+.origin {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bring p.hint {
+  margin: 14px 0 22px;
+  padding: 0;
+}
+.origin small {
+  margin-left: auto;
+  color: var(--ink3);
+}
+.bring .seek {
+  margin: 0 0 8px;
+}
+.sites {
+  height: min(320px, 40vh);
+  margin: 0 -8px 16px;
+}
+.site {
+  min-height: 34px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+}
+.site:hover {
+  background: var(--hov);
+}
+.site input {
+  flex: none;
+  accent-color: var(--ink);
+}

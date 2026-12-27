@@ -11,6 +11,7 @@ import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
+import { SignIns } from "./sign-ins.tsx";
 
 const SIZES: [Size, Word][] = [
   [0.9, "小"],
@@ -145,6 +146,7 @@ export function General({ state }: { state: State }): ReactNode {
         )}
       </Group>
       <Group title={t("浏览器")}>
+        <SignIns />
         <PageData />
       </Group>
       <Group title={t("关于")}>

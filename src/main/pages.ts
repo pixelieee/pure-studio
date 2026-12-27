@@ -204,6 +204,17 @@ export class Pages {
     }
   }
 
+  /** Change what is kept of these sites, and load the pages that show one of them again. */
+  async withNew<T>(sites: readonly string[], act: (kept: Session) => Promise<T>): Promise<T> {
+    const went = await act(this.storage());
+    const on = (url: string) => {
+      const host = URL.parse(url)?.hostname;
+      return !!host && sites.some((s) => host === s || host.endsWith(`.${s}`));
+    };
+    for (const page of this.all.values()) if (on(page.now.url)) page.view?.webContents.reload();
+    return went;
+  }
+
   private close(page: Page): void {
     this.all.delete(page.id);
     clearTimeout(page.timer);

@@ -24,13 +24,16 @@ import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
+import { cookiesIn } from "./cookie-file.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
+import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
+import { SignIns } from "./sign-ins.ts";
 import { Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 import { Undo } from "./undo.ts";
@@ -340,6 +343,21 @@ handle("clearPages", () => {
   visits.clear();
   return pages.clear();
 });
+// The window names a profile by its place in the list, never by a folder.
+const signIns = new SignIns();
+handle("signInSources", () => profilesOf(firefoxHome()).map((p) => p.name));
+handle("readSignIns", (from) => {
+  const { firefox, text: written } = message(from);
+  if (typeof written === "string") return signIns.hold(cookiesIn(written));
+  const profile = profilesOf(firefoxHome())[Number(firefox)];
+  if (!profile) throw new Error("expected a profile");
+  return signIns.hold(cookiesOf(profile.dir));
+});
+handle("bringSignIns", async (sites) => {
+  if (!Array.isArray(sites)) throw new Error("expected sites");
+  return pages.withNew(sites.map(text), (kept) => signIns.bring(sites.map(text), kept));
+});
+ipcMain.on("dropSignIns", (e) => e.senderFrame === window?.webContents.mainFrame && signIns.drop());
 handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];

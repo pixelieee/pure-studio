@@ -180,6 +180,17 @@ export interface Visit {
   title: string;
 }
 
+/** A site that another browser has cookies of, and how many. */
+export interface SignInSite {
+  site: string;
+  count: number;
+}
+/** How many sites were brought in; `partly`: those of which something was refused. */
+export interface BroughtIn {
+  sites: number;
+  partly: string[];
+}
+
 /** A server on this computer, and the program that it is. */
 export interface LocalServer {
   url: string;
@@ -291,6 +302,14 @@ export interface Bridge {
   localServers(): Promise<LocalServer[]>;
   /** Forget which web pages were opened and what they kept, and begin anew with those that are open. */
   clearPages(): Promise<void>;
+  /** The profiles of Firefox that have cookies, by name. */
+  signInSources(): Promise<string[]>;
+  /** Read the cookies of one of these, or of a file, and name their sites. The cookies themselves are not told. */
+  readSignIns(from: { firefox: number } | { text: string }): Promise<SignInSite[]>;
+  /** Give the web pages what was read of these sites. */
+  bringSignIns(sites: string[]): Promise<BroughtIn>;
+  /** Forget what was read. */
+  dropSignIns(): void;
   /** Open an address of the web in the user's own browser. */
   openOutside(address: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
