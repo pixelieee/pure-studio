@@ -1,6 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import { Code } from "../code/code.tsx";
@@ -11,7 +11,7 @@ import { baseName, nameAmong } from "../parts/path.ts";
 import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { duration, tally } from "../words.ts";
-import { Fold } from "./fold.tsx";
+import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
 import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
@@ -164,12 +164,39 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
   );
 }
 
-const Thought = ({ text }: { text: string }): ReactNode => (
-  <div className="thought">
-    <Icon name="idea" size={15} />
-    <Prose text={text} />
-  </div>
-);
+/** Its first words, without the marks of Markdown. */
+const beginning = (text: string): string => (text.trim().split("\n", 1)[0] ?? "").replace(/^#+\s*|\*\*|`/g, "");
+
+/** What the agent thought between its steps: a row that opens, as they are. `alone`: it was opened by the line above it. */
+function Thought({ text, took, alone }: { text: string; took: number; alone: boolean }): ReactNode {
+  const { t, lang } = useWords();
+  const [open, setOpen] = useState(false);
+  const words = useContext(Wanted);
+  if (alone)
+    return (
+      <div className="thought">
+        <Icon name="idea" size={15} />
+        <Prose text={text} />
+      </div>
+    );
+  return (
+    <div>
+      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t("思考")}>
+        <Icon name="idea" size={15} />
+        <span>{t("思考")}</span>
+        {/* What stands below it, or is found there, is not said twice. */}
+        <span className="cut">{open || (words && text.toLowerCase().includes(words)) ? "" : beginning(text)}</span>
+        {took >= 1000 && <span className="fate">{duration(took, lang)}</span>}
+        <Icon name="next" size={14} />
+      </button>
+      <Fold open={open} has={(words) => text.toLowerCase().includes(words)}>
+        <div className="thought whole">
+          <Prose text={text} />
+        </div>
+      </Fold>
+    </div>
+  );
+}
 
 /** What the agent said on the way, in the colour of its words. */
 const Remark = ({ text }: { text: string }): ReactNode => (
@@ -231,7 +258,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
       <Fold open={open} boxed>
         {items.map((i) =>
           i.kind === "thought" ? (
-            <Thought key={i.id} text={i.text} />
+            <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} />
           ) : i.kind === "text" ? (
             <Remark key={i.id} text={i.text} />
           ) : (

@@ -37,14 +37,15 @@ test("words in the lines of steps are found, and folded ones open when one gets 
   await seek("先看它怎么读");
   await app.is(tally, "1/1");
   await app.is(here, "先看它怎么读");
-  assert.equal(await app.run(opened), 1);
+  assert.equal(await app.run(opened), 2);
   // What a tool gave back, in a step in that line; Enter does not go past the first.
   await app.click(".run > .step");
   await app.is(opened, 0);
   await seek("export const a = 1");
   await app.key("Enter");
   await app.is(here, "export const a = 1");
-  assert.equal(await app.run(opened), 2);
+  // The line, the step, and the thought as it was left.
+  assert.equal(await app.run(opened), 3);
   // As many places as before when all is open, or closed again.
   await seek("config");
   await app.is(`Number(${tally}.split("/")[1]) > 2`, true);

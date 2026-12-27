@@ -29,7 +29,10 @@ test("a fold names its file and how the last command went; in it a thought is to
   await app.see(".run > .step", "编辑 config.ts");
   await app.see(".step .bad", "退出码 1");
   await app.click(".run > .step", "编辑 config.ts");
-  await app.see(".thought:has(> .icon)", "先看它怎么读");
+  // It is a row as the steps are, with its first words, and opens as they do.
+  assert.equal(await app.run("!!document.querySelector('.thought.whole')"), false);
+  await app.click(".boxed .step", "先看它怎么读");
+  await app.see(".thought.whole", "先看它怎么读");
   await app.see(".thought:not(:has(> .icon))", "先看一下现在怎么读配置");
 });
 

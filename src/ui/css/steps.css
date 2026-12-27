@@ -103,6 +103,10 @@
 .boxed .thought {
   padding: 6px 0;
 }
+/* Below its line, under the words. */
+.boxed .thought.whole {
+  padding: 0 0 4px 23px;
+}
 /* The end of what goes on, below the words of its line. */
 .lately {
   padding: 2px 0 4px 23px;
