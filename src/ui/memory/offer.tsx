@@ -1,29 +1,64 @@
-// Under the answer: what the agent would remember from this turn, until the user says yes or no, or goes on.
-import { type ReactNode, useEffect, useRef } from "react";
-import { changeMemory, loadMemory } from "../state/memory.ts";
-import { front, useStore } from "../state/state.ts";
+// Under the answer: what the agent remembered in this turn, with the way back, and what it would remember, until the user
+// says yes or no, or goes on.
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { Memory } from "../../shared/config.ts";
+import { useWords } from "../context.ts";
+import { exactLine } from "../parts/exact.ts";
+import { Icon } from "../parts/icons.tsx";
+import { changeMemory, loadMemory, memoryOf } from "../state/memory.ts";
+import { front, set, useStore } from "../state/state.ts";
 import { offerMemory } from "../state/undo.ts";
 import { useStay } from "../talk/stay.ts";
 import { saidIn } from "./lines.ts";
-import { proposed, waitingOf } from "./proposed.ts";
+import { changedBy, proposed, waitingOf } from "./proposed.ts";
 import { Suggested } from "./suggestion.tsx";
 
 export function Offer(): ReactNode {
   const state = useStore();
+  const { t } = useWords();
   const task = state.worker ? undefined : front(state);
   const project = task?.project ?? "";
   const texts = task && !task.thread.running ? proposed(task.thread.items) : [];
-  // Only pure knows which of them it took, and which still wait.
+  const [saved, setSaved] = useState<{ of: string; is: Memory["saved"] }>();
+  // Only pure knows which of them it took, and which still wait. A task that rests is not woken for it.
   const asked = texts.join("\n");
+  const live = task?.live ? task : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked once for each turn, not whenever the task changes
   useEffect(() => {
-    if (asked) void loadMemory(project);
-  }, [asked, project]);
+    if (!asked) return;
+    if (!live) return void loadMemory(project);
+    void memoryOf(live).then(
+      (m) => setSaved({ of: live.id, is: m.saved }),
+      () => {},
+    );
+  }, [asked, project, live?.id]);
   const mine = waitingOf(texts, state.memory[project]?.suggestions ?? []);
+  const done = changedBy(texts, saved?.of === live?.id ? saved?.is : undefined);
   const line = useRef<HTMLDivElement>(null);
-  useStay(line, mine.length > 0);
-  if (!mine.length) return null;
+  const some = !!done || mine.length > 0;
+  useStay(line, some);
+  if (!some) return null;
+  const takeBack = async (n: number) => {
+    const came = await changeMemory(project, { type: "undo_memory", n }, live?.id);
+    setSaved(undefined);
+    if ("refused" in came) set({ trouble: came.refused });
+  };
   return (
     <div ref={line} className="proposed rise">
+      {done && (
+        <div className="suggested">
+          <Icon name="bookmark" size={15} />
+          <p>
+            <span className="how">{t(done.how)}</span>
+            {exactLine(done.text)}
+          </p>
+          <span className="right">
+            <button type="button" onClick={() => void takeBack(done.n)}>
+              {t("撤销")}
+            </button>
+          </span>
+        </div>
+      )}
       {mine.map((s) => (
         <Suggested
           key={s.id}

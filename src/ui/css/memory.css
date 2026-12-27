@@ -62,6 +62,10 @@
   padding: 3px 0;
   overflow-wrap: anywhere;
 }
+.suggested .how {
+  margin-right: 8px;
+  color: var(--ink3);
+}
 .suggested small {
   display: block;
   font-size: 13px;

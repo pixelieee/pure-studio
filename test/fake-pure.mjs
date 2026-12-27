@@ -5,7 +5,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
-import { aboutMemory, remembers, suggest } from "./fake-memory.mjs";
+import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
@@ -181,6 +181,16 @@ function prompt(content, images = []) {
       text("看完了。");
       return done();
     }
+  }
+  // "自己记 a" remembers it at once, "自己记 a；b" in the place of b, and "自己记 ；b" forgets b.
+  if (remembers && content.startsWith("自己记")) {
+    const [fresh, replaces] = content.slice(3).trim().split("；");
+    const input = { ...(fresh ? { text: fresh } : {}), ...(replaces ? { replaces } : {}) };
+    say({ type: "tool_call", id: "k", name: "remember", input });
+    keep(input);
+    say({ type: "tool_result", id: "k", name: "remember", output: "Saved.", isError: false });
+    text("好。");
+    return done();
   }
   // "记住 a；b" would have it remember both. With "网页" it has read one before.
   if (remembers && content.startsWith("记住")) {

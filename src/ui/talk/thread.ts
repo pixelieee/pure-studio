@@ -171,7 +171,8 @@ const textOf = (c: string | { type: string; text?: string }[]): string =>
 
 /** What a call works on, in a few words, from the input fields pure's tools and MCP tools use. */
 export function whatOf(input: Record<string, unknown>, tool = ""): string {
-  if (tool === "remember" && typeof input.text === "string") return input.text;
+  // What is to be forgotten comes without a new text.
+  if (tool === "remember" && typeof (input.text ?? input.replaces) === "string") return String(input.text ?? input.replaces);
   // A search is known by what it looks for, not by where.
   if (["grep", "glob"].includes(tool) && typeof input.pattern === "string" && input.pattern) return input.pattern;
   // And a command by its words, whatever else it is given.

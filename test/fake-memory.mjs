@@ -28,6 +28,7 @@ const reply = (more = {}) => {
       return { level, path: path.join(path.dirname(FAKE_MEMORY), `${level}.md`), text: now[level], bytes, given: Math.min(bytes, LIMIT) };
     }),
     suggestions: now.suggestions,
+    ...(saved ? { saved } : {}),
     ...more,
   };
 };
@@ -48,8 +49,28 @@ export function suggest(session, text, outside = [], level = "project") {
   write({ ...now, last: one.id, suggestions: [...now.suggestions, one] });
 }
 
+/** The last change that the model made by itself. It is this process's, as in pure. */
+let saved;
+let changes = 0;
+
+/** The model remembers by itself: a line, one in the place of another, or it takes one out. */
+export function keep({ text, replaces }) {
+  const now = read();
+  const old = now.project.split("\n").find((l) => replaces && l.endsWith(`: ${replaces}`));
+  if (old) write({ ...now, project: now.project.replace(`${old}\n`, "") });
+  saved = { n: ++changes, ...(text ? add("project", text) : {}), ...(old ? { removed: { level: "project", line: old } } : {}) };
+}
+
 const REQUESTS = {
   memory: () => ({}),
+  undo_memory({ n }) {
+    if (saved?.n !== n) throw new Error("nothing to take back: that goes for the last change of memory since pure started, once");
+    const { added, removed } = saved;
+    saved = undefined;
+    if (added) REQUESTS.forget(added);
+    if (removed) add(removed.level, removed.line.replace(/^- [\d-]+: /, ""));
+    return {};
+  },
   remember: ({ level = "project", text }) => add(level, text),
   accept_memory({ id, level, text }) {
     const one = read().suggestions.find((s) => s.id === id);

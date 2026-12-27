@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fullness, linesOf, saidIn } from "../src/ui/memory/lines.ts";
-import { proposed, waitingOf } from "../src/ui/memory/proposed.ts";
+import { changedBy, proposed, waitingOf } from "../src/ui/memory/proposed.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
@@ -41,6 +41,16 @@ test("only what the last turn suggested is asked about, while it waits", () => {
     waitingOf(proposed(items), waits).map((s) => s.text),
     ["a b"],
   );
+});
+
+test("what the agent changed by itself is told only by the turn that did it", () => {
+  const line = (text) => ({ level: "project", line: `- 2026-12-28: ${text}` });
+  const how = (texts, saved) => changedBy(texts, saved)?.how;
+  assert.deepEqual(changedBy(["port  5000"], { n: 3, added: line("port 5000") }), { n: 3, text: "port 5000", how: "已记住" });
+  assert.equal(how(["port 5000"], { n: 1, added: line("port 5000"), removed: line("port 4000") }), "已改记");
+  assert.equal(how(["port 4000"], { n: 1, removed: line("port 4000") }), "已忘掉");
+  assert.equal(how(["port 4000"], { n: 1, added: line("port 5000") }), undefined);
+  assert.equal(how(["port 4000"], undefined), undefined);
 });
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -174,6 +184,27 @@ test("in a conversation: it leaves with the next message, and goes on waiting in
   await app.click(".overview .fact button", "记忆1 条待确认");
   await app.see(".page .suggested", "short answers");
   assert.deepEqual([kept().global, kept().project], ["", ""]);
+});
+
+test("in a conversation: what the agent remembered by itself stands under the answer, and can be taken back", async () => {
+  await app.key("Escape");
+  fs.writeFileSync(file, "{}");
+  const say = async (text) => {
+    await app.type(text);
+    await app.key("Enter");
+  };
+  await say("自己记 port 5000");
+  await app.see(".proposed .suggested", "已记住port 5000");
+  assert.match(kept().project, /: port 5000\n$/);
+  await say("自己记 port 5001；port 5000");
+  await app.see(".proposed .suggested", "已改记port 5001");
+  await app.click(".suggested button", "撤销");
+  await app.gone(".proposed");
+  await app.until("the old line to be back", () => /: port 5000\n$/.test(kept().project));
+  await say("自己记 ；port 5000");
+  await app.see(".proposed .suggested", "已忘掉port 5000");
+  await say("which one");
+  await app.gone(".proposed");
 });
 
 test("a pure from before it: no page, no row and no error", async () => {

@@ -2,11 +2,15 @@
 import type { Memory } from "../../shared/config.ts";
 import { langOf, translator, type Word } from "../words.ts";
 import { askAgent, awake } from "./processes.ts";
-import { reason, set, state } from "./state.ts";
+import { reason, set, state, type Task } from "./state.ts";
 
-/** Ask a process that runs in the project: the one that waits for the next task, or the one of a task there. */
-async function tell(project: string, message: Record<string, unknown>): Promise<Memory> {
+/**
+ * Ask a process that runs in the project: the one that waits for the next task, or the one of a task there. `of`: the task
+ * whose process is meant, for what only that one knows.
+ */
+async function tell(project: string, message: Record<string, unknown>, of?: string): Promise<Memory> {
   const ask = async () => {
+    if (of) return window.studio.ask(of, message);
     if (project === state.project) return askAgent(message);
     const task = state.tasks.find((t) => t.project === project);
     if (!task) throw new Error(`nothing runs in ${project}`);
@@ -20,6 +24,9 @@ async function tell(project: string, message: Record<string, unknown>): Promise<
 
 /** Read it anew. Why it could not be read, or "". */
 export const loadMemory = (project: string): Promise<string> => tell(project, { type: "memory" }).then(() => "", reason);
+
+/** What is remembered, as the process of a task says it: only that one knows what its agent changed by itself. */
+export const memoryOf = (task: Task): Promise<Memory> => tell(task.project, { type: "memory" }, task.id);
 
 /** Why pure did not write a line down, where the user can do something about it. */
 const REFUSED: [RegExp, Word][] = [
@@ -36,9 +43,9 @@ const refusal = (why: string): string => {
 /** What came of a change: what is remembered now, or why it was refused. */
 export type Changed = { now: Memory } | { refused: string };
 
-export async function changeMemory(project: string, message: Record<string, unknown>): Promise<Changed> {
+export async function changeMemory(project: string, message: Record<string, unknown>, of?: string): Promise<Changed> {
   try {
-    return { now: await tell(project, message) };
+    return { now: await tell(project, message, of) };
   } catch (e) {
     void loadMemory(project); // it may have been about something that is gone meanwhile
     return { refused: refusal(reason(e)) };
