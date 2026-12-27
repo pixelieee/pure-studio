@@ -53,7 +53,7 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
     pages: [
       { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], config: true, byProject: true },
       { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口", "语音模型"] },
-      { id: "access", name: "权限", icon: "hand", rows: ["权限模式", "使用内置浏览器"] },
+      { id: "access", name: "权限", icon: "hand", rows: ["权限模式", "Agent 使用内置浏览器"] },
       {
         id: "context",
         name: "上下文",
@@ -96,7 +96,7 @@ const ALSO: Partial<Record<Word, string>> = {
   模型服务: "密钥 接口 地址 key api token provider openai anthropic claude gemini deepseek",
   语音模型: "语音输入 麦克风 听写 voice speech microphone dictation",
   权限模式: "批准 询问 全自动 自动 计划 只读 approval approve auto plan",
-  使用内置浏览器: "网页 上网 打开网页 点击 web browser browse page website",
+  "Agent 使用内置浏览器": "浏览器 网页 上网 打开网页 点击 web browser browse page website",
   权限: "批准 受保护 安全 approval protected safety",
   上下文: "记忆 token window memory",
   自动压缩上下文: "总结 compact summary summarize",

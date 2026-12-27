@@ -40,8 +40,8 @@ function Access({ state }: { state: State }): ReactNode {
           />
         </div>
       </Group>
-      <Group>
-        <Switch name={t("使用内置浏览器")} on={state.boot!.settings.browse} set={setBrowse} />
+      <Group title={t("浏览器")}>
+        <Switch name={t("Agent 使用内置浏览器")} on={state.boot!.settings.browse} set={setBrowse} />
       </Group>
       {state.config && <Guarded config={state.config} />}
     </>

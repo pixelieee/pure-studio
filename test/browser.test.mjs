@@ -552,7 +552,7 @@ test("the tools go with the process of the task", async () => {
 
 test("with the switch off nobody is given the tools, and who is at work with them is refused", async () => {
   const flip = async (to) => {
-    const one = "[role=switch][aria-label=使用内置浏览器]";
+    const one = "[role=switch][aria-label='Agent 使用内置浏览器']";
     await app.key(",", 2);
     await app.click("nav .row", "权限");
     await app.is(`document.querySelector("${one}")?.getAttribute("aria-checked")`, String(!to));

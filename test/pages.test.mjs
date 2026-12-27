@@ -29,8 +29,9 @@ test("a setting is found by its name, by the choices in it, and by what other ap
     ["删除数据", "网页数据"],
     ["思考强度", "Agents"],
     ["换模型", "Agents"],
-    ["浏览器", "使用内置浏览器"],
-    ["browser", "使用内置浏览器"],
+    ["浏览器", "Agent 使用内置浏览器"],
+    ["browser", "Agent 使用内置浏览器"],
+    ["agent 浏览器", "Agent 使用内置浏览器"],
   ])
     assert.ok(found(text).includes(name), `${text}: ${found(text)}`);
   assert.ok(found("dark", "en").includes("主题"));
