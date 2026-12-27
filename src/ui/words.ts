@@ -165,6 +165,8 @@ const EN = {
   回到对话: "Back to the conversation",
   "查看 Swarm": "View swarm",
   已发送: "Sent",
+  有任务待确认: "A task is waiting for you",
+  有任务已结束: "A task has ended",
   回到任务: "Back to the task",
   "它已经结束，收不到消息了": "It has ended and takes no more messages",
   等待你确认: "Waiting for you",

@@ -45,6 +45,16 @@ header .cut {
 .corner.reaching {
   --opened: 1;
 }
+.calls {
+  position: relative;
+}
+.calls .dot {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  margin: 0;
+  pointer-events: none;
+}
 /* The project and the task: what the tools at both sides leave of the bar. */
 .heading {
   flex: 1;

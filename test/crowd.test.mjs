@@ -48,3 +48,15 @@ test("in the conversation many workers fold while the pane shows them", async ()
   await app.click(".team .all button");
   await app.is("document.querySelectorAll('.team b').length", 12);
 });
+
+test("with the sidebar closed its button says that another task waits, or has ended", async () => {
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.gone(".calls .dot");
+  await app.key("b", 2);
+  await app.see(".calls .dot.due");
+  await app.see(".calls [title*='有任务待确认']");
+  await app.key("b", 2);
+  await app.see("nav .wait", "待确认");
+  await app.gone(".calls .dot");
+});
