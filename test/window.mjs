@@ -141,7 +141,13 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     is: async (expression, expected) => {
       let got;
       const same = async () => {
-        got = await run(expression);
+        try {
+          got = await run(expression);
+        } catch (e) {
+          // What it looks at may not be there yet; a page that has ended brings nothing more.
+          if (e.message === "the page has ended") throw e;
+          got = e.message;
+        }
         return isDeepStrictEqual(got, expected);
       };
       await until("", same).catch(() => assert.deepEqual(got, expected, expression));
