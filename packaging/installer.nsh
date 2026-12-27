@@ -21,5 +21,15 @@
       MessageBox MB_OK|MB_ICONINFORMATION "Your data is still there:$\r$\n$\r$\nSettings and sign-ins of web pages: $APPDATA\Pure Studio$\r$\nConversations, keys and memory: $PROFILE\.pure$\r$\n$\r$\nDelete these two folders yourself when you no longer need them."
     ${EndIf}
   ${EndIf}
+  ; Windows makes the folder for the programs of a user when the first one is installed. When this was the only one, the
+  ; empty folder goes too: RMDir without /r leaves one that holds anything. An update goes on in it.
+  ${IfNot} ${isUpdated}
+    ${GetParent} $INSTDIR $R9
+    ${If} $R9 == "$LOCALAPPDATA\Programs"
+      SetOutPath $TEMP
+      RMDir /r $INSTDIR
+      RMDir $R9
+    ${EndIf}
+  ${EndIf}
   ClearErrors
 !macroend
