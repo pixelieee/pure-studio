@@ -38,7 +38,7 @@ import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
 import { front, now, type State, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
-import { canGo, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, find, go, isNarrow, openWorker, tabInFront, toggleChanges, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Behind } from "./talk/behind.tsx";
@@ -120,15 +120,25 @@ function Header({ state }: { state: State }): ReactNode {
             )}
           </div>
           <Overview task={task} />
+          {!!task.files?.length && (
+            <button
+              type="button"
+              className="round changes"
+              title={hintOf(t("查看改动"), "查看改动", lang)}
+              aria-pressed={tabInFront(state)?.kind === "changes"}
+              onClick={toggleChanges}
+            >
+              <Count {...total(task.files)} />
+            </button>
+          )}
           <button
             type="button"
-            className="round changes"
+            className="round aside"
             aria-label={t("右侧栏")}
             title={hintOf(t("右侧栏"), "打开或收起右侧栏", lang)}
             aria-pressed={!!task.pane?.open}
             onClick={togglePane}
           >
-            {!!task.files?.length && <Count {...total(task.files)} />}
             <Icon name="right" />
           </button>
         </>

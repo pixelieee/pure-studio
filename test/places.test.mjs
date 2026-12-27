@@ -63,7 +63,7 @@ test("two long names differ at their ends, and the ends stay", async () => {
   const size = (width) => app.call("Emulation.setDeviceMetricsOverride", { width, height: 480, deviceScaleFactor: 1, mobile: false });
   const places = () =>
     app.run(
-      "['.crumb', 'header .title .cut', 'header .changes'].map(s => document.querySelector(s).getBoundingClientRect()).map(({ width, right }) => ({ width, right }))",
+      "['.crumb', 'header .title .cut', 'header .aside'].map(s => document.querySelector(s).getBoundingClientRect()).map(({ width, right }) => ({ width, right }))",
     );
   try {
     await size(800);

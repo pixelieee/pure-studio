@@ -50,7 +50,7 @@ test("the ring around what has the focus is for the Tab key, not for a click", a
   await start("which ring");
   await app.see(".end");
   const ring = "getComputedStyle(document.activeElement).outlineStyle";
-  await app.run("document.querySelector('header .changes').focus()");
+  await app.run("document.querySelector('header .aside').focus()");
   // As when the user takes a picture of the screen after a click.
   await app.key("Shift");
   await app.is(ring, "none");

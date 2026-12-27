@@ -108,7 +108,7 @@ test("on the way to the whole width no card of a worker lies over another", asyn
   await app.type("swarm it");
   await app.key("Enter");
   await app.see(".ask");
-  if (!(await app.run("!!document.querySelector('.review')"))) await app.click("header .changes");
+  if (!(await app.run("!!document.querySelector('.review')"))) await app.click("header .aside");
   await app.see(".node.is-waiting");
   const touching = await app.run(`new Promise((done) => {
     let most = 0;

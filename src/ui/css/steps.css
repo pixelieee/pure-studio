@@ -224,13 +224,6 @@
 .kind.gold {
   color: var(--hot);
 }
-.changes {
-  width: auto;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 /* What goes on at this moment. */
 .going {
   margin-top: -14px;

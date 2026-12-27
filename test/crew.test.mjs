@@ -68,9 +68,9 @@ test("the members and the messages each stay where they were scrolled to", async
     await app.click(".lists button", "消息");
     await app.is(`${people}.scrollTop`, 80);
     // The same when the pane was closed meanwhile, with one of them out of sight.
-    await app.click("header .changes");
+    await app.click("header .aside");
     await app.gone(".crew");
-    await app.click("header .changes");
+    await app.click("header .aside");
     await app.is(`${people}.scrollTop`, 80);
     await app.click(".lists button", "成员");
     await app.is(`${map}.scrollTop`, 30);
@@ -142,7 +142,7 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.gone(".sheet:not([hidden]) .graph");
   await app.tab("Swarm");
   await app.see(".sheet:not([hidden]) .node.is-failed", "docs");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
 });
 

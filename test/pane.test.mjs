@@ -39,7 +39,7 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   await start("which pane");
   await app.see(".end");
   await app.gone(".review");
-  await app.click("header .changes[aria-pressed=false]");
+  await app.click("header .aside[aria-pressed=false]");
   await app.is(
     "[...document.querySelectorAll('.begins .opener')].map(b => b.textContent).join()",
     "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`,浏览器Ctrl+T",
@@ -54,9 +54,9 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   await app.click("nav .row", "which pane");
   await app.is(tabs, "文件,改动*");
   await app.see(".files .none", "没有使用 git");
-  await app.click("header .changes[aria-pressed=true]");
+  await app.click("header .aside[aria-pressed=true]");
   await app.gone(".review");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.is(tabs, "文件,改动*");
   await app.key("D", 2 + 8);
   await app.gone(".review");
@@ -116,7 +116,7 @@ test("a file named in a step opens in the pane, in a tab of its own, and leads t
   await app.see(".context .entry", "复制路径");
   await app.see(".context .entry", "在文件夹中显示");
   await app.key("Escape");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
 });
 
@@ -131,16 +131,16 @@ test("the tree opens at the file it was left at, also when others came above it"
     await own.type("hello");
     await own.key("Enter");
     await own.see(".prose");
-    await own.click("header .changes");
+    await own.click("header .aside");
     await own.tab("文件");
     await own.see(".leaf", "t89.txt");
     await own.run("[...document.querySelectorAll('.leaf')].find((e) => e.textContent === 't40.txt').scrollIntoView()");
     await own.run("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
     await own.is(first, "t40.txt");
-    await own.click("header .changes");
+    await own.click("header .aside");
     await own.gone(".tree");
     for (const n of [1, 2, 3]) fs.writeFileSync(path.join(project, `a${n}.txt`), "");
-    await own.click("header .changes");
+    await own.click("header .aside");
     await own.see(".leaf", "a3.txt");
     await own.is(first, "t40.txt");
   } finally {
@@ -185,7 +185,7 @@ test("code has its colours: in an answer, in a change and in a file, however lon
   await start("读一下");
   await app.click(".ask .once");
   await app.see(".end");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.tab("文件");
   await app.click(".leaf", "long.ts");
   await app.see(".sheet:not([hidden]) .source pre", "export");
@@ -204,6 +204,6 @@ test("code has its colours: in an answer, in a change and in a file, however lon
   await app.until("the colours of the end again", async () => (await app.run(first)) > 29_000 * line.length);
   await app.key("w", 2);
   await app.is("CSS.highlights.size", 0);
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
 });

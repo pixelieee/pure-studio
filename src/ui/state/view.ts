@@ -166,6 +166,12 @@ export function closePane(): void {
   if (task) setPane(task.id, (p) => ({ ...p, open: false }));
 }
 
+/** Show the changes, whatever the pane shows; when it shows them, close it. */
+export function toggleChanges(): void {
+  if (tabInFront(state)?.kind === "changes") closePane();
+  else if (inView()) void review();
+}
+
 /** Open the pane as it was left, or close it. The first time it opens with what the task has to show, if anything. */
 export function togglePane(): void {
   const task = inView();

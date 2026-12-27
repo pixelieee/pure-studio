@@ -262,7 +262,7 @@ test("without room beside the conversation it lies over it, above the message bo
   await app.is("document.activeElement.id", "message");
   await app.key("B", 2 + 8);
   await app.see(".review");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
   await app.run("(() => { const m = document.querySelector('#message'); m.focus(); m.select(); })()");
   await app.key("Delete");

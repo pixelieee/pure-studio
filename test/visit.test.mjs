@@ -96,7 +96,7 @@ test("back leads to the task, at the place it was scrolled to, and forward to th
 });
 
 test("the swarm view leads to a worker and back by its nodes", async () => {
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.click(".node", "review");
   await app.see("header", "swarm it/review");
   await app.see('.node[aria-pressed="true"]', "review");
@@ -105,7 +105,7 @@ test("the swarm view leads to a worker and back by its nodes", async () => {
   await app.click(".node", "docs");
   await app.see("header", "swarm it/docs");
   await app.click(".node", "主 agent");
-  await app.click("header .changes");
+  await app.click("header .aside");
 });
 
 test("Esc in the conversation of a worker does not stop the task, and another task comes without it", async () => {
@@ -130,7 +130,7 @@ test("where the pane covers the conversation, it makes room for the worker that 
   await app.call("Emulation.setDeviceMetricsOverride", { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
   await start("swarm it");
   await app.see(".ask");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.click(".node", "parser");
   await app.gone(".graph");
   await reads("原来的 12 个测试全部通过");

@@ -16,7 +16,7 @@ test("with many workers the sidebar shows those that wait, failed or work, and t
 });
 
 test("a card says what the main agent calls the task; where it gave no name, its part of the work", async () => {
-  await app.click("header .changes");
+  await app.click("header .aside");
   const part = (name) =>
     `[...document.querySelectorAll('.node')].find(n => n.querySelector('.cut').textContent === "${name}").querySelector('.part').textContent`;
   await app.is(part("parser"), "拆开配置的读取和检查");
@@ -24,24 +24,24 @@ test("a card says what the main agent calls the task; where it gave no name, its
   await app.click(".lists button", "消息");
   await app.see(".message", "拆开配置的读取和检查");
   await app.click(".lists button", "成员");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
 });
 
 test("beside a long name of a worker the main agent is still named in full", async () => {
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.click(".lists button", "消息");
   await app.see(".message", "a-very-long-worker-name");
   await app.is("[...document.querySelectorAll('.message .leads')].every(e => e.scrollWidth <= e.clientWidth && e.offsetWidth > 10)", true);
   await app.click(".lists button", "成员");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.gone(".review");
 });
 
 test("in the conversation many workers fold while the pane shows them", async () => {
   await app.see(".team .all .far", "已完成 5/12");
   await app.is("document.querySelectorAll('.team b').length", 12);
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.is("document.querySelectorAll('.node.card-of').length", 12);
   await app.is("document.querySelectorAll('.team b').length", 0);
   await app.gone(".team .plain");

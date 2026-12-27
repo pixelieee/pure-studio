@@ -185,16 +185,16 @@ test("the changes and a file are where they were left when the pane opens again"
   const line = await app.run(top);
   assert.match(line, /line \d\d/);
   // Closed and opened again.
-  await app.click("header .changes[aria-pressed=true]");
+  await app.click("header .aside[aria-pressed=true]");
   await app.gone(".review");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.is(top, line);
   assert.equal(await app.run(folded), "false");
   // As long as the pane is closed a file comes that stands above.
-  await app.click("header .changes[aria-pressed=true]");
+  await app.click("header .aside[aria-pressed=true]");
   await app.gone(".review");
   put("Early.txt", "new\n");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.see(".in-changes .file .base", "Early.txt");
   await app.is(top, line);
   fs.rmSync(path.join(project, "Early.txt"));
@@ -212,9 +212,9 @@ test("the changes and a file are where they were left when the pane opens again"
   await app.is(top, line);
   // What the user is led to goes before what was left.
   await scroll(0);
-  await app.click("header .changes[aria-pressed=true]");
+  await app.click("header .aside[aria-pressed=true]");
   await app.gone(".review");
-  await app.click("header .changes");
+  await app.click("header .aside");
   await app.see(".lines tr", "line 199");
   assert.equal(await app.run(top), "the beginning");
   fs.rmSync(path.join(project, "a.txt"));
@@ -338,6 +338,18 @@ test("changes that git can't read are not told as none: its words are there, and
   await app.click(".review .remedies button", "重试");
   await app.gone(".review .failure");
   await app.see(".review .file, .review .none");
+});
+
+test("the count in the title bar leads to the changes whatever the pane shows, and closes them", async () => {
+  await app.tab("文件");
+  await app.is("document.querySelector('header .changes').getAttribute('aria-pressed')", "false");
+  await app.click("header .changes");
+  await app.see(".sub button.name");
+  await app.is("document.querySelector('header .changes').getAttribute('aria-pressed')", "true");
+  await app.click("header .changes");
+  await app.gone(".review");
+  await app.click("header .changes");
+  await app.see(".sub button.name");
 });
 
 test("among many changed files one finds the one to read by its name", async () => {

@@ -16,9 +16,9 @@ import {
   openSettings,
   openTab,
   paneOver,
-  review,
   stepTab,
   tabInFront,
+  toggleChanges,
   togglePane,
   toggleSide,
   toggleWide,
@@ -73,7 +73,7 @@ export const ANYWHERE: Shortcut[] = [
   {
     name: "查看改动",
     keys: ["Ctrl", "Shift", "D"],
-    run: (s) => (tabInFront(s)?.kind === "changes" ? closePane() : front(s) && !s.settings && void review()),
+    run: () => toggleChanges(),
   },
   { name: "查找文件", keys: ["Ctrl", "P"], run: () => openTab("files") },
   {
