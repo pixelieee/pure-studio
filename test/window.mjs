@@ -138,6 +138,15 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
         `[...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.includes(${JSON.stringify(text)})).click()`,
       );
     },
+    /** A click with the mouse: unlike `click`, the browser gives it the focus and lets it hit whatever lies on top. */
+    press: async (selector, text = "") => {
+      await onPage(`${selector} "${text}" to press`, () => has(selector, text));
+      const [x, y] = await run(
+        `(e => { e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })([...document.querySelectorAll(${JSON.stringify(selector)})].find(e => e.textContent.includes(${JSON.stringify(text)})))`,
+      );
+      for (const type of ["mousePressed", "mouseReleased"])
+        await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    },
     /** Bring a tab of the pane to the front, opening it when it is not there. */
     tab: async (name) => {
       if (await has(".tab", name)) return app.click(".tab [role=tab]", name);

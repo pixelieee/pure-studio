@@ -39,8 +39,6 @@ function Names({ files, pick }: { files: FileChange[]; pick: (path: string) => v
     <div className="changed">
       <input
         type="text"
-        // biome-ignore lint/a11y/noAutofocus: the menu was opened to look for something
-        autoFocus
         placeholder={t("搜索文件")}
         aria-label={t("搜索文件")}
         spellCheck={false}

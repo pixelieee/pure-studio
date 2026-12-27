@@ -103,6 +103,7 @@ test("the name that was typed is the one that is taken, and a list from before i
     // Made elsewhere while this window was in front all the time.
     r.git("branch", "feat/tax");
     await app.click(".branch");
+    await app.is("document.activeElement.placeholder", "搜索或新建分支");
     await app.call("Input.insertText", { text: "tax" });
     await app.see(".menu:popover-open .entry.next", "feat/tax");
     await app.key("Escape");
@@ -129,7 +130,7 @@ test("the branch beside the project opens a list; a click goes there, a name tha
   const app = await openApp({ agent: path.join(import.meta.dirname, "fake-pure.mjs"), settings: { projects: [r.cwd], lang: "zh" } });
   try {
     await app.see(".branch", "main");
-    await app.click(".branch");
+    await app.press(".branch");
     await app.is(
       "[...document.querySelectorAll('.menu:popover-open .entry')].map(e => (e.querySelector('.unseen') ?? e).textContent.trim())",
       ["main", "feat/new", long, "old"],
@@ -142,7 +143,8 @@ test("the branch beside the project opens a list; a click goes there, a name tha
     assert.equal(r.now(), "feat/new");
 
     r.write("mine\n");
-    await app.click(".branch");
+    await app.press(".branch");
+    await app.is("document.activeElement.placeholder", "搜索或新建分支");
     await app.call("Input.insertText", { text: "main" });
     await app.key("Enter");
     await app.see(".menu:popover-open .hint", "没提交的改动会被覆盖");

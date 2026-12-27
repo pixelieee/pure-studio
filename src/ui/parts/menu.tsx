@@ -19,7 +19,10 @@ const useAnchor = (): { id: string; anchor: string } => {
 };
 const closeMenu = (id: string): void => document.getElementById(id)?.hidePopover();
 
-/** `children` draws the entries, only while the menu is open; it gets the call that closes it. */
+/**
+ * `children` draws the entries, only while the menu is open; it gets the call that closes it. A field among
+ * them has the focus when it opens.
+ */
 export function Menu({
   label,
   text,
@@ -71,6 +74,11 @@ export function Menu({
           const opens = e.newState === "open";
           setOpen(opens);
           (opens ? onOpen : onClose)?.();
+        }}
+        onToggle={(e) => {
+          // Only what is to be seen can take the focus, and before this it is not.
+          if (e.target === e.currentTarget && e.newState === "open" && !e.currentTarget.contains(document.activeElement))
+            e.currentTarget.querySelector<HTMLElement>("input[type=text]")?.focus();
         }}
       >
         {open && children(() => closeMenu(id))}

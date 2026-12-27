@@ -364,7 +364,7 @@ test("among many changed files one finds the one to read by its name", async () 
   await app.click(".menu .entry", "全部未提交的改动");
   await app.see(".sub", "25 个文件");
   await app.is("document.querySelectorAll('.file > .head > [aria-expanded=true]').length", 0);
-  await app.click(".sub .pick:not(.name)", "25 个文件");
+  await app.press(".sub .pick:not(.name)", "25 个文件");
   await app.is("document.activeElement.getAttribute('aria-label')", "搜索文件");
   await app.call("Input.insertText", { text: "many 27" });
   await app.is("document.querySelectorAll('.changed .entry').length", 1);
@@ -378,6 +378,7 @@ test("among many changed files one finds the one to read by its name", async () 
     true,
   );
   await app.click(".sub .pick:not(.name)");
+  await app.is("document.activeElement.getAttribute('aria-label')", "搜索文件");
   await app.call("Input.insertText", { text: "nowhere" });
   await app.see(".changed .hint", "没有结果");
   await app.key("Escape");

@@ -48,10 +48,8 @@ function Choices({
   const { t, lang } = useWords();
   const [find, setFind] = useState("");
   const [why, setWhy] = useState("");
-  const field = useRef<HTMLInputElement>(null);
   const latest = useRef<Promise<Branches | null>>(null);
   useEffect(() => {
-    field.current?.focus();
     // A branch may have been made elsewhere since.
     latest.current = look();
   }, [look]);
@@ -80,7 +78,6 @@ function Choices({
   return (
     <>
       <input
-        ref={field}
         type="text"
         placeholder={t("搜索或新建分支")}
         aria-label={t("搜索或新建分支")}
