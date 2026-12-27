@@ -1,25 +1,25 @@
 // Which model writes down what the user says: one of a service that is set up already. Without one the message box has no
 // microphone.
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { ProviderEntry } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Seg } from "../parts/seg.tsx";
-import { save } from "../state/settings.ts";
+import { loadModels, save } from "../state/settings.ts";
+import { usePart } from "../state/state.ts";
+import { hearing } from "./hearing.ts";
 import { Field } from "./key-form.tsx";
 import { SERVICES } from "./presets.ts";
 import { Group } from "./rows.tsx";
 
 const nameOf = (id: string): string => SERVICES.find((s) => s.id === id)?.name ?? id;
-/** Known to have no speech to text of the kind that pure speaks. */
-const MUTE = ["anthropic", "gemini", "deepseek"];
-/** The model that a service recommends for recordings. */
-const USUAL: Record<string, string> = { openai: "gpt-transcribe" };
-
 export function Dictation({ known, voice }: { known: ProviderEntry[]; voice: string }): ReactNode {
   const { t } = useWords();
-  const can = known.filter((p) => p.configured && !MUTE.includes(p.name)).map((p) => p.name);
+  const models = usePart((s) => s.models);
+  useEffect(() => void loadModels(true), []);
+  const hears = hearing(known, models ?? []);
+  const can = [...hears.keys()];
   const [open, setOpen] = useState(false);
   const at = voice.indexOf("/");
   const [chosen, setChosen] = useState("");
@@ -31,7 +31,7 @@ export function Dictation({ known, voice }: { known: ProviderEntry[]; voice: str
     save({ voice: `${service}/${model}` });
     setOpen(false);
   };
-  const said = voice.startsWith(`${service}/`) ? voice.slice(service.length + 1) : (USUAL[service] ?? "");
+  const said = voice.startsWith(`${service}/`) ? voice.slice(service.length + 1) : (hears.get(service) ?? "");
   return (
     <Group title={t("语音输入")} foot={t("录音只发给所选的服务，转成文字后就丢弃。")}>
       <div className="service">
@@ -40,7 +40,7 @@ export function Dictation({ known, voice }: { known: ProviderEntry[]; voice: str
           {!open && (
             <span className="right">
               {voice && <span className="hint">{`${nameOf(voice.slice(0, at))} · ${voice.slice(at + 1)}`}</span>}
-              {!can.length && !voice && <span className="hint">{t("先添加 OpenAI 或兼容接口")}</span>}
+              {!can.length && !voice && <span className="hint">{t("先添加有语音模型的服务，比如 OpenAI")}</span>}
               {voice ? (
                 <Menu label={`${t("语音模型")} ${t("更多")}`} icon="more" bare>
                   {(close) => (

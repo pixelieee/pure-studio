@@ -30,7 +30,7 @@ const EN = {
   语音输入: "Dictation",
   语音模型: "Speech model",
   "录音只发给所选的服务，转成文字后就丢弃。": "A recording goes only to the service you choose, and is dropped once it is text.",
-  "先添加 OpenAI 或兼容接口": "Add OpenAI or a compatible API first",
+  "先添加有语音模型的服务，比如 OpenAI": "Add a service with a speech model first, such as OpenAI",
   正在录音: "Recording",
   正在转成文字: "Writing it down",
   "这个版本的 pure 还不支持语音输入": "This version of pure can’t take dictation yet",

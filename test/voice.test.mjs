@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { hearing } from "../src/ui/settings/hearing.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
@@ -50,14 +51,14 @@ test("there is no microphone before a service and its speech model are chosen", 
   await app.gone("#voice");
   await app.click("nav .row", "设置");
   await app.click("nav .row", "模型服务");
-  await app.see(".setting", "先添加 OpenAI 或兼容接口");
+  await app.see(".setting", "先添加有语音模型的服务，比如 OpenAI");
   await app.click(".service .plain", "添加");
   await app.see("input[name=key]");
   await app.run("document.querySelector('input[name=key]').focus()");
   await app.call("Input.insertText", { text: "good" });
   await app.click(".form .main");
   await app.run("[...document.querySelectorAll('.service .plain')].at(-1).scrollIntoView()");
-  await app.gone(".setting", "先添加 OpenAI 或兼容接口");
+  await app.gone(".setting", "先添加有语音模型的服务，比如 OpenAI");
   await app.run("[...document.querySelectorAll('.service .plain')].at(-1).click()");
   await app.is("document.querySelector('input[name=model]').value", "gpt-transcribe");
   await app.run("document.querySelector('input[name=model]').form.requestSubmit()");
@@ -132,4 +133,27 @@ test("a page may use the microphone, and not the camera", async () => {
   const camera =
     "Object.getPrototypeOf(navigator.mediaDevices).getUserMedia.call(navigator.mediaDevices, { video: true, audio: true }).then(() => 'lent', e => e.name)";
   await app.is(camera, "NotAllowedError");
+});
+
+test("only services with a speech model are offered", () => {
+  const known = [
+    { name: "openai", configured: true },
+    { name: "home", configured: true },
+    { name: "deepseek", configured: true },
+    { name: "later", configured: false },
+  ];
+  const models = [
+    { provider: "home", id: "qwen3" },
+    { provider: "home", id: "iic/SenseVoiceSmall" },
+    { provider: "deepseek", id: "deepseek-chat" },
+    { provider: "deepseek", id: "basra-1" },
+    { provider: "later", id: "whisper-1" },
+  ];
+  assert.deepEqual(
+    [...hearing(known, models)],
+    [
+      ["openai", "gpt-transcribe"],
+      ["home", "iic/SenseVoiceSmall"],
+    ],
+  );
 });
