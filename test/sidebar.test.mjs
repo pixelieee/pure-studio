@@ -168,6 +168,8 @@ test("a task that failed says so in red, and one that was just used says when", 
   await app.click("nav .makes");
   await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 900, y: 300 });
   await app.is(`${age("which is over")}?.textContent`, "刚刚");
+  // What failed is still to be dealt with, also when it was looked at.
+  await app.is(`${age("fail")}?.textContent`, "失败");
 });
 
 test("a list that is longer than the window has its bar beside the rows: none of them gets narrower", async () => {

@@ -98,7 +98,9 @@ function Open({
   twin?: boolean;
 }): ReactNode {
   const { t, lang } = useWords();
-  const ended = up && ending(task);
+  // What failed says so until one goes on with it, wherever its row stands.
+  const end = ending(task);
+  const ended = up || end === "失败" ? end : null;
   const used = usedAt(task.thread, meta);
   const when = ended ? t(ended) : used ? age(used, now, lang) : "";
   const stands = task.thread.asks.length ? t("待确认") : task.thread.running ? t("运行中") : when;
