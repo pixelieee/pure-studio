@@ -1,6 +1,7 @@
 // The conversation: its turns one below the other, what goes on at the end, and where the reader is in it.
 import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { forgetPlace, hasPlace, usePlace } from "../pane/kept.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { spotted } from "../state/search.ts";
@@ -17,12 +18,17 @@ import { TurnView } from "./turn.tsx";
 /** Farther from the end than this, in px, there is a button that leads back. */
 const AWAY = 160;
 
-/** `unfold`: the work of a turn stays open when it is over. `spot`: words that a search leads to. */
+/**
+ * `name` names it in the whole window, for the place where the reader leaves it. `unfold`: the work of a turn stays open
+ * when it is over. `spot`: words that a search leads to.
+ */
 export const Talk = memo(function Talk({
+  name,
   thread,
   unfold,
   spot = null,
 }: {
+  name: string;
   thread: Thread;
   unfold: boolean;
   spot?: readonly string[] | null;
@@ -31,6 +37,13 @@ export const Talk = memo(function Talk({
   const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const follow = useFollow(box);
+  const place = `talk ${name}`;
+  // Who left it at the end comes back to its end, wherever that is by then.
+  useLayoutEffect(() => {
+    if (spot) forgetPlace(place);
+    else if (hasPlace(place)) follow.leave();
+  }, [place, spot, follow]);
+  const moved = usePlace(view, place, true);
   const [away, setAway] = useState(false);
   // What was there when the task came to the front stands still; what arrives after that moves in.
   const [seen] = useState(thread.next);
@@ -101,14 +114,17 @@ export const Talk = memo(function Talk({
       <div
         className="talk scroll"
         ref={box}
-        onScroll={() => {
-          setAway(follow.scrolled() > AWAY);
+        onScroll={(e) => {
+          const far = follow.scrolled();
+          if (moved(e)) follow.leave();
+          else if (follow.pinned()) forgetPlace(place);
+          setAway(far > AWAY);
           look();
         }}
       >
         <div className="column" ref={column}>
           {all.map((turn, i) => (
-            <div key={turn.id} className={turn.id < seen ? "item" : "item rise"}>
+            <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
               <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
             </div>
           ))}
@@ -137,6 +153,7 @@ export const Talk = memo(function Talk({
           title={t("回到最新")}
           onClick={() => {
             setAway(false);
+            forgetPlace(place); // also for who leaves before it moved
             follow.toEnd(true);
           }}
         >

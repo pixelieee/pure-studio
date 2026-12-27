@@ -182,6 +182,37 @@ test("a file that is written anew is shown by what is other in it, a new one who
   }
 });
 
+test("who comes back to a conversation finds the place where they left it, and its end when they were there", async () => {
+  await start("long");
+  await app.see(".end");
+  // The words at the top of the view: heights are not all known before something is seen.
+  const top = `(() => {
+    const y = document.querySelector(".talk").getBoundingClientRect().top;
+    const it = [...document.querySelectorAll(".prose p")].find((p) => p.getBoundingClientRect().bottom > y + 1);
+    return it.textContent + Math.round(it.getBoundingClientRect().top - y);
+  })()`;
+  const frames = "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))";
+  await app.run("(() => { const b = document.querySelector('.talk'); b.scrollTop = b.scrollHeight / 2; })()");
+  await app.run(frames);
+  const left = await app.run(top);
+  await app.key(",", 2);
+  await app.see("nav .row", "返回");
+  await app.click("nav .row", "返回");
+  await app.is(top, left);
+  await app.see(".newest");
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.key("ArrowLeft", 1);
+  await app.is(top, left);
+  await app.click(".newest");
+  const end = "(b => b.scrollHeight - b.scrollTop - b.clientHeight < 2)(document.querySelector('.talk'))";
+  await app.is(end, true);
+  await app.gone(".newest");
+  await app.key(",", 2);
+  await app.click("nav .row", "返回");
+  await app.is(end, true);
+});
+
 test("steps on two files of one name say where each lies", async () => {
   await start("twins");
   await app.see(".prose", "看完了。");

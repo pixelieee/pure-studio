@@ -1,5 +1,5 @@
-// What a tab of the pane keeps while nothing of it is drawn, as the pane is closed or another task is in front: how far
-// its lists were scrolled, and what was folded or chosen in it.
+// What a tab of the pane, or a conversation, keeps while nothing of it is drawn, as the pane is closed or something else
+// is in front: how far its lists were scrolled, and what was folded or chosen in it.
 import { type RefObject, type UIEvent, useLayoutEffect, useRef, useState } from "react";
 
 /** More things than this are not kept; the one that was used longest ago goes first. */
@@ -35,6 +35,9 @@ const placeOf = (tab: string): Place => (kept.get(`place ${tab}`) as Place | und
 
 /** The next time the tab is drawn anew, it shows what it is asked to show, not where it was left. */
 export const forgetPlace = (tab: string): boolean => kept.delete(`place ${tab}`);
+
+/** Whether it was left at a place that is kept. */
+export const hasPlace = (tab: string): boolean => kept.has(`place ${tab}`);
 
 const topOf = (e: Element): number => e.getBoundingClientRect().top;
 
@@ -85,9 +88,9 @@ const MOVES = ["wheel", "pointerdown", "keydown"] as const;
 /**
  * Brings the lists in `box` back to where they were left, once it is drawn anew and in front (`on`). They fill bit by bit,
  * so it goes on until each of them is there, or until the user moves. `tab` names the tab in the whole window. What it
- * returns is to hear of every scrolling in the box.
+ * returns is to hear of every scrolling in the box, and says whether that list is still on its way back.
  */
-export function usePlace(box: RefObject<HTMLElement | null>, tab: string, on: boolean): (e: UIEvent) => void {
+export function usePlace(box: RefObject<HTMLElement | null>, tab: string, on: boolean): (e: UIEvent) => boolean {
   const back = useRef<Place | null>(null);
   const begun = useRef(false);
   useLayoutEffect(() => {
@@ -128,7 +131,9 @@ export function usePlace(box: RefObject<HTMLElement | null>, tab: string, on: bo
   return (e) => {
     const list = e.target as HTMLElement;
     // One that is still on its way back stands somewhere else for now.
-    if (!list.classList.contains("scroll") || back.current?.[list.className]) return;
+    if (back.current?.[list.className]) return true;
+    if (!list.classList.contains("scroll")) return false;
     keep(`place ${tab}`, { ...placeOf(tab), [list.className]: spotOf(list) });
+    return false;
   };
 }
