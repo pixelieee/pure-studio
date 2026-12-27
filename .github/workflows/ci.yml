@@ -1,7 +1,10 @@
 name: ci
 
+# A pull request on top of another one is checked once its base is main: a stack would pay for each of its branches.
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
