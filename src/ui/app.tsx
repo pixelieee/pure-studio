@@ -69,8 +69,10 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
       />
     );
   const menu = (e: Click<HTMLElement>) => openMenu(e, () => taskActions(t, task.project, task.id));
+  // The bar may have no room for the project.
+  const whole = `${task.title}\n${task.project}`;
   return (
-    <button type="button" className="pick title" aria-haspopup="menu" title={task.title} onClick={menu} onContextMenu={menu}>
+    <button type="button" className="pick title" aria-haspopup="menu" title={whole} onClick={menu} onContextMenu={menu}>
       <span className="cut">{task.title}</span>
       <Icon name="down" size={14} />
     </button>
@@ -99,22 +101,23 @@ function Header({ state }: { state: State }): ReactNode {
       {state.settings && <span>{t("设置")}</span>}
       {task && !state.settings && (
         <>
-          <span className="crumb">
-            <ProjectName path={task.project} />
-          </span>
-          <span className="crumb thin">/</span>
-          {state.worker ? (
-            <>
-              <button type="button" className="pick title" title={t("回到任务")} onClick={() => openWorker(task.id)}>
-                <span className="cut">{task.title}</span>
-              </button>
-              <span className="crumb thin">/</span>
-              <span className="cut">{state.worker}</span>
-            </>
-          ) : (
-            <Title key={task.id} task={task} naming={state.naming === task.id} />
-          )}
-          <span className="fill" />
+          <div className="heading">
+            <span className="crumb">
+              <ProjectName path={task.project} />
+            </span>
+            <span className="crumb thin">/</span>
+            {state.worker ? (
+              <>
+                <button type="button" className="pick title" title={t("回到任务")} onClick={() => openWorker(task.id)}>
+                  <span className="cut">{task.title}</span>
+                </button>
+                <span className="crumb thin">/</span>
+                <span className="cut">{state.worker}</span>
+              </>
+            ) : (
+              <Title key={task.id} task={task} naming={state.naming === task.id} />
+            )}
+          </div>
           <Overview task={task} />
           <button
             type="button"

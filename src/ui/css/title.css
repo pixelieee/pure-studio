@@ -45,7 +45,16 @@ header .cut {
 .corner.reaching {
   --opened: 1;
 }
-/* A long project gives way to the name of the task, but is never gone. */
+/* The project and the task: what the tools at both sides leave of the bar. */
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  container-type: inline-size;
+}
+/* A long project gives way to the name of the task. */
 .crumb {
   max-width: 220px;
   flex-shrink: 8;
@@ -63,14 +72,14 @@ header .cut {
   flex: 0 8 auto;
   min-width: 116px;
 }
-/* What is left belongs to the task; its project is in the sidebar. A long name goes first. */
-@media (width < 780px) {
+/* With little room it belongs to the task, whose tooltip has the project too. A long name goes first. */
+@container (width < 270px) {
   .crumb:has(.middle),
   .crumb:has(.middle) + .thin {
     display: none;
   }
 }
-@media (width < 700px) {
+@container (width < 200px) {
   .crumb:has(.cut),
   .crumb:has(.cut) + .thin {
     display: none;

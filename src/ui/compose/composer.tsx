@@ -21,7 +21,11 @@ export function Composer({ state }: { state: State }): ReactNode {
   const agent = task ? task.state : state.fresh;
   const running = !!task?.thread.running;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task came to the front
-  useEffect(() => box.current?.focus(), [state.open]);
+  useEffect(() => {
+    // One writes on where the words end, not before them.
+    box.current?.setSelectionRange(draft.length, draft.length);
+    box.current?.focus();
+  }, [state.open]);
   const quotes = task?.quotes ?? [];
   const pictures = task ? task.pictures : state.pictures;
   const empty = !draft.trim() && !quotes.length && !pictures.length;

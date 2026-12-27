@@ -78,6 +78,8 @@ test("the next window has the size, the project, the sidebar and the drafts of t
   assert.ok((await app.run("screenX + outerWidth")) < 0);
   await app.is("document.querySelectorAll('nav').length", 0);
   await draft("which idea");
+  // Typing goes on where the words end.
+  await app.is("[document.activeElement.id, document.activeElement.selectionStart].join()", "message,10");
   await app.key("Enter");
   await app.see(".end");
   await app.key("b", 2);
