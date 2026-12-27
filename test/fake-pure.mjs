@@ -71,6 +71,17 @@ let key = "";
 if (keys && !fs.existsSync(keys)) Object.assign(state, { provider: null, model: null });
 else if (keys && fs.readFileSync(keys, "utf8") !== "later") Object.assign(state, { provider: "openai", model: "gpt" });
 // With FAKE_PROBLEM the service that was chosen can't be used, for that reason, until one is set up.
+/** As a service with everybody's models has them. */
+const MANY = [
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
+  "gpt-5.2",
+  "deepseek-v4.1-flash",
+  "kimi-k3",
+  "glm-5.4",
+  "qwen4-max",
+  "gpt-5.2-2026-11-20",
+].map((id, i) => ({ provider: "fake", id, efforts: i % 2 ? [] : ["low", "medium", "high", "xhigh", "max"], created: 1_790_000_000 + i }));
 const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
@@ -450,6 +461,7 @@ input.on("line", (line) => {
         models: [
           { provider: "fake", id: "fake-1", efforts: ["low", "medium", "high"] },
           { provider: "fake", id: "fake-2", name: "Fake 2", efforts: [] },
+          ...(process.env.FAKE_MODELS ? MANY : []),
           { provider: "fake", id: "gone", efforts: [] },
         ],
       });

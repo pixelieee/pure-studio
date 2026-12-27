@@ -170,7 +170,7 @@ input.name:focus {
 .entry[aria-expanded="true"] > .icon {
   transform: none;
 }
-.entry[aria-checked="true"] > .icon:last-child {
+.entry[aria-checked="true"] > :is(.says, .also) + .icon {
   color: var(--ink);
 }
 .entry:hover,
@@ -217,23 +217,4 @@ input.name:focus {
   padding: 7px 10px;
   font-size: 13px;
   color: var(--ink3);
-}
-.effort {
-  margin-top: 6px;
-  padding: 8px 4px 2px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--ink3);
-}
-.effort > span {
-  padding: 0 6px;
-}
-.effort .seg {
-  margin-top: 6px;
-}
-.effort .seg button {
-  flex: 1;
-  padding: 0 4px;
-  text-align: center;
-  font-size: 12.5px;
 }

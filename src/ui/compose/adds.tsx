@@ -151,7 +151,7 @@ function Extended({
   if (all && !skills.length && !servers.length)
     return <Entry name={t("扩展")} icon="plug" also={t("设置")} pick={() => settings("skills")} />;
   return (
-    <More name={t("扩展")} icon="plug">
+    <More name={t("扩展")} label={t("扩展")} icon="plug">
       <div className="list scroll">
         {skills.map((s) => (
           <Entry

@@ -1,6 +1,6 @@
 // A task that went wrong: what happened in a plain sentence, the original words for who wants them, and what can be done.
 import type { ReactNode } from "react";
-import { Models } from "../compose/pickers.tsx";
+import { Models } from "../compose/model-menu.tsx";
 import { useWords } from "../context.ts";
 import { Broken } from "../parts/broken.tsx";
 import { Menu } from "../parts/menu.tsx";
@@ -99,7 +99,7 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
       return (
         task.state && (
           <Menu label={t("换用其他模型")} text={t("换用其他模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
-            {(close) => <Models agent={task.state!} models={state.models} close={close} only />}
+            {(close) => <Models agent={task.state!} models={state.models} close={close} />}
           </Menu>
         )
       );

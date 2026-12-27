@@ -40,8 +40,14 @@ test("mode and model are chosen in the message box, for this task and for the ne
   await app.click(".entry", "计划模式");
   await app.see(".pick", "计划模式");
   await app.click(".pick", "fake-1");
-  await app.click(".menu .seg button", "高");
-  await app.see(".seg [aria-checked=true]", "高");
+  // How hard it thinks stands at the side of the model; the keyboard gets there too.
+  await app.see(".entry[aria-checked=true]", "fake-1");
+  await app.run("document.querySelector('.menu:popover-open .entry[aria-checked=true]').focus()");
+  await app.key("ArrowRight");
+  await app.click(".beyond .entry", "高");
+  await app.gone(".menu:popover-open");
+  await app.see(".pick", "fake-1高");
+  await app.click(".pick", "fake-1");
   await app.click(".entry", "Fake 2");
   await app.see(".pick", "fake-2");
   await app.type("wait");

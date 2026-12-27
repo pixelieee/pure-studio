@@ -175,11 +175,31 @@
   margin: -6px 9px;
   width: 232px;
   position-area: right span-bottom;
+  /* A menu shrinks to the room it has, so it would never look for more by itself. */
+  position-try-order: most-height;
   position-try-fallbacks:
     right span-top,
     left span-bottom,
     left span-top;
   transform-origin: top left;
+}
+.menu.long-list {
+  width: 300px;
+}
+.menu.beyond > .hint {
+  margin: 4px 0 0;
+  padding: 7px 10px 5px;
+  border-top: 1px solid var(--soft);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+/* How hard a model thinks stands behind its name, which gives way first. */
+.entry .says:has(> .level) {
+  display: flex;
+  gap: 8px;
+}
+.entry .says > .cut {
+  flex: 0 1 auto;
 }
 .menu hr {
   margin: 5px 10px;

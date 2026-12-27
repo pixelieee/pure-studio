@@ -57,6 +57,7 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
   if (!id) return;
   set({ trouble: "" });
   const { model, effort } = patch;
+  const before = task?.state ?? state.fresh;
   if (task?.thread.running && (model || effort))
     return change(id, (t) => ({ ...t, next: { ...(model ? {} : t.next), ...(model && { model }), ...(effort && { effort }) } }));
   try {
@@ -64,14 +65,26 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
     const next = await ask(id, { type: "set", ...patch });
     if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next), mended: t.mended || !!patch.model }));
     else set({ fresh: next });
+    if (model || effort) remember(next, before);
     if (next.contextWindow === null) void measure(id);
   } catch (e) {
     set({ trouble: reason(e) });
   }
 }
 
+/** The model that was chosen, and how hard it thinks, and the one `before` it: the menu has both at hand from now on. */
+function remember(...chosen: (AgentState | null | undefined)[]): void {
+  const now = chosen.flatMap((a) =>
+    a?.provider && a.model ? [{ model: `${a.provider}/${a.model}`, ...(a.effort && { effort: a.effort }) }] : [],
+  );
+  const all = new Map<string, Settings["models"][number]>();
+  for (const m of [...now, ...(state.boot?.settings.models ?? [])]) if (!all.has(m.model)) all.set(m.model, m);
+  save({ models: [...all.values()].slice(0, 5) });
+}
+
 /** Use the model that was chosen while the turn ran. A message that waited has begun the next turn: then after that one. */
 export async function turnOver(id: string): Promise<void> {
+  const before = taskOf(id)?.state;
   const { next } = taskOf(id) ?? {};
   if (!next) return;
   const now = await ask(id, { type: "set", ...next }).catch((e) => {
@@ -79,6 +92,7 @@ export async function turnOver(id: string): Promise<void> {
     return reason(e) === "busy" ? undefined : null;
   });
   if (now === undefined) return;
+  if (now) remember(now, before);
   change(id, ({ next: _, ...t }) => (now ? { ...t, state: sized(t.state, now), mended: t.mended || !!next.model } : t));
 }
 

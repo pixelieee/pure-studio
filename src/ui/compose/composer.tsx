@@ -8,8 +8,9 @@ import { Quotes } from "../talk/quote.tsx";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { Adds, addFiles } from "./adds.tsx";
 import { commandsFor } from "./commands.ts";
+import { ModelPicker } from "./model-menu.tsx";
 import { useOffers } from "./offers.tsx";
-import { ModelPicker, ModePicker, SwarmOn } from "./pickers.tsx";
+import { ModePicker, SwarmOn } from "./pickers.tsx";
 import { Usage } from "./usage.tsx";
 import { useVoice } from "./voice.tsx";
 

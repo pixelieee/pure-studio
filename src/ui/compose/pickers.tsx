@@ -1,13 +1,11 @@
-// The choices in the message box: what the agent may do unasked, and which model works, how hard.
+// The choices in the message box about what the agent may do: how much unasked, and whether it shares the work.
 import { type ReactNode, useState } from "react";
-import type { AgentState, Effort, Mode, ModelEntry } from "../../shared/protocol.ts";
+import type { AgentState, Mode } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { Seg } from "../parts/seg.tsx";
 import { Sure } from "../parts/sure.tsx";
-import { configure, loadModels } from "../state/settings.ts";
-import type { Task } from "../state/state.ts";
+import { configure } from "../state/settings.ts";
 import type { Word } from "../words.ts";
 
 const MODES: [Mode, Word, Word, IconName][] = [
@@ -16,12 +14,6 @@ const MODES: [Mode, Word, Word, IconName][] = [
   ["plan", "计划模式", "只读文件、给出方案，不做改动", "list"],
   ["auto", "全自动", "不再询问，受保护的文件除外", "bolt"],
 ];
-export const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
-/** With more models than this, a field to search them. */
-const MANY = 8;
-
-/** A model without the name of who made it. */
-export const short = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 
 /** What the agent may do unasked. `scope` says what full auto means and for which tasks the choice counts. */
 export function ModeMenu({
@@ -96,117 +88,5 @@ export function SwarmOn({ running }: { running: boolean }): ReactNode {
       {t("Swarm")}
       {!running && <Icon name="x" size={12} />}
     </button>
-  );
-}
-
-/** Models by service, with a field to search them when there are many. */
-export function ModelList({
-  models,
-  now,
-  pick,
-}: {
-  models: ModelEntry[];
-  now?: ModelEntry | undefined;
-  pick: (m: ModelEntry) => void;
-}): ReactNode {
-  const { t } = useWords();
-  const [find, setFind] = useState("");
-  const words = find.toLowerCase().split(/\s+/);
-  const shown = models.filter((m) => words.every((w) => `${m.provider} ${m.id} ${m.name ?? ""}`.toLowerCase().includes(w)));
-  return (
-    <>
-      {models.length > MANY && (
-        <input type="text" placeholder={t("搜索模型")} aria-label={t("搜索模型")} value={find} onChange={(e) => setFind(e.target.value)} />
-      )}
-      <div className="list scroll">
-        {[...new Set(shown.map((m) => m.provider))].map((p) => (
-          <section key={p} aria-label={p}>
-            <h6>{p}</h6>
-            {shown
-              .filter((m) => m.provider === p)
-              .map((m) => (
-                <Entry key={m.id} name={m.name ?? short(m.id)} on={m === now} pick={() => pick(m)} />
-              ))}
-          </section>
-        ))}
-        {!shown.length && <p className="hint">{t("没有结果")}</p>}
-      </div>
-    </>
-  );
-}
-
-/** The models to choose from, and how hard the chosen one thinks. */
-export function Models({
-  agent,
-  models,
-  close,
-  only = false,
-}: {
-  agent: AgentState;
-  models: ModelEntry[] | null;
-  close: () => void;
-  /** Only the models, not how hard they think. */
-  only?: boolean;
-}): ReactNode {
-  const { t } = useWords();
-  if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
-  const now = models.find((m) => m.provider === agent.provider && m.id === agent.model);
-  return (
-    <>
-      <ModelList
-        models={models}
-        now={now}
-        pick={(m) => {
-          close();
-          void configure({ model: `${m.provider}/${m.id}` });
-        }}
-      />
-      {!only && !!now?.efforts?.length && (
-        <div className="effort">
-          <span>{t("思考强度")}</span>
-          <Seg
-            label={t("思考强度")}
-            value={agent.effort ?? null}
-            options={now.efforts.map((e) => [e, t(EFFORTS[e])])}
-            pick={(effort) => void configure({ effort })}
-          />
-        </div>
-      )}
-    </>
-  );
-}
-
-/** `next`: what was chosen while the turn runs, for the one after it. */
-export function ModelPicker({
-  agent: now,
-  models,
-  next,
-}: {
-  agent: AgentState;
-  models: ModelEntry[] | null;
-  next: Task["next"];
-}): ReactNode {
-  const { t } = useWords();
-  const slash = next?.model?.indexOf("/") ?? -1;
-  const agent: AgentState = {
-    ...now,
-    ...(next?.model && { provider: next.model.slice(0, slash), model: next.model.slice(slash + 1) }),
-    ...(next?.effort && { effort: next.effort }),
-  };
-  return (
-    <Menu
-      label={t(next ? "下一轮生效" : "模型")}
-      text={
-        <>
-          <span className="cut">{agent.model ? short(agent.model) : t("选择模型")}</span>
-          {agent.model && agent.effort && <span className="level">{t(EFFORTS[agent.effort])}</span>}
-          {next && <span className="level">{t("下一轮生效")}</span>}
-        </>
-      }
-      className="gives"
-      onOpen={() => void loadModels()}
-    >
-      {(close) => <Models agent={agent} models={models} close={close} />}
-    </Menu>
   );
 }

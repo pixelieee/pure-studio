@@ -68,6 +68,8 @@ export interface ModelEntry {
   id: string;
   name?: string;
   efforts?: Effort[];
+  /** When it came out, in seconds since 1970, where the service says. */
+  created?: number;
 }
 
 /** A model service pure knows, and whether it can be used. */

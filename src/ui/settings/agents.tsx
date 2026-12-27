@@ -2,7 +2,8 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Config, SubAgent } from "../../shared/config.ts";
 import type { Effort, ModelEntry } from "../../shared/protocol.ts";
-import { EFFORTS, ModelList, short } from "../compose/pickers.tsx";
+import { EFFORTS, ModelList } from "../compose/model-menu.tsx";
+import { nameOf, readable } from "../compose/model-names.ts";
 import { useWords } from "../context.ts";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Seg } from "../parts/seg.tsx";
@@ -48,7 +49,7 @@ function ModelOf({
   const now = models.find((m) => `${m.provider}/${m.id}` === model);
   const effort = own.effort as Effort | null;
   const said = [
-    own.model ? (now?.name ?? short(own.model)) : main ? "" : t("选一个模型"),
+    own.model ? (now ? nameOf(now) : readable(own.model)) : main ? "" : t("选一个模型"),
     effort && now?.efforts ? t(EFFORTS[effort]) : "",
   ];
   return (

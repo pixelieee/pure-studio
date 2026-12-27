@@ -1,5 +1,5 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
-import type { AgentLine, Mode } from "./protocol.ts";
+import type { AgentLine, Effort, Mode } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
 export type Lang = "system" | "zh" | "en";
@@ -29,6 +29,8 @@ export interface Settings {
   size: Size;
   /** The font of code and terminals; "" for the app's own. */
   codeFont: string;
+  /** The models used last ("service/id"), the latest first, each with how hard it thought. */
+  models: { model: string; effort?: Effort }[];
   sideWidth: number;
   sideOpen: boolean;
   /** What to tell the user while another window is in front. */

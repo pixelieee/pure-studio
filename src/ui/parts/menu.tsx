@@ -83,13 +83,15 @@ function Row({
   icon,
   note,
   also,
-  end,
+  on,
+  leads,
 }: {
   name: ReactNode;
   icon?: IconName;
   note?: string;
   also?: ReactNode;
-  end?: IconName;
+  on?: boolean | undefined;
+  leads?: boolean;
 }): ReactNode {
   return (
     <>
@@ -99,7 +101,8 @@ function Row({
         {note && <small>{note}</small>}
       </span>
       {also && <span className="also">{also}</span>}
-      {end && <Icon name={end} size={15} />}
+      {on && <Icon name="ok" size={15} />}
+      {leads && <Icon name="next" size={15} />}
     </>
   );
 }
@@ -136,13 +139,7 @@ export function Entry({
       disabled={!!off}
       onClick={pick}
     >
-      <Row
-        name={name}
-        {...(icon && { icon })}
-        {...(note && { note })}
-        also={typeof off === "string" ? off : also}
-        {...(on && { end: "ok" as const })}
-      />
+      <Row name={name} {...(icon && { icon })} {...(note && { note })} also={typeof off === "string" ? off : also} on={on} />
     </button>
   );
 }
@@ -151,8 +148,29 @@ export function Entry({
 const ENTER = 90;
 const LEAVE = 220;
 
-/** An entry with a menu at its side: by the pointer, by a click or by →. ← and Esc lead back. */
-export function More({ name, icon, children }: { name: string; icon: IconName; children: ReactNode }): ReactNode {
+/**
+ * An entry with a menu at its side: by the pointer, by a click or by →. ← and Esc lead back. With `pick` a click does that
+ * instead, and `on` marks the entry as the chosen one. `label` names the menu at the side.
+ */
+export function More({
+  name,
+  label,
+  icon,
+  tip,
+  on,
+  pick,
+  wide = false,
+  children,
+}: {
+  name: ReactNode;
+  label: string;
+  icon?: IconName;
+  tip?: string;
+  on?: boolean;
+  pick?: () => void;
+  wide?: boolean;
+  children: ReactNode;
+}): ReactNode {
   const { id, anchor } = useAnchor();
   const [open, setOpen] = useState(false);
   const row = useRef<HTMLButtonElement>(null);
@@ -166,38 +184,42 @@ export function More({ name, icon, children }: { name: string; icon: IconName; c
   const enter = () => {
     side.current?.togglePopover(true);
     // Its entries are drawn by the time of the next frame.
-    requestAnimationFrame(() => side.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus());
+    requestAnimationFrame(() =>
+      side.current?.querySelector<HTMLElement>("input, [aria-checked=true], button:not(:disabled)")?.focus({ preventScroll: true }),
+    );
   };
   return (
     <div onPointerEnter={() => soon(true)} onPointerLeave={() => soon(false)}>
       <button
         ref={row}
         type="button"
-        role="menuitem"
+        {...(on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on })}
+        title={tip}
         aria-haspopup="menu"
         aria-expanded={open}
         className="entry"
         style={{ anchorName: anchor }}
-        onClick={enter}
+        onClick={pick ?? enter}
         onKeyDown={(e) => {
           if (e.key !== "ArrowRight") return;
           e.preventDefault();
           enter();
         }}
       >
-        <Row name={name} icon={icon} end="next" />
+        <Row name={name} {...(icon && { icon })} on={on} leads />
       </button>
       <div
         id={id}
         ref={side}
         popover="auto"
         role="menu"
-        aria-label={name}
-        className="menu beyond"
+        aria-label={label}
+        className={wide ? "menu beyond long-list" : "menu beyond"}
         style={{ positionAnchor: anchor }}
         onKeyDown={(e) => {
           move(e);
-          if (e.key === "ArrowLeft") {
+          // In a field with words ← goes through them.
+          if (e.key === "ArrowLeft" && !(e.target instanceof HTMLInputElement && e.target.value)) {
             e.preventDefault();
             row.current?.focus();
             side.current?.hidePopover();

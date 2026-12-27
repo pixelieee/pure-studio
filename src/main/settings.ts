@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type Settings, SIDE, SIZES } from "../shared/bridge.ts";
+import type { Effort } from "../shared/protocol.ts";
 
 const DEFAULTS: Settings = {
   projects: [],
@@ -14,6 +15,7 @@ const DEFAULTS: Settings = {
   pinned: [],
   size: 1,
   codeFont: "",
+  models: [],
   sideWidth: SIDE.usual,
   sideOpen: true,
   notify: { waiting: true, over: true },
@@ -43,6 +45,16 @@ const times = (all: unknown, about: string): number => {
   return Number.isSafeInteger(n) && (n as number) > 0 ? (n as number) : 0;
 };
 
+/** So many models are remembered. */
+const MODELS = 5;
+const LEVELS: readonly unknown[] = ["minimal", "low", "medium", "high", "xhigh", "max"] satisfies Effort[];
+
+const modelsOf = (all: unknown): Settings["models"] =>
+  (Array.isArray(all) ? all : [])
+    .filter((m) => typeof m?.model === "string" && /^[^/]+\/\S+$/.test(m.model))
+    .slice(0, MODELS)
+    .map(({ model, effort }) => ({ model, ...(LEVELS.includes(effort) && { effort }) }));
+
 /** Settings from anything: a file on disk or a message from the window. Wrong fields get their default. */
 export function checkSettings(v: unknown): Settings {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
@@ -62,6 +74,7 @@ export function checkSettings(v: unknown): Settings {
     pinned: ids(o.pinned),
     size: one(o.size, SIZES, DEFAULTS.size),
     codeFont: typeof o.codeFont === "string" ? o.codeFont.slice(0, 100) : DEFAULTS.codeFont,
+    models: modelsOf(o.models),
     sideWidth: Number.isInteger(width) && width >= SIDE.least && width <= SIDE.most ? width : DEFAULTS.sideWidth,
     sideOpen: o.sideOpen !== false,
     notify: { waiting: wants(o.notify, "waiting"), over: wants(o.notify, "over") },

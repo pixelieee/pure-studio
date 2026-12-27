@@ -2,7 +2,7 @@
 // keeps it; this app never stores or shows one.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ModelEntry } from "../../shared/protocol.ts";
-import { ModelList } from "../compose/pickers.tsx";
+import { ModelList } from "../compose/model-menu.tsx";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
