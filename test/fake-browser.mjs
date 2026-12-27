@@ -1,0 +1,32 @@
+// The part of the stand-in for pure that uses the web pages of its task: "browse" and a list of calls. What stands in
+// place of a ref, such as `button "Save"`, is looked up in what the calls before it gave. "browse!" asks for nothing.
+import { clientOf, refIn } from "./mcp-client.mjs";
+
+export async function browse(say, content, allowed) {
+  const client = await clientOf(process.argv[process.argv.indexOf("--mcp-config") + 1]);
+  let seen = "";
+  for (const [i, [tool, given]] of JSON.parse(content.slice(content.indexOf("["))).entries()) {
+    const input = { ...given, ...(given.ref && { ref: refIn(seen, given.ref) }) };
+    const call = { id: `b${i}`, name: `mcp__pure_studio__${tool}` };
+    say({ type: "tool_call", ...call, input });
+    if (!content.startsWith("browse!") && !/read|scroll|screenshot/.test(tool)) {
+      say({ type: "approval_request", ...call, input, permission: "exec", always: call.name });
+      const allow = await allowed();
+      say({ type: "approval", id: call.id, allow });
+      if (!allow) {
+        say({ type: "tool_result", ...call, output: "denied", isError: true });
+        continue;
+      }
+    }
+    const { content: output, isError = false } = await client.call(tool, input);
+    seen += `\n${output[0].text}`;
+    say({
+      type: "tool_result",
+      ...call,
+      output: output.map((c) =>
+        c.type === "image" ? { type: "image", source: { type: "base64", media_type: c.mimeType, data: c.data } } : c,
+      ),
+      isError,
+    });
+  }
+}

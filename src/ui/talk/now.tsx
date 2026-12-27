@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration } from "../words.ts";
+import { Look } from "./look.tsx";
 import { Prose } from "./prose.tsx";
 import { StepRow } from "./steps.tsx";
 import type { Step, Thread } from "./thread.ts";
@@ -103,19 +104,22 @@ export function Now({ thread }: { thread: Thread }): ReactNode {
   const [label, what] = useDoing(thread);
   return (
     <div className="going">
-      <button type="button" className="now" disabled={!steps.length} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Beat />
-        <span key={label} className="shine ink" data-text={label}>
-          {label}
-        </span>
-        {what && (
-          <span key={what} className="mono cut ink">
-            {what}
+      <div className="now-and">
+        <button type="button" className="now" disabled={!steps.length} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Beat />
+          <span key={label} className="shine ink" data-text={label}>
+            {label}
           </span>
-        )}
-        {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
-        {steps.length > 0 && <Icon name="next" size={14} />}
-      </button>
+          {what && (
+            <span key={what} className="mono cut ink">
+              {what}
+            </span>
+          )}
+          {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
+          {steps.length > 0 && <Icon name="next" size={14} />}
+        </button>
+        {steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
+      </div>
       <Motion on={open} kind="grow">
         <SoFar steps={steps} />
       </Motion>

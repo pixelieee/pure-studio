@@ -45,6 +45,8 @@ export interface Task {
   quotes: Quote[];
   /** Pictures that go out with it, as data URLs. */
   pictures: string[];
+  /** Its agent uses the pages of these sites without asking, by their hosts. */
+  sites?: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
   /** So many new files more are not among them. */

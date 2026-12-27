@@ -1,9 +1,11 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 
 import type { Changes, FileChange } from "../../shared/bridge.ts";
+import { pageTool } from "../../shared/browser.ts";
 import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
+import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
 import { shellResult } from "./shell-result.ts";
 import { type Todo, todosOf } from "./todos.ts";
@@ -28,6 +30,8 @@ export interface Step {
   change?: Row[];
   /** The user, or the mode, did not let it run. */
   refused?: boolean;
+  /** What it did in a web page of the task. */
+  deed?: Deed;
 }
 
 export type Item =
@@ -92,6 +96,8 @@ export type Ask =
       change: Row[];
       /** What else the call is given, by name: nothing of it is kept from the user. */
       rest: [name: string, value: string][];
+      /** What it would do in a web page of the task. */
+      deed?: Deed;
     }
   | { kind: "question"; id: string; agent: string; questions: Question[] };
 
@@ -105,6 +111,8 @@ export interface Thread {
   /** The agent's checklist of this task. */
   todos: Todo[] | null;
   running: boolean;
+  /** What each agent knows of the web pages of the task. */
+  pages: Readonly<Record<string, Told>>;
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
@@ -117,7 +125,18 @@ export interface Waiting {
   pictures: readonly string[];
 }
 
-export const EMPTY: Thread = { items: [], asks: [], queued: [], asides: [], todos: null, running: false, began: 0, edited: false, next: 1 };
+export const EMPTY: Thread = {
+  items: [],
+  asks: [],
+  queued: [],
+  asides: [],
+  todos: null,
+  running: false,
+  pages: {},
+  began: 0,
+  edited: false,
+  next: 1,
+};
 
 /** The most of a tool's output kept for the fold: its end, where commands say how they went. */
 const OUTPUT = 8000;
@@ -195,10 +214,14 @@ function thoughtOver(t: Thread, time: number): Thread {
   return end?.kind === "thought" && !end.took ? swapLast(t, { ...end, took: Math.max(1, time - end.began) }) : t;
 }
 
-function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Thread {
+function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): Thread {
+  const known = earlier.pages[agent] ?? UNTOLD;
+  const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output)) : known;
+  const before = more === known ? earlier : { ...earlier, pages: { ...earlier.pages, [agent]: more } };
   const t = agent === LEAD && e.type !== "thinking" ? thoughtOver(before, time) : before;
   // Workers and sub-agents: the window shows what they ask; their own steps belong to the swarm view.
-  if (e.type === "approval_request")
+  if (e.type === "approval_request") {
+    const deed = deedOf(e.name, e.input, known);
     return {
       ...t,
       asks: [
@@ -214,9 +237,11 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
           always: e.always ?? "",
           change: changeOf(e.name, e.input),
           rest: restOf(e.name, e.input),
+          ...(deed && { deed }),
         },
       ],
     };
+  }
   if (e.type === "question_request") return { ...t, asks: [...t.asks, { kind: "question", id: e.id, agent, questions: e.questions }] };
   if (e.type === "approval") {
     const asks = t.asks.filter((a) => a.id !== e.id);
@@ -256,6 +281,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       // Not a step of the work; words after it begin a new paragraph.
       if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
       const rows = changeOf(e.name, e.input);
+      const deed = deedOf(e.name, e.input, known);
       const s: Step = {
         id: e.id,
         tool: e.name,
@@ -265,6 +291,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
         began: time,
         took: 0,
         ...(rows.length && { change: rows }),
+        ...(deed && { deed }),
       };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
@@ -272,7 +299,7 @@ function onEvent(before: Thread, e: AgentEvent, agent: string, time: number): Th
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
       const pictures = picturesIn(e.output);
-      const text = textOf(e.output);
+      const text = readable(textOf(e.output));
       const told = e.name === "shell" && !e.isError ? shellResult(text) : null;
       const stopped =
         told?.killed === "interrupted" || (e.isError && /^(?:Cancelled: the user interrupted\.|interrupted)$/.test(text.trim()));

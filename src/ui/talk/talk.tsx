@@ -8,6 +8,7 @@ import { spotted } from "../state/search.ts";
 import { Wanted } from "./fold.tsx";
 import { useFollow } from "./follow.ts";
 import { HintLine } from "./hint.tsx";
+import { Look } from "./look.tsx";
 import { Now } from "./now.tsx";
 import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
@@ -143,6 +144,10 @@ export const Talk = memo(function Talk({
               </p>
             ))}
           {running && !asks.length && <Now thread={thread} />}
+          {/* What the agent left open for the user. */}
+          {!running && all.at(-1)?.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.deed)) && (
+            <Look known={thread.pages.agent} />
+          )}
           <HintLine />
           <Asides asides={asides} />
           {(items.length ? queued : []).map((q, i) => (

@@ -2,6 +2,7 @@
 // What people and models write is never translated.
 
 import type { Boot } from "../shared/bridge.ts";
+import { pageTool } from "../shared/browser.ts";
 import { nameAmong } from "./parts/path.ts";
 
 const EN = {
@@ -369,6 +370,25 @@ const EN = {
   使用技能: "Use the skill",
   搜索网页: "Search the web",
   打开网页: "Open the page",
+  读取网页: "Read the page",
+  点击: "Click",
+  填入: "Type",
+  按下: "Press",
+  滚动网页: "Scroll the page",
+  截图: "Take a picture of",
+  按钮: "a button",
+  链接: "a link",
+  输入框: "a field",
+  列表: "a list",
+  复选框: "a checkbox",
+  单选框: "a radio button",
+  网页中的一处: "a place on the page",
+  "允许打开这个网页吗？": "Open this page?",
+  之后: "Then",
+  "按下 Enter": "Press Enter",
+  网页再问时: "If the page asks",
+  "回答“确定”": "Answer OK",
+  查看网页: "See the page",
   分给: "Give to",
   告诉: "Tell",
   权限模式: "Permission mode",
@@ -642,6 +662,7 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
         : many(what.length, en);
   // What is said to workers, and that they stop, goes with the work being shared.
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
+  const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
   const edited = each("edit", "write");
   // Who edits a file has read it.
   const read = each("read").filter((f) => !edited.includes(f));
@@ -656,7 +677,9 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
     named(shared, "个 agent", "agent"),
     named(skills, "个技能", "skill"),
   ];
-  const other = steps.filter((s) => !known.includes(s.tool)).length;
+  const other = steps.filter((s) => !known.includes(s.tool)).length - own.length;
+  const opened = [...new Set(steps.filter((s) => pageTool(s.tool) === "browser_open").map((s) => s.what))].length;
+  const inPages = own.filter((tool) => tool !== "browser_open").length;
   const parts: [number, string, string][] = [
     [read.length, `读取 ${reads}`, `Read ${reads}`],
     [looked, `查找 ${looked} 次`, `Searched ${many(looked, "time")}`],
@@ -664,7 +687,8 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
     [ran, `运行 ${only || `${ran} 条命令`}`, `Ran ${only || many(ran, "command")}`],
     [shared.length, `分给 ${mates}`, `Shared among ${mates}`],
     [web, `搜索网页 ${web} 次`, `Searched the web ${many(web, "time")}`],
-    [pages, `打开 ${pages} 个网页`, `Opened ${many(pages, "page")}`],
+    [pages + opened, `打开 ${pages + opened} 个网页`, `Opened ${many(pages + opened, "page")}`],
+    [inPages, `使用网页 ${inPages} 次`, `Used pages ${many(inPages, "time")}`],
     [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],

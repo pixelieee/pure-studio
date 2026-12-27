@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { swarm } from "./fake-swarm.mjs";
 
@@ -143,6 +144,13 @@ function prompt(content, images = []) {
     text(`照 ${content.slice("/skill:".length)} 的步骤做完了。`);
     return done();
   }
+  if (content.startsWith("browse")) {
+    const allowed = () => new Promise((resolve) => (after = resolve));
+    return void browse(say, content, allowed).then(() => {
+      text("看过了。");
+      done();
+    });
+  }
   // "fill 57": a request that fills 57 % of the context, and a step after it.
   const fill = Number(/fill (\d+)/.exec(content)?.[1] ?? 0);
   if (fill) {
@@ -196,6 +204,10 @@ function prompt(content, images = []) {
       "这张画不出来：\n\n```mermaid\nflowchart LR\n  A[[[ -->\n```\n\n完。",
     ])
       text(part);
+    return done();
+  }
+  if (content.includes("my tools")) {
+    text(`\`${process.argv[process.argv.indexOf("--mcp-config") + 1]}\``);
     return done();
   }
   if (content.startsWith("link ")) {

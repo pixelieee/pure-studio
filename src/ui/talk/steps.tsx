@@ -1,6 +1,7 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
 import { type ReactNode, useState } from "react";
+import { pageTool } from "../../shared/browser.ts";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
@@ -31,7 +32,7 @@ const ICONS: Record<string, IconName> = {
   web_search: "web",
   web_fetch: "web",
 };
-const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
+const iconOf = (tool: string): IconName => ICONS[tool] ?? (pageTool(tool) ? "web" : "tool");
 
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
@@ -129,7 +130,7 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         {onFile(step) ? (
           <FileLink path={what} text={nameAmong(what, among)} className="cut" />
         ) : (
-          <span className={step.what ? "mono cut" : "cut"}>{what}</span>
+          <span className={step.what && !step.deed ? "mono cut" : "cut"}>{what}</span>
         )}
         {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
         {step.state === "running" && <Spinner label={t("运行中")} />}

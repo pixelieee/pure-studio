@@ -1,5 +1,6 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
 
+import { hostOf } from "../../shared/address.ts";
 import { wordsOf } from "../review/notes.ts";
 import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
@@ -120,6 +121,8 @@ export async function begin(
     desks: state.desks.filter((d) => d.project !== project),
     tasks: [...state.tasks, { ...task, thread: sent(EMPTY, text, pictures) }],
   });
+  // Its agent can use the pages that are beside it now.
+  for (const tab of task.pane?.row ?? []) if (tab.kind === "web") window.studio.ownPage(tab.id, id);
   bringUp(id);
   const begun = async () => {
     try {
@@ -242,16 +245,30 @@ export const interrupt = (): void => {
   } else if (id) void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
 };
 
-/** Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. */
-export function approve(task: string, ask: Ask, allow: boolean, more: { always?: true; reason?: string } = {}): void {
+/**
+ * Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. `site`: from
+ * now on this task uses the pages of this site unasked. pure knows no sites, so that stays with the window.
+ */
+export function approve(
+  task: string,
+  ask: Ask,
+  allow: boolean,
+  { site, ...more }: { always?: true; reason?: string; site?: string } = {},
+): void {
   window.studio.send(task, { type: "approve", id: ask.id, allow, ...more });
-  change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
+  change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id), ...(site && { sites: [...(t.sites ?? []), site] }) }));
   // Allowing all edits is a mode of its own: show it.
   if (more.always)
     void stateOf(task).then(
       (now) => change(task, (t) => ({ ...t, state: sized(t.state, now) })),
       () => {},
     );
+}
+
+/** Say yes to what is asked about pages of sites that the user has allowed for this task. */
+export function goAlong({ id, thread, sites = [] }: Task): void {
+  for (const ask of thread.asks)
+    if (ask.kind === "approve" && ask.deed && !ask.deed.accept && sites.includes(hostOf(ask.deed.at))) approve(id, ask, true);
 }
 
 /** Answers per question, or null to let the agent decide. */

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { failureIn } from "../talk/failures.ts";
-import { verbOf } from "../talk/verbs.ts";
+import { told } from "../talk/verbs.ts";
 import { duration, type T } from "../words.ts";
 import { gist } from "./gist.ts";
 import { useNow } from "./now.ts";
@@ -34,9 +34,8 @@ const fileOf = (what: string) => (/^[^\s]+[\\/][^\\/\s]+$/.test(what) ? what.spl
 /** What a worker does at this moment, or what came of it. Between two steps it is still at the last one. */
 export function doing(w: Worker, t: T, lang: "zh" | "en"): string {
   const last = w.steps.findLast((s) => s.state === "running") ?? w.steps.at(-1);
-  const step = last
-    ? `${t(verbOf(last.tool))}${lang === "zh" && /^[\p{Script=Han}]/u.test(last.what) ? "" : " "}${fileOf(last.what) || last.tool}`
-    : "";
+  const [verb = "", what = ""] = last ? told(last, t) : [];
+  const step = `${verb}${what && !(lang === "zh" && /^[\p{Script=Han}]/u.test(what)) ? " " : ""}${fileOf(what)}`;
   if (w.state === "waiting") return step ? `${t("等待你确认")}${lang === "zh" ? "：" : ": "}${step}` : t("等待你确认");
   if (w.state === "failed") return w.error ? failureIn(w.error, t) : t("出错了");
   if (w.state === "stopped") return gist(w.said) || t("已停止");

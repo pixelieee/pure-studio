@@ -8,6 +8,7 @@ import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
 import { marks } from "./marks.ts";
+import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
 import { turnOver } from "./settings.ts";
@@ -50,6 +51,7 @@ function onNews(news: TaskNews[]): void {
         unread: t.unread || (finished && state.open !== t.id),
       };
     });
+    goAlong(taskOf(n.task)!);
     // What was mended before this failure did not help.
     if (before.thread.running && !taskOf(n.task)!.thread.running) change(n.task, (t) => ({ ...t, mended: outdated.has(t.id) }));
     const after = taskOf(n.task)!;
