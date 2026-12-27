@@ -1,5 +1,6 @@
 // What is known of one web tab (pages.ts holds them all).
 import type { WebContents, WebContentsView } from "electron";
+import { isWeb } from "../shared/address.ts";
 import type { PageNow, PagePlace } from "../shared/bridge.ts";
 import type { Hand } from "./browser/hand.ts";
 
@@ -42,3 +43,18 @@ export interface Page {
 
 /** One without an address yet. */
 export const BLANK: PageNow = { url: "", title: "", loading: false, back: false, forward: false };
+
+/** Whether an address is of one of these sites, or of a part of one. */
+export function isOf(url: string, sites: readonly string[]): boolean {
+  const host = URL.parse(url)?.hostname;
+  return !!host && sites.some((s) => host === s || host.endsWith(`.${s}`));
+}
+
+/** Keep a page in the web: it opens no files of this computer, and no address that starts another program. */
+export function guard(contents: WebContents): void {
+  const stay = (e: { preventDefault(): void; url: string; isMainFrame: boolean }) => e.isMainFrame && !isWeb(e.url) && e.preventDefault();
+  contents.on("will-navigate", stay);
+  contents.on("will-redirect", stay);
+  // A page that wants to be asked before it is left would stay for ever, as nobody is asked.
+  contents.on("will-prevent-unload", (e) => e.preventDefault());
+}

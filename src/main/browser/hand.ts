@@ -3,12 +3,14 @@
 // time; each waits until the page has come to rest, but not for ever.
 import type { Debugger, NativeImage, WebContents } from "electron";
 import type { LoginPart } from "../../shared/own-asks.ts";
+import type { Picked } from "../../shared/picked.ts";
 import { Camera } from "./camera.ts";
 import { type Answer, type Box, onDialog } from "./dialogs.ts";
 import { Finder } from "./finder.ts";
 import { FOLLOW, type FrameNow, Frames, type Send } from "./frames.ts";
 import { clickAt, keyFor } from "./keys.ts";
 import { type AXNode, clip, fieldsOf, type Named, namedOf, outline } from "./outline.ts";
+import { Picker } from "./picker.ts";
 import { GONE, MOVE_MS, PRESSES, pointAt, WAITS } from "./pointer.ts";
 import { Quiet } from "./quiet.ts";
 import {
@@ -92,6 +94,7 @@ export class Hand {
   private readonly secrets: Secrets;
   private readonly finder: Finder;
   private readonly camera: Camera;
+  private readonly picker: Picker;
   private readonly quiet = new Quiet();
   private ready: Promise<unknown> | undefined;
   private size = UNSEEN;
@@ -124,13 +127,16 @@ export class Hand {
     this.secrets = new Secrets(send, this.frames, this.world, hides);
     this.finder = new Finder(send, this.frames, this.world, this.secrets);
     this.camera = new Camera(contents, send, this.frames, this.world, this.secrets, unseen);
+    this.picker = new Picker(contents, send, this.frames, this.world, this.secrets, hides);
     this.bug.on("message", (_, method, params, session) => this.hear(method, params, session ?? ""));
     this.bug.on("detach", () => {
       this.ready = undefined;
+      this.endPick();
       this.frames.forget();
     });
     contents.on("did-navigate", (_, _url, status) => {
       this.status = status >= 400 ? status : 0;
+      this.endPick();
     });
     onDialog(contents, this.answer);
   }
@@ -175,7 +181,7 @@ export class Hand {
   /** Let go of the page: it no longer takes itself for the one in front, and rests like any other out of sight. */
   release(): void {
     clearTimeout(this.idle);
-    if (this.waits && !this.unseen()) {
+    if (this.picking || (this.waits && !this.unseen())) {
       this.idle = setTimeout(() => this.release(), IDLE).unref();
       return;
     }
@@ -194,6 +200,7 @@ export class Hand {
   /** The user sees the page from now on, or not any more. `size`: as large as it was seen last. */
   fit(size?: { width: number; height: number }): void {
     if (size?.width && size.height) this.size = { width: size.width, height: size.height };
+    if (this.unseen()) this.endPick();
     if (this.ready) this.measure().catch(() => {});
     if (this.waits) this.point();
   }
@@ -389,9 +396,25 @@ export class Hand {
     return this.camera.take();
   }
 
-  /** The picture that the user takes of the page as they see it, in a step: it goes to a model too. */
+  /** The picture that the user takes of the page as they see it: it goes to a model too. Null when nobody can tell what is to be covered. */
   cover(take: () => Promise<NativeImage | null>): Promise<NativeImage | null> {
-    return this.camera.cover(take);
+    return new Promise((resolve) => {
+      // The user does not wait until the page is at rest.
+      const work = async () => resolve(await this.camera.cover(take));
+      this.step(AbortSignal.timeout(OPENING), work).catch(() => resolve(null));
+    });
+  }
+
+  /** Let the user point at something in the page, as they see it. Null when they don't. */
+  pick(take: () => Promise<NativeImage | null>): Promise<Picked | null> {
+    const step = <T>(work: () => Promise<T>) => this.step(AbortSignal.timeout(OPENING), work);
+    return this.picker.pick(step, () => this.camera.cover(take));
+  }
+  get picking(): boolean {
+    return this.picker.on;
+  }
+  endPick(): void {
+    this.picker.end();
   }
 
   private async begin(): Promise<void> {
@@ -445,6 +468,7 @@ export class Hand {
 
   private hear(method: string, p: Record<string, unknown>, session: string): void {
     if (method === "Page.fileChooserOpened") this.notes.push(`The page asked for a file. ${FILE}`);
+    this.picker.hear(method, p, session);
     this.frames.hear(method, p);
     this.quiet.hear(method, p, session);
   }

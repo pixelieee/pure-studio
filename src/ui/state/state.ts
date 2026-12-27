@@ -152,7 +152,10 @@ export interface State {
   /** The task whose name is being changed. */
   naming: string;
   draft: string;
+  quotes: Quote[];
   pictures: string[];
+  /** The web page in which the user points at something for a message. */
+  picking: string | null;
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
   /** The agent of another maker that is to do it instead; null for pure. */
@@ -222,6 +225,8 @@ export let state: State = {
   project: null,
   saved: {},
   naming: "",
+  picking: null,
+  quotes: [],
   pictures: [],
   draft: "",
   fresh: null,

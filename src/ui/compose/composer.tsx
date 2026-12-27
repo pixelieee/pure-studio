@@ -33,7 +33,7 @@ export function Composer({ state }: { state: State }): ReactNode {
     box.current?.setSelectionRange(draft.length, draft.length);
     box.current?.focus();
   }, [state.open]);
-  const quotes = task?.quotes ?? [];
+  const { quotes } = task ?? state;
   const pictures = task ? task.pictures : state.pictures;
   const empty = !draft.trim() && !quotes.length && !pictures.length;
   const stop = running && empty;

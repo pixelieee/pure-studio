@@ -19,7 +19,7 @@ import { hintOf } from "../keys.ts";
 import { Icon } from "../parts/icons.tsx";
 import { usePart } from "../state/state.ts";
 import { tabInFront } from "../state/view.ts";
-import { begin, isNew, sendPicture, unsay, visit } from "../state/web.ts";
+import { begin, isNew, pick, sendPicture, unsay, visit } from "../state/web.ts";
 import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
 import { meantBy } from "./web-offers.ts";
@@ -109,8 +109,16 @@ function Steers({ id, now, children }: { id: string; now: PageNow; children: Rea
   const { url, loading, back, forward, failed } = now;
   const act = (what: "back" | "forward" | "reload" | "stop") => () => window.studio.actPage(id, what);
   const shown = !!url && !failed;
-  const button = (label: string, icon: ReactNode, does: () => void, on = true, hint = label) => (
-    <button type="button" className="round" aria-label={label} title={hint} disabled={!on} onClick={does}>
+  const picking = usePart((s) => s.picking === id);
+  // The keyboard may be the window's while one points at something.
+  useEffect(() => {
+    if (!picking) return;
+    const stop = (e: globalThis.KeyboardEvent) => e.key === "Escape" && window.studio.actPage(id, "unpick");
+    window.addEventListener("keydown", stop);
+    return () => window.removeEventListener("keydown", stop);
+  }, [picking, id]);
+  const button = (label: string, icon: ReactNode, does: () => void, on = true, hint = label, pressed?: boolean) => (
+    <button type="button" className="round" aria-label={label} aria-pressed={pressed} title={hint} disabled={!on} onClick={does}>
       {icon}
     </button>
   );
@@ -122,6 +130,14 @@ function Steers({ id, now, children }: { id: string; now: PageNow; children: Rea
         ? button(t("停止加载"), <Icon name="x" />, act("stop"))
         : button(t("重新加载"), <PaneIcon name="reload" />, act("reload"), !!url, hintOf(t("重新加载"), "重新加载网页", lang))}
       {children}
+      {button(
+        t("选取元素"),
+        <PaneIcon name="point" />,
+        () => void pick(id),
+        shown,
+        picking ? t("退出选取（Esc）") : hintOf(t("选取元素"), "选取网页元素", lang),
+        picking,
+      )}
       {button(t("截图到消息"), <PaneIcon name="camera" />, () => void sendPicture(id), shown && !loading)}
       {button(t("在浏览器中打开"), <PaneIcon name="outside" />, () => void window.studio.openOutside(url).catch(() => {}), !!url)}
     </div>

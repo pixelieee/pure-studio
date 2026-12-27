@@ -2,6 +2,7 @@
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OtherAgent, Standing } from "./guests.ts";
 import type { OwnAskNews, TypedLogin } from "./own-asks.ts";
+import type { Picked } from "./picked.ts";
 import type { AgentLine, Effort, Mode, SessionMeta } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
@@ -283,7 +284,7 @@ export type PageNews =
   /** One of the window's keys was pressed in a page. */
   | { kind: "key"; key: string };
 
-export type PageAct = "back" | "forward" | "reload" | "stop" | "focus" | "close";
+export type PageAct = "back" | "forward" | "reload" | "stop" | "focus" | "unpick" | "close";
 
 /** Where in the window, in its CSS pixels. */
 export interface PagePlace {
@@ -373,6 +374,8 @@ export interface Bridge {
   onPage(listener: (news: PageNews) => void): () => void;
   /** The user is about to say yes to what the agent asks (`ask`), in a card that named this page of theirs and its address: for that one act. */
   lendOnce(task: string, ask: string, page: string, url: string): void;
+  /** Let the user point at something in a page that is seen; null when they don't. `actPage` with "unpick" ends that. */
+  pickOnPage(page: string): Promise<Picked | null>;
   /** The addresses that were opened last, the last one first. */
   lastPages(): Promise<Visit[]>;
   /** The servers on this computer that may have a page to show. The system is asked each time. */

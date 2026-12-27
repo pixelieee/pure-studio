@@ -4,12 +4,13 @@
 import { type BrowserWindow, type Input, type Session, type WebContents, WebContentsView, type WindowOpenHandlerResponse } from "electron";
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
+import type { Picked } from "../shared/picked.ts";
 import { Hand } from "./browser/hand.ts";
 import { clip } from "./browser/outline.ts";
 import type { TakesOut } from "./browser/taken-out.ts";
 import { NOT_NOW, theirs } from "./browser/why-not.ts";
 import { isWriting } from "./browser/writing.ts";
-import { BLANK, type Page } from "./page.ts";
+import { BLANK, guard, isOf, type Page } from "./page.ts";
 import { failureOf, keyOf, PAGE_KEYS } from "./page-names.ts";
 import type { Visits } from "./visits.ts";
 import { FENCED, webStore } from "./web-store.ts";
@@ -135,6 +136,7 @@ export class Pages {
     const gone = !page.view;
     if (gone) this.bringBack(page);
     const hand = this.handIn(page);
+    hand.endPick();
     // One that did not open is not on its way.
     if (!page.ready && (gone || !page.now.failed)) await hand.step(signal, async () => void (page.ready || (await hand.arrive(() => {}))));
     this.used(page);
@@ -224,6 +226,9 @@ export class Pages {
       case "stop":
         contents?.stop();
         break;
+      case "unpick":
+        page.hand?.endPick();
+        break;
       case "focus":
         contents?.focus();
         break;
@@ -278,13 +283,13 @@ export class Pages {
   /** The same for a message to an agent: what a model is not to see is covered. Null too when nobody can tell where that is. */
   async pictureToSend(id: string): Promise<Electron.NativeImage | null> {
     const page = this.all.get(id);
-    if (!page?.view?.getVisible()) return null;
-    const hand = this.handIn(page);
-    return new Promise((resolve) => {
-      // The user does not wait until the page is at rest.
-      const work = async () => resolve(await hand.cover(() => this.picture(id)));
-      hand.step(AbortSignal.timeout(OPENING), work).catch(() => resolve(null));
-    });
+    return page?.view?.getVisible() ? this.handIn(page).cover(() => this.picture(id)) : null;
+  }
+
+  /** Let the user point at something in a page, for a message. Null when they don't. */
+  async pick(id: string): Promise<Picked | null> {
+    const page = this.all.get(id);
+    return page?.view?.getVisible() ? this.handIn(page).pick(() => this.picture(id)) : null;
   }
 
   closeAll(): void {
@@ -317,11 +322,7 @@ export class Pages {
   /** Change what is kept of these sites, and load the pages that show one of them again. */
   async withNew<T>(sites: readonly string[], act: (kept: Session) => Promise<T>): Promise<T> {
     const went = await act(this.storage());
-    const on = (url: string) => {
-      const host = URL.parse(url)?.hostname;
-      return !!host && sites.some((s) => host === s || host.endsWith(`.${s}`));
-    };
-    for (const page of this.all.values()) if (on(page.now.url)) page.view?.webContents.reload();
+    for (const page of this.all.values()) if (isOf(page.now.url, sites)) page.view?.webContents.reload();
     return went;
   }
 
@@ -535,13 +536,7 @@ export class Pages {
       "render-process-gone",
       on(() => this.say(page, { loading: false, failed: "crashed" })),
     );
-    // Only the web: no files of this computer, and no address that starts another program.
-    const guard = (e: { preventDefault(): void; url: string; isMainFrame: boolean }) =>
-      e.isMainFrame && !isWeb(e.url) && e.preventDefault();
-    contents.on("will-navigate", guard);
-    contents.on("will-redirect", guard);
-    // A page that wants to be asked before it is left would stay for ever, as nobody is asked.
-    contents.on("will-prevent-unload", (e) => e.preventDefault());
+    guard(contents);
     contents.on("input-event", (_, { type }) => {
       const acts = type === "mouseDown" || type === "keyDown" || type === "rawKeyDown";
       if (!acts && type !== "mouseWheel") return;
@@ -585,6 +580,11 @@ export class Pages {
   private key(page: Page, e: { preventDefault(): void }, input: Input): void {
     if (input.type !== "keyDown" || input.isComposing) return;
     const key = keyOf(input);
+    if (key === "Esc" && page.hand?.picking) {
+      e.preventDefault();
+      page.hand.endPick();
+      return;
+    }
     const own = PAGE_KEYS[key];
     if (!own && !this.keys.has(key)) return;
     e.preventDefault();

@@ -4,7 +4,7 @@ import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
 import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
-import { addPictures } from "./messages.ts";
+import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
 
@@ -127,6 +127,31 @@ export async function sendPicture(id: string): Promise<void> {
   // It is to be seen there.
   if (inView()?.pane?.wide) toggleWide();
   document.getElementById("message")?.focus();
+}
+
+/** Have the user point at something in a page, for the next message; or not any more, while they do. */
+export async function pick(id: string): Promise<void> {
+  if (state.picking === id) return window.studio.actPage(id, "unpick");
+  unsay();
+  const { open } = state;
+  set({ picking: id });
+  // Escape is heard in the page, and the pointer goes there next.
+  window.studio.actPage(id, "focus");
+  const picked = await window.studio.pickOnPage(id).catch(() => undefined);
+  if (state.picking === id) set({ picking: null });
+  if (picked === undefined) return say(translator(langOf(state.boot))("无法选取这个元素"));
+  if (!picked || (open && !taskOf(open))) return;
+  quote(open, { text: picked.text, words: "" });
+  if (state.open !== open) return;
+  if (picked.picture) await addPictures([new File([picked.picture as BlobPart], "element.png", { type: "image/png" })]);
+  if (inView()?.pane?.wide) toggleWide();
+  document.getElementById("message")?.focus();
+}
+
+/** The same for the page in front. */
+export function pickInFront(): void {
+  const tab = tabInFront(state);
+  if (tab?.kind === "web" && tab.now.url && !tab.now.failed) void pick(tab.id);
 }
 
 /** Give the keyboard to the address of the page in front. */

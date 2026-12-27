@@ -22,7 +22,7 @@ const NAMED_SO = /passw|passcode|pwd/i;
 export const isSecret = (type: string, autocomplete: string, name: string, id: string): boolean =>
   type.toLowerCase() === "password" || FOR_SECRETS.test(autocomplete) || NAMED_SO.test(`${name} ${id}`);
 /** The same in the page. */
-const IS_SECRET = `(el) => /^(input|textarea)$/i.test(el.tagName) && (el.type === 'password' ||
+export const IS_SECRET = `(el) => /^(input|textarea)$/i.test(el.tagName) && (el.type === 'password' ||
   ${FOR_SECRETS}.test(el.getAttribute('autocomplete') || '') || ${NAMED_SO}.test((el.name || '') + ' ' + (el.id || '')))`;
 
 export const KIND = `function () {

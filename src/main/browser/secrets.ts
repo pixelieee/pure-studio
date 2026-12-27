@@ -90,12 +90,19 @@ export class Secrets {
         ),
       ),
     );
-    let boxes = places.flat().map((quad): Box => {
+    const boxes = await this.inPage(places.flat(), session, all);
+    return boxes.map((b) => ({ x: b.x - EDGE, y: b.y - EDGE, width: b.width + 2 * EDGE, height: b.height + 2 * EDGE }));
+  }
+
+  /** Places that a process told, in the pixels of the page's window. */
+  async inPage(quads: readonly number[][], session = "", known?: readonly FrameNow[]): Promise<Box[]> {
+    let boxes = quads.map((quad): Box => {
       const [xs, ys] = [0, 1].map((odd) => quad.filter((_, i) => i % 2 === odd)) as [number[], number[]];
-      const [x, y] = [Math.min(...xs) - EDGE, Math.min(...ys) - EDGE];
-      return { x, y, width: Math.max(...xs) + EDGE - x, height: Math.max(...ys) + EDGE - y };
+      const [x, y] = [Math.min(...xs), Math.min(...ys)];
+      return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
     });
     if (!session || !boxes.length) return boxes;
+    const all = known ?? (await this.frames.all());
     // Another process knows the places in its own part of the page only.
     const by = (id = "") => all.find((f) => f.id === id);
     let frame = all.find((f) => f.session === session && by(f.parent)?.session !== session);

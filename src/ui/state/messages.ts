@@ -20,17 +20,19 @@ export const type = (text: string): void => {
   else set({ draft: text });
 };
 
-/** Take words of a task into its next message, with the comment on them. */
-export const quote = (task: string, one: Quote): void => change(task, (t) => ({ ...t, quotes: [...t.quotes, one] }));
+/** Take words into the next message, of this task or of the new one, with the comment on them. */
+export const quote = (task: string | null, one: Quote): void => setQuotes(task, (q) => [...q, one]);
 
 /** Write another comment on the words quoted at this place. */
-export const requote = (i: number, words: string): void => {
-  if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.map((q, at) => (at === i ? { ...q, words } : q)) }));
-};
+export const requote = (i: number, words: string): void =>
+  setQuotes(state.open, (all) => all.map((q, at) => (at === i ? { ...q, words } : q)));
 
-export const unquote = (i: number): void => {
-  if (state.open) change(state.open, (t) => ({ ...t, quotes: t.quotes.toSpliced(i, 1) }));
-};
+export const unquote = (i: number): void => setQuotes(state.open, (all) => all.toSpliced(i, 1));
+
+function setQuotes(id: string | null, f: (all: Quote[]) => Quote[]): void {
+  if (id) change(id, (t) => ({ ...t, quotes: f(t.quotes) }));
+  else set({ quotes: f(state.quotes) });
+}
 
 /** Add pictures to the next message, of the task in front or of the new one; what is too many stays out. */
 export async function addPictures(files: Iterable<File>): Promise<void> {
@@ -80,7 +82,7 @@ export async function submit(): Promise<void> {
   const now = front(state);
   if (now && !now.guest && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
   const words = (now ? now.draft : state.draft).trim();
-  const quotes = now?.quotes ?? [];
+  const { quotes } = now ?? state;
   const text = withQuotes(quotes, words);
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
@@ -88,7 +90,7 @@ export async function submit(): Promise<void> {
     makeWay();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });
   }
-  await begin(text, pictures, {}, { draft: "", pictures: [] });
+  await begin(text, pictures, {}, { draft: "", quotes: [], pictures: [] });
 }
 
 /**

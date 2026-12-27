@@ -7,6 +7,10 @@
   width: 30px;
   height: 30px;
 }
+.steers .round[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--ink);
+}
 .steers .address {
   flex: 1;
   min-width: 0;

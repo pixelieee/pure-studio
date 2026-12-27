@@ -25,7 +25,7 @@ import {
   toggleSide,
   toggleWide,
 } from "./state/view.ts";
-import { reloadPage, writeAddress } from "./state/web.ts";
+import { pickInFront, reloadPage, writeAddress } from "./state/web.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {
@@ -198,6 +198,14 @@ const IN_BROWSER: Shortcut[] = [
     overPage: true,
     when: (s) => tabInFront(s)?.kind === "web",
     run: () => reloadPage(),
+  },
+  {
+    id: "pick",
+    name: "选取网页元素",
+    keys: "Ctrl+Shift+S",
+    overPage: true,
+    when: (s) => tabInFront(s)?.kind === "web",
+    run: () => pickInFront(),
   },
 ];
 

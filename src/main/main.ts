@@ -19,7 +19,7 @@ import {
   type WebContents,
 } from "electron";
 import { isLocal, isWeb } from "../shared/address.ts";
-import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge.ts";
+import type { Boot, PageAct, PagePlace, TaskNews } from "../shared/bridge.ts";
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
@@ -35,6 +35,7 @@ import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
 import { closed, sources } from "./browsers.ts";
 import { readChanges, Snapshots } from "./changes.ts";
+import { count, message, shown, snapshot, text } from "./checked.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { Computer } from "./computer/computer.ts";
 import { loadLibrary } from "./computer/library.ts";
@@ -285,18 +286,6 @@ function handle(name: string, answer: (...args: unknown[]) => unknown): void {
     return answer(...args);
   });
 }
-const text = (v: unknown): string => {
-  if (typeof v !== "string") throw new Error("expected text");
-  return v;
-};
-const message = (v: unknown): Record<string, unknown> => {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) throw new Error("expected a message");
-  return v as Record<string, unknown>;
-};
-const count = (v: unknown): number => {
-  if (typeof v !== "number" || !Number.isInteger(v) || v < 1) throw new Error("expected a count");
-  return v;
-};
 /** Projects that were removed since the app began: the window may put these back. */
 const removed = new Set<string>();
 /** Only folders the user picked: the window can't start an agent anywhere else. */
@@ -377,15 +366,6 @@ handle("revealOwn", async (name) => {
   const place = await placeIn(os.homedir(), text(name));
   if (!aside) shell.showItemInFolder(place);
 });
-/** The name of a snapshot; none stands for the last commit. */
-const snapshot = (v: unknown): string | undefined => {
-  if (v !== undefined && !/^[0-9a-f]{40,64}$/.test(text(v))) throw new Error("expected a snapshot");
-  return v as string | undefined;
-};
-const shown = (v: unknown): Shown[] => {
-  if (!Array.isArray(v)) throw new Error("expected changes");
-  return v.map((s) => ({ path: text(message(s).path), id: text(message(s).id) }));
-};
 /** What writes to a project, and what remembers how it is, one after the other. */
 let turn: Promise<unknown> = Promise.resolve();
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
@@ -454,6 +434,7 @@ handle("picturePage", async (page) => {
   await logins.load();
   return (await pages.pictureToSend(text(page)))?.toPNG() ?? null;
 });
+handle("pickOnPage", (page) => logins.load().then(() => pages.pick(text(page))));
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
 handle("lastPages", () => visits.list());
@@ -486,7 +467,7 @@ handle("saveLogin", (login, password) => logins.save(text(message(login).site), 
 handle("dropLogin", (login) => logins.drop(text(message(login).site), text(message(login).name)));
 handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
-  const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
+  const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "unpick", "close"];
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
 });
 ipcMain.on("answerAsk", (e, id, allow, why, chosen) => {

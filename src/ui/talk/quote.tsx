@@ -1,6 +1,7 @@
 // Quoting: select words in the conversation, press the button beside them, and say there what they are about. Both
 // wait above the message box, and go out with the next message (see quotes.ts).
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { shownOf } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { NotesSaid } from "../review/comments.tsx";
@@ -18,7 +19,7 @@ export function Said({ message }: { message: string }): ReactNode {
   if (notes) return <NotesSaid notes={notes} />;
   return partsOf(message).map((p, i) => (
     <span key={i} className={p.quoted ? "quoted" : "said-below"}>
-      {p.text}
+      {p.quoted ? shownOf(p.text) : p.text}
     </span>
   ));
 }
@@ -76,7 +77,7 @@ export function Quotes({ quotes }: { quotes: readonly Quote[] }): ReactNode {
       {quotes.map((q, i) => (
         <div key={i}>
           <span className="quoted" title={q.text}>
-            {q.text}
+            {shownOf(q.text)}
           </span>
           {open === i ? (
             <Words
