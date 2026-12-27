@@ -1,6 +1,7 @@
 // The running tasks: one process each, their lines handed on in batches so a fast reply costs one message per frame.
 import type { TaskNews } from "../shared/bridge.ts";
 import type { AgentLine } from "../shared/protocol.ts";
+import type { Agent } from "./agent.ts";
 import { readerOf, withFlag } from "./agent-launch.ts";
 import { AgentProcess, type Launch } from "./agent-process.ts";
 import type { Given } from "./browser/access.ts";
@@ -11,8 +12,11 @@ const FRAME = 16;
 export const isOver = (line: AgentLine): boolean =>
   line.kind === "event" && line.agent === "agent" && (line.event.type === "done" || line.event.type === "failure");
 
+/** Starts the agent of another maker, by its id. Throws when that is not there. */
+export type Guests = (guest: string, cwd: string, onLine: (line: AgentLine) => void, onEnd: (why: string) => void) => Agent;
+
 export class Tasks {
-  private readonly running = new Map<string, AgentProcess>();
+  private readonly running = new Map<string, Agent>();
   private news = new Map<string, TaskNews>();
   private timer: NodeJS.Timeout | undefined;
   /** Why processes ended by themselves, for what is still sent to them. */
@@ -20,29 +24,30 @@ export class Tasks {
   private readonly launch: Launch;
   private readonly publish: (news: TaskNews[]) => void;
   private readonly give: (task: string) => Given | null;
+  private readonly guests: Guests;
 
   /** `give`: the tools of this app for the process of a task. */
-  constructor(launch: Launch, publish: (news: TaskNews[]) => void, give: (task: string) => Given | null) {
+  constructor(launch: Launch, publish: (news: TaskNews[]) => void, give: (task: string) => Given | null, guests: Guests) {
     this.launch = launch;
     this.publish = publish;
     this.give = give;
+    this.guests = guests;
   }
 
-  /** `reads`: it can only read. */
-  start(task: string, cwd: string, reads: boolean): void {
+  /** `reads`: it can only read. `guest`: the agent of another maker does it, by its id. */
+  start(task: string, cwd: string, reads: boolean, guest = ""): void {
     if (this.running.has(task)) return;
-    const given = reads ? null : this.give(task);
-    const p = new AgentProcess(
-      reads ? readerOf(this.launch) : given ? withFlag(this.launch, given.flag) : this.launch,
-      cwd,
-      (line) => this.add(task, line),
-      (why) => {
-        given?.end();
-        if (this.running.get(task) === p) this.running.delete(task);
-        if (why) this.gone.set(task, why);
-        this.add(task, undefined, why);
-      },
-    );
+    const given = reads || guest ? null : this.give(task);
+    const onLine = (line: AgentLine) => this.add(task, line);
+    const onEnd = (why: string) => {
+      given?.end();
+      if (this.running.get(task) === p) this.running.delete(task);
+      if (why) this.gone.set(task, why);
+      this.add(task, undefined, why);
+    };
+    const p: Agent = guest
+      ? this.guests(guest, cwd, onLine, onEnd)
+      : new AgentProcess(reads ? readerOf(this.launch) : given ? withFlag(this.launch, given.flag) : this.launch, cwd, onLine, onEnd);
     this.running.set(task, p);
   }
 

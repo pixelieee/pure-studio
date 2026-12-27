@@ -1,7 +1,8 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
+import type { OtherAgent, Standing } from "./guests.ts";
 import type { OwnAskNews } from "./own-asks.ts";
-import type { AgentLine, Effort, Mode } from "./protocol.ts";
+import type { AgentLine, Effort, Mode, SessionMeta } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
 export type Lang = "system" | "zh" | "en";
@@ -275,9 +276,19 @@ export interface Bridge {
   adoptTask(agent: string, session: string, days: number, looks?: boolean): Promise<string | null>;
   /**
    * Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. `reads`: one that
-   * can read files and nothing else, and whose conversation is not saved.
+   * can read files and nothing else, and whose conversation is not saved. `guest`: the agent of another maker, by its
+   * id; it takes the same messages, and refuses those that it has nothing for.
    */
-  start(task: string, project: string, reads?: true): Promise<void>;
+  start(task: string, project: string, reads?: boolean, guest?: string): Promise<void>;
+  /** The agents of other makers that this app can talk to, and which of them are on this computer. Starts none. */
+  otherAgents(): Promise<OtherAgent[]>;
+  /** Asks one of them for its version and whether somebody is signed in, which may take seconds. */
+  agentStanding(id: string): Promise<Standing>;
+  /** Starts its maker's own sign-in; ends when that is over, however it went. */
+  signInAgent(id: string): Promise<void>;
+  stopSignIn(id: string): void;
+  /** The conversations that this app had with them in a project. */
+  guestTasks(project: string): Promise<SessionMeta[]>;
   /** Send a message that has no reply (prompt, steer, approve, answer, interrupt). */
   send(task: string, message: Record<string, unknown>): void;
   /** Send a request and wait for its reply; rejects with the agent's error message. */

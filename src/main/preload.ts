@@ -9,7 +9,12 @@ const bridge: Bridge = {
   // Only a file that the user dropped or chose has a path; the page cannot make one up.
   dropProject: (folder) => ipcRenderer.invoke("dropProject", webUtils.getPathForFile(folder)),
   adoptTask: (agent, session, days, looks) => ipcRenderer.invoke("adoptTask", agent, session, days, looks),
-  start: (task, project, reads) => ipcRenderer.invoke("start", task, project, ...(reads ? [reads] : [])),
+  start: (task, project, reads = false, guest) => ipcRenderer.invoke("start", task, project, reads, ...(guest ? [guest] : [])),
+  otherAgents: () => ipcRenderer.invoke("otherAgents"),
+  agentStanding: (id) => ipcRenderer.invoke("agentStanding", id),
+  signInAgent: (id) => ipcRenderer.invoke("signInAgent", id),
+  stopSignIn: (id) => ipcRenderer.send("stopSignIn", id),
+  guestTasks: (project) => ipcRenderer.invoke("guestTasks", project),
   send: (task, message) => ipcRenderer.send("send", task, message),
   ask: (task, message) => ipcRenderer.invoke("ask", task, message),
   stop: (task) => ipcRenderer.invoke("stop", task),

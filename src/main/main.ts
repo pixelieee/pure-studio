@@ -23,6 +23,7 @@ import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
+import { Kept } from "./acp/kept.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
@@ -44,6 +45,9 @@ import { Finder } from "./find-files.ts";
 import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
 import { identity } from "./identity.ts";
 import { Logins } from "./logins.ts";
+import { here } from "./makers/find.ts";
+import { Makers } from "./makers/makers.ts";
+import { MAKERS } from "./makers/records.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { sealer } from "./sealer.ts";
@@ -142,7 +146,17 @@ const tell = (news: TaskNews[]): void => {
     computer?.over(task, ended !== undefined);
   }
 };
-const tasks = "problem" in launch ? null : new Tasks(launch, tell, access.give);
+const guests = new Kept(path.join(app.getPath("userData"), "guests.json"));
+// Tests give records of their own: what is installed on the computer is not started by them.
+const makers = new Makers(process.env.PURE_STUDIO_MAKERS ? JSON.parse(process.env.PURE_STUDIO_MAKERS) : MAKERS, {
+  machine: here(),
+  folder: app.getPath("userData"),
+  version: app.getVersion(),
+  kept: guests,
+  aside: !!process.env.PURE_STUDIO_ASIDE,
+});
+const tasks =
+  "problem" in launch ? null : new Tasks(launch, tell, access.give, (guest, cwd, onLine, onEnd) => makers.begin(guest, cwd, onLine, onEnd));
 /** The programs of this computer as tools of an agent, where there is a library that can use them. */
 async function lendComputer(): Promise<ToolServer | undefined> {
   const library = await loadLibrary(process.env.PURE_STUDIO_COMPUTER);
@@ -336,11 +350,16 @@ handle("adoptTask", async (agent, session, days, looks) => {
   return looks === true ? (there ?? null) : adopt(there);
 });
 // Without a folder: only to set a key up, before the first project.
-handle("start", (task, dir, reads) => {
+handle("start", (task, dir, reads, guest) => {
   const at = dir === "" ? app.getPath("userData") : project(dir);
   if (!fs.existsSync(at)) throw new Error(`no such folder: ${at}`);
-  running().start(text(task), at, reads === true);
+  running().start(text(task), at, reads === true, guest === undefined ? "" : text(guest));
 });
+handle("otherAgents", () => makers.list());
+handle("agentStanding", (id) => makers.standing(text(id)));
+handle("signInAgent", (id) => makers.signIn(text(id)));
+ipcMain.on("stopSignIn", (e, id) => e.senderFrame === window?.webContents.mainFrame && makers.stopSigning(text(id)));
+handle("guestTasks", (dir) => guests.in(project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));
 handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
@@ -527,6 +546,7 @@ app.on("activate", () => {
 // Let every agent save its session before the app is gone.
 let saved = false;
 app.on("before-quit", (e) => {
+  makers.stopAll();
   if (saved || !tasks) return;
   e.preventDefault();
   // An undo that has begun is finished too.

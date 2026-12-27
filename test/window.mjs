@@ -61,7 +61,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
       ...args,
     ],
     {
-      env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },
+      // The agents of other makers that are installed here are left alone.
+      env: { ...outer, PURE_STUDIO_MAKERS: "[]", ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
