@@ -13,11 +13,36 @@ export interface Question {
 
 type Block = { type: string; text?: string; source?: { type: string; media_type?: string; data?: string } };
 
+/** How a guest may be allowed something: `once` when it can be just this time, and whatever else, in its own words. */
+export interface Ways {
+  once: boolean;
+  more: { id: string; name: string }[];
+}
+
+/**
+ * An agent of another maker, as the main process presents it: by the same lines as pure, with what it can do. The window
+ * offers nothing else, and does not know more about it.
+ */
+export interface Guest {
+  id: string;
+  name: string;
+  /** Those of the modes that it has. */
+  modes: Mode[];
+  /** Whether another model can be chosen. */
+  models: boolean;
+  /** Whether it takes pictures. */
+  pictures: boolean;
+  /** Whether it opens a conversation again after its process ended. */
+  reopens: boolean;
+}
+
 /** An event of the conversation. */
 export type AgentEvent =
   | { type: "user"; content: string | Block[]; steer?: boolean }
   | { type: "thinking" | "text"; delta: string }
   | { type: "tool_call"; id: string; name: string; input: Record<string, unknown> }
+  /** Of a guest: a call turned out to be another one, or got what it lacked. */
+  | { type: "tool_change"; id: string; name: string; input: Record<string, unknown> }
   | { type: "tool_output"; id: string; delta: string }
   | { type: "tool_result"; id: string; name: string; output: string | Block[]; isError: boolean }
   | {
@@ -28,6 +53,8 @@ export type AgentEvent =
       permission: string;
       reason?: string;
       always?: string;
+      /** Of a guest, which has its own ways to allow and takes no reason for a no. */
+      ways?: Ways;
     }
   | { type: "approval"; id: string; allow: boolean }
   | { type: "question_request"; id: string; questions: Question[] }
@@ -44,8 +71,11 @@ export interface AgentState {
   model: string | null;
   /** Why the service that was chosen can't be used, in the agent's words; there is no provider then. */
   problem?: string;
-  effort: Effort;
+  /** Absent for a guest whose model has no levels, or others than these. */
+  effort?: Effort;
   mode: Mode;
+  /** Absent for pure. */
+  guest?: Guest;
   session: string | null;
   title: string;
   contextWindow: number | null;
@@ -61,6 +91,8 @@ export interface SessionMeta {
   title: string;
   model: string;
   updated: number;
+  /** The guest that has it; absent for pure. */
+  agent?: string;
 }
 
 export interface ModelEntry {
