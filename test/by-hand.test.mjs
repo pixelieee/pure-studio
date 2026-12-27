@@ -78,3 +78,38 @@ test("the end of another task in the project reads the changes in front again", 
   await app.see(".lines tr", "due = 3");
   assert.equal(await app.run("document.querySelector('.deal .doing')"), null);
 });
+
+/** The user comes back to the window from another program. */
+const comeBack = () => app.run("dispatchEvent(new Event('focus'))");
+
+test("who comes back to the window sees the files as they are, and what the tests said is gone", async () => {
+  await app.type("tests pass");
+  await app.key("Enter");
+  await app.see(".deal .doing", "测试通过");
+  put("export const due = 4;\n");
+  await comeBack();
+  await app.see(".lines tr", "due = 4");
+  await app.gone(".deal .doing");
+  // Again, now that nothing else reads: the end of the task did, too.
+  put("export const due = 3;\n");
+  await comeBack();
+  await app.see(".lines tr", "due = 3");
+  await app.see(".deal .doing", "测试通过");
+});
+
+test("the line that is read stays where it is when other lines come in above it", async () => {
+  const lines = (from) => Array.from({ length: 200 - from }, (_, i) => `export const n${i + from} = 1;\n`).join("");
+  put(lines(40));
+  await comeBack();
+  await app.see(".lines tr", "n199 ");
+  const line = "[...document.querySelectorAll('.lines tr')].find((r) => r.textContent.includes('n120 '))";
+  await app.run(`${line}.scrollIntoView({ block: "start" })`);
+  const top = `Math.round(${line}.getBoundingClientRect().top)`;
+  const before = await app.run(top);
+  put(lines(0));
+  put("one more\n", "early.txt");
+  await comeBack();
+  await app.see(".file .head", "early.txt");
+  await app.see(".lines tr", "n3 ");
+  assert.equal(await app.run(top), before);
+});

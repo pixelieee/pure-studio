@@ -6,7 +6,7 @@ import { hintOf } from "../keys.ts";
 import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
-import { busy, paneOf, placeIn, readChanges, toggleWide } from "../state/view.ts";
+import { busy, paneOf, placeIn, readAgain, readChanges, toggleWide } from "../state/view.ts";
 import { Files, Read } from "./files.tsx";
 import { usePlace } from "./kept.ts";
 import { OnView, useOnView } from "./on-view.ts";
@@ -28,6 +28,10 @@ function Changes({ state, task }: { state: State; task: Task }): ReactNode {
   useEffect(() => {
     if (on) readChanges(task, seen.current);
     seen.current = true;
+    if (!on) return;
+    // Another program may have changed files while the window was not looked at.
+    addEventListener("focus", readAgain);
+    return () => removeEventListener("focus", readAgain);
   }, [on]);
   return <Review pane={state.review} both={!!task.files} task={task} still={!busy(state, task.project)} after={state.after} />;
 }

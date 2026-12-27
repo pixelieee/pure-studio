@@ -13,6 +13,7 @@ import { File } from "./file.tsx";
 import { FilesMenu } from "./files-menu.tsx";
 import { Foot } from "./foot.tsx";
 import type { Note } from "./notes.ts";
+import { Steady } from "./steady.tsx";
 import { SureOfUndo } from "./undo.tsx";
 
 /** Files past this many changed lines start folded. */
@@ -126,7 +127,7 @@ export function Review({
         <FilesMenu files={pane.files} more={pane.more ?? 0} go={(path) => setLed({ path })} />
         {pane.files.length > 0 && <Count {...total(pane.files)} />}
       </div>
-      <div className="files scroll">
+      <Steady shows={pane}>
         {left.map(([path, on]) => (
           <section key={path} className="file" data-path={path}>
             <div className="head">
@@ -149,7 +150,7 @@ export function Review({
           />
         ))}
         {pane.trouble !== undefined ? <Unread pane={pane} why={pane.trouble} /> : !left.length && <Rest {...pane} />}
-      </div>
+      </Steady>
       <Foot
         task={task}
         after={still || after?.trouble || after?.working ? after : null}

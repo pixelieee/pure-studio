@@ -71,6 +71,12 @@ export function readChanges(task: Task, again: boolean): void {
   if (again || reading !== task.id) void load(task);
 }
 
+/** Read the changes that are in view again, as they were chosen. */
+export function readAgain(): void {
+  const task = inView();
+  if (task) void load(task, wanted);
+}
+
 /** The changes to show: those chosen, or else the ones of the task as soon as they are known. */
 function ofTask({ sees, files, notes }: Task): Pane["of"] {
   if (sees !== "begun") return sees ?? (files ? "task" : "all");
@@ -86,6 +92,17 @@ export let wanted: Pane["of"] = "all";
 
 let loads = 0;
 
+const isSame = (a: Pane, b: Pane): boolean =>
+  a.of === b.of &&
+  a.more === b.more &&
+  a.bare === b.bare &&
+  a.trouble === b.trouble &&
+  a.files.length === b.files.length &&
+  a.files.every(({ id, path, committed }, i) => {
+    const other = b.files[i]!;
+    return id === other.id && path === other.path && committed === other.committed;
+  });
+
 export async function load(task: Task, of = ofTask(task)): Promise<void> {
   const { id, project } = task;
   wanted = of;
@@ -97,7 +114,9 @@ export async function load(task: Task, of = ofTask(task)): Promise<void> {
   const since = of === "task" ? await marks.get(id)?.first : undefined;
   try {
     const [seen] = await Promise.all([window.studio.changes(project, since), checkTests(taskOf(id) ?? task)]);
-    if (mine === loads && here()) set({ review: { of, ...seen } });
+    const now = { of, ...seen };
+    // What is as it was is not drawn again.
+    if (mine === loads && here() && !(state.review && isSame(state.review, now))) set({ review: now });
   } catch (e) {
     if (mine === loads && here()) set({ review: { of, files: [], trouble: reason(e) } });
   }
