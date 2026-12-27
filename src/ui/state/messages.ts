@@ -113,6 +113,7 @@ export async function begin(
   const { fresh } = state;
   const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
   const task: Task = { ...(desk ?? blank("", project)), ...left, look: undefined, id, title, state: fresh, live: true };
+  if (desk?.pane?.row.some((tab) => tab.kind === "changes")) task.sees = "begun";
   set({
     ...taken,
     desks: state.desks.filter((d) => d.project !== project),

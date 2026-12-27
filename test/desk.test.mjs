@@ -81,3 +81,35 @@ test("a comment on a change there is the first message of a task", async () => {
   await app.gone(".deal .main", "条评论");
   await app.see(".review", "changed");
 });
+
+test("who begins a task beside all changes goes on seeing them, until the task changes a file itself", async () => {
+  const scope = "document.querySelector('.sub .name').textContent";
+  const away = async () => {
+    await app.tab("文件");
+    await app.gone(".sheet:not([hidden]) .lines");
+    await app.tab("改动");
+  };
+  await begin(one);
+  await app.key("d", 10);
+  await app.see(".lines tr", "changed");
+  await app.type("which of them is wrong");
+  await app.key("Enter");
+  await app.see(".sub .pick", "全部未提交的改动"); // its own are known by now
+  await away();
+  await app.is(scope, "全部未提交的改动");
+  await app.see(".lines tr", "changed");
+  await begin(one);
+  await app.click("nav .row", "which of them is wrong");
+  await app.see(".lines tr", "changed");
+  await app.is(scope, "全部未提交的改动");
+
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".now", "npm test"); // so it is known what was there before
+  fs.writeFileSync(path.join(one, "new.txt"), "from the task\n");
+  await app.key("Escape");
+  await app.see(".changed", "new.txt");
+  await app.is(scope, "全部未提交的改动"); // not under the eyes of the reader
+  await away();
+  await app.is(scope, "这个任务的改动");
+});

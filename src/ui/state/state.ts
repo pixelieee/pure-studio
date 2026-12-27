@@ -49,6 +49,11 @@ export interface Task {
   files: FileChange[] | null;
   /** So many new files more are not among them. */
   more?: number;
+  /**
+   * Which changes the pane shows, once that is decided: as the user chose, or `begun`, all of them as on the page where it
+   * began, until it changes a file itself.
+   */
+  sees?: Pane["of"] | "begun";
   /** The pane beside it, with its tabs; absent until it is opened the first time. */
   pane?: Tabs;
   /** The project's files as the pane shows them. */

@@ -58,9 +58,9 @@ export async function review(of?: Pane["of"]): Promise<void> {
   const task = inView();
   if (!task) return;
   if (state.after?.trouble) set({ after: { ...state.after, trouble: undefined } });
-  if (of) chosen = { task: task.id, of };
+  if (of) change(task.id, (t) => ({ ...t, sees: of }));
   putTab(task, { kind: "changes" });
-  await load(task);
+  await load(task, of);
 }
 
 /**
@@ -71,11 +71,12 @@ export function readChanges(task: Task, again: boolean): void {
   if (again || reading !== task.id) void load(task);
 }
 
-/** Which changes the user chose to see, until another task is in front. */
-let chosen: { task: string; of: Pane["of"] } | undefined;
-
-/** Those chosen, or else the ones of the task as soon as they are known. */
-const ofTask = ({ id, files }: Task): Pane["of"] => (chosen?.task === id ? chosen.of : files ? "task" : "all");
+/** The changes to show: those chosen, or else the ones of the task as soon as they are known. */
+function ofTask({ sees, files, notes }: Task): Pane["of"] {
+  if (sees !== "begun") return sees ?? (files ? "task" : "all");
+  // A comment that is not sent yet keeps its line in sight.
+  return files?.length && !notes?.length ? "task" : "all";
+}
 
 /** The task whose changes are being read. */
 let reading = "";
