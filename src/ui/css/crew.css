@@ -426,10 +426,9 @@ button.more:hover {
 }
 /* The workers in the conversation. */
 .team {
-  padding: 5px;
-  border-radius: 14px;
-  background: var(--up);
-  box-shadow: 0 0 0 1px var(--soft);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 /* How far they are, and the way to the drawing. */
 .team .all {

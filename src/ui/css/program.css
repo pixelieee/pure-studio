@@ -3,8 +3,8 @@
   width: fit-content;
   max-width: 100%;
   padding: 6px;
-  border-radius: 14px;
-  background: var(--up);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 /* It stands close below what the agent does, and leaves no gap behind. */
 .column > .grow:has(> .program) {

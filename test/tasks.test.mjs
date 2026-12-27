@@ -209,21 +209,23 @@ test("a running task can be stopped", async () => {
   await app.gone(".now");
 });
 
-test("the steps of a task lie on the message box, and what was not finished stays so", async () => {
+test("the plan stands in the conversation while the task runs, and what was not finished stays so", async () => {
   await start("steps");
-  await app.see(".gist", "1/4坏文件用默认值 · 补一个测试");
+  await app.see(".talk .plan .step", "计划1/4");
   // The one step is the file that was read: the checklist is none.
-  await app.is("[...document.querySelectorAll('.step, .todos li')].map(e => e.textContent).join()", "读取config.ts");
-  await app.click(".gist");
-  await app.see(".todos li.done", "找到读配置的地方");
-  await app.see(".todos li.active", "补一个测试");
+  await app.is("[...document.querySelectorAll('.step')].map(e => e.textContent).join()", "读取config.ts,计划1/4");
+  await app.see(".plan li.done", "找到读配置的地方");
+  await app.see(".plan li.active", "补一个测试");
   await app.click(".send");
   await app.see(".note", "已停止");
-  await app.see(".todos li.pending", "补一个测试");
-  await app.is("document.querySelectorAll('.todos li.done').length", 1);
+  await app.see(".plan li.pending", "补一个测试");
+  await app.is("document.querySelectorAll('.plan li.done').length", 1);
   await app.type("which now");
   await app.key("Enter");
-  await app.gone(".todos");
+  await app.gone(".plan li");
+  // Its line is left, with how far it came; a click opens it again.
+  await app.click(".plan .step", "1/4");
+  await app.see(".plan li.pending", "补一个测试");
 });
 
 test("a message sent while a task runs is answered at once, and the task goes on", async () => {

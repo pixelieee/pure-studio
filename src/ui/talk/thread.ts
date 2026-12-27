@@ -58,6 +58,8 @@ export type Item =
       told?: true;
       /** The workers its work was shared among. */
       team?: Mate[];
+      /** The agent's checklist, under the last message of the task it is for. */
+      todos?: Todo[];
     }
   | { kind: "text"; id: number; text: string }
   /** What the model thought. `took` is 0 while it still thinks. */
@@ -117,8 +119,6 @@ export interface Thread {
   queued: Waiting[];
   /** Sent while the task runs, not taken in yet, answered at once. */
   asides: Aside[];
-  /** The agent's checklist of this task. */
-  todos: Todo[] | null;
   running: boolean;
   /** What each agent knows of the web pages of the task. */
   pages: Readonly<Record<string, Told>>;
@@ -141,7 +141,6 @@ export const EMPTY: Thread = {
   asks: [],
   queued: [],
   asides: [],
-  todos: null,
   running: false,
   pages: {},
   programs: onComputer.UNSHOWN,
@@ -215,6 +214,19 @@ function team(t: Thread, f: (mates: Mate[]) => Mate[]): Thread {
   return item?.kind === "user" ? { ...t, items: t.items.with(at, { ...item, team: f(item.team ?? []) }) } : t;
 }
 
+/** The thread with a checklist under the last thing the user said, and there only: a task that goes on with another message has one. */
+function planned(t: Thread, todos: Todo[]): Thread {
+  const at = t.items.findLastIndex((i) => i.kind === "user");
+  const from = t.items.findLastIndex((i) => i.kind === "end");
+  const items = t.items.map((i, n) => {
+    if (i.kind !== "user" || n < from) return i;
+    if (n === at) return { ...i, todos };
+    const { todos: _, ...rest } = i;
+    return i.todos ? rest : i;
+  });
+  return { ...t, items };
+}
+
 /** The words for how a task stopped, when it did not simply finish. */
 const STOPS: Record<string, Note> = {
   interrupted: "interrupted",
@@ -279,14 +291,20 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   const end = last(t);
   switch (e.type) {
     case "user": {
-      const fresh = e.steer ? {} : { began: time, edited: false, todos: null };
+      const fresh = e.steer ? {} : { began: time, edited: false };
       const text = wordsOf(e.content);
       if (text === null) return { ...t, ...(t.running ? {} : fresh), running: true };
       const pictures = picturesIn(e.content);
       const at = t.queued.findIndex((q) => q.text === text);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
       const [rest, reply] = at < 0 ? takenIn(t, text) : [t, {}];
-      return add({ ...rest, ...fresh, queued, running: true }, { kind: "user", text, ...(pictures.length && { pictures }), ...reply });
+      const before = t.items.findLast((i) => i.kind === "user");
+      const next = add(
+        { ...rest, ...fresh, queued, running: true },
+        { kind: "user", text, ...(pictures.length && { pictures }), ...reply },
+      );
+      // Said into a running task: its list goes along.
+      return e.steer && before?.todos ? planned(next, before.todos) : next;
     }
     case "thinking":
       if (!e.delta) return t;
@@ -298,7 +316,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     case "tool_call": {
       const todos = e.name === "checklist" ? todosOf(e.input) : null;
       // Not a step of the work; words after it begin a new paragraph.
-      if (todos) return { ...(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t), todos };
+      if (todos) return planned(end?.kind === "text" ? swapLast(t, { ...end, text: `${end.text.trimEnd()}\n\n` }) : t, todos);
       const rows = changeOf(e.name, e.input);
       const deed = deedOf(e.name, e.input, known);
       const use = onComputer.workOf(e.name, e.input, t.programs);

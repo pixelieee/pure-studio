@@ -6,16 +6,27 @@ import { Motion } from "../parts/motion.tsx";
 /** The words that are looked for in the conversation, in lower case; "" for none. */
 export const Wanted = createContext("");
 
-/** Stands right after the line with the button that opens it. `has`: whether it has the words, where that is quickly told. */
-export function Fold({ open, has, children }: { open: boolean; has?: (words: string) => boolean; children: ReactNode }): ReactNode {
+/** Stands right after the line with the button that opens it. `boxed`: it is rows, in a box. `has`: whether it has the words, where that is quickly told. */
+export function Fold({
+  open,
+  boxed = false,
+  has,
+  children,
+}: {
+  open: boolean;
+  boxed?: boolean;
+  has?: (words: string) => boolean;
+  children: ReactNode;
+}): ReactNode {
   const words = useContext(Wanted);
+  const look = boxed ? "opened boxed" : "opened";
   return (
     <>
       <Motion on={open} kind="grow">
-        <div className="hang">{children}</div>
+        <div className={look}>{children}</div>
       </Motion>
       {!open && words && (has?.(words) ?? true) && (
-        <div className="hang" hidden>
+        <div className={look} hidden>
           {children}
         </div>
       )}
@@ -23,7 +34,7 @@ export function Fold({ open, has, children }: { open: boolean; has?: (words: str
   );
 }
 
-const FOLDED = ".hang[hidden]";
+const FOLDED = ".opened[hidden]";
 
 /** The outermost thing that has to be opened before an element shows. */
 function foldOver(e: Element): Element | null {

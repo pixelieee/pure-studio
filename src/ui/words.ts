@@ -532,7 +532,7 @@ const EN = {
   更换密钥: "Change key",
   更换: "Change",
   服务: "Service",
-  步骤: "Steps",
+  计划: "Plan",
   待办: "To do",
   进行中: "In progress",
   已完成: "Done",

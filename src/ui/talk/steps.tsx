@@ -228,7 +228,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
         )}
         <Icon name="next" size={14} />
       </button>
-      <Fold open={open}>
+      <Fold open={open} boxed>
         {items.map((i) =>
           i.kind === "thought" ? (
             <Thought key={i.id} text={i.text} />

@@ -4,7 +4,6 @@ import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
 import { partsOf, unquoted, withQuotes } from "../src/ui/talk/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns, unsent } from "../src/ui/talk/thread.ts";
-import { gist } from "../src/ui/talk/todos.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
 
@@ -265,7 +264,7 @@ test("each quote goes out with its comment, and is found with it again", () => {
 
 const list = (id, ...steps) => call(id, "checklist", { steps: steps.map(([text, status]) => ({ text, status })) });
 
-test("the checklist is the latest one, not a step, and goes with the next task", () => {
+test("the checklist is the latest one, no step, and stands under the last message of its task", () => {
   const t = run(
     user("go"),
     { type: "text", delta: "a" },
@@ -274,19 +273,18 @@ test("the checklist is the latest one, not a step, and goes with the next task",
     { type: "tool_result", id: "2", name: "checklist", output: "Shown.", isError: false },
     { type: "text", delta: "b" },
   );
-  assert.deepEqual(
-    t.todos.map((s) => s.status),
-    ["done", "active", "pending"],
-  );
-  assert.deepEqual(gist(t.todos), { done: 1, text: "y" });
+  const plans = (thread) => thread.items.flatMap((i) => (i.kind === "user" ? [i.todos?.map((s) => s.status).join() ?? null] : []));
+  assert.deepEqual(plans(t), ["done,active,pending"]);
   assert.deepEqual(
     t.items.map((i) => i.text),
     ["go", "a\n\nb"],
   );
   const after = apply(t, [ev(user("also", { steer: true })), ev({ type: "done", stopReason: "interrupted", usage: {} })]);
-  assert.deepEqual(after.todos, t.todos, "what was not finished stays so");
-  assert.equal(apply(after, [ev(user("next"))]).todos, null);
-  assert.equal(run(user("go"), call("1", "checklist", { steps: "no" })).todos, null);
+  assert.deepEqual(plans(after), [null, "done,active,pending"], "it goes along with what is said into the task");
+  const next = apply(after, [ev(user("next"))]);
+  assert.deepEqual(plans(next), [null, "done,active,pending", null], "another task begins without one, and that of before stays");
+  assert.deepEqual(plans(apply(next, [ev(list("3", ["n", "active"]))])), [null, "done,active,pending", "active"]);
+  assert.deepEqual(plans(run(user("go"), call("1", "checklist", { steps: "no" }))), [null]);
 });
 
 test("a message sent while a task runs keeps its answer, whichever comes first", () => {

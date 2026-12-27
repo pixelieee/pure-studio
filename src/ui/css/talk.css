@@ -293,7 +293,7 @@
 .item > .thumbs {
   justify-content: flex-end;
 }
-.hang .thumbs {
+.opened .thumbs {
   padding: 4px 0 10px;
 }
 .say .thumbs {

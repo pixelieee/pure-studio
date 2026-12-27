@@ -10,6 +10,7 @@ import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { Failure, GoOn } from "./failure.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
+import { Plan } from "./plan.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
 import { Mine, Reply } from "./reply.tsx";
 import { Run } from "./steps.tsx";
@@ -84,25 +85,25 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
 
 /**
  * While it runs, all of it shows as it comes. Then passing remarks go into the lines of the steps, unless the reader has
- * opened something meanwhile: what one looks at is not taken away. `unfold`: nothing folds, and the lines stay open.
+ * opened something meanwhile: what one looks at is not taken away. `last`: no other comes after it. `unfold`: nothing folds, and the lines stay open.
  */
 export const TurnView = memo(
-  function TurnView({ turn, live, unfold }: { turn: Turn; live: boolean; unfold: boolean }): ReactNode {
+  function TurnView({ turn, live, last, unfold }: { turn: Turn; live: boolean; last: boolean; unfold: boolean }): ReactNode {
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end } = turn;
     const all = parts(items);
     const shown: Placed[] = live || kept ? all : folded(all);
     const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
-    // The workers stand above the last words, which tell what came of them.
+    // The plan and the workers stand above the last words, which tell what came of them.
     const words = shown.findLastIndex((p) => p.item?.kind === "text");
     const at = words < shown.length - 1 || words < 0 ? shown.length : words;
     const rows = shown.map((p, n) => {
-      const last = live && n === shown.length - 1;
+      const newest = live && n === shown.length - 1;
       if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
       return (
         <Motion key={p.id} on={!p.away} kind="grow">
-          {p.run ? <Run items={last ? p.run.filter(settled) : p.run} unfold={unfold} /> : <Row item={p.item} live={last} />}
+          {p.run ? <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold} /> : <Row item={p.item} live={newest} />}
         </Motion>
       );
     });
@@ -115,6 +116,7 @@ export const TurnView = memo(
         )}
         <div className="came" onClickCapture={(e) => live && (e.target as Element).closest("[aria-expanded]") && setKept(true)}>
           {rows.slice(0, at)}
+          {user?.todos && <Plan key="plan" todos={user.todos} running={live} last={last} />}
           {user?.team && <Team key="team" mates={user.team} />}
           {rows.slice(at)}
         </div>
@@ -134,6 +136,7 @@ export const TurnView = memo(
   },
   (a, b) =>
     a.live === b.live &&
+    a.last === b.last &&
     a.turn.user === b.turn.user &&
     a.turn.end === b.turn.end &&
     sameItems(a.turn.items, b.turn.items) &&

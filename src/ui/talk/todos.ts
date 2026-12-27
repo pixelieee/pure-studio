@@ -15,10 +15,3 @@ export function todosOf(input: Record<string, unknown>): Todo[] | null {
   });
   return steps.length ? steps : null;
 }
-
-/** What the folded list says: how many are done, and what is under way, or else what comes next. */
-export function gist(todos: readonly Todo[]): { done: number; text: string } {
-  const active = todos.filter((s) => s.status === "active");
-  const next = todos.find((s) => s.status !== "done");
-  return { done: todos.filter((s) => s.status === "done").length, text: active.map((s) => s.text).join(" · ") || (next?.text ?? "") };
-}

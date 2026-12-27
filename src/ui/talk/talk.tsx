@@ -141,7 +141,7 @@ export const Talk = memo(function Talk({
             <Wanted value={words}>
               {all.map((turn, i) => (
                 <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
-                  <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
+                  <TurnView turn={turn} live={running && i === all.length - 1} last={i === all.length - 1} unfold={unfold} />
                 </div>
               ))}
             </Wanted>

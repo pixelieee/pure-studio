@@ -132,7 +132,7 @@ input.name:focus {
   height: 8px;
 }
 /* What opens for a place that is found opens at once: the place is brought into view. */
-.view:has(> .within) .grow:has(> .hang) {
+.view:has(> .within) .grow:has(> .opened) {
   transition: none;
 }
 .within input {

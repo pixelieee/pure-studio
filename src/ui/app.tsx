@@ -43,7 +43,6 @@ import { canGo, find, go, isNarrow, openWorker, tabInFront, toggleChanges, toggl
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Behind } from "./talk/behind.tsx";
-import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
 import { langOf, translator } from "./words.ts";
 
@@ -236,7 +235,6 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
         <div className="foot">
           {behind && <Behind key={`behind ${task.id}`} thread={task.thread} />}
           <Asks task={task} />
-          <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
           <Composer state={state} />
         </div>
       )}

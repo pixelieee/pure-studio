@@ -126,7 +126,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.click("dialog.whole[open] button");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .step .over");
-  await app.see(".hang .thumb");
+  await app.see(".opened .thumb");
 });
 
 test("below an answer stands when it came, and how long it took when nothing above says so", async () => {
@@ -269,11 +269,11 @@ test("steps on two files of one name say where each lies", async () => {
   await app.see(".prose", "看完了。");
   await app.click(".run > .step");
   await app.is(
-    '[...document.querySelectorAll(".run .hang .link")].map((e) => e.textContent).join()',
+    '[...document.querySelectorAll(".run .opened .link")].map((e) => e.textContent).join()',
     "src/index.ts,test/index.ts,config.ts",
   );
   // What was read is the file with its numbers, in colour.
-  await app.click(".run .hang [aria-expanded=false]");
+  await app.click(".run .opened [aria-expanded=false]");
   await app.is("[...document.querySelectorAll('.run .change td')].map((e) => e.textContent).join()", "9,,const a = 1;");
   await app.see(".run .change .c-word", "const");
   await app.see(".run .change p", "后面还有 3 行");

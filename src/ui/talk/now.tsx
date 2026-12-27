@@ -22,7 +22,7 @@ function Tail({ children, mark }: { children: ReactNode; mark: unknown }): React
     setCut(b.scrollTop > 0);
   }, [mark]);
   return (
-    <div className="hang">
+    <div className="lately">
       <div ref={box} className={cut ? "glimpse faded" : "glimpse"}>
         {children}
       </div>
@@ -44,7 +44,7 @@ function SoFar({ steps }: { steps: Step[] }): ReactNode {
     atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40;
   };
   return (
-    <div ref={box} className="sofar scroll" onScroll={place}>
+    <div ref={box} className="sofar boxed scroll" onScroll={place}>
       {steps.map((s) => (
         <StepRow key={s.id} step={s} />
       ))}
