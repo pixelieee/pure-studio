@@ -13,17 +13,20 @@ import { Far } from "./far.tsx";
 import { useNow } from "./now.ts";
 import { doing, Sign } from "./worker.tsx";
 
+/** More than so many are listed only when the user asks for it: the list would push the line above it out of sight. */
+const FEW = 6;
+
 /** `mates` is what the conversation keeps of them; the swarm knows more while it is still the one at work. */
 export function Team({ mates }: { mates: Mate[] }): ReactNode {
   const { t, lang } = useWords();
   const state = useStore();
   const task = front(state);
   const now = useNow(mates.some((m) => m.state === "working"));
-  /** What the user chose; until then they are not listed twice, here and in the pane. */
+  /** What the user chose; until then a few are listed, and none twice, here and in the pane. */
   const [wish, setWish] = useState<boolean | null>(null);
   if (!task) return null;
   const beside = tabInFront(state)?.kind === "crew";
-  const open = wish ?? !beside;
+  const open = wish ?? (!beside && mates.length <= FEW);
   const all = mates.map((m) => {
     const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
     return { ...m, w, state: w?.state ?? m.state };

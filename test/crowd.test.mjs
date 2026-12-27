@@ -38,9 +38,16 @@ test("beside a long name of a worker the main agent is still named in full", asy
   await app.gone(".review");
 });
 
-test("in the conversation many workers fold while the pane shows them", async () => {
+test("in the conversation many workers are one line, with the way to the drawing in sight", async () => {
   await app.see(".team .all .far", "已完成 5/12");
-  await app.is("document.querySelectorAll('.team b').length", 12);
+  await app.is("document.querySelectorAll('.team b').length", 0);
+  await app.is(
+    `(() => {
+    const [button, talk] = [".team .plain", ".talk"].map((s) => document.querySelector(s).getBoundingClientRect());
+    return button.top >= talk.top && button.bottom <= talk.bottom;
+  })()`,
+    true,
+  );
   await app.click("header .aside");
   await app.is("document.querySelectorAll('.node.card-of').length", 12);
   await app.is("document.querySelectorAll('.team b').length", 0);
