@@ -65,7 +65,8 @@ server of the app, on this computer only and with a secret of its own, through p
 text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Passwords
 and files stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
 has seen them or is to have them; it never closes a tab of the user's or sends it elsewhere. A frame of another site is
-read and used too, and what is done there is asked about as something at that site. Looking at a page asks nothing;
+read and used too, and what is done there is asked about as something at that site. A
+click at a place of a picture is asked about with that part of the picture, and is for that picture alone. Looking at a page asks nothing;
 opening one, clicking and typing ask as any other tool does in the mode of the task. A switch in the settings keeps
 agents out of the browser.
 

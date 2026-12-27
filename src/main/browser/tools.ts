@@ -6,10 +6,12 @@ import { addressOf, hostOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure } from "../../shared/bridge.ts";
 import { AT, FRAME, KEYS, type PageTool } from "../../shared/browser.ts";
 import type { Pages } from "../pages.ts";
-import { type Hand, type Seen, STIRRED, type Thing } from "./hand.ts";
+import type { Asked } from "./asked.ts";
+import type { Hand, Seen, Thing } from "./hand.ts";
 import { changesIn, ONLY_USER, oneLine, within } from "./outline.ts";
 import type { Content, Runs } from "./server.ts";
 import type { Shot } from "./shot.ts";
+import { OTHER_PICTURE, STIRRED } from "./why-not.ts";
 
 /** The most of a page, and of what a step changed there, that a result holds, in characters. */
 const WHOLE = 14_000;
@@ -43,6 +45,7 @@ function needed(input: Input, name: string): string {
 class Browser {
   private readonly task: string;
   private readonly pages: Pages;
+  private readonly asked: Asked;
   /** What each ref stands for. One that this client was not told is none. */
   private readonly things = new Map<string, Thing & { page: string }>();
   private readonly refs = new Map<string, string>();
@@ -59,9 +62,10 @@ class Browser {
   /** Where the last click or text went. */
   private at: string | undefined;
 
-  constructor(task: string, pages: Pages) {
+  constructor(task: string, pages: Pages, asked: Asked) {
     this.task = task;
     this.pages = pages;
+    this.asked = asked;
   }
 
   run: Runs = async (name, input, signal) => {
@@ -154,6 +158,7 @@ class Browser {
     const shot = await hand.step(signal, () => hand.picture());
     this.last = id;
     this.shot = { ...shot, page: id, stirs: hand.stirs };
+    this.asked.took(this.task, shot, hand);
     return [
       { type: "text", text: [...(await this.head(id, hand)), `The picture is ${shot.width} x ${shot.height}.`].join("\n") },
       { type: "image", data: shot.data, mimeType: "image/jpeg" },
@@ -169,6 +174,7 @@ class Browser {
     // The user is asked about the page that was used last.
     if (!shot || shot.page !== this.last) throw new Error("Take a screenshot of this page first: the point is one in it.");
     if (!(x >= 0 && y >= 0 && x < shot.width && y < shot.height)) throw new Error(`The picture is ${shot.width} x ${shot.height}.`);
+    if (!this.asked.fits(this.task, { x, y }, shot)) throw new Error(OTHER_PICTURE);
     const work = async (hand: Hand) => {
       if (hand.stirs !== shot.stirs) throw new Error(STIRRED);
       await hand.clickAt(shot, { x, y });
@@ -309,8 +315,8 @@ const OFF =
   "The user has turned off the use of this browser in the settings of the app. Do not look for another way to open the page: tell them if it is needed.";
 
 /** Begin with a client of a task's agent. `allowed`: whether the user lets agents use the browser now. */
-export function browserOf(task: string, pages: Pages, allowed: () => boolean): Runs {
-  const { run } = new Browser(task, pages);
+export function browserOf(task: string, pages: Pages, asked: Asked, allowed: () => boolean): Runs {
+  const { run } = new Browser(task, pages, asked);
   return async (...call) => {
     if (!allowed()) throw new Error(OFF);
     return run(...call);

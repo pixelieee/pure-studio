@@ -388,6 +388,8 @@ const EN = {
   在画面上点击: "Click at a spot on",
   网页中的一处: "a place on the page",
   "允许在画面上点击吗？": "Click at a spot on the page?",
+  要点击的位置: "Where it clicks",
+  位置: "Place",
   "允许打开这个网页吗？": "Open this page?",
   之后: "Then",
   "按下 Enter": "Press Enter",

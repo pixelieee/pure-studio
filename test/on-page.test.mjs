@@ -56,6 +56,21 @@ frame of https://shop.example: e5
   assert.equal(deedOf(own("browser_click"), { ref: "e5" }, told).at, "https://shop.example/", "a page says nothing about its frames");
 });
 
+test("a place is one of the last picture, as long as that is of the page used last", () => {
+  const shot = "page: https://map.example/\ntab: agent 1\nThe picture is 1024 x 768.";
+  const at = (known, input = { x: 130, y: 120 }) => deedOf(own("browser_click"), input, known).spot;
+  const known = learned(UNTOLD, shot, "data:1");
+  const picture = { src: "data:1", width: 1024, height: 768, tab: "agent 1" };
+  assert.deepEqual(at(known), { x: 130, y: 120, picture });
+  assert.deepEqual(at(learned(known, FIRST)), { x: 130, y: 120, picture }, "another result about the same page");
+  assert.equal(at(learned(known, FIRST.replace("agent 1", "agent 3"))).picture, null);
+  assert.equal(at(UNTOLD).picture, null);
+  for (const input of [{ x: 1024, y: 1 }, { x: 1, y: -1 }, { x: 1 }, { x: "1", y: "1" }]) assert.equal(at(known, input).picture, null);
+  assert.equal(at(known, { ref: "e5" }), null);
+  const faked = `${FIRST}\nThe picture is 10 x 10.`;
+  assert.equal(learned(UNTOLD, faked, "data:2").picture, null, "a page does not say how large the picture is");
+});
+
 test("the user reads a result without what is only for the model", () => {
   assert.equal(
     readable(FIRST),

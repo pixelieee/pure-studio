@@ -13,14 +13,23 @@ interface Element {
   /** The site of the frame that it is in, when that is another than the page's. */
   site: string;
 }
-/** What one agent was told of the pages: the elements by their refs, the address of each tab, the site that keys go to there when it is another, and the tab used last. */
+/** A picture of a page, as an agent was given it. */
+export interface Picture {
+  src: string;
+  /** Its size, in its own pixels. */
+  width: number;
+  height: number;
+  tab: string;
+}
+/** What one agent was told of the pages: the elements by their refs, the address of each tab, the site that keys go to there when it is another, the tab used last, and the last picture. */
 export interface Told {
   elements: Readonly<Record<string, Element>>;
   tabs: Readonly<Record<string, string>>;
   keys: Readonly<Record<string, string>>;
   last: string;
+  picture: Picture | null;
 }
-export const UNTOLD: Told = { elements: {}, tabs: {}, keys: {}, last: "" };
+export const UNTOLD: Told = { elements: {}, tabs: {}, keys: {}, last: "", picture: null };
 
 /** One thing done in a page. What is "" is not known, or not there. */
 export interface Deed {
@@ -30,8 +39,8 @@ export interface Deed {
   /** The element: what it is, and what it is called. */
   role: string;
   name: string;
-  /** It is a place in a picture of the page, and no element. */
-  spot: boolean;
+  /** It is a place in a picture of the page, and no element. No picture: the agent has none of this page. */
+  spot: { x: number; y: number; picture: Picture | null } | null;
   /** What is typed, or the key. */
   text: string;
   /** Enter is pressed after it. */
@@ -43,8 +52,8 @@ export interface Deed {
 /** A line about an element. A name is a text in quotes, so what a page wrote in it is not taken for a ref. */
 const ELEMENT = /^\s*[-+] (?:- )?([\w-]+)(?: ("(?:[^"\\]|\\.)*"))? \[ref=(e\d+)\]/;
 
-/** What the agent knows after a result. */
-export function learned(before: Told, result: string): Told {
+/** What the agent knows after a result. `src`: the picture that came with it. */
+export function learned(before: Told, result: string, src?: string): Told {
   if (!result.startsWith(AT)) return before;
   const [first = "", second = "", ...lines] = result.split("\n");
   const tab = /^tab: ([\w ]+)/.exec(second)?.[1] ?? "";
@@ -66,7 +75,14 @@ export function learned(before: Told, result: string): Told {
     if (ref) elements[ref] = { role, name: name ? (JSON.parse(name) as string) : "", tab, site: sites.get(ref) ?? "" };
   }
   const [keys = ""] = after(KEYS);
-  return { elements, tabs: { ...before.tabs, [tab]: first.slice(AT.length) }, keys: { ...before.keys, [tab]: keys }, last: tab };
+  const [, width, height] = ours.map((l) => /^The picture is (\d+) x (\d+)\.$/.exec(l)).find(Boolean) ?? [];
+  return {
+    elements,
+    tabs: { ...before.tabs, [tab]: first.slice(AT.length) },
+    keys: { ...before.keys, [tab]: keys },
+    last: tab,
+    picture: src && width ? { src, width: Number(width), height: Number(height), tab } : before.picture,
+  };
 }
 
 /** What a call does; null when it is for no page. */
@@ -78,6 +94,9 @@ export function deedOf(tool: string, input: Record<string, unknown>, known: Told
   const element = known.elements[ref];
   const url = said("url");
   const tab = element?.tab ?? (said("tab") || known.last);
+  const { picture } = known;
+  const [x, y] = [input.x, input.y].map((v) => (typeof v === "number" ? v : -1)) as [number, number];
+  const shown = picture?.tab === known.last && x >= 0 && y >= 0 && x < picture.width && y < picture.height;
   const site = element?.site || (kind === "browser_press" && known.keys[tab]);
   return {
     tool: kind,
@@ -85,7 +104,7 @@ export function deedOf(tool: string, input: Record<string, unknown>, known: Told
     role: element?.role ?? "",
     // One that nobody has heard of is refused; until then it goes by its ref.
     name: element ? element.name : ref,
-    spot: kind === "browser_click" && !ref,
+    spot: kind === "browser_click" && !ref ? { x, y, picture: shown ? picture : null } : null,
     text: said("text") || said("key"),
     enter: input.enter === true,
     accept: input.accept === true,

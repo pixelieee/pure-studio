@@ -65,6 +65,58 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A part of a picture of a page, as large as the picture is, with the place in the middle where that can be. */
+.spot {
+  position: relative;
+  container-type: size;
+  height: min(200px, var(--h));
+  max-width: var(--w);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.spot > * {
+  --left: clamp(100cqw - var(--w), 50cqw - var(--x), 0px);
+  --top: clamp(100cqh - var(--h), 50cqh - var(--y), 0px);
+  position: absolute;
+}
+.spot > img {
+  left: var(--left);
+  top: var(--top);
+  width: var(--w);
+  height: var(--h);
+  max-width: none;
+}
+/* Its colours are not of the theme: it has to be seen on any page, whatever is there. */
+.spot > i {
+  left: calc(var(--left) + var(--x));
+  top: calc(var(--top) + var(--y));
+  width: 32px;
+  height: 32px;
+  translate: -50% -50%;
+  border: 3px solid #1d66f0;
+  border-radius: 50%;
+  outline: 2px solid #fff;
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 6px 2px rgb(0 0 0 / 0.3);
+}
+/* The very point. */
+.spot > i::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px);
+  border-radius: 50%;
+  background: #1d66f0;
+  outline: 1px solid #fff;
+}
+/* Where the page has the colour of the card its edge is seen all the same. */
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 .why {
   color: var(--ink2);
   font-size: 13px;

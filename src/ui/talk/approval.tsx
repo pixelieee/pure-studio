@@ -12,6 +12,7 @@ import { AskedChange } from "./asked-change.tsx";
 import { from, message, SETTLE_MS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
+import { Spot } from "./spot.tsx";
 import type { Ask } from "./thread.ts";
 import { mcp } from "./verbs.ts";
 
@@ -39,6 +40,7 @@ function useDeed(deed: Deed | undefined): { title: string; what: string; rest: [
     what: tool === "browser_open" ? at : tool === "browser_type" ? text : "",
     rest: [
       ...(tool !== "browser_open" && at ? [[t("网页"), shortOf(at)] as [string, string]] : []),
+      ...(deed.spot && !deed.spot.picture ? [[t("位置"), `${deed.spot.x}, ${deed.spot.y}`] as [string, string]] : []),
       ...(deed.enter ? [[t("之后"), t("按下 Enter")] as [string, string]] : []),
       ...(deed.accept ? [[t("网页再问时"), t("回答“确定”")] as [string, string]] : []),
     ],
@@ -52,6 +54,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   const [no, setNo] = useState(false);
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
   const deed = useDeed(ask.deed);
+  const { spot } = ask.deed ?? {};
   const site = ask.deed && hostOf(ask.deed.at);
   const rest = deed?.rest ?? ask.rest;
   const title = deed
@@ -108,7 +111,9 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
         {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
       </div>
       <div className="told scroll">
-        {ask.change.length ? (
+        {spot?.picture ? (
+          <Spot picture={spot.picture} x={spot.x} y={spot.y} />
+        ) : ask.change.length ? (
           <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
         ) : (
           (deed ? deed.what : !server) && <pre className="what">{exact(deed ? deed.what : ask.what || ask.tool)}</pre>

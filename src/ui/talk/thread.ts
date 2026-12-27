@@ -217,7 +217,7 @@ function thoughtOver(t: Thread, time: number): Thread {
 
 function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): Thread {
   const known = earlier.pages[agent] ?? UNTOLD;
-  const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output)) : known;
+  const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output), picturesIn(e.output)[0]) : known;
   const before = more === known ? earlier : { ...earlier, pages: { ...earlier.pages, [agent]: more } };
   const t = agent === LEAD && e.type !== "thinking" ? thoughtOver(before, time) : before;
   // Workers and sub-agents: the window shows what they ask; their own steps belong to the swarm view.

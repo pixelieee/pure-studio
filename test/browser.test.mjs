@@ -447,6 +447,22 @@ test("a click on the picture, and one in a frame of another site, are asked abou
   await app.click(".ask .once");
   await app.see(".ask h2", "允许在画面上点击吗？");
   await app.see(".ask .rest", `localhost:${port}/map`);
+  // A part of the picture is there, with the place in it, which is in the green field of that page.
+  await app.is(
+    `(async () => {
+      const [img, ring] = document.querySelectorAll(".spot > *");
+      await img.decode();
+      const [a, b] = [img, ring].map((e) => e.getBoundingClientRect());
+      const of = [b.x + b.width / 2 - a.x, b.y + b.height / 2 - a.y].map((v) => v * img.naturalWidth / a.width);
+      const draw = new OffscreenCanvas(img.naturalWidth, img.naturalHeight).getContext("2d");
+      draw.drawImage(img, 0, 0);
+      const [red, green, blue] = draw.getImageData(...of, 1, 1).data;
+      const box = img.parentElement.getBoundingClientRect();
+      const inside = b.x >= box.x && b.y >= box.y && b.right <= box.right && b.bottom <= box.bottom;
+      return [...of.map(Math.round), green > 100 && red + blue < 60, inside, a.width === img.naturalWidth];
+    })()`,
+    [130, 120, true, true, true],
+  );
   await app.click(".ask .once");
   await app.see(".ask h2", "打开");
   await app.click(".ask .once");
@@ -456,6 +472,50 @@ test("a click on the picture, and one in a frame of another site, are asked abou
   await app.see(".end");
   await app.click(".run button");
   await app.see(".step", `在画面上点击localhost:${port}/map`);
+});
+
+test("while the user is asked about a place, the pointer waits there on the page they see, and goes with a no", async () => {
+  await start(
+    `browse ${JSON.stringify([
+      ["browser_open", { url: at("/map") }],
+      ["browser_click", { ref: 'button "买"' }],
+      ["browser_screenshot", {}],
+      ["browser_click", { x: 130, y: 120 }],
+      ["browser_click", { x: 140, y: 130 }],
+      ["browser_scroll", { to: "down" }, "other"],
+      ["browser_screenshot", {}, "other"],
+      ["browser_click", { x: 130, y: 120 }],
+    ])}`,
+  );
+  await app.see(".ask h2", "打开");
+  await app.click(".ask .once");
+  await app.see(".ask h2", "允许点击“买”吗？");
+  await app.click(look);
+  await app.see(front, "页 /map");
+  await app.click(".ask .once");
+  const page = await app.page("/map");
+  const place = "document.querySelector('studio-pointer[data-waits]')?.style.translate ?? ''";
+  await app.see(".ask h2", "允许在画面上点击吗？");
+  await app.until("the pointer at the place", async () => (await page.run(place)) === "130px 120px");
+  assert.equal(await page.run("out.textContent"), "", "nothing is clicked yet");
+  // What was scrolled away is not pointed at.
+  await page.run("scrollTo(0, 50)");
+  await app.until("the pointer to go", async () => (await page.run(place)) === "");
+  await page.run("scrollTo(0, 0)");
+  await app.click(".ask .once");
+  await app.until("the click", async () => (await page.run("out.textContent")) === "点了 130 120");
+  await app.until("the next place", async () => (await page.run(place)) === "140px 130px");
+  await app.click(".ask button", "拒绝");
+  await app.click(".ask button[type=submit]");
+  // The sub-agent has scrolled and has the last picture of the page now: the yes would be for another place.
+  await app.until("no pointer", async () => (await page.run("document.querySelector('studio-pointer[data-waits]')")) === null);
+  await app.see(".ask h2", "允许在画面上点击吗？");
+  await app.click(".ask .once");
+  await app.see(".end");
+  assert.equal(await page.run("out.textContent"), "点了 130 120");
+  await app.click(".run button");
+  await app.run("[...document.querySelectorAll('.run .step .over[aria-label^=在画面上点击]')].at(-1).click()");
+  await app.see(".run", "in another picture than the last one");
 });
 
 test("a yes for the task is one for this site", async () => {

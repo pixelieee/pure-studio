@@ -6,7 +6,7 @@ import { type Answer, type Box, onDialog } from "./dialogs.ts";
 import { FOLLOW, type FrameNow, Frames } from "./frames.ts";
 import { clickAt, keyFor } from "./keys.ts";
 import { type AXNode, fieldsOf, type Named, namedOf, outline, usedAround } from "./outline.ts";
-import { GONE, HIDDEN, MOVE_MS, PRESSES, pointAt, SHOWN } from "./pointer.ts";
+import { GONE, HIDDEN, MOVE_MS, PRESSES, pointAt, SHOWN, WAITS } from "./pointer.ts";
 import { Quiet } from "./quiet.ts";
 import {
   CHOOSE,
@@ -29,6 +29,7 @@ import {
   TOP,
 } from "./scripts.ts";
 import { type Shot, sameAround } from "./shot.ts";
+import { FILE, NOT_NOW, SECRET, STIRRED, UNKNOWN } from "./why-not.ts";
 
 /** The longest wait after a step, and for a page that was asked for. */
 const AFTER = 6000;
@@ -73,14 +74,8 @@ export interface Seen {
   lines: string[];
 }
 
-const NOT_NOW = "The page is gone or has changed. Read it again.";
-const SECRET =
-  "This is for a password or a code, which only the user may fill in. Stop here: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
-const FILE = "Only the user can choose a file: tell them in the conversation to do that in this tab, and to say when it is done.";
-/** Doing it again could order a thing twice. */
-const UNKNOWN = "The page does not answer. It is not known whether that was done: read the page before you do it again.";
-/** The refs of before are not to be trusted then. */
-export const STIRRED = "The user has clicked or typed in this page since you read it. Read it again before you go on.";
+/** A place of a picture as one of the page. */
+const placeIn = (shot: Shot, { x, y }: Place): Place => ({ x: x / shot.scale, y: y / shot.scale });
 
 export class Hand {
   /** What the page did that is seen nowhere on it, in words for the model. Whoever tells it empties this. */
@@ -106,6 +101,9 @@ export class Hand {
   private consent = false;
   /** Input has gone out in this step. */
   private went = false;
+  /** The place of a picture where the pointer waits for the user's answer; and whether it is about to go there. */
+  private waits: (Place & { shot: Shot }) | undefined;
+  private pointing = false;
 
   /** `unseen`: whether nobody sees the page now. */
   constructor(contents: WebContents, unseen: () => boolean) {
@@ -137,9 +135,36 @@ export class Hand {
     this.stirs++;
   }
 
+  /**
+   * The user is asked about a click at a place of a picture. While they see the page the pointer waits there, if the page still
+   * looks so. Without a place: they are not asked any more, and the pointer `stays` for the click, or goes.
+   */
+  wait(at?: Place & { shot: Shot }, stays = false): void {
+    this.waits = at;
+    if (!stays) this.point();
+  }
+
+  private point(): void {
+    if (this.pointing || this.unseen()) return;
+    this.pointing = true;
+    this.step(new AbortController().signal, async () => {
+      this.pointing = false;
+      const { waits } = this;
+      if (!waits || !sameAround(waits.shot, await this.picture(), waits)) return this.evaluate(GONE);
+      await this.show(placeIn(waits.shot, waits));
+      if (this.waits === waits) await this.evaluate(WAITS);
+    }).catch(() => {
+      this.pointing = false;
+    });
+  }
+
   /** Let go of the page: it no longer takes itself for the one in front, and rests like any other out of sight. */
   release(): void {
     clearTimeout(this.idle);
+    if (this.waits && !this.unseen()) {
+      this.idle = setTimeout(() => this.release(), IDLE).unref();
+      return;
+    }
     this.tail = this.tail.then(async () => {
       if (this.busy || !this.ready) return;
       await this.evaluate(GONE).catch(() => {});
@@ -156,6 +181,7 @@ export class Hand {
   fit(size?: { width: number; height: number }): void {
     if (size?.width && size.height) this.size = { width: size.width, height: size.height };
     if (this.ready) this.measure().catch(() => {});
+    if (this.waits) this.point();
   }
 
   /** Out of sight a page has no size of its own, and nothing in it can be clicked. */
@@ -294,7 +320,7 @@ export class Hand {
   async clickAt(shot: Shot, at: Place): Promise<void> {
     if (!sameAround(shot, await this.picture(), at))
       throw new Error("The page has changed or was scrolled since that screenshot. Take another.");
-    const place = { x: at.x / shot.scale, y: at.y / shot.scale };
+    const place = placeIn(shot, at);
     await this.nameless(place);
     await this.show(place);
     await this.press(place);

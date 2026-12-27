@@ -24,6 +24,7 @@ import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
 import { Access } from "./browser/access.ts";
+import { Asked } from "./browser/asked.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
@@ -76,13 +77,19 @@ const pages = new Pages({
   // Tests do not wait for minutes.
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
+const asked = new Asked();
 const server = new ToolServer(TOOLS);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
-const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages, () => settings.browse));
+const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages, asked, () => settings.browse));
 const tell = (news: TaskNews[]): void => {
   window?.webContents.send("news", news);
-  for (const { task, lines, ended } of news) if (ended !== undefined || lines.some(isOver)) pages.over(task);
+  for (const { task, lines, ended } of news) {
+    for (const line of lines) asked.hear(task, line);
+    if (ended === undefined && !lines.some(isOver)) continue;
+    asked.over(task, ended !== undefined);
+    pages.over(task);
+  }
 };
 const tasks = "problem" in launch ? null : new Tasks(launch, tell, (task) => (settings.browse ? access.give(task) : null));
 /** Set while the computer is kept awake. */

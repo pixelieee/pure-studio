@@ -1,0 +1,13 @@
+// Why something was not done in a page, in words for the model: they say what it can do instead.
+
+export const NOT_NOW = "The page is gone or has changed. Read it again.";
+/** A field that only the user fills in. */
+export const SECRET =
+  "This is for a password or a code, which only the user may fill in. Stop here: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
+export const FILE = "Only the user can choose a file: tell them in the conversation to do that in this tab, and to say when it is done.";
+/** Doing it again could order a thing twice. */
+export const UNKNOWN = "The page does not answer. It is not known whether that was done: read the page before you do it again.";
+/** The refs of before are not to be trusted then. */
+export const STIRRED = "The user has clicked or typed in this page since you read it. Read it again before you go on.";
+/** A yes is for the picture that was shown with the question. */
+export const OTHER_PICTURE = "The user said yes to a place in another picture than the last one of this page. Take a new screenshot.";

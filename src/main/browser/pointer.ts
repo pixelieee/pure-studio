@@ -34,6 +34,7 @@ export const pointAt = (x: number, y: number): string => `(() => {
     document.documentElement.append(el);
   }
   el.removeAttribute('data-press');
+  el.removeAttribute('data-waits');
   el.style.translate = '${Math.round(x)}px ${Math.round(y)}px';
   // Above what the page has put above everything else.
   if (!el.matches(':popover-open')) el.showPopover();
@@ -41,6 +42,9 @@ export const pointAt = (x: number, y: number): string => `(() => {
 })()`;
 
 const onIt = (what: string): string => `(() => { const el = document.querySelector('${TAG}'); if (el) { ${what} } })()`;
+/** Have it wait for the user's answer. What it points at goes away under it when something is scrolled, and so does it. */
+export const WAITS = onIt(`el.setAttribute('data-waits', '');
+  addEventListener('scroll', () => { const el = document.querySelector('${TAG}[data-waits]'); if (el) el.remove(); }, { capture: true, once: true });`);
 /** Show that it clicks. */
 export const PRESSES = onIt("el.setAttribute('data-press', '')");
 /** Take it out of the way of a picture, and back. */
