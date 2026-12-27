@@ -35,8 +35,29 @@ const iconOf = (tool: string): IconName => ICONS[tool] ?? "tool";
 const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
-/** A command that ended with anything but 0: for some that is an answer and no failure, so it is only said. */
+/** Commands whose 1 is an answer and no failure: nothing was found, or two things differ. */
+const ASKS = /^(?:git\s+)?(?:e?grep|rg|findstr|diff|cmp|fc|test|where|which)\b/;
+
+/** A command that ended with anything but 0. */
 const odd = (step: Step): boolean => step.code !== undefined && step.code !== 0 && step.state === "done";
+const wrong = (step: Step): boolean =>
+  odd(step) &&
+  step.code !== null &&
+  !(
+    step.code === 1 &&
+    ASKS.test(
+      step.what
+        .split(/&&|\|\||[|;\n]/)
+        .at(-1)!
+        .trim(),
+    )
+  );
+
+function Exit({ step }: { step: Step }): ReactNode {
+  const { t } = useWords();
+  if (!odd(step)) return null;
+  return <span className={wrong(step) ? "bad" : ""}>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>;
+}
 
 /** What is said of a step that did not simply end. */
 const fateOf = (step: Step): "失败" | "已拒绝" | "已停止" | null =>
@@ -103,7 +124,7 @@ export function StepRow({ step }: { step: Step }): ReactNode {
         {step.change && step.state === "done" && <Count added={count("add")} removed={count("del")} />}
         {step.state === "running" && <Spinner label={t("运行中")} />}
         <Fate step={step} />
-        {odd(step) && <span>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>}
+        <Exit step={step} />
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`}>
           <Icon name="next" size={14} />
         </button>
@@ -119,6 +140,14 @@ export function StepRow({ step }: { step: Step }): ReactNode {
 
 const Thought = ({ text }: { text: string }): ReactNode => (
   <div className="thought">
+    <Icon name="idea" size={15} />
+    <Prose text={text} />
+  </div>
+);
+
+/** What the agent said on the way, in the colour of its words. */
+const Remark = ({ text }: { text: string }): ReactNode => (
+  <div className="thought passing">
     <Prose text={text} />
   </div>
 );
@@ -139,6 +168,7 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
   if (!over.length && !thoughts.length) return null;
   // One step needs no line above it that says there was one.
   const [one] = over;
+  const last = over.at(-1);
   if (one && over.length === 1 && !thoughts.length && items.length === 1) return <StepRow step={one} />;
   const done =
     one && over.length === 1
@@ -161,17 +191,20 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
         <Swap name={sign(over)} size={15} />
         <span className="cut">{[thought, done].filter(Boolean).join(" · ")}</span>
         {one && over.length === 1 && <Fate step={one} />}
+        {last && (over.length === 1 || wrong(last)) && <Exit step={last} />}
         {failed > 0 && (
           // What failed and went well later is no cause for alarm.
-          <span className={over.at(-1)?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
+          <span className={last?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
         )}
         <Icon name="next" size={14} />
       </button>
       <Motion on={open} kind="grow">
         <div className="hang">
           {items.map((i) =>
-            i.kind !== "steps" ? (
+            i.kind === "thought" ? (
               <Thought key={i.id} text={i.text} />
+            ) : i.kind === "text" ? (
+              <Remark key={i.id} text={i.text} />
             ) : (
               i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} />)
             ),

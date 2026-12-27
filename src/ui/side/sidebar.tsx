@@ -48,8 +48,37 @@ function Line({
   );
 }
 
-function Open({ task, on, when }: { task: Task; on: boolean; when: string }): ReactNode {
+/** The project of a row that does not stand under it. */
+const Home = ({ project }: { project: string }): ReactNode => <span className="home">{useProjectName(project)}</span>;
+
+/** Rows of several projects say which is theirs; those of one leave the room to their titles. */
+const mixed = (rows: readonly { project: string }[]): boolean => rows.some((r) => r.project !== rows[0]!.project);
+
+/** How the last work of a task ended, while its row still stands with those that run. */
+const ending = (task: Task): "失败" | "已停止" | "完成" | null => {
+  const last = task.thread.items.findLast((i) => i.kind === "user" || i.kind === "note" || i.kind === "end");
+  const note = task.thread.items.findLast((i) => i.kind === "user" || i.kind === "note");
+  if (last?.kind !== "end" && last?.kind !== "note") return null;
+  return note?.kind !== "note" ? "完成" : note.tone === "bad" ? "失败" : note.note === "interrupted" ? "已停止" : "完成";
+};
+
+/** `up`: it stands with those that run. `home`: it says which project is its own. */
+function Open({
+  task,
+  on,
+  when: used,
+  up = false,
+  home = false,
+}: {
+  task: Task;
+  on: boolean;
+  when: string;
+  up?: boolean;
+  home?: boolean;
+}): ReactNode {
   const { t } = useWords();
+  const ended = up && ending(task);
+  const when = ended ? t(ended) : used;
   const stands = task.thread.asks.length ? t("待确认") : task.thread.running ? t("运行中") : when;
   return (
     <Line
@@ -61,6 +90,7 @@ function Open({ task, on, when }: { task: Task; on: boolean; when: string }): Re
     >
       <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
         <span className="cut">{task.title}</span>
+        {home && <Home project={task.project} />}
         <span className="tail">
           {task.thread.asks.length ? (
             <span className="wait">{t("待确认")}</span>
@@ -83,12 +113,14 @@ function Saved({
   project,
   now,
   on,
+  home = false,
 }: {
   meta: SessionMeta;
   project: string;
   now: number;
   /** It is on its way to the front. */
   on: boolean;
+  home?: boolean;
 }): ReactNode {
   const { t, lang } = useWords();
   return (
@@ -101,6 +133,7 @@ function Saved({
     >
       <button type="button" className="row" aria-current={on} onClick={() => void openSaved(meta, project)}>
         <span className="cut">{meta.title}</span>
+        {home && <Home project={project} />}
         <span className="tail age">{age(meta.updated, now, lang)}</span>
       </button>
     </Line>
@@ -110,11 +143,13 @@ function Saved({
 /** Tasks of any project that the user wants at hand. */
 function Pinned({ state, now }: { state: State; now: number }): ReactNode {
   const { t, lang } = useWords();
-  const rows = pinnedOf(state).map(({ project, task, meta }) =>
+  const pinned = pinnedOf(state);
+  const home = mixed(pinned);
+  const rows = pinned.map(({ project, task, meta }) =>
     task ? (
-      <Open key={task.state!.session} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} />
+      <Open key={task.state!.session} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} home={home} />
     ) : (
-      <Saved key={meta!.id} meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
+      <Saved key={meta!.id} meta={meta!} project={project} now={now} on={state.opening === meta!.id} home={home} />
     ),
   );
   return rows.length ? (
@@ -154,13 +189,32 @@ function Crewmates({ task, count, picked }: { task: Task; count: number; picked:
 }
 
 /** `all`: the older ones too. */
-function Rows({ rows, state, now, all }: { rows: readonly Row[]; state: State; now: number; all: boolean }): ReactNode {
+function Rows({
+  rows,
+  state,
+  now,
+  all,
+  up = false,
+}: {
+  rows: readonly Row[];
+  state: State;
+  now: number;
+  all: boolean;
+  up?: boolean;
+}): ReactNode {
   const { lang } = useWords();
+  const home = up && mixed(rows);
   return rows.map(({ key, project, task, meta, crew, old }) => (
     <div key={key} data-glide={key}>
       <Motion on={all || !old} kind="grow">
         {task ? (
-          <Open task={task} on={state.open === task.id && !state.worker} when={meta ? age(meta.updated, now, lang) : ""} />
+          <Open
+            task={task}
+            on={state.open === task.id && !state.worker}
+            when={meta ? age(meta.updated, now, lang) : ""}
+            up={up}
+            home={home}
+          />
         ) : (
           <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
         )}
@@ -230,7 +284,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
         {active.length > 0 && (
           <section>
             <div className="group">{t("进行中")}</div>
-            <Rows rows={active} state={state} now={now} all />
+            <Rows rows={active} state={state} now={now} all up />
           </section>
         )}
         <div className="group" data-glide="projects">

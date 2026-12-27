@@ -19,6 +19,17 @@ test("a task: the message, the question, the answer and the end", async () => {
   await app.see(".end");
   await app.gone(".ask");
   await app.is("document.querySelectorAll('.mine').length", 1);
+  // Its row still stands with those that run, and says that this one is over; there is no other project to tell it from.
+  await app.see("nav .row .age", "完成");
+  await app.is("document.querySelectorAll('nav .home').length", 0);
+});
+
+test("a fold names its file and how the last command went; in it a thought is told apart from what was said", async () => {
+  await app.see(".run > .step", "编辑 config.ts");
+  await app.see(".step .bad", "退出码 1");
+  await app.click(".run > .step", "编辑 config.ts");
+  await app.see(".thought:has(> .icon)", "先看它怎么读");
+  await app.see(".thought:not(:has(> .icon))", "先看一下现在怎么读配置");
 });
 
 test("mode and model are chosen in the message box, for this task and for the next one", async () => {
@@ -123,6 +134,7 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
     await own.gone(".context");
     await own.key("Escape");
     await own.gone(".now");
+    await own.see("nav .row .age", "已停止");
     await own.run(`${more}.click()`);
     await own.click(".context .entry", "移除项目");
     await own.gone("nav .row", "wait here");
@@ -131,6 +143,36 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
     await own.type("wait there");
     await own.key("Enter");
     await own.see(".now");
+    await own.is("document.querySelectorAll('nav .home').length", 0);
+  } finally {
+    await own.close();
+    fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("running tasks say which project is theirs once they are of several", async () => {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), "other-"));
+  const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh", theme: "dark" } });
+  const homes = "[...document.querySelectorAll('nav .home')].map(e => e.textContent).sort().join()";
+  try {
+    await own.type("wait here");
+    await own.key("Enter");
+    await own.see(".now");
+    await own.is(homes, "");
+    await own.run(
+      `[...document.querySelectorAll(".project")].find(p => p.title === ${JSON.stringify(other)}).querySelector('[aria-label="新任务"]').click()`,
+    );
+    await own.see(".where", path.basename(other));
+    await own.type("wait there");
+    await own.key("Enter");
+    await own.see(".now");
+    await own.is(
+      homes,
+      [project, other]
+        .map((p) => path.basename(p))
+        .sort()
+        .join(),
+    );
   } finally {
     await own.close();
     fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

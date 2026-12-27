@@ -166,6 +166,16 @@
 }
 .thought {
   padding: 3px 0;
+  display: flex;
+  gap: 8px;
+}
+.thought > .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink3);
+}
+.thought > .prose {
+  min-width: 0;
 }
 .thought .prose,
 .glimpse .prose {
@@ -173,6 +183,9 @@
   line-height: 22px;
   gap: 6px;
   color: var(--ink3);
+}
+.thought.passing .prose {
+  color: var(--ink);
 }
 :is(.thought, .glimpse) .chip {
   background: var(--soft);

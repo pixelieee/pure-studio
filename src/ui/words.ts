@@ -1,6 +1,8 @@
 // Every text of the interface. The Chinese text is the key, so a missing English one is a type error.
 // What people and models write is never translated.
+
 import type { Boot } from "../shared/bridge.ts";
+import { baseName } from "./parts/path.ts";
 
 const EN = {
   新任务: "New task",
@@ -551,27 +553,49 @@ export function age(then: number, now: number, lang: "zh" | "en"): string {
 /** Shows so many rows that a list leaves out. */
 export const showMore = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `再显示 ${n} 个` : `Show ${n} more`);
 
-/** What a fold says: which files were read and changed, and how many commands ran. What the user did not allow has not been done. */
+/** So many of a kind are named; more are counted. */
+const FEW = 2;
+/** A command is named when it is no longer than this. */
+const SHORT = 32;
+
+/** What a fold says: which files were read and changed, and what ran. What the user did not allow has not been done. */
 export function tally(all: readonly { tool: string; what: string; refused?: boolean }[], lang: "zh" | "en"): string {
   const steps = all.filter((s) => !s.refused);
   const refused = all.length - steps.length;
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
-  const files = (...tools: string[]) => new Set(of(...tools).map((s) => s.what)).size;
+  const each = (...tools: string[]) => [...new Set(of(...tools).map((s) => s.what))];
+  const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const named = (what: string[], zh: string, en: string) =>
+    what.length <= FEW && what.every(Boolean)
+      ? what.map(baseName).join(lang === "zh" ? "、" : ", ")
+      : lang === "zh"
+        ? `${what.length} ${zh}`
+        : many(what.length, en);
   // What is said to workers, and that they stop, goes with the work being shared.
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
-  const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-  const [read, looked, edited, ran] = [files("read"), of("ls", "grep", "glob").length, files("edit", "write"), of("shell").length];
-  const [shared, web, pages, skills] = [files("agent"), of("web_search").length, files("web_fetch"), files("skill")];
+  const edited = each("edit", "write");
+  // Who edits a file has read it.
+  const read = each("read").filter((f) => !edited.includes(f));
+  const [looked, commands] = [of("ls", "grep", "glob").length, of("shell")];
+  const [shared, web, pages, skills] = [each("agent"), of("web_search").length, each("web_fetch").length, each("skill")];
+  const ran = commands.length;
+  const only = ran === 1 && commands[0]!.what.length <= SHORT && !commands[0]!.what.includes("\n") ? commands[0]!.what : "";
+  const [reads, edits, mates, used] = [
+    named(read, "个文件", "file"),
+    named(edited, "个文件", "file"),
+    named(shared, "个 agent", "agent"),
+    named(skills, "个技能", "skill"),
+  ];
   const other = steps.filter((s) => !known.includes(s.tool)).length;
   const parts: [number, string, string][] = [
-    [read, `读取 ${read} 个文件`, `Read ${many(read, "file")}`],
+    [read.length, `读取 ${reads}`, `Read ${reads}`],
     [looked, `查找 ${looked} 次`, `Searched ${many(looked, "time")}`],
-    [edited, `编辑 ${edited} 个文件`, `Edited ${many(edited, "file")}`],
-    [ran, `运行 ${ran} 条命令`, `Ran ${many(ran, "command")}`],
-    [shared, `分给 ${shared} 个 agent`, `Shared among ${many(shared, "agent")}`],
+    [edited.length, `编辑 ${edits}`, `Edited ${edits}`],
+    [ran, `运行 ${only || `${ran} 条命令`}`, `Ran ${only || many(ran, "command")}`],
+    [shared.length, `分给 ${mates}`, `Shared among ${mates}`],
     [web, `搜索网页 ${web} 次`, `Searched the web ${many(web, "time")}`],
     [pages, `打开 ${pages} 个网页`, `Opened ${many(pages, "page")}`],
-    [skills, `使用 ${skills} 个技能`, `Used ${many(skills, "skill")}`],
+    [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],
   ];

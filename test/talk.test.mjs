@@ -221,7 +221,7 @@ test("a model that is chosen while a task runs is used from the next turn on", a
 test("what the user opened while a task ran stays open when it is over", async () => {
   await start("看一眼");
   await app.see(".ask .once");
-  await app.click(".run > .step", "读取");
+  await app.click(".run > .step", "config.ts");
   await app.see(".run > .grow .step", "config.ts");
   await app.click(".ask .once");
   await app.see(".item:last-child .end");

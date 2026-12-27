@@ -344,7 +344,7 @@ test("a message that no task takes in any more stays above what is said next, ma
   assert.equal(unanswered(died, 1).items[2].missed, true);
 });
 
-test("the line for the steps counts files once, and commands each time", () => {
+test("the line for the steps names what there is little of, and counts the rest", () => {
   const steps = [
     ["read", "a.ts"],
     ["read", "a.ts"],
@@ -359,23 +359,30 @@ test("the line for the steps counts files once, and commands each time", () => {
       steps.map(([tool, what]) => ({ tool, what })),
       lang,
     );
-  assert.equal(of("zh"), "读取 1 个文件 · 查找 1 次 · 编辑 1 个文件 · 运行 2 条命令");
-  assert.equal(of("en"), "Read 1 file · Searched 1 time · Edited 1 file · Ran 2 commands");
+  // Who edits a file has read it.
+  assert.equal(of("zh"), "查找 1 次 · 编辑 a.ts · 运行 2 条命令");
+  assert.equal(of("en"), "Searched 1 time · Edited a.ts · Ran 2 commands");
+  const reads = (n) => Array.from({ length: n }, (_, i) => ({ tool: "read", what: `src/${i}.ts` }));
+  assert.equal(tally([...reads(2), { tool: "shell", what: "npm test" }], "zh"), "读取 0.ts、1.ts · 运行 npm test");
+  assert.equal(tally(reads(3), "zh"), "读取 3 个文件");
+  assert.equal(tally(reads(3), "en"), "Read 3 files");
+  const long = { tool: "shell", what: "node --test --test-name-pattern=one test/a.test.mjs" };
+  assert.equal(tally([...reads(1), long], "en"), "Read 0.ts · Ran 1 command");
   const workers = ["agent", "agent", "send"].map((tool, i) => ({ tool, what: "ab"[i] ?? "a" }));
-  assert.equal(tally(workers, "zh"), "分给 2 个 agent");
+  assert.equal(tally(workers, "zh"), "分给 a、b");
   const outside = [
     { tool: "web_search", what: "node" },
     { tool: "web_fetch", what: "https://nodejs.org" },
     { tool: "skill", what: "release" },
     { tool: "mcp__github__search", what: "" },
   ];
-  assert.equal(tally(outside, "zh"), "搜索网页 1 次 · 打开 1 个网页 · 使用 1 个技能 · 调用 1 次工具");
+  assert.equal(tally(outside, "zh"), "搜索网页 1 次 · 打开 1 个网页 · 使用技能 release · 调用 1 次工具");
   const refused = [
     { tool: "read", what: "a.ts" },
     { tool: "shell", what: "ls", refused: true },
   ];
-  assert.equal(tally(refused, "zh"), "读取 1 个文件 · 拒绝 1 次");
-  assert.equal(tally(refused, "en"), "Read 1 file · 1 not allowed");
+  assert.equal(tally(refused, "zh"), "读取 a.ts · 拒绝 1 次");
+  assert.equal(tally(refused, "en"), "Read a.ts · 1 not allowed");
 });
 
 test("the workers a message was shared among stay with it: how long each took and how it ended", () => {

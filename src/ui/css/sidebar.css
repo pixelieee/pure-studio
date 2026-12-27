@@ -242,6 +242,16 @@ nav h6 {
   color: var(--ink3);
   font-size: 13px;
 }
+/* The title gives way first, but keeps half of the row. */
+.home {
+  max-width: 42%;
+  flex: none;
+  color: var(--ink3);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .wait {
   flex: none;
   font-size: 12.5px;

@@ -78,7 +78,7 @@ test("a file named in a step opens in the pane, in a tab of its own, and leads t
   await start("读一下");
   await app.click(".ask .once");
   await app.see(".end");
-  await app.click(".run > .step", "读取");
+  await app.click(".run > .step", "config.ts");
   await app.click(".step .link", "config.ts");
   await app.see(".sheet:not([hidden]) .source pre", "export const b = 2;");
   await app.is("document.querySelector('.source pre').textContent", "1\n2");
