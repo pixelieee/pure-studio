@@ -56,6 +56,16 @@ export function putBehind(tabs: Tabs, tab: Tab, after: string): Tabs {
   };
 }
 
+/**
+ * Add a tab that nobody asked for, at the end: nothing else changes. Where the pane is open with nothing in front, that
+ * stays so.
+ */
+export const putAside = (tabs: Tabs, tab: Tab): Tabs => ({
+  ...tabs,
+  row: [...tabs.row, tab],
+  used: tabs.open && !tabs.used.length ? tabs.used : [...tabs.used, idOf(tab)],
+});
+
 /** Take tabs away. The one that was looked at before comes to the front. */
 export const drop = (tabs: Tabs, gone: (id: string) => boolean): Tabs => ({
   ...tabs,

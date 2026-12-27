@@ -225,9 +225,10 @@ export type PageNews =
   | { kind: "now"; page: string; now: PageNow }
   /**
    * An address wants a tab: from a link of the window, or `from` a page. `behind`: that one stays in front. `page`: it
-   * is there already, by this name, and may have no address yet.
+   * is there already, by this name, and may have no address yet. `task`: the agent of this task opened it, for
+   * itself.
    */
-  | { kind: "open"; address: string; from?: string; behind?: true; page?: string }
+  | { kind: "open"; address: string; from?: string; behind?: true; page?: string; task?: string }
   /** A page has closed itself. `opener`: the one that opened it, which waits for that. */
   | { kind: "closed"; page: string; opener?: string }
   /** Something was to be downloaded, which does not happen here. */
@@ -300,9 +301,11 @@ export interface Bridge {
   /** End a shell, with what runs in it. */
   closeShell(shell: string): void;
   onShell(listener: (news: ShellNews) => void): () => void;
-  /** Open an address of the web in a page, which begins with it. `take`: the page gets the keyboard. */
-  goPage(page: string, address: string, take: boolean): Promise<void>;
+  /** Open an address of the web in a page of a task, which begins with it. `take`: the page gets the keyboard. */
+  goPage(page: string, address: string, take: boolean, task: string): Promise<void>;
   actPage(page: string, what: PageAct): void;
+  /** A page belongs to another task from now on: only that one's agent can use it. */
+  ownPage(page: string, task: string): void;
   /** Lay a page over this place of the window, or take it out of sight. It lies above everything the window draws. */
   placePage(page: string, place: PagePlace | null): Promise<void>;
   /** What can be seen of a page: as a PNG to send, or as a data URL that stands in for it. Null when nothing can. */

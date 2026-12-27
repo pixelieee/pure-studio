@@ -1,10 +1,15 @@
 // The running tasks: one process each, their lines handed on in batches so a fast reply costs one message per frame.
 import type { TaskNews } from "../shared/bridge.ts";
 import type { AgentLine } from "../shared/protocol.ts";
-import { readerOf } from "./agent-launch.ts";
+import { readerOf, withFlag } from "./agent-launch.ts";
 import { AgentProcess, type Launch } from "./agent-process.ts";
+import type { Given } from "./browser/access.ts";
 
 const FRAME = 16;
+
+/** The turn of a task's agent has ended with this line. Those that it had help from end with it. */
+export const isOver = (line: AgentLine): boolean =>
+  line.kind === "event" && line.agent === "agent" && (line.event.type === "done" || line.event.type === "failure");
 
 export class Tasks {
   private readonly running = new Map<string, AgentProcess>();
@@ -14,20 +19,25 @@ export class Tasks {
   private readonly gone = new Map<string, string>();
   private readonly launch: Launch;
   private readonly publish: (news: TaskNews[]) => void;
+  private readonly give: (task: string) => Given | null;
 
-  constructor(launch: Launch, publish: (news: TaskNews[]) => void) {
+  /** `give`: the tools of this app for the process of a task. */
+  constructor(launch: Launch, publish: (news: TaskNews[]) => void, give: (task: string) => Given | null) {
     this.launch = launch;
     this.publish = publish;
+    this.give = give;
   }
 
   /** `reads`: it can only read. */
   start(task: string, cwd: string, reads: boolean): void {
     if (this.running.has(task)) return;
+    const given = reads ? null : this.give(task);
     const p = new AgentProcess(
-      reads ? readerOf(this.launch) : this.launch,
+      reads ? readerOf(this.launch) : given ? withFlag(this.launch, given.flag) : this.launch,
       cwd,
       (line) => this.add(task, line),
       (why) => {
+        given?.end();
         if (this.running.get(task) === p) this.running.delete(task);
         if (why) this.gone.set(task, why);
         this.add(task, undefined, why);

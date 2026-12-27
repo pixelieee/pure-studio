@@ -33,7 +33,7 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs, git changes, the project's files, the app's own settings |
+| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface, a folder per part of the window (below) |
 | `test` | Tests; `fake-pure.mjs` stands in for the agent |
@@ -58,6 +58,13 @@ and without the window's bridge. It gets no permissions and downloads nothing. A
 under the same rules, and the two can talk to each other. Cookies are kept apart from the window's, in the app's data
 folder, and so are the addresses opened last, until both are cleared in the settings. A new page offers these addresses
 and the servers that run on this computer (`src/main/servers.ts`): the system is asked for them, never the servers.
+
+The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
+server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
+text and acts with real input, also in a tab out of sight. Passwords and files stay the user's.
+Its tabs open behind what the user looks at and close when its turn is over, unless the user has seen them or is to have
+them; it never closes a tab of the user's or sends it elsewhere. Looking at a page asks
+nothing; opening one, clicking and typing ask as any other tool does in the mode of the task.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 

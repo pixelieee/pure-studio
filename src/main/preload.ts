@@ -35,8 +35,9 @@ const bridge: Bridge = {
     ipcRenderer.on("shellNews", on);
     return () => ipcRenderer.off("shellNews", on);
   },
-  goPage: (page, address, take) => ipcRenderer.invoke("goPage", page, address, take),
+  goPage: (page, address, take, task) => ipcRenderer.invoke("goPage", page, address, take, task),
   actPage: (page, what) => ipcRenderer.send("actPage", page, what),
+  ownPage: (page, task) => ipcRenderer.send("ownPage", page, task),
   placePage: (page, place) => ipcRenderer.invoke("placePage", page, place),
   picturePage: (page) => ipcRenderer.invoke("picturePage", page),
   stillPage: (page) => ipcRenderer.invoke("stillPage", page),

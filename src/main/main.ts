@@ -19,10 +19,13 @@ import {
   type WebContents,
 } from "electron";
 import { isLocal, isWeb } from "../shared/address.ts";
-import type { Boot, PageAct, PagePlace, Shown } from "../shared/bridge.ts";
+import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
+import { Access } from "./browser/access.ts";
+import { ToolServer } from "./browser/server.ts";
+import { browserOf, TOOLS } from "./browser/tools.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { cookiesIn } from "./cookie-file.ts";
@@ -35,7 +38,7 @@ import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
 import { Shells, shellsOf } from "./shells.ts";
 import { SignIns } from "./sign-ins.ts";
-import { Tasks } from "./tasks.ts";
+import { isOver, Tasks } from "./tasks.ts";
 import { addTextMenu } from "./text-menu.ts";
 import { Undo } from "./undo.ts";
 import { Visits } from "./visits.ts";
@@ -59,7 +62,6 @@ const launch = agentLaunch(process.resourcesPath, process.env);
 const kept = path.join(app.getPath("userData"), "snapshots");
 const snapshots = new Snapshots(path.join(kept, String(process.pid)));
 const undo = new Undo(path.join(kept, String(process.pid)), snapshots);
-const tasks = "problem" in launch ? null : new Tasks(launch, (news) => window?.webContents.send("news", news));
 const shells = new Shells(
   (news) => window?.webContents.send("shellNews", news),
   () => settings.shell,
@@ -73,6 +75,15 @@ const pages = new Pages({
   // Tests do not wait for minutes.
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
+const server = new ToolServer(TOOLS);
+// Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
+const entries = path.join(app.getPath("userData"), "entries");
+const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages));
+const tell = (news: TaskNews[]): void => {
+  window?.webContents.send("news", news);
+  for (const { task, lines, ended } of news) if (ended !== undefined || lines.some(isOver)) pages.over(task);
+};
+const tasks = "problem" in launch ? null : new Tasks(launch, tell, access.give);
 /** Set while the computer is kept awake. */
 let blocker: number | null = null;
 function keepAwake(on: boolean): void {
@@ -325,7 +336,7 @@ ipcMain.on("shell", (e, what, shell, ...args) => {
   else if (what === "drawn") shells.drawn(id, count(args[0]));
   else if (what === "close") shells.close(id);
 });
-handle("goPage", (page, address, take) => pages.go(text(page), text(address), take === true));
+handle("goPage", (page, address, take, task) => pages.go(text(page), text(address), take === true, text(task)));
 /** From the pixels of the window's page to those of the screen: they differ by how large everything is drawn. */
 const place = (v: unknown): PagePlace => {
   const at = message(v);
@@ -365,6 +376,9 @@ handle("openOutside", (url) => openOutside(text(url)));
 ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
+});
+ipcMain.on("ownPage", (e, page, task) => {
+  if (e.senderFrame === window?.webContents.mainFrame) pages.own(text(page), text(task));
 });
 ipcMain.on("keepKeys", (e, keys) => {
   if (e.senderFrame === window?.webContents.mainFrame && Array.isArray(keys)) pages.keys = new Set(keys.map(text));
@@ -411,6 +425,7 @@ app.on("before-quit", (e) => {
   e.preventDefault();
   // An undo that has begun is finished too.
   void Promise.all([tasks.stopAll(), turn]).finally(() => {
+    server.close();
     saved = true;
     app.quit();
   });
@@ -431,7 +446,11 @@ void app.whenReady().then(async () => {
     const kinds = "mediaTypes" in about ? about.mediaTypes : undefined;
     answer(permission === "clipboard-sanitized-write" || (permission === "media" && !!kinds?.length && kinds.every((k) => k === "audio")));
   });
+  // Before the first agent starts. Without it they work all the same, but have no page to use.
+  await server.listen().catch(() => {});
   open();
-  const old = (await fs.promises.readdir(kept).catch(() => [])).filter((d) => d !== String(process.pid));
-  await Promise.allSettled(old.map((d) => fs.promises.rm(path.join(kept, d), { recursive: true, force: true })));
+  for (const dir of [kept, entries]) {
+    const old = (await fs.promises.readdir(dir).catch(() => [])).filter((d) => d !== String(process.pid));
+    await Promise.allSettled(old.map((d) => fs.promises.rm(path.join(dir, d), { recursive: true, force: true })));
+  }
 });

@@ -1,7 +1,7 @@
 // What the overview says about the place a task works in: git tells the branch, the agent what it reads and is
 // connected to. Asked when the card opens; what was known the last time is shown until then.
 import { useEffect, useState } from "react";
-import type { Instructions, Server } from "../../shared/config.ts";
+import { type Instructions, type Server, theirs } from "../../shared/config.ts";
 import { ask, askAgent } from "../state/processes.ts";
 import type { Task } from "../state/state.ts";
 
@@ -39,7 +39,7 @@ export function useAbout({ id, project, live }: Task): About {
       () => tell({ files: [] }),
     );
     agent("mcp").then(
-      (a) => tell({ servers: (a as { servers: Server[] }).servers }),
+      (a) => tell({ servers: theirs((a as { servers: Server[] }).servers) }),
       () => tell({ servers: [] }),
     );
     return () => {

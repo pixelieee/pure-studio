@@ -13,6 +13,7 @@ import {
 } from "electron";
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
+import { Hand } from "./browser/hand.ts";
 import { failureOf, keyOf } from "./page-names.ts";
 import type { Visits } from "./visits.ts";
 
@@ -20,6 +21,8 @@ import type { Visits } from "./visits.ts";
 const UNSEEN = 5 * 60_000;
 /** Pages kept out of sight at most; the one that was seen last stays longest. */
 const MANY = 3;
+/** The longest wait for a page that an agent uses again, in ms. */
+const OPENING = 30_000;
 /** So long after a click or a key, in ms, a page may open another one, as in any browser. */
 const RECENT = 5000;
 /** The corners of a page, as its place in the window has them (css/web.css). */
@@ -32,6 +35,8 @@ const FENCED: WebPreferences = {
   nodeIntegration: false,
   webviewTag: false,
   spellcheck: false,
+  // Or each page that opens would take the keyboard, out of sight too. Who is to have it is said (`take`).
+  focusOnNavigation: false,
   // A page that asks again and again can be made to stop.
   safeDialogs: true,
 };
@@ -40,6 +45,8 @@ type History = Parameters<WebContents["navigationHistory"]["restore"]>[0];
 
 interface Page {
   id: string;
+  /** The task whose tab it is: only its agent can use the page. */
+  task: string;
   now: PageNow;
   /** Absent before the first address, and once the page was given up. */
   view?: WebContentsView | undefined;
@@ -61,6 +68,12 @@ interface Page {
   /** When it was last seen, and last clicked or typed in. */
   seen: number;
   touched: number;
+  /** The agent opened it, in this turn. Every other one is the user's: it stays, and goes to no other address for an agent. */
+  led?: boolean;
+  /** The user has seen it, or is to have it when the turn is over. */
+  kept?: boolean;
+  /** The agent's hand in it, once it has used the page. */
+  hand?: Hand | undefined;
 }
 
 /** What a browser's own keys do in a page. */
@@ -79,6 +92,7 @@ export class Pages {
   private readonly visits: Visits;
   private readonly unseen: number;
   private popups = 0;
+  private led = 0;
   /** While what the pages kept is being cleared, none has a process. */
   private clearing = false;
   private kept: Session | undefined;
@@ -100,13 +114,110 @@ export class Pages {
     this.unseen = p.unseen || UNSEEN;
   }
 
-  /** Open an address in a page, which begins with it. `take`: it gets the keyboard. */
-  go(id: string, address: string, take: boolean): void {
+  /** Open an address in a page of a task, which begins with it. `take`: it gets the keyboard. */
+  go(id: string, address: string, take: boolean, task: string): void {
     if (!isWeb(address)) throw new Error("not a web address");
-    const page = this.all.get(id) ?? { id, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0 };
-    this.all.set(id, page);
-    page.history = undefined;
+    const page = this.all.get(id) ?? this.add(id, task);
     page.sent = address;
+    this.load(page, address, take);
+  }
+
+  private add(id: string, task: string, more: Partial<Page> = {}): Page {
+    const page: Page = { id, task, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0, ...more };
+    this.all.set(id, page);
+    return page;
+  }
+
+  /** A page goes to another task. */
+  own(id: string, task: string): void {
+    const page = this.all.get(id);
+    if (page) page.task = task;
+  }
+
+  /** The pages of a task that have an address: the one in sight first, then as they were last used. `led`: the agent's own. */
+  of(task: string): { id: string; now: PageNow; led?: boolean }[] {
+    const mine = [...this.all.values()].filter((p) => p.task === task && isWeb(p.now.url));
+    return mine.sort((a, b) => Number(!!b.at) - Number(!!a.at) || b.seen - a.seen);
+  }
+
+  /** Leave a page of an agent open for the user when the turn is over. */
+  keep(task: string, id: string): void {
+    this.mine(task, id).kept = true;
+  }
+
+  /** The turn of a task's agent is over: its own pages go, but for those that the user has seen or is to have, which are theirs now. */
+  over(task: string): void {
+    for (const page of [...this.all.values()]) {
+      if (page.task !== task) continue;
+      if (page.led && !page.kept) {
+        this.close(page);
+        this.tell({ kind: "closed", page: page.id });
+        continue;
+      }
+      page.led = false;
+      page.kept = false;
+      page.hand?.release();
+    }
+  }
+
+  /**
+   * Open an address for the agent of a task, in a page of its own or in a new one; a page of the user it can only load
+   * again. Back once it is there; which page it is.
+   */
+  async lead(task: string, address: string, signal: AbortSignal, id?: string): Promise<string> {
+    if (!isWeb(address)) throw new Error("not a web address");
+    if (this.clearing) throw new Error("The browser is being cleared. Try again.");
+    const page = id === undefined ? this.beside(task, address) : this.mine(task, id);
+    if (!page.led && page.now.url !== address)
+      throw new Error("This tab is the user's: it is not to go elsewhere. Open the address in a tab of your own.");
+    page.view ??= this.make(page);
+    const hand = this.handIn(page);
+    await hand.step(signal, () => hand.arrive(() => this.load(page, address, false)));
+    this.used(page);
+    return page.id;
+  }
+
+  /** The hand of a task's agent in a page of that task, which is brought back if it was given up. */
+  async hand(task: string, id: string, signal = AbortSignal.timeout(OPENING)): Promise<Hand> {
+    const page = this.mine(task, id);
+    if (this.clearing) throw new Error("The browser is being cleared. Try again.");
+    const gone = !page.view;
+    if (gone) this.bringBack(page);
+    const hand = this.handIn(page);
+    // One that did not open is not on its way.
+    if (!page.ready && (gone || !page.now.failed)) await hand.step(signal, async () => void (page.ready || (await hand.arrive(() => {}))));
+    this.used(page);
+    return hand;
+  }
+
+  private mine(task: string, id: string): Page {
+    const page = this.all.get(id);
+    if (page?.task !== task) throw new Error("The tab was closed.");
+    return page;
+  }
+
+  /** A new page for an agent, as a tab of its task that nobody has to look at. */
+  private beside(task: string, address: string): Page {
+    const page = this.add(`agent ${++this.led}`, task, { led: true });
+    this.tell({ kind: "open", address, task, page: page.id, behind: true });
+    return page;
+  }
+
+  private handIn(page: Page): Hand {
+    page.hand ??= new Hand(page.view!.webContents, () => !page.at);
+    return page.hand;
+  }
+
+  /** Out of sight it is given up some time after it was last used, not last seen. */
+  private used(page: Page): void {
+    page.seen = Date.now();
+    if (page.at || !page.view) return;
+    this.rest(page);
+    this.thin();
+  }
+
+  private load(page: Page, address: string, take: boolean): void {
+    page.history = undefined;
     this.say(page, { url: address, loading: true, failed: undefined });
     page.take = take;
     if (this.clearing) return;
@@ -134,7 +245,7 @@ export class Pages {
       case "reload":
         // Of one that failed only the address is there.
         if (contents && !page.now.failed) contents.reload();
-        else this.go(id, page.now.url, false);
+        else this.load(page, page.now.url, false);
         break;
       case "back":
         contents?.navigationHistory.goBack();
@@ -156,6 +267,7 @@ export class Pages {
     clearTimeout(page.timer);
     page.timer = undefined;
     page.at = at;
+    page.kept = true;
     if (!page.view && !this.clearing) this.bringBack(page);
     this.show(page);
   }
@@ -165,6 +277,7 @@ export class Pages {
     if (!view || !at || !page.ready) return;
     view.setBounds(at);
     view.setVisible(true);
+    page.hand?.fit(at);
     if (page.take) view.webContents.focus();
     page.take = false;
   }
@@ -228,17 +341,25 @@ export class Pages {
     if (!view) return;
     const had = view.webContents.isFocused();
     view.setVisible(false);
+    page.hand?.fit();
     // Or nothing would have the keyboard.
     if (had) this.window()?.webContents.focus();
     page.seen = Date.now();
     this.rest(page);
-    const hidden = [...this.all.values()].filter((p) => p.view && !p.at && !this.stays(p));
-    for (const p of hidden.sort((a, b) => b.seen - a.seen).slice(MANY)) this.giveUp(p);
+    this.thin();
   }
 
-  /** What plays is listened to; and a page waits for the one it opened, as that one needs it. */
+  /** Give up those out of sight that are too many. An agent with many pages costs the user none. */
+  private thin(): void {
+    const hidden = [...this.all.values()].filter((p) => p.view && !p.at && !this.stays(p)).sort((a, b) => b.seen - a.seen);
+    for (const led of [true, false]) for (const p of hidden.filter((p) => !!p.led === led).slice(MANY)) this.giveUp(p);
+  }
+
+  /** What plays is listened to, an agent is not left with half a step; and a page waits for the one it opened, as that one needs it. */
   private stays = (page: Page): boolean =>
-    !!page.view?.webContents.isCurrentlyAudible() || [...this.all.values()].some((p) => p.at && (p.opener === page || page.opener === p));
+    !!page.hand?.busy ||
+    !!page.view?.webContents.isCurrentlyAudible() ||
+    [...this.all.values()].some((p) => p.at && (p.opener === page || page.opener === p));
 
   private rest(page: Page): void {
     clearTimeout(page.timer);
@@ -273,6 +394,7 @@ export class Pages {
     const { view } = page;
     if (!view) return;
     page.view = undefined;
+    page.hand = undefined;
     page.ready = false;
     // Neither finds the other any more.
     page.opener = undefined;
@@ -306,9 +428,12 @@ export class Pages {
     kept.setPermissionRequestHandler((_page, _permission, answer) => answer(false));
     kept.setPermissionCheckHandler(() => false);
     kept.setDevicePermissionHandler(() => false);
-    kept.on("will-download", (e, item) => {
+    kept.on("will-download", (e, item, contents) => {
       e.preventDefault();
-      this.tell({ kind: "download", address: item.getURL() });
+      // It is told to who asked for it.
+      const hand = [...this.all.values()].find((p) => p.view?.webContents === contents)?.hand;
+      if (hand?.busy) hand.notes.push("The page wanted to download a file, which does not happen here.");
+      else this.tell({ kind: "download", address: item.getURL() });
     });
     return kept;
   }
@@ -318,7 +443,11 @@ export class Pages {
     const view = new WebContentsView(contents ? { webContents: contents } : { webPreferences: { ...FENCED, session: this.storage() } });
     view.setVisible(false);
     view.setBorderRadius(ROUND);
-    this.window()?.contentView.addChildView(view);
+    const add = () => this.window()?.contentView.addChildView(view);
+    // One that a page opened takes the keyboard as it goes to its address, whatever it was told: an agent's is not in the
+    // window until then.
+    if (contents && page.led) contents.once("did-navigate", add);
+    else add();
     this.dress(view.webContents);
     this.listen(page, view);
     return view;
@@ -339,10 +468,11 @@ export class Pages {
         if (!webContents) throw new Error("a page without contents");
         const id = `popup ${++this.popups}`;
         const now = { ...BLANK, url: address, loading: !!address };
-        const page: Page = { id, now, ready: false, take: true, seen: Date.now(), touched: 0, opener };
-        this.all.set(id, page);
+        const led = !!opener.hand?.busy;
+        const page = this.add(id, opener.task, { now, take: !led, opener, led });
+        if (led && address) opener.hand!.opened = id;
         page.view = this.make(page, webContents);
-        this.tell({ kind: "open", address, from: opener.id, page: id });
+        this.tell({ kind: "open", address, from: opener.id, page: id, ...(led && { behind: true as const }) });
         this.tell({ kind: "now", page: id, now: page.now });
         return webContents;
       },
@@ -418,7 +548,9 @@ export class Pages {
     // A page that wants to be asked before it is left would stay for ever, as nobody is asked.
     contents.on("will-prevent-unload", (e) => e.preventDefault());
     contents.on("input-event", (_, { type }) => {
-      if (type === "mouseDown" || type === "keyDown" || type === "rawKeyDown") page.touched = Date.now();
+      if (type !== "mouseDown" && type !== "keyDown" && type !== "rawKeyDown") return;
+      page.touched = Date.now();
+      if (!page.hand?.sending) page.hand?.stir();
     });
     // Never a window of its own: that would be a page without an address in sight. One that was just clicked gets a tab.
     contents.setWindowOpenHandler(({ url, disposition }) => {
@@ -428,6 +560,13 @@ export class Pages {
       // One click, one page.
       page.touched = 0;
       if (popup) return this.popup(page, isWeb(url) ? url : "");
+      if (page.hand?.busy) {
+        // The agent goes on there, and does not wait until somebody looks at it.
+        const other = this.beside(page.task, url);
+        page.hand.opened = other.id;
+        this.load(other, url, false);
+        return { action: "deny" };
+      }
       this.tell({ kind: "open", address: url, from: page.id, ...(disposition === "background-tab" && { behind: true as const }) });
       return { action: "deny" };
     });

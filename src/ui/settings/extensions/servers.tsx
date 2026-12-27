@@ -1,6 +1,6 @@
 // The MCP servers: the user's own can be added, changed, switched and removed; a project's wait for approval first.
 import { type ReactNode, useEffect, useState } from "react";
-import type { Servers as Answer, Server } from "../../../shared/config.ts";
+import { type Servers as Answer, type Server, theirs } from "../../../shared/config.ts";
 import { useWords } from "../../context.ts";
 import { exactLine } from "../../parts/exact.ts";
 import { Spinner } from "../../parts/icons.tsx";
@@ -183,7 +183,7 @@ export function Servers({ project }: { project: string }): ReactNode {
       {writing === null && <Trouble>{error}</Trouble>}
       <Sources
         project={project}
-        all={data.servers}
+        all={theirs(data.servers)}
         row={row}
         none={t("给 agent 接上别的工具和数据，比如 GitHub、数据库、浏览器。")}
         add={writes && writing !== "" ? () => setWriting("") : undefined}

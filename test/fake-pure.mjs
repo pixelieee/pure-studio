@@ -9,10 +9,12 @@ import { swarm } from "./fake-swarm.mjs";
 // The whole text of a file of which two lines are other than before.
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
 
-// With FAKE_OLD it is a pure from before the checklist and `aside`.
+// With FAKE_OLD it is a pure from before the checklist and `aside`, and servers of the one who starts it.
 const old = !!process.env.FAKE_OLD;
-if (old && process.argv.includes("--checklist")) {
-  process.stderr.write("pure: Unknown option '--checklist'\n");
+// As pure does, it names the first that it doesn't know.
+const unknown = old && process.argv.find((a) => ["--checklist", "--mcp-config"].includes(a));
+if (unknown) {
+  process.stderr.write(`pure: Unknown option '${unknown}'\n`);
   process.exit(2);
 }
 const out = (v) => process.stdout.write(`${JSON.stringify(v)}\n`);

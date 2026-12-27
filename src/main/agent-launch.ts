@@ -16,10 +16,14 @@ export function agentLaunch(resources: string, env: Record<string, string | unde
   return {
     command: process.execPath,
     args: [main, "--rpc", "--save", "--append-system-prompt", HERE],
-    optional: ["--checklist"],
+    optional: [["--checklist"]],
+    refused: new Set(),
     env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
   };
 }
+
+/** The same agent with a flag of its own. */
+export const withFlag = (launch: Launch, flag: string[]): Launch => ({ ...launch, optional: [...(launch.optional ?? []), flag] });
 
 /** The same agent with one tool, which reads files: it can change nothing, ask nobody and start no servers. It saves nothing. */
 export const readerOf = ({ command, args: [main], env }: Launch): Launch => ({

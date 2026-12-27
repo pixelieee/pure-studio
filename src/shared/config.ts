@@ -1,4 +1,5 @@
 // What `pure --rpc` says about its own settings and extensions (pure-agent: packages/code/docs/json-and-rpc.md).
+import { OWN_SERVER } from "./browser.ts";
 
 /** One of the agent's settings: what the next task here uses, and where that comes from. */
 export interface Setting<T> {
@@ -89,6 +90,9 @@ export interface Server {
   envNames?: string[];
   headerNames?: string[];
 }
+
+/** Without the one of this app (main/browser), which is no setting of the user's. */
+export const theirs = (servers: readonly Server[]): Server[] => servers.filter((s) => s.name !== OWN_SERVER || s.source !== "user");
 
 export interface Servers {
   servers: Server[];

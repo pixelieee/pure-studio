@@ -2,16 +2,16 @@
 import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
-import { drop, put, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
+import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
 import { addPictures } from "./messages.ts";
-import { reason, set, state, type Task, withPanes } from "./state.ts";
+import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
 
 let pages = 0;
 
 /** A tab for an address, or one that waits for it. What it shows is asked for when it comes into view. */
-export const webTab = (url = "", id = `web ${++pages}`): Tab => ({
+export const webTab = (url = "", id = `web ${++pages}`): Extract<Tab, { kind: "web" }> => ({
   kind: "web",
   id,
   now: { url, title: "", loading: false, back: false, forward: false },
@@ -54,7 +54,7 @@ export function unsay(): void {
 export function visit(id: string, url: string, take: boolean): void {
   begun.add(id);
   unsay();
-  void window.studio.goPage(id, url, take).catch((e) => set({ trouble: reason(e) }));
+  void window.studio.goPage(id, url, take, ownerOf(id)?.id ?? "").catch((e) => set({ trouble: reason(e) }));
 }
 
 /** Begin with the address that a tab was opened for, when it is seen the first time. */
@@ -83,22 +83,39 @@ function closed({ page, opener }: PageNews & { kind: "closed" }): void {
     const back = opener && p.used[0] === page && tabOf(rest, opener);
     return back ? { ...put(rest, back), open: p.open } : rest;
   });
+  // As if there had been none: it opens with what the task has to show then.
+  change(task.id, ({ pane, ...t }) => (pane && (pane.open || pane.row.length) ? { ...t, pane } : t));
 }
 
 /** A link was clicked that wants a tab. One of a page gets it beside that page, and in front only where that one is. */
-function opened({ address, from, behind, page }: PageNews & { kind: "open" }): void {
+function opened({ address, from, behind, page, task: by }: PageNews & { kind: "open" }): void {
+  if (by && page) {
+    led(by, address, page);
+    return;
+  }
   const task = from && ownerOf(from);
   if (!task) {
     if (page) window.studio.actPage(page, "close");
     else openWeb(address);
     return;
   }
-  const tab = webTab(address, page);
   if (page) begun.add(page);
   setPane(task.id, (p) => {
+    const tab = webTab(address, page);
+    if (behind && page) return putAside(p, tab);
     const more = putBehind(p, tab, from);
     return behind || p.used[0] !== from ? more : put(more, tab);
   });
+}
+
+/** The agent of a task has opened a page for itself: a tab more, and nothing else that the user sees or has the keyboard in changes. */
+function led(id: string, address: string, page: string): void {
+  if (!taskOf(id)) {
+    window.studio.actPage(page, "close");
+    return;
+  }
+  begun.add(page);
+  setPane(id, (p) => putAside(p, webTab(address, page)));
 }
 
 /** Put a picture of what can be seen of a page into the next message. */

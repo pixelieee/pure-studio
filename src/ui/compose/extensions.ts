@@ -1,7 +1,7 @@
 // What the plus offers of the agent's extensions in the place where the next message goes: skills and MCP servers.
 // Asked when its menu opens; what was known the last time is shown until then.
 import { useState } from "react";
-import type { Server } from "../../shared/config.ts";
+import { type Server, theirs } from "../../shared/config.ts";
 import type { SkillEntry } from "../../shared/protocol.ts";
 import { ask, askAgent } from "../state/processes.ts";
 import type { Task } from "../state/state.ts";
@@ -26,7 +26,7 @@ export function useExtensions(project: string, task: Task | undefined): { now: E
       () => [],
     );
     const servers = agent("mcp").then(
-      (a) => (a as { servers: Server[] }).servers.filter((s) => s.state !== "off"),
+      (a) => theirs((a as { servers: Server[] }).servers).filter((s) => s.state !== "off"),
       () => [],
     );
     void Promise.all([skills, servers]).then(([skills, servers]) => {

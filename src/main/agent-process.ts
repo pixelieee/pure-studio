@@ -10,8 +10,10 @@ const MAX_LINE = 64 * 1024 * 1024;
 export interface Launch {
   command: string;
   args: string[];
-  /** Flags an older pure may not know. Emptied when one refuses them, so that later processes start without. */
-  optional?: string[];
+  /** Flags an older pure may not know, each with its value. */
+  optional?: string[][];
+  /** Those that one has refused, so that later processes start without. */
+  refused?: Set<string>;
   env: Record<string, string | undefined>;
 }
 
@@ -45,8 +47,9 @@ export class AgentProcess {
   }
 
   private run(onEnd: (why: string) => void): void {
-    const { command, args, optional = [], env } = this.launch;
-    this.child = spawn(command, [...args, ...optional], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const { command, args, optional = [], refused = new Set(), env } = this.launch;
+    const tried = optional.filter(([flag]) => !refused.has(flag!));
+    this.child = spawn(command, [...args, ...tried.flat()], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     this.buffer = "";
     this.errors = "";
     this.child.stdout!.setEncoding("utf8").on("data", (chunk: string) => {
@@ -74,9 +77,11 @@ export class AgentProcess {
     };
     this.child.on("error", (e) => end(e.message));
     this.child.on("close", (code) => {
-      if (code && this.early && !this.stopping && optional.some((flag) => this.errors.includes(flag))) {
+      const unknown = tried.filter(([flag]) => this.errors.includes(flag!));
+      if (code && this.early && !this.stopping && unknown.length) {
         ended = true;
-        this.launch.optional = [];
+        this.launch.refused = refused;
+        for (const [flag] of unknown) refused.add(flag!);
         this.run(onEnd);
         for (const line of this.early) this.child.stdin!.write(line);
         return;

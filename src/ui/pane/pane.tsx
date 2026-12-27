@@ -131,7 +131,7 @@ export function SidePane({ state, task }: { state: State; task: Task }): ReactNo
           <PaneIcon name={wide ? "narrow" : "wide"} />
         </button>
       </div>
-      {!row.length && <Start key={task.id} task={task} seek={state.seek} />}
+      {!used.length && <Start key={task.id} task={task} seek={state.seek} />}
       {row
         .filter((tab) => drawn.includes(idOf(tab)))
         .map((tab) => (
