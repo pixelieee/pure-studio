@@ -1,12 +1,13 @@
 // A task that went wrong: what happened in a plain sentence, the original words for who wants them, and what can be done.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { troubleIn } from "../../shared/guests.ts";
 import { Models } from "../compose/model-menu.tsx";
 import { useWords } from "../context.ts";
 import { Broken } from "../parts/broken.tsx";
 import { Menu } from "../parts/menu.tsx";
+import { SureOfPacking } from "../parts/pack-sure.tsx";
 import { again, canGoOn, goOn } from "../state/messages.ts";
-import { compact, loadModels, modelsAt } from "../state/settings.ts";
+import { loadModels, modelsAt } from "../state/settings.ts";
 import { front, type State, type Task, useStore } from "../state/state.ts";
 import { newTask } from "../state/tasks.ts";
 import { openSettings } from "../state/view.ts";
@@ -114,6 +115,7 @@ function Help({ detail }: { detail: string }): ReactNode {
 
 function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: State }): ReactNode {
   const { t } = useWords();
+  const [asked, setAsked] = useState(false);
   const button = (text: string, onClick: () => void) => (
     <button type="button" disabled={!!task.packing} onClick={onClick}>
       {text}
@@ -125,7 +127,12 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
     case "key":
       return button(t(task.state?.provider ? "更换密钥" : "模型服务"), () => openSettings("models"));
     case "compact":
-      return button(t(task.packing ? "正在压缩对话" : "压缩对话"), () => void compact(task.id));
+      return (
+        <>
+          {button(t(task.packing ? "正在压缩对话" : "压缩对话"), () => setAsked(true))}
+          {asked && <SureOfPacking task={task.id} close={() => setAsked(false)} />}
+        </>
+      );
     case "new-task":
       return button(t("新任务"), () => newTask(task.project));
     case "model":

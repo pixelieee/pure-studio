@@ -491,6 +491,10 @@ const EN = {
   缓存: "Cached",
   输出: "Output",
   压缩对话: "Compact the conversation",
+  "压缩这段对话？": "Compact this conversation?",
+  "agent 之后只凭摘要继续，前面的细节可能丢失。不能撤销。":
+    "The agent goes on with a summary, and details of what came before may be lost. This cannot be undone.",
+  压缩: "Compact",
   正在压缩对话: "Compacting",
   下一轮生效: "From the next turn on",
   正在读取模型列表: "Reading the model list",

@@ -64,12 +64,20 @@ test("the ring says how full the context is: after each step, for the task in fr
     // The pointer left it for the menu.
     await point(".usage");
     await card("上下文 57% 114k / 200k 输入 114k · 缓存 80% · 输出 950");
+    // It is asked first: nothing has begun when the user thinks better of it.
     await app.click(".used .entry", "压缩对话");
+    await app.see(".sure h2", "压缩这段对话？");
+    await app.click(".sure .plain", "取消");
+    await app.gone(".sure");
+    await ring("上下文已用 57%");
+    await point(".usage");
+    await app.click(".used .entry", "压缩对话");
+    await app.click(".sure .main", "压缩");
     await ring("正在压缩对话");
     await app.is("document.querySelector('.used .entry').disabled", true);
     pack();
     await ring("上下文已用 11%");
-    // It was open all this time: the pointer lies on it.
+    await point(".usage");
     await card("上下文 11% 21k / 200k 输入 114k · 缓存 80% · 输出 950");
     await point(".mine");
     await card(null);

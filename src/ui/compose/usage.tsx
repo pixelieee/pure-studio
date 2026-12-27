@@ -2,7 +2,7 @@
 import { type FocusEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
-import { compact } from "../state/settings.ts";
+import { SureOfPacking } from "../parts/pack-sure.tsx";
 import type { Task } from "../state/state.ts";
 import { cached, fullness, short } from "./tokens.ts";
 
@@ -21,6 +21,7 @@ export function Usage({ task, packs }: { task: Task; packs: boolean }): ReactNod
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState(false);
   useEffect(() => () => clearTimeout(timer.current), []);
   const full = fullness(task.state, task.packed);
   if (!full || !task.state) return null;
@@ -96,12 +97,13 @@ export function Usage({ task, packs }: { task: Task; packs: boolean }): ReactNod
         {packs && (
           <>
             <hr />
-            <button type="button" className="entry" disabled={task.packing || task.thread.running} onClick={() => void compact(task.id)}>
+            <button type="button" className="entry" disabled={task.packing || task.thread.running} onClick={() => setAsked(true)}>
               {t(task.packing ? "正在压缩对话" : "压缩对话")}
             </button>
           </>
         )}
       </div>
+      {asked && <SureOfPacking task={task.id} close={() => setAsked(false)} />}
     </>
   );
 }
