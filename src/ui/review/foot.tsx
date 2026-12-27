@@ -82,6 +82,7 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
         {writing && (
           <CommitForm
             about={writing.about}
+            unlisted={open?.more ?? 0}
             words={words}
             setWords={(text) => {
               setWords(text);

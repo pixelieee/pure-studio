@@ -9,10 +9,12 @@ import { Count } from "./count.tsx";
 /** Fewer than these are seen at a glance. */
 const MANY = 5;
 
-export function FilesMenu({ files, go }: { files: FileChange[]; go: (path: string) => void }): ReactNode {
+/** `more`: new files that are not among them. */
+export function FilesMenu({ files, more, go }: { files: FileChange[]; more: number; go: (path: string) => void }): ReactNode {
   const { lang } = useWords();
   if (files.length < MANY) return null;
-  const text = lang === "zh" ? `${files.length} 个文件` : `${files.length} files`;
+  const all = files.length + more;
+  const text = lang === "zh" ? `${all} 个文件` : `${all} files`;
   return (
     <Menu label={text} text={text}>
       {(close) => (

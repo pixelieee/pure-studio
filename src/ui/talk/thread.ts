@@ -1,6 +1,6 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 
-import type { FileChange } from "../../shared/bridge.ts";
+import type { Changes, FileChange } from "../../shared/bridge.ts";
 import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
@@ -56,7 +56,7 @@ export type Item =
   | { kind: "steps"; id: number; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
   /** `at`: when, in ms; a conversation opened again does not say. */
-  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[] };
+  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[]; more?: number };
 
 /** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
 export interface Mate {
@@ -369,9 +369,10 @@ export function unsent(t: Thread, note = t.items.at(-1)): (Waiting & { rest: Thr
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });
 
 /** The files a task changed, at its end. */
-export const changed = (t: Thread, end: number, files: FileChange[]): Thread => ({
+/** What the turn changed. `more`: new files that are not among them. */
+export const changed = (t: Thread, end: number, { files, more }: Changes): Thread => ({
   ...t,
-  items: t.items.map((i) => (i.id === end && i.kind === "end" ? { ...i, files } : i)),
+  items: t.items.map((i) => (i.id === end && i.kind === "end" ? { ...i, files, ...(more && { more }) } : i)),
 });
 
 /** The conversation by turns: each begins with something the user said. */

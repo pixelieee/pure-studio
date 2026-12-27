@@ -52,14 +52,15 @@ const settled = (i: Item) => i.kind !== "thought" || i.took > 0;
 const SHOWN = 6;
 
 /** What the turn changed, at its end. */
-function Changed({ files }: { files: FileChange[] }): ReactNode {
+function Changed({ files, unlisted }: { files: FileChange[]; unlisted: number }): ReactNode {
   const { t, lang } = useWords();
-  const more = files.length - SHOWN;
+  const all = files.length + unlisted;
+  const more = all - Math.min(files.length, SHOWN);
   const open = () => void review("task");
   return (
     <section className="changed" aria-label={t("改动")}>
       <div className="sum">
-        <span>{lang === "zh" ? `${files.length} 个文件有改动` : `${files.length} ${files.length === 1 ? "file" : "files"} changed`}</span>
+        <span>{lang === "zh" ? `${all} 个文件有改动` : `${all} ${all === 1 ? "file" : "files"} changed`}</span>
         <Count {...total(files)} />
         <span className="fill" />
         <button type="button" className="plain" onClick={open}>
@@ -120,7 +121,7 @@ export const TurnView = memo(
         {notes.map((i) => (
           <Row key={i.id} item={i} live={false} />
         ))}
-        {end?.files && <Changed files={end.files} />}
+        {end?.files && <Changed files={end.files} unlisted={end.more ?? 0} />}
         {end && (said || end.took > 0) && (
           <div className="end">
             {said && <CopyButton text={said} />}

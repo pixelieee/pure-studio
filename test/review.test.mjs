@@ -366,3 +366,18 @@ test("among many changed files one finds the one to read by its name", async () 
   await app.gone(".changed");
   await app.see(".review");
 });
+
+test("more new files than are listed are counted all the same, and a commit says that it leaves them out", async () => {
+  for (let i = 0; i < 205; i++) put(`crowd/${i}.txt`, "x\n");
+  await app.key("D", 2 + 8);
+  await app.gone(".review");
+  await app.key("D", 2 + 8);
+  await app.see(".sub", "230 个文件");
+  await app.see(".files .none", "个新文件没有显示");
+  const others = 230 - (await app.run("document.querySelectorAll('.review .file').length"));
+  assert.ok(others > 0);
+  await app.see(".files .none", `还有 ${others} 个新文件没有显示`);
+  await app.click(".deal .main", "提交…");
+  await app.see(".committing", `还有 ${others} 个新文件没有显示，不会提交`);
+  await app.click(".deal .plain", "取消");
+});

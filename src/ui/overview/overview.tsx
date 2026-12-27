@@ -203,6 +203,7 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
     then();
   };
   const files = task.files ?? [];
+  const all = files.length + (task.more ?? 0);
   return (
     <>
       <Place task={task} about={about} leave={leave} />
@@ -211,7 +212,7 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
         <Part name={t("改动")}>
           <Row
             icon={<PaneIcon name="changes" />}
-            name={lang === "zh" ? `${files.length} 个文件` : `${files.length} ${files.length === 1 ? "file" : "files"}`}
+            name={lang === "zh" ? `${all} 个文件` : `${all} ${all === 1 ? "file" : "files"}`}
             note={<Count {...total(files)} />}
             open={leave(() => void review("task"))}
           />

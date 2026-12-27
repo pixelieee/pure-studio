@@ -24,8 +24,8 @@ export async function reread(project: string): Promise<void> {
     ...again.map(async ({ id }) => {
       const first = await firstMark(id);
       if (!first) return;
-      const { files } = await window.studio.changes(project, first);
-      change(id, (t) => ({ ...t, files }));
+      const { files, more = 0 } = await window.studio.changes(project, first);
+      change(id, (t) => ({ ...t, files, more }));
     }),
   ]);
 }
@@ -36,7 +36,7 @@ export async function count({ id, project }: Task): Promise<void> {
   if (!first) return;
   const seen = await window.studio.changes(project, first).catch(() => null);
   // A turn that has ended in the meantime has counted for itself.
-  if (seen && taskOf(id)?.thread.running) change(id, (t) => ({ ...t, files: seen.files }));
+  if (seen && taskOf(id)?.thread.running) change(id, (t) => ({ ...t, files: seen.files, more: seen.more ?? 0 }));
 }
 
 /** Open the changes. */

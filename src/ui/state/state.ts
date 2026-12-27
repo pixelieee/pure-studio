@@ -47,6 +47,8 @@ export interface Task {
   pictures: string[];
   /** What it changed since it was opened here; null where that can't be told. */
   files: FileChange[] | null;
+  /** So many new files more are not among them. */
+  more?: number;
   /** The pane beside it, with its tabs; absent until it is opened the first time. */
   pane?: Tabs;
   /** The project's files as the pane shows them. */

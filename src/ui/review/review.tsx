@@ -123,7 +123,7 @@ export function Review({
         ) : (
           <span className="name">{title}</span>
         )}
-        <FilesMenu files={pane.files} go={(path) => setLed({ path })} />
+        <FilesMenu files={pane.files} more={pane.more ?? 0} go={(path) => setLed({ path })} />
         {pane.files.length > 0 && <Count {...total(pane.files)} />}
       </div>
       <div className="files scroll">
@@ -153,7 +153,7 @@ export function Review({
       <Foot
         task={task}
         after={still || after?.trouble || after?.working ? after : null}
-        open={free && open.length ? { of: pane.of, files: open } : null}
+        open={free && open.length ? { of: pane.of, files: open, ...(pane.more && { more: pane.more }) } : null}
         undo={() => setAsked({ of: pane.of, files: open })}
       />
       {asked && <SureOfUndo asked={asked} close={() => setAsked(null)} />}

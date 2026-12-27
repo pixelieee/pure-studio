@@ -1,5 +1,5 @@
 // The start of the window, and what comes from the agents by itself: their events, and the end of a turn.
-import type { FileChange, TaskNews } from "../../shared/bridge.ts";
+import type { Changes, TaskNews } from "../../shared/bridge.ts";
 import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
 import { IN_PAGE } from "../keys.ts";
@@ -87,13 +87,18 @@ async function tell(id: string): Promise<void> {
   const [first, latest] = await Promise.all([mine.first, mine.latest]);
   if (!first || !latest) return;
   const end = task.thread.items.findLast((i) => i.kind === "end");
-  let [last, files]: FileChange[][] = [[], []];
+  let [last, all]: Changes[] = [{ files: [] }, { files: [] }];
   try {
-    last = (await window.studio.changes(task.project, latest)).files;
-    files = first === latest ? last : (await window.studio.changes(task.project, first)).files;
+    last = await window.studio.changes(task.project, latest);
+    all = first === latest ? last : await window.studio.changes(task.project, first);
   } catch {
     return; // the folder is gone, or git gave up on it: the turn ends without a list
   }
-  change(id, (t) => ({ ...t, files, thread: end && last.length ? changed(t.thread, end.id, last) : t.thread }));
+  change(id, (t) => ({
+    ...t,
+    files: all.files,
+    more: all.more ?? 0,
+    thread: end && last.files.length ? changed(t.thread, end.id, last) : t.thread,
+  }));
   if (state.review && state.open === id) await load(task, wanted);
 }

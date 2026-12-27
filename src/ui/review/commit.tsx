@@ -4,9 +4,10 @@ import type { AboutCommit } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import type { After } from "../state/state.ts";
 
-/** `off`: it is being committed, or there is nothing left to commit. */
+/** `unlisted`: new files that nobody saw here, and that stay out of it. `off`: it is being committed, or there is nothing left to commit. */
 export function CommitForm({
   about,
+  unlisted,
   words,
   setWords,
   trouble,
@@ -15,6 +16,7 @@ export function CommitForm({
   close,
 }: {
   about: AboutCommit;
+  unlisted: number;
   words: string;
   setWords: (words: string) => void;
   trouble: After["trouble"];
@@ -62,6 +64,13 @@ export function CommitForm({
           {lang === "zh"
             ? `${mixed} 个文件在任务开始前就有改动，会一起提交`
             : `${mixed} ${mixed === 1 ? "file" : "files"} already had changes before the task, which are committed too`}
+        </p>
+      )}
+      {unlisted > 0 && (
+        <p>
+          {lang === "zh"
+            ? `还有 ${unlisted} 个新文件没有显示，不会提交`
+            : `${unlisted} more new ${unlisted === 1 ? "file is" : "files are"} not shown and will not be committed`}
         </p>
       )}
       {trouble && (

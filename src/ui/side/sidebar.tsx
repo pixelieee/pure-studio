@@ -204,7 +204,12 @@ function Rows({
     <div key={key} data-glide={key}>
       <Motion on={all || !old} kind="grow">
         {task ? (
-          <Open task={task} on={state.open === task.id && !(state.worker && crew)} when={meta ? age(meta.updated, now, lang) : ""} up={up} />
+          <Open
+            task={task}
+            on={state.open === task.id && !(state.worker && crew)}
+            when={meta ? age(meta.updated, now, lang) : ""}
+            up={up}
+          />
         ) : (
           <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
         )}
