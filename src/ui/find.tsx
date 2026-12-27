@@ -3,13 +3,13 @@ import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { useWords } from "./context.ts";
 import { Icon, type IconName } from "./parts/icons.tsx";
 import { nameAmong } from "./parts/path.ts";
-import { pagesFor } from "./settings/pages.ts";
+import { fits, pagesFor } from "./settings/pages.ts";
 import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
 import { closeFind, openSettings, openTab, review } from "./state/view.ts";
-import { age, type T } from "./words.ts";
+import { age, type T, type Word } from "./words.ts";
 
 interface Hit {
   key: string;
@@ -17,6 +17,8 @@ interface Hit {
   /** Said in grey behind the name, and searched too. */
   note: string;
   icon?: IconName;
+  /** It is what was typed by another name, which is not on screen. */
+  meant?: boolean;
   /** The words that were found, with what stands around them. */
   line?: ReactNode;
   run: () => void;
@@ -46,7 +48,16 @@ function tasks(state: State, t: T, lang: "zh" | "en"): Hit[] {
 }
 
 function commands(state: State, t: T, text: string): Hit[] {
-  const one = (name: string, icon: IconName, run: () => void, note = ""): Hit => ({ key: `${name} ${note}`, name, icon, note, run });
+  const one = (name: string, icon: IconName, run: () => void, note = "", meant = false): Hit => ({
+    key: `${name} ${note}`,
+    name,
+    icon,
+    note,
+    meant,
+    run,
+  });
+  const typed = text.toLowerCase();
+  const isMeant = (w: Word) => !!typed && fits(w, typed, t);
   return [
     one(t("新任务"), "plus", () => newTask(), "Ctrl N"),
     ...(front(state)
@@ -61,8 +72,10 @@ function commands(state: State, t: T, text: string): Hit[] {
     // All of them only for who looks for one.
     ...pagesFor(!!state.config).flatMap(({ pages }) =>
       pages.flatMap((p) => [
-        ...(text || ["general", "models", "keys"].includes(p.id) ? [one(t(p.name), p.icon, () => openSettings(p.id), t("设置"))] : []),
-        ...(text ? p.rows.map((r) => one(t(r), p.icon, () => openSettings(p.id, r), `${t("设置")} · ${t(p.name)}`)) : []),
+        ...(text || ["general", "models", "keys"].includes(p.id)
+          ? [one(t(p.name), p.icon, () => openSettings(p.id), t("设置"), isMeant(p.name))]
+          : []),
+        ...(text ? p.rows.map((r) => one(t(r), p.icon, () => openSettings(p.id, r), `${t("设置")} · ${t(p.name)}`, isMeant(r))) : []),
       ]),
     ),
     one(t("浅色"), "sun", () => save({ theme: "light" }), t("主题")),
@@ -74,7 +87,7 @@ function commands(state: State, t: T, text: string): Hit[] {
 function matching(hits: Hit[], text: string): Hit[] {
   const typed = text.trim().toLowerCase();
   const words = typed.split(/\s+/);
-  const found = hits.filter((h) => words.every((w) => `${h.name} ${h.note}`.toLowerCase().includes(w)));
+  const found = hits.filter((h) => h.meant || words.every((w) => `${h.name} ${h.note}`.toLowerCase().includes(w)));
   const first = (h: Hit) => h.name.toLowerCase().startsWith(typed);
   return [...found.filter(first), ...found.filter((h) => !first(h))];
 }

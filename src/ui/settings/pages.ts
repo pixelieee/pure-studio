@@ -9,8 +9,6 @@ export interface PageEntry {
   icon: IconName;
   /** Its rows and titles, as they stand on the page. */
   rows: Word[];
-  /** What it is also looked for by. */
-  also?: Word[];
   /** Only a pure that tells its settings can fill it. */
   config?: true;
   /** It differs from one project to the next. */
@@ -49,8 +47,8 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
   {
     group: "模型和权限",
     pages: [
-      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], also: ["模型"], config: true, byProject: true },
-      { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口", "语音模型"], also: ["语音输入"] },
+      { id: "agents", name: "Agents", icon: "crew", rows: ["同时工作的 agent 上限"], config: true, byProject: true },
+      { id: "models", name: "模型服务", icon: "cube", rows: ["其他兼容接口", "语音模型"] },
       { id: "access", name: "权限", icon: "hand", rows: ["权限模式"] },
       {
         id: "context",
@@ -73,6 +71,35 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
   },
 ];
 
+/** What else a page or a row is looked for by, in both languages: the choices in it, and what other apps call it. */
+const ALSO: Partial<Record<Word, string>> = {
+  界面语言: "中文 english chinese language 语言",
+  主题: "深色 浅色 暗色 夜间 白天 跟随系统 外观 颜色 dark light night appearance color colour",
+  界面大小: "字号 字体 缩放 放大 缩小 font text zoom scale",
+  代码字体: "等宽 mono font typeface",
+  发送用: "enter 回车 换行 快捷键 newline shortcut",
+  任务进行中发的消息: "插话 排队 引导 steer queue interrupt",
+  完成后收起过程: "思考 步骤 折叠 展开 thinking steps fold collapse",
+  桌面通知: "提醒 声音 notification alert",
+  任务进行时阻止睡眠: "休眠 sleep awake power",
+  终端: "powershell bash cmd shell terminal",
+  网页数据: "浏览器 登录 缓存 历史 cookie browser cache history",
+  关于: "版本 更新 version update about",
+  快捷键: "键盘 按键 hotkey keyboard",
+  Agents: "模型 子任务 subagent model",
+  模型服务: "密钥 接口 地址 key api token provider openai anthropic claude gemini deepseek",
+  语音模型: "语音输入 麦克风 听写 voice speech microphone dictation",
+  权限模式: "批准 询问 全自动 自动 计划 只读 approval approve auto plan",
+  权限: "批准 受保护 安全 approval protected safety",
+  上下文: "记忆 token window memory",
+  自动压缩上下文: "总结 compact summary summarize",
+  用量: "花费 费用 统计 token cost tokens stats",
+  指令文件: "提示词 规则 记忆 agents.md claude.md prompt rules memory",
+  技能: "skill",
+  "MCP 服务器": "工具 连接器 插件 扩展 github mcp tools connector plugin extension",
+  钩子: "自动运行 hook automation",
+};
+
 export const pageOf = (id: Page): PageEntry => PAGES.flatMap((g) => g.pages).find((p) => p.id === id)!;
 
 /** `config`: whether the agent tells its settings. */
@@ -85,14 +112,17 @@ export interface Setting {
   row?: Word;
 }
 
-/** What contains the text, in the order of the pages. */
+/** Whether a page or a row is meant by what was typed (in lower case): its name has it, or other names begin with its words. */
+export function fits(w: Word, typed: string, t: T): boolean {
+  const others = ALSO[w]?.split(" ") ?? [];
+  return t(w).toLowerCase().includes(typed) || typed.split(/\s+/).every((part) => others.some((other) => other.startsWith(part)));
+}
+
+/** What is meant by the text, in the order of the pages. */
 export function searched(text: string, config: boolean, t: T): Setting[] {
   const typed = text.trim().toLowerCase();
-  const has = (w: Word) => t(w).toLowerCase().includes(typed);
+  const has = (w: Word) => fits(w, typed, t);
   return pagesFor(config).flatMap(({ pages }) =>
-    pages.flatMap((page) => [
-      ...([page.name, ...(page.also ?? [])].some(has) ? [{ page }] : []),
-      ...page.rows.filter(has).map((row) => ({ page, row })),
-    ]),
+    pages.flatMap((page) => [...(has(page.name) ? [{ page }] : []), ...page.rows.filter(has).map((row) => ({ page, row }))]),
   );
 }
