@@ -241,8 +241,9 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     const deed = deedOf(e.name, e.input, known);
     return {
       ...t,
+      // One that is asked again says more than before.
       asks: [
-        ...t.asks,
+        ...t.asks.filter((a) => a.id !== e.id),
         {
           kind: "approve",
           id: e.id,

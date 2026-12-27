@@ -147,6 +147,13 @@ test("a question goes when it is answered, by us, by a rule or by the result", (
   assert.equal(apply(t, [ev({ type: "tool_result", id: "1", name: "shell", output: "", isError: false })]).asks.length, 0);
 });
 
+test("a question that is asked again says more, and stays one", () => {
+  const req = (input) => ({ type: "approval_request", id: "1", name: "tool", input, permission: "other" });
+  const t = run(user("hi"), req({ name: "touch" }), req({ name: "touch", path: "a.txt" }));
+  assert.equal(t.asks.length, 1);
+  assert.match(JSON.stringify(t.asks[0]), /a\.txt/);
+});
+
 test("a worker's question is shown with its name, its own steps are not", () => {
   const t = run(
     user("hi"),

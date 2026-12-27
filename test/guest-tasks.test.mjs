@@ -21,7 +21,7 @@ const open = async (data) =>
       FAKE_ACP_HOME: project,
       PURE_STUDIO_MAKERS: JSON.stringify([
         maker("one", "One"),
-        maker("two", "Two", "forgets older blind"),
+        maker("two", "Two", "forgets older blind", { rules: true }),
         maker("three", "Three", "unsigned"),
         maker("four", "Four", "", { program: { name: "surely-not-there" } }),
       ]),
@@ -104,6 +104,9 @@ test("it works: words, thoughts, steps with their changes, the plan", async () =
 test("a command waits for the user; its own ways come in the second place, in its words", async () => {
   await say("run");
   await app.see(".ask", "npm test");
+  await app.is(`[...document.querySelectorAll(".ask .rest > div")].map((d) => d.innerText.split("\\n").filter(Boolean))`, [
+    ["文件夹", "/elsewhere"],
+  ]);
   await app.click(".ask .more");
   await app.is(entries, ["Allow npm for this session"]);
   await app.click(".ask .menu .entry", "Allow npm");
@@ -166,7 +169,10 @@ test("when its program falls over that is told by its name, and it goes on as it
 test("one that can't open a conversation again says so", async () => {
   await choose("Two");
   await app.is(picker, "Two");
-  await app.see('[aria-label="权限模式"]', "手动批准");
+  // What its own settings let through is not asked about, and that is said where asking is chosen.
+  await app.click('[aria-label="权限模式"]');
+  await app.see(".menu:popover-open .entry", "手动批准它自己的设置允许的除外");
+  await app.key("Escape");
   await app.click(".adds");
   await app.see(".menu .entry", "文件");
   assert.equal(await app.run(`[...document.querySelectorAll(".menu .entry")].some(e => e.textContent.includes("图片"))`), false);

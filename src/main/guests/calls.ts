@@ -144,7 +144,9 @@ export function asked(call: Call, cwd = ""): Question {
     if (call.title === shown(call)[0]?.name) return "";
     // A title that is only the name of the file that is shown says nothing more.
     const seen = Object.values(input).flatMap((v) => (typeof v === "string" ? [v, v.split(/[\\/]/).at(-1)] : []));
-    return call.title && !seen.includes(call.title) && !seen.includes(bare(call.title)) ? call.title : "";
+    // Nor does one that is only the name of the tool.
+    const named = shown(call)[0]?.name.replaceAll("_", "") === call.title.toLowerCase();
+    return call.title && !named && !seen.includes(call.title) && !seen.includes(bare(call.title)) ? call.title : "";
   };
   if (!command && call.diffs.length === 1) {
     const { name, input } = changing(call.diffs[0]!);
@@ -157,7 +159,8 @@ export function asked(call: Call, cwd = ""): Question {
   for (const [k, v] of Object.entries(call.raw)) if (!(k in input) && !known(v) && !(k === "cwd" && cwd && v === cwd)) input[k] = v;
   if (call.given && !seen.has(call.given)) input.input = call.given;
   for (const { path, old, now } of call.diffs) input[path] = signs(old, now);
-  const others = call.paths.filter((p) => !seen.has(p) && !(p in input));
+  const all = new Set(Object.values(input));
+  const others = call.paths.filter((p) => !all.has(p) && !(p in input));
   if (others.length) input.files = others.join("\n");
   // `edit` without lines to show is no change that one could read.
   return { name: first.name, input, permission, reason: told(input) };

@@ -28,6 +28,9 @@ const LASTS = { turn: "本轮内始终允许", session: "本任务内始终允�
 /** A tab of the user, as it is now. */
 type Own = Pick<PageNow, "title" | "url">;
 
+/** What agents call the folder that a command runs in. */
+const FOLDER = /^(cwd|workdir|working_directory)$/;
+
 /** What is asked about a page: the element by its name, on one line, as the page wrote it. */
 function useDeed(
   deed: Deed | undefined,
@@ -119,7 +122,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
           {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
         </>
       }
-      rest={deed?.rest ?? ask.rest}
+      rest={deed?.rest ?? ask.rest.map(([name, value]) => [!server && FOLDER.test(name) ? t("文件夹") : name, value])}
       why={reason ? t(reason) : ask.reason}
       once={ways?.once ?? true}
       more={more}

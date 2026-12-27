@@ -471,6 +471,7 @@ const EN = {
   权限模式: "Permission mode",
   手动批准: "Ask first",
   "改文件、运行命令前都会询问": "Asks before edits and commands",
+  它自己的设置允许的除外: "Except what its own settings allow",
   自动编辑: "Auto edit",
   "直接改文件，运行命令前询问": "Edits at once, asks before commands",
   计划模式: "Plan",

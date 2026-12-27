@@ -18,6 +18,20 @@ export const hello = (version: string): Json => ({
   clientInfo: { name: "pure-studio", title: "Pure Studio", version },
 });
 
+/**
+ * Some take a message that begins with "/" for a command of theirs: they drop it when they have none of that name, and
+ * one that they have may run programs unasked. This app offers no such commands, so that it is always meant as words. A
+ * mark that nobody sees, U+2060, keeps it one.
+ */
+const MARK = "\u2060";
+const asWords = (content: string): string => (content.trimStart().startsWith("/") ? MARK + content : content);
+/** What the user said, when it is told again. */
+function unmarked(update: Json): Json {
+  const content = fields(update.content);
+  const text = words(content.text);
+  return text.startsWith(MARK) ? { ...update, content: { ...content, text: text.slice(MARK.length) } } : update;
+}
+
 const CANCELLED = { outcome: { outcome: "cancelled" } };
 
 /** The ways that it offers, in its words. The first of the refusals is enough. */
@@ -116,7 +130,7 @@ export class AcpSpeech implements Speech {
 
   async say(content: string, images: readonly Picture[]): Promise<string> {
     const prompt = [
-      ...(content ? [{ type: "text", text: content }] : []),
+      ...(content ? [{ type: "text", text: asWords(content) }] : []),
       ...images.map(({ media_type, data }) => ({ type: "image", mimeType: media_type, data })),
     ];
     return words(fields(await this.#link.ask("session/prompt", { sessionId: this.#session, prompt })).stopReason);
@@ -154,7 +168,7 @@ export class AcpSpeech implements Speech {
         this.#to.titled(words(update.title));
         break;
       default:
-        this.#to.hear(update);
+        this.#to.hear(update.sessionUpdate === "user_message_chunk" ? unmarked(update) : update);
         return;
     }
     this.#to.news();

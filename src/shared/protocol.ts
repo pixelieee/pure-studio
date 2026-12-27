@@ -32,6 +32,8 @@ export interface Guest {
   models: boolean;
   /** What it calls the one it uses. */
   modelName?: string;
+  /** What the user has allowed for good in settings of its own is not asked about in any mode. */
+  rules: boolean;
   /** Whether it takes pictures. */
   pictures: boolean;
   /** Whether it opens a conversation again after its process ended. */

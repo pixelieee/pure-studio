@@ -74,9 +74,15 @@ test("of what a program says only the version and a yes or no is taken", () => {
 test("what opencode is told can only make it ask more", () => {
   const { env } = MAKERS.find((m) => m.id === "opencode");
   const told = JSON.parse(env.OPENCODE_CONFIG_CONTENT);
-  assert.deepEqual(told.permission, { edit: "ask", bash: "ask" });
-  assert.equal(told.agent.plan.permission.edit, "deny");
   assert.doesNotMatch(env.OPENCODE_CONFIG_CONTENT, /allow/);
+  // As opencode does it: of all rules the last that fits decides, and one that is there already keeps its place.
+  const fits = (sign, name) => new RegExp(`^${sign.replaceAll("*", ".*").replaceAll("?", ".")}$`).test(name);
+  const last = (rules, name) => Object.entries(rules).findLast(([sign]) => fits(sign, name))?.[1];
+  const wide = { edit: "allow", bash: "allow", task: "allow", webfetch: "allow", server_tool: "allow", "*": "allow" };
+  const by = (agent) => ({ ...wide, ...told.agent[agent].permission, ...wide, ...told.mode[agent].permission });
+  const all = (agent) => ["edit", "bash", "webfetch", "websearch", "server_tool", "task", "read"].map((name) => last(by(agent), name));
+  assert.deepEqual(all("build"), ["ask", "ask", "ask", "ask", "ask", "deny", "allow"]);
+  assert.deepEqual(all("plan"), ["deny", "ask", "ask", "ask", "ask", "deny", "allow"]);
 });
 
 test("every maker has an asking mode, and a page of its own", () => {

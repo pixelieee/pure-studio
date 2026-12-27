@@ -94,9 +94,9 @@ export class Makers {
   /** A process of it for a task. */
   begin(id: string, cwd: string, tell: (line: AgentLine) => void, onEnd: (why: string) => void): Agent {
     const maker = this.#maker(id);
-    const { name, modes, untitled } = maker;
+    const { name, modes, rules, untitled } = maker;
     return new GuestAgent(
-      { id, name, modes, untitled, start: this.#start(maker, maker.talk.args, maker.env), speak: SPEAK[maker.talk.protocol] },
+      { id, name, modes, rules, untitled, start: this.#start(maker, maker.talk.args, maker.env), speak: SPEAK[maker.talk.protocol] },
       cwd,
       this.#place.version,
       this.#place.kept,

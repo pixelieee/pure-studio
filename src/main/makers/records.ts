@@ -34,20 +34,42 @@ export interface Maker {
   signIn: { method: string } | { args: string[]; asks?: true };
   /** Its own modes that do what the window says of one. The others are not offered. */
   modes: Modes;
+  /** What the user has allowed for good in its own settings runs unasked, and it can't be told otherwise: the window says so. */
+  rules?: true;
   untitled?: string;
 }
 
 /**
  * opencode changes files and runs commands without a question, unless it is told otherwise. This tells it for the one
- * process; `plan` goes on refusing changes. Only questions and refusals stand here: it can never widen anything.
+ * process. Only questions and refusals stand here: it can never widen anything.
+ *
+ * Of its rules the last one that fits decides, and a rule that the user has too keeps the user's place in the row, where
+ * a "*" of theirs may follow. So each is written with signs for any letter: as a rule that nobody else has it comes
+ * last. `mode` is an older name for `agent` that is read after it, hence the same again, written in another way.
+ *
+ * "*_*" are the tools of MCP servers. Its helpers ("task") are refused: what one of them asks never gets out of it over
+ * the protocol, and it would wait for ever; helpers that the user made may also have rules of their own.
  */
+const asking = (edit: "ask" | "deny") => ({
+  "edi?": edit,
+  "bas?": "ask",
+  "webfetc?": "ask",
+  "websearc?": "ask",
+  "*_**": "ask",
+  "tas?": "deny",
+});
+const again = (edit: "ask" | "deny") => ({
+  "ed?t": edit,
+  "ba?h": "ask",
+  "webfet?h": "ask",
+  "websear?h": "ask",
+  "**_*": "ask",
+  "ta?k": "deny",
+});
 const ASKING = {
-  permission: { edit: "ask", bash: "ask" },
-  agent: {
-    build: { permission: { edit: "ask", bash: "ask" } },
-    general: { permission: { edit: "ask", bash: "ask" } },
-    plan: { permission: { edit: "deny", bash: "ask" } },
-  },
+  permission: asking("ask"),
+  agent: { build: { permission: asking("ask") }, plan: { permission: asking("deny") } },
+  mode: { build: { permission: again("ask") }, plan: { permission: again("deny") } },
 };
 
 export const MAKERS: readonly Maker[] = [
@@ -87,5 +109,6 @@ export const MAKERS: readonly Maker[] = [
     signIn: { args: ["login"] },
     // It could also run commands unasked in a sandbox, or let another model decide: neither is one of ours.
     modes: { "read-only": "ask", "full-access": "auto" },
+    rules: true,
   },
 ];

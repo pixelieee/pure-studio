@@ -152,6 +152,15 @@ async function turn(id, words, prompt) {
     say(id, text(`Chosen: ${outcome.optionId}`));
     return "end_turn";
   }
+  if (/later/.test(words)) {
+    // What the call was given it says only after the question.
+    const call = { toolCallId: "l1", title: "small_touch", kind: "other", status: "pending", rawInput: {} };
+    say(id, { sessionUpdate: "tool_call", ...call });
+    const answer = permission(call);
+    say(id, { sessionUpdate: "tool_call_update", toolCallId: "l1", status: "in_progress", rawInput: { path: "a.txt" } });
+    say(id, text(`Chosen: ${(await answer).outcome.optionId}`));
+    return "end_turn";
+  }
   if (/change/.test(words)) {
     const { outcome } = await permission({
       toolCallId: "w1",
@@ -267,7 +276,8 @@ const METHODS = {
     if (!isSigned()) throw refuse(-32000, "Authentication required");
     const words = prompt.map((b) => b.text ?? "").join("");
     talks.get(sessionId).push({ sessionUpdate: "user_message_chunk", content: { type: "text", text: words } });
-    const stopReason = await turn(sessionId, words, prompt);
+    // As opencode does with a command that it does not have.
+    const stopReason = words.trim().startsWith("/") ? "end_turn" : await turn(sessionId, words, prompt);
     save(sessionId);
     return { stopReason };
   },

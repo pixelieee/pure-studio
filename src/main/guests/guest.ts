@@ -19,6 +19,8 @@ export interface Who {
   /** The protocol that it speaks. */
   speak: Speak;
   modes: Modes;
+  /** It has rules of its own for what needs no question, and can't be told to leave them aside. */
+  rules?: boolean | undefined;
   /** How it calls a conversation that has no title yet, as a pattern. */
   untitled?: string | undefined;
 }
@@ -26,6 +28,9 @@ export interface Who {
 interface Waiting {
   answer: (way: string | undefined) => void;
   ways: readonly Way[];
+  /** The call that it is about, and the question as the window knows it. */
+  call: string;
+  told: string;
 }
 
 interface Message {
@@ -85,7 +90,10 @@ export class GuestAgent implements Agent {
         hear: (update) => {
           if (this.#again) this.#again.push(...this.#story.hear(update, true));
           // What comes after the end of a turn belongs to nothing that the user could see or stop.
-          else if (this.#turn) this.#event(...this.#story.hear(update));
+          else if (this.#turn) {
+            this.#event(...this.#story.hear(update));
+            this.#askMore(words(update.toolCallId));
+          }
         },
         news: () => this.#tell({ kind: "reply", type: "state", body: this.#state() }),
         titled: (title) => this.#titled(title),
@@ -206,6 +214,7 @@ export class GuestAgent implements Agent {
         id: this.#who.id,
         name: this.#who.name,
         modes: modesOf(choices, this.#who.modes),
+        rules: !!this.#who.rules,
         models: !!model?.values.length,
         ...(modelName && { modelName }),
         pictures,
@@ -344,13 +353,24 @@ export class GuestAgent implements Agent {
     this.#event(...this.#story.call({ ...update, toolCallId: call }));
     let id = call;
     for (let n = 2; this.#asks.has(id); n++) id = `${call}?${n}`;
-    const question = asked(this.#story.of(call)!, this.#cwd);
-    // Everything that is not a plain yes for this once is offered in the second place.
-    const more = ways.filter((w) => w.kind === "more").map(({ kind: _, ...way }) => way);
     return new Promise((answer) => {
-      this.#asks.set(id, { answer, ways });
-      this.#event({ type: "approval_request", id, ...question, ways: { once: ways.some((w) => w.kind === "once"), more } });
+      this.#asks.set(id, { answer, ways, call, told: "" });
+      this.#askMore(call);
     });
+  }
+
+  /** Some say only after they have asked what the call was given: the question that is open then says it too. */
+  #askMore(call: string): void {
+    for (const [id, ask] of this.#asks) {
+      if (ask.call !== call) continue;
+      const question = asked(this.#story.of(call)!, this.#cwd);
+      const told = JSON.stringify(question);
+      if (told === ask.told) continue;
+      ask.told = told;
+      // Everything that is not a plain yes for this once is offered in the second place.
+      const more = ask.ways.filter((w) => w.kind === "more").map(({ kind: _, ...way }) => way);
+      this.#event({ type: "approval_request", id, ...question, ways: { once: ask.ways.some((w) => w.kind === "once"), more } });
+    }
   }
 
   /** Nothing but a way that the agent offered and the user chose lets something through. */

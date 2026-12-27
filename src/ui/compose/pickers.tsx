@@ -23,11 +23,14 @@ export function ModeMenu({
   className = "",
   icon = false,
   only,
+  rules = false,
 }: {
   now: Mode;
   scope: Word;
   /** Those that another agent has; without it all of them. */
   only?: readonly Mode[] | undefined;
+  /** That agent's own settings may let some things through. */
+  rules?: boolean | undefined;
   pick: (mode: Mode) => void;
   className?: string;
   icon?: boolean;
@@ -51,6 +54,7 @@ export function ModeMenu({
               name={t(title)}
               icon={sign}
               tip={t(only && mode === "auto" ? "不再询问" : note)}
+              {...(rules && mode === "ask" && { note: t("它自己的设置允许的除外") })}
               on={mode === now}
               pick={() => {
                 close();
@@ -73,6 +77,7 @@ export const ModePicker = ({ agent: { mode, guest } }: { agent: AgentState }): R
       icon
       now={mode}
       only={guest?.modes}
+      rules={guest?.rules}
       scope={
         guest
           ? "它会直接改文件、运行命令，不再询问你。只对这个任务生效。"

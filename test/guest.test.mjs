@@ -41,6 +41,7 @@ test("it says what can be chosen, and what of that the window has words for", as
         id: "fake",
         name: "Fake",
         modes: ["ask", "plan", "auto"],
+        rules: false,
         models: true,
         modelName: "Model 1",
         pictures: true,
@@ -182,6 +183,31 @@ test("a change that is asked about is shown as the change", async () => {
   assert.deepEqual(ask.input, { path: "src/a.ts", edits: [{ old_text: "one\n", new_text: "two\n" }] });
   g.agent.send({ type: "approve", id: "w1", allow: true });
   await g.event("done");
+});
+
+test("a question says what the call was given, also when that comes after it", async () => {
+  const g = guest();
+  prompt(g, "later");
+  const ask = await g.event("approval_request", (e) => e.input.path);
+  assert.deepEqual([ask.id, ask.name, ask.input], ["l1", "tool", { name: "small_touch", path: "a.txt" }]);
+  assert.deepEqual(
+    g.events("approval_request").map((e) => e.id),
+    ["l1", "l1"],
+  );
+  g.agent.send({ type: "approve", id: "l1", allow: true });
+  await g.event("done");
+  assert.equal(g.said(), "Chosen: yes");
+});
+
+test("a message that begins with a slash arrives as words, and is told again as it was", async () => {
+  const g = guest();
+  prompt(g, "/src/a.ts is broken");
+  await g.event("done");
+  assert.match(g.said(), /^You said: .?\/src\/a\.ts is broken$/u);
+  const { session } = await g.agent.ask({ type: "state" });
+  await g.agent.stop();
+  const { events } = await guest().agent.ask({ type: "open", id: session });
+  assert.deepEqual(events[0], { type: "user", content: "/src/a.ts is broken" });
 });
 
 test("stopping ends what waits, and the next message goes on", async () => {

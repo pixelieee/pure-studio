@@ -124,9 +124,11 @@ its own sign-in, and what its modes mean here.
 - Variables of the environment whose names tell of a key, a token or an address of a service do not reach it.
 - Every conversation begins in the mode that asks. A question is answered with an option that the agent offered: once in
   the first place, everything else in the second. A question that is not understood is shown as it is.
-- opencode runs commands and edits files without asking unless it is told otherwise. Its process gets a setting that
-  makes it ask, on top of the user's own. What is set up inside an agent, such as its MCP servers, follows its own rules.
-- Codex is told to ask, with a sandbox that only reads, whatever the user's own settings say.
+- opencode runs commands and edits files without asking unless it is told otherwise. Its process gets rules that make it
+  ask before edits, commands, the web and the tools of MCP servers, also where the user's own settings allow them. Its
+  sub-agents are off here: their questions do not come through its protocol, and the turn would wait for ever.
+- Codex is told to ask, with a sandbox that only reads, whatever the user's own settings say. It can't be told to leave
+  aside what these allow for good (`rules/*.rules`, MCP tools with `approve`): the mode says so where it is chosen.
 - They are lent none of the app's own tools, neither the browser nor the programs, and so no saved login either.
 - The app remembers which conversations it had with whom, in `guests.json` of its data folder: their names, not their
   words. These stay with the agent, which is asked for them when one is opened again.
