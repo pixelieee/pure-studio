@@ -18,8 +18,8 @@ interface Tree {
   frame: { id: string; loaderId: string; parentId?: string; url: string };
   childFrames?: Tree[];
 }
-/** Ask Chromium for something: of the page's process, or of the one with this session. */
-export type Send = <T = unknown>(method: string, params?: Record<string, unknown>, session?: string) => Promise<T>;
+/** Ask Chromium for something: of the page's process, or of the one with this session. `most`: how long it may take, in ms. */
+export type Send = <T = unknown>(method: string, params?: Record<string, unknown>, session?: string, most?: number) => Promise<T>;
 
 /** Has Chromium tell of the frames in other processes than the one that is asked (Target.setAutoAttach). */
 export const FOLLOW = { autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: "iframe" }] };
