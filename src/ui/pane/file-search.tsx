@@ -9,19 +9,22 @@ import { openFile, seekTaken } from "../state/view.ts";
 import { openWeb } from "../state/web.ts";
 import { FileName, fileActions } from "./file-name.tsx";
 
-/** `seek`: the field is to take the keyboard. `beside`: what stands at the end of its row. */
+/** `seek`: the field is to take the keyboard. `beside`: what stands at the end of its row. `aside`: there may be another. */
 export function FileSearch({
   project,
   seek,
+  aside,
   beside,
   children,
 }: {
   project: string;
   seek: boolean;
+  aside?: boolean;
   beside?: ReactNode;
   children: ReactNode;
 }): ReactNode {
   const { t } = useWords();
+  const hits = aside ? "found-aside" : "found";
   const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   /** For which letters, and what they found; null until the first answer. */
@@ -66,7 +69,7 @@ export function FileSearch({
     if (step && found?.length) {
       const next = (at + step + found.length) % found.length;
       setAt(next);
-      document.getElementById(`found${next}`)?.scrollIntoView({ block: "nearest" });
+      document.getElementById(`${hits}${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter" && web) goTo(web);
     else if (e.key === "Enter" && text && answered.current !== text) waits.current = true;
     else if (e.key === "Enter" && found?.[at]) take(found[at]);
@@ -88,8 +91,8 @@ export function FileSearch({
             role="combobox"
             aria-label={t("搜索文件")}
             aria-expanded={!!found || !!web}
-            aria-controls="found"
-            aria-activedescendant={web ? "found0" : found?.length ? `found${at}` : undefined}
+            aria-controls={hits}
+            aria-activedescendant={web ? `${hits}0` : found?.length ? `${hits}${at}` : undefined}
             placeholder={t(beside ? "搜索文件" : "搜索文件或输入网址")}
             spellCheck={false}
             value={text}
@@ -100,11 +103,11 @@ export function FileSearch({
         {beside}
       </div>
       {web ? (
-        <div id="found" role="listbox" aria-label={t("文件")} className="found scroll">
+        <div id={hits} role="listbox" aria-label={t("文件")} className="found scroll">
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: the field has the keys */}
           {/* biome-ignore lint/a11y/useFocusableInteractive: the field keeps the focus */}
           <div
-            id="found0"
+            id={`${hits}0`}
             role="option"
             className="hit"
             aria-selected={true}
@@ -116,13 +119,13 @@ export function FileSearch({
           </div>
         </div>
       ) : found ? (
-        <div id="found" role="listbox" aria-label={t("文件")} className="found scroll">
+        <div id={hits} role="listbox" aria-label={t("文件")} className="found scroll">
           {found.map((path, i) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the field has the keys
             // biome-ignore lint/a11y/useFocusableInteractive: the field keeps the focus
             <div
               key={path}
-              id={`found${i}`}
+              id={`${hits}${i}`}
               role="option"
               className="hit"
               aria-selected={i === at}

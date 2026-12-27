@@ -9,14 +9,15 @@ import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
 import { busy, paneOf, placeIn, readAgain, readChanges, toggleWide } from "../state/view.ts";
-import { Files, Read } from "./files.tsx";
+import { Read } from "./file.tsx";
+import { Files } from "./files.tsx";
 import { usePlace } from "./kept.ts";
 import { OnView, useOnView } from "./on-view.ts";
 import { Openers } from "./openers.tsx";
 import { PaneIcon } from "./pane-icons.tsx";
 import { Start } from "./start.tsx";
 import { domIdOf, Strip, sheetIdOf } from "./strip.tsx";
-import { idOf, type Tab, tabOf } from "./tabs.ts";
+import { frontTab, idOf, type Tab, tabOf } from "./tabs.ts";
 import { Terminal } from "./terminal.tsx";
 import { Web } from "./web.tsx";
 
@@ -55,7 +56,9 @@ function Shows({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; 
     case "crew":
       return <Crew task={task} picked={state.worker} place={placeIn(task, tab)} />;
     case "file":
-      return <Read task={task} path={tab.path} finds={on && state.within === placeIn(task, tab) ? state.wanted : null} />;
+      return (
+        <Read task={task} path={tab.path} finds={on && state.within === placeIn(task, tab) ? state.wanted : null} tree={state.beside} />
+      );
   }
 }
 
@@ -141,12 +144,22 @@ export function SidePane({ state, task }: { state: State; task: Task }): ReactNo
           <PaneIcon name={wide ? "narrow" : "wide"} />
         </button>
       </div>
-      {!used.length && <Start key={task.id} task={task} seek={state.seek} />}
-      {row
-        .filter((tab) => drawn.includes(idOf(tab)))
-        .map((tab) => (
-          <Sheet key={`${task.id} ${idOf(tab)}`} tab={tab} on={idOf(tab) === used[0]} state={state} task={task} />
-        ))}
+      {used.length ? (
+        <div className="sheets">
+          {row
+            .filter((tab) => drawn.includes(idOf(tab)))
+            .map((tab) => (
+              <Sheet key={`${task.id} ${idOf(tab)}`} tab={tab} on={idOf(tab) === used[0]} state={state} task={task} />
+            ))}
+          {frontTab(pane)?.kind === "file" && state.beside && (
+            <div className="files-aside">
+              <Files task={task} seek={false} aside />
+            </div>
+          )}
+        </div>
+      ) : (
+        <Start key={task.id} task={task} seek={state.seek} />
+      )}
     </aside>
   );
 }

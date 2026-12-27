@@ -245,6 +245,17 @@ export function openFile(path: string): void {
   putTab(task, { kind: "file", path });
 }
 
+/** So wide, in px, the pane has room for the tree beside a file; as in css/files.css. */
+const ROOM = 640;
+
+/** The tree beside a file: shown or not. Without the room for it the pane takes more. */
+export function toggleTree(): void {
+  const pane = document.querySelector<HTMLElement>(".review");
+  const fits = (pane?.offsetWidth ?? 0) >= ROOM;
+  set({ beside: fits ? !state.beside : true });
+  if (!fits && !inView()?.pane?.wide) toggleWide();
+}
+
 /** Show where a file is among the others. */
 export function showInTree(path: string): void {
   const task = inView();

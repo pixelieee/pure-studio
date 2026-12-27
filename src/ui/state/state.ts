@@ -151,6 +151,8 @@ export interface State {
   tasks: Task[];
   /** By project, what is open beside the page of a new task: the next task that begins there takes it over. */
   desks: Task[];
+  /** The tree of the files stands beside one that is read, where there is room. */
+  beside: boolean;
   /** The task in front, or null for the new-task page. */
   open: string | null;
   /** The worker of that task whose conversation is shown in its place; "" for none. */
@@ -231,6 +233,7 @@ export let state: State = {
   boot: null,
   tasks: [],
   desks: [],
+  beside: true,
   open: null,
   worker: "",
   opening: "",
