@@ -89,12 +89,16 @@ const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)(.*)$/;
 const HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*$/;
 const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-const cells = (row: string) =>
+const split = (row: string) =>
   row
     .trim()
     .replace(/^\||\|$/g, "")
-    .split(/(?<!\\)\|/)
-    .map((c) => inline(c.trim().replace(/\\\|/g, "|")));
+    .split(/(?<!\\)\|/);
+const cells = (row: string) => split(row).map((c) => inline(c.trim().replace(/\\\|/g, "|")));
+/** Whether a table begins with this line, by the dashes of the next one. */
+const isTable = (line: string, next = "") => line.includes("|") && DASHES.test(next);
+/** One right below a text has to have as many dashes as names: there they may be a line of their own. */
+const cutsIn = (line: string, next = "") => isTable(line, next) && split(line).length === split(next).length;
 
 /** Text to blocks. An unclosed code fence runs to the end, as it does while a reply streams in. */
 export function blocks(text: string, depth = 0): Block[] {
@@ -142,7 +146,7 @@ export function blocks(text: string, depth = 0): Block[] {
         while (i < lines.length && !lines[i]!.trim() && ITEM.test(lines[i + 1] ?? "")) i++;
       }
       out.push({ kind: "list", ordered, start: ordered ? Number.parseInt(item[2]!, 10) : 1, items });
-    } else if (line.includes("|") && DASHES.test(lines[i + 1] ?? "") && lines[i + 1]!.includes("-")) {
+    } else if (isTable(line, lines[i + 1])) {
       const head = cells(line);
       const rows: Inline[][][] = [];
       for (i += 2; i < lines.length && lines[i]!.includes("|"); i++) rows.push(cells(lines[i]!));
@@ -156,6 +160,7 @@ export function blocks(text: string, depth = 0): Block[] {
         !FENCE.test(lines[i]!) &&
         !HEAD.test(lines[i]!) &&
         !ITEM.test(lines[i]!) &&
+        !cutsIn(lines[i]!, lines[i + 1]) &&
         !/^ {0,3}>/.test(lines[i]!);
         i++
       )

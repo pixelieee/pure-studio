@@ -18,6 +18,21 @@ test("blocks: headings, lists in lists, code, quotes, tables", () => {
   assert.equal(b[6].rows[0][1][0].kind, "code");
 });
 
+test("a table may stand right below a text", () => {
+  const b = blocks("**Tabs**\n| tab | page |\n|---|---|\n| 4 | a |\n| 6 | b |\n\nmore");
+  assert.deepEqual(
+    b.map((x) => x.kind),
+    ["p", "table", "p"],
+  );
+  assert.equal(b[0].parts[0].kind, "strong");
+  assert.equal(b[1].rows.length, 2);
+  assert.deepEqual(
+    blocks("one\na | b\n---\nc").map((x) => x.kind),
+    ["p"],
+    "a line of dashes makes no table of a text with a stroke in it",
+  );
+});
+
 test("an unclosed fence is code to the end, as while streaming", () => {
   const b = blocks("a\n```js\nlet x");
   assert.deepEqual([b[1].kind, b[1].text], ["code", "let x"]);
