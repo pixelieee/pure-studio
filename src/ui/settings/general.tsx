@@ -1,8 +1,9 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
 import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
+import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
-import { codeFonts } from "../parts/code-font.ts";
+import { codeFonts, familyOf } from "../parts/code-font.ts";
 import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
@@ -33,6 +34,12 @@ const PROPOSALS: [Proposal, Word][] = [
   ["tidy", "改动提交后归档"],
   ["long", "对话变长时新开任务"],
 ];
+
+/** Has what tells one font for code from another: signs that look alike, arrows, and Chinese beside Latin. */
+const SAMPLE = `// 0O 1lI 你好
+const total = items
+  .filter((i) => i.price >= 10 && i.id !== null)
+  .reduce((sum, i) => sum + i.price, 0);`;
 
 /** What the web pages have kept, and a way to be rid of it. */
 function PageData(): ReactNode {
@@ -98,7 +105,11 @@ export function General({ state }: { state: State }): ReactNode {
           value={codeFonts().includes(codeFont) ? codeFont : ""}
           options={[["", "Geist Mono"], ...codeFonts().map((f): [string, string] => [f, f])]}
           pick={(v) => save({ codeFont: v })}
+          drawn={familyOf}
         />
+        <div className="sample" role="img" aria-label={t("代码示例")}>
+          <Code text={SAMPLE} lang="ts" />
+        </div>
       </Group>
       <Group title={t("消息")}>
         <Choice name={t("发送用")} value={enter} options={ENTER} pick={(v) => save({ enter: v })} />

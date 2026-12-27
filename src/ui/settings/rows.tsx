@@ -1,5 +1,5 @@
 // What the pages of the settings are made of: groups of rows, a choice, a switch.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
@@ -50,6 +50,7 @@ export function Choice<V extends string | number>({
   options,
   pick,
   fixed = false,
+  drawn,
 }: {
   name: string;
   note?: string;
@@ -58,6 +59,8 @@ export function Choice<V extends string | number>({
   pick: (v: V) => void;
   /** Somebody else decides: it is only said. */
   fixed?: boolean;
+  /** How the name of an option is drawn in the menu, where that shows what it is. */
+  drawn?: (v: V) => CSSProperties;
 }): ReactNode {
   if (fixed)
     return (
@@ -66,7 +69,7 @@ export function Choice<V extends string | number>({
         <span className="hint">{options.find(([v]) => v === value)?.[1]}</span>
       </div>
     );
-  if (options.length <= SIDE_BY_SIDE)
+  if (options.length <= SIDE_BY_SIDE && !drawn)
     return (
       <div className="setting">
         <Name note={note}>{name}</Name>
@@ -81,7 +84,7 @@ export function Choice<V extends string | number>({
           options.map(([v, label]) => (
             <Entry
               key={v}
-              name={label}
+              name={drawn ? <span style={drawn(v)}>{label}</span> : label}
               on={v === value}
               pick={() => {
                 close();

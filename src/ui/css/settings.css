@@ -244,3 +244,18 @@
 .setting > .mark {
   margin-right: 12px;
 }
+/* What the chosen font looks like, right under its choice. */
+.sample {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--hov);
+}
+.sample + .setting {
+  border-top: 1px solid var(--soft);
+}
+/* So that the card ends below the sample's margin, not at its edge. */
+.card:has(> .sample) {
+  display: flow-root;
+}

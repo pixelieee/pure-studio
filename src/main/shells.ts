@@ -13,13 +13,38 @@ export interface ShellKind {
   args: string[];
 }
 
-/** The shells there are, the preferred one first: the newer PowerShell on Windows, the user's own elsewhere. */
-export function shellsOf(platform: string, env: Env, exists: (file: string) => boolean = fs.existsSync): ShellKind[] {
-  if (env.PURE_STUDIO_SHELL) return [{ id: "test", name: "test", file: env.PURE_STUDIO_SHELL, args: [] }];
-  if (platform !== "win32") {
-    const file = env.SHELL || "/bin/sh";
-    return [{ id: file, name: path.posix.basename(file), file, args: ["-l"] }];
+/** What a system other than Windows says a user can have for a shell. */
+const LISTED = "/etc/shells";
+/** Of those the ones people type in. A system lists more that are there for its scripts. */
+const TYPED_IN = ["zsh", "bash", "fish", "nu", "pwsh"];
+
+const listed = (): string => {
+  try {
+    return fs.readFileSync(LISTED, "utf8");
+  } catch {
+    return ""; // not every system has the list
   }
+};
+
+/** The user's own shell first, then one of each other kind. */
+function elsewhere(own: string, list: string, exists: (file: string) => boolean): ShellKind[] {
+  const named = new Map([[path.posix.basename(own), own]]);
+  for (const file of list.split("\n").map((l) => l.trim())) {
+    const name = path.posix.basename(file);
+    if (file.startsWith("/") && TYPED_IN.includes(name) && !named.has(name) && exists(file)) named.set(name, file);
+  }
+  return [...named].map(([name, file]) => ({ id: file, name, file, args: ["-l"] }));
+}
+
+/** The shells there are, the preferred one first: the newer PowerShell on Windows, the user's own elsewhere. */
+export function shellsOf(
+  platform: string,
+  env: Env,
+  exists: (file: string) => boolean = fs.existsSync,
+  list: () => string = listed,
+): ShellKind[] {
+  if (env.PURE_STUDIO_SHELL) return [{ id: "test", name: "test", file: env.PURE_STUDIO_SHELL, args: [] }];
+  if (platform !== "win32") return elsewhere(env.SHELL || "/bin/sh", list(), exists);
   // Windows does not care how the name of a variable is written.
   const get = (name: string) => Object.entries(env).find(([k]) => k.toLowerCase() === name)?.[1] ?? "";
   const system = path.win32.join(get("systemroot") || "C:\\Windows", "System32");

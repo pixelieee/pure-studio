@@ -71,6 +71,8 @@ test("code and a terminal that is open already take the font that is picked, one
   await app.run("[...document.querySelectorAll('.menu:popover-open .entry')].at(-1)?.click()");
   await app.until("a font", () => app.settings().codeFont);
   const { codeFont } = app.settings();
+  // The sample under the choice is drawn with it at once.
+  await app.is("getComputedStyle(document.querySelector('.sample pre')).fontFamily.replaceAll('\"', '').split(',')[0]", codeFont);
   await app.key("Escape");
   await toggle();
   await typesIn(".shell");

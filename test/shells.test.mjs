@@ -14,8 +14,30 @@ test("the shell: the newer PowerShell where there is one, the user's own elsewhe
     ["C:\\Windows\\pwsh.exe", `${system}\\WindowsPowerShell\\v1.0\\powershell.exe`, "D:\\Git\\bin\\bash.exe", `${system}\\cmd.exe`],
   );
   assert.equal(shellsOf("win32", { Path }, (f) => f === "C:\\Tools\\7\\pwsh.exe")[0].file, "C:\\Tools\\7\\pwsh.exe");
-  assert.deepEqual(shellsOf("darwin", { SHELL: "/bin/zsh" }), [{ id: "/bin/zsh", name: "zsh", file: "/bin/zsh", args: ["-l"] }]);
-  assert.equal(shellsOf("linux", {})[0].file, "/bin/sh");
+  assert.equal(
+    shellsOf(
+      "linux",
+      {},
+      () => true,
+      () => "",
+    )[0].file,
+    "/bin/sh",
+  );
+});
+
+test("on a Mac the user's own shell comes first, then one of each other kind that is there", () => {
+  const list = "# the shells\n\n/bin/bash\n/bin/csh\n/bin/dash\n/bin/zsh\n/opt/homebrew/bin/bash\n/opt/homebrew/bin/fish\n/opt/gone/nu\n";
+  const shells = shellsOf(
+    "darwin",
+    { SHELL: "/bin/zsh" },
+    (file) => !file.includes("gone"),
+    () => list,
+  );
+  assert.deepEqual(shells[0], { id: "/bin/zsh", name: "zsh", file: "/bin/zsh", args: ["-l"] });
+  assert.deepEqual(
+    shells.slice(1).map((s) => s.file),
+    ["/bin/bash", "/opt/homebrew/bin/fish"],
+  );
 });
 
 test("a shell gets the user's environment without what is only for the app", () => {

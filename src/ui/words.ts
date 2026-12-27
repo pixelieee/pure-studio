@@ -522,6 +522,7 @@ const EN = {
   正在提交: "Committing",
   "越高想得越久，用量也越多": "Higher thinks longer and uses more",
   更多模型: "More models",
+  代码示例: "Sample of code",
   今天: "Today",
   审查: "Review",
   "让另一个 agent 检查这些改动，它只读文件": "Another agent checks these changes; it only reads files",

@@ -36,6 +36,11 @@ export function codeFonts(): string[] {
   return found;
 }
 
+/** To draw a text with one of the fonts; "" is the app's own. */
+export const familyOf = (name: string): { fontFamily: string } => ({
+  fontFamily: `${JSON.stringify(name || "Geist Mono")}, var(--mono)`,
+});
+
 /** Draw code with this font from now on; "" is the app's own. What the font lacks comes from the usual ones. */
 export function drawCodeWith(name: string): void {
   const root = document.documentElement;
