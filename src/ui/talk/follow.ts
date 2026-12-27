@@ -1,5 +1,5 @@
 // Where the reader is in a conversation: it stays at the end while the conversation grows, until they scroll away.
-import { type RefObject, useCallback, useEffect, useMemo, useRef } from "react";
+import { createContext, type RefObject, useCallback, useEffect, useMemo, useRef } from "react";
 
 /** Nearer to the end than this counts as being there. */
 const NEAR = 60;
@@ -8,6 +8,9 @@ const PACE = 90;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** For what the reader unfolds in a conversation: to be told as soon as it has its new height. */
+export const Unfolded = createContext<() => void>(() => {});
+
 export interface Follow {
   /** The reader is at the end, or on the way there. */
   pinned: () => boolean;
@@ -15,6 +18,8 @@ export interface Follow {
   toEnd: (move: boolean) => void;
   /** Leaves the end, for a move that somebody else makes. */
   leave: () => void;
+  /** The reader made something larger or smaller: their place is kept, and is the end only if it still is. How far that is away. */
+  unfolded: () => number;
   /** The box was scrolled; how far its end is away. Only a way back up leaves the end: what is said may have grown since. */
   scrolled: () => number;
 }
@@ -100,6 +105,12 @@ export function useFollow(box: RefObject<HTMLDivElement | null>): Follow {
       leave: () => {
         halt();
         pinned.current = false;
+      },
+      unfolded: () => {
+        halt();
+        const far = left();
+        pinned.current = far < NEAR;
+        return far;
       },
       scrolled: () => {
         const b = box.current;

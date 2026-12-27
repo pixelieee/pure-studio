@@ -7,7 +7,7 @@ import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { spotted } from "../state/search.ts";
 import { Wanted } from "./fold.tsx";
-import { useFollow } from "./follow.ts";
+import { Unfolded, useFollow } from "./follow.ts";
 import { HintLine } from "./hint.tsx";
 import { Look } from "./look.tsx";
 import { Now } from "./now.tsx";
@@ -98,6 +98,7 @@ export const Talk = memo(function Talk({
     },
     [follow],
   );
+  const unfolded = useCallback(() => setAway(follow.unfolded() > AWAY), [follow]);
   // Stay at the end while the reader is there; leave them alone when they scrolled up. Who says something wants to see it.
   const said = all.filter((turn) => turn.user).length + queued.length + asides.length;
   const before = useRef<number>(undefined);
@@ -131,13 +132,15 @@ export const Talk = memo(function Talk({
         }}
       >
         <div className="column" ref={column}>
-          <Wanted value={words}>
-            {all.map((turn, i) => (
-              <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
-                <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
-              </div>
-            ))}
-          </Wanted>
+          <Unfolded value={unfolded}>
+            <Wanted value={words}>
+              {all.map((turn, i) => (
+                <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
+                  <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
+                </div>
+              ))}
+            </Wanted>
+          </Unfolded>
           {!items.length &&
             queued.map((q, i) => (
               <p key={i} className="mine">

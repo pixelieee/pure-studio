@@ -1,9 +1,10 @@
 // The answer the agent gives at once to a message sent while it works. It is set apart from the words of the task.
-import { type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import type { Aside } from "./asides.ts";
 import { Wanted } from "./fold.tsx";
+import { Unfolded } from "./follow.ts";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
 
@@ -35,6 +36,13 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const words = useContext(Wanted);
+  const unfolded = useContext(Unfolded);
+  const was = useRef(open);
+  // Before anything else goes by the new height: the end of the conversation is not to be followed away from here.
+  useLayoutEffect(() => {
+    if (was.current !== open) unfolded();
+    was.current = open;
+  }, [open, unfolded]);
   if (told)
     return (
       <div className="mine told">
