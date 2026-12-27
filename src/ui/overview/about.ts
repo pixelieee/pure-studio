@@ -15,18 +15,21 @@ export interface About {
 
 const NOTHING: About = { branch: "", files: [], servers: [] };
 
-/** The last answers, by project. */
+/** The last answers, by project, and whether it is pure. */
 const known = new Map<string, About>();
 
-export function useAbout({ id, project, live }: Task): About {
-  const [about, setAbout] = useState(known.get(project) ?? NOTHING);
+export function useAbout({ id, project, live, guest }: Task): About {
+  // What the agent of another maker reads and is connected to is not known here.
+  const others = !!guest;
+  const place = others ? `others in ${project}` : project;
+  const [about, setAbout] = useState(known.get(place) ?? NOTHING);
   useEffect(() => {
     let current = true;
     // Its own process knows what it is connected to. One that rests is not started for this.
     const agent = (type: string): Promise<unknown> => (live ? ask(id, { type }) : askAgent({ type }));
     const tell = (part: Partial<About>) => {
-      const now = { ...(known.get(project) ?? NOTHING), ...part };
-      known.set(project, now);
+      const now = { ...(known.get(place) ?? NOTHING), ...part };
+      known.set(place, now);
       if (current) setAbout(now);
     };
     // Each on its own: an older agent refuses what it does not know, and a folder may have no repository.
@@ -34,17 +37,19 @@ export function useAbout({ id, project, live }: Task): About {
       ({ branch }) => tell({ branch }),
       () => tell({ branch: "" }),
     );
-    agent("instructions").then(
-      (a) => tell({ files: (a as Instructions).files.map((f) => f.path) }),
-      () => tell({ files: [] }),
-    );
-    agent("mcp").then(
-      (a) => tell({ servers: theirs((a as { servers: Server[] }).servers) }),
-      () => tell({ servers: [] }),
-    );
+    if (!others) {
+      agent("instructions").then(
+        (a) => tell({ files: (a as Instructions).files.map((f) => f.path) }),
+        () => tell({ files: [] }),
+      );
+      agent("mcp").then(
+        (a) => tell({ servers: theirs((a as { servers: Server[] }).servers) }),
+        () => tell({ servers: [] }),
+      );
+    }
     return () => {
       current = false;
     };
-  }, [id, project, live]);
+  }, [id, project, place, live, others]);
   return about;
 }

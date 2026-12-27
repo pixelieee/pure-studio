@@ -1,16 +1,17 @@
 // A task that went wrong: what happened in a plain sentence, the original words for who wants them, and what can be done.
 import type { ReactNode } from "react";
+import { troubleIn } from "../../shared/guests.ts";
 import { Models } from "../compose/model-menu.tsx";
 import { useWords } from "../context.ts";
 import { Broken } from "../parts/broken.tsx";
 import { Menu } from "../parts/menu.tsx";
 import { again, canGoOn, goOn } from "../state/messages.ts";
-import { compact, loadModels } from "../state/settings.ts";
+import { compact, loadModels, modelsAt } from "../state/settings.ts";
 import { front, type State, type Task, useStore } from "../state/state.ts";
 import { newTask } from "../state/tasks.ts";
 import { openSettings } from "../state/view.ts";
 import type { Word } from "../words.ts";
-import { causeOf, type Remedy, remediesFor } from "./failures.ts";
+import { causeOf, type Remedy, remediesFor, toldPlainly } from "./failures.ts";
 import { type Item, unsent } from "./thread.ts";
 
 type Note = Extract<Item, { kind: "note" }>;
@@ -29,8 +30,22 @@ const headOf = ({ note, detail }: Note): Word => {
 
 /** `note` is a failure of the model service or of the agent's process. */
 export function Failure({ note }: { note: Note }): ReactNode {
-  const { t } = useWords();
-  const cause = note.note === "failed" ? causeOf(note.detail) : null;
+  const { t, lang } = useWords();
+  const guest = front(useStore())?.guest;
+  if (troubleIn(note.detail))
+    return (
+      <Broken says={toldPlainly(note.detail, t)} detail="" covered={false}>
+        <Remedies note={note} />
+      </Broken>
+    );
+  if (guest && note.note === "ended")
+    return (
+      <Broken says={lang === "zh" ? `${guest.name} 意外退出` : `${guest.name} ended unexpectedly`} detail={note.detail} covered>
+        <Remedies note={note} />
+      </Broken>
+    );
+  // What pure tells of a service, another agent may mean otherwise: its words stand as they are.
+  const cause = note.note === "failed" && !guest ? causeOf(note.detail) : null;
   const folder = note.detail.startsWith(NO_FOLDER) && note.detail.slice(NO_FOLDER.length);
   // What a process leaves behind is for who mends it; the words of a service say what to do.
   const covered = !folder && !!note.detail && (!!cause || ofProcess(note));
@@ -59,23 +74,41 @@ function Remedies({ note }: { note: Note }): ReactNode {
   const { t } = useWords();
   const state = useStore();
   const task = front(state);
-  if (task && ofProcess(note) && unsent(task.thread, note))
+  if (task && (ofProcess(note) || task.guest) && unsent(task.thread, note))
     return (
       <div className="remedies">
         <button type="button" disabled={!!task.packing} onClick={() => again(task, note)}>
           {t("重试")}
         </button>
+        <Help detail={note.detail} />
       </div>
     );
   if (!task || task.thread.items.at(-1) !== note || !(canGoOn(task) || task.packing)) return null;
   const cause = note.note === "failed" ? causeOf(note.detail) : null;
-  const all = ofProcess(note) ? (["go-on"] as const) : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
+  const all = ofProcess(note)
+    ? (["go-on"] as const)
+    : task.guest
+      ? (["go-on", ...(task.state?.guest?.models ? ["model" as const] : [])] as const)
+      : remediesFor(cause, { mended: !!task.mended, packs: state.packs });
   return (
     <div className="remedies">
       {all.map((r) => (
         <Offer key={r} remedy={r} task={task} state={state} />
       ))}
+      <Help detail={note.detail} />
     </div>
+  );
+}
+
+/** What an agent of another maker lacks is seen to in the settings: its sign-in, or the program itself. */
+function Help({ detail }: { detail: string }): ReactNode {
+  const { t } = useWords();
+  const what = troubleIn(detail)?.what;
+  if (what !== "signIn" && what !== "missing") return null;
+  return (
+    <button type="button" onClick={() => openSettings("agents", "其他 agent")}>
+      {t(what === "signIn" ? "登录" : "设置")}
+    </button>
   );
 }
 
@@ -99,7 +132,7 @@ function Offer({ remedy, task, state }: { remedy: Remedy; task: Task; state: Sta
       return (
         task.state && (
           <Menu label={t("换用其他模型")} text={t("换用其他模型")} disabled={!!task.packing} onOpen={() => void loadModels()}>
-            {(close) => <Models agent={task.state!} models={state.models} close={close} />}
+            {(close) => <Models agent={task.state!} models={modelsAt(state)} close={close} />}
           </Menu>
         )
       );

@@ -22,9 +22,12 @@ export function ModeMenu({
   pick,
   className = "",
   icon = false,
+  only,
 }: {
   now: Mode;
   scope: Word;
+  /** Those that another agent has; without it all of them. */
+  only?: readonly Mode[] | undefined;
   pick: (mode: Mode) => void;
   className?: string;
   icon?: boolean;
@@ -42,12 +45,12 @@ export function ModeMenu({
         {...(icon ? { icon: sign } : {})}
       >
         {(close) =>
-          MODES.map(([mode, title, note, sign]) => (
+          MODES.filter(([mode]) => !only || only.includes(mode)).map(([mode, title, note, sign]) => (
             <Entry
               key={mode}
               name={t(title)}
               icon={sign}
-              tip={t(note)}
+              tip={t(only && mode === "auto" ? "不再询问" : note)}
               on={mode === now}
               pick={() => {
                 close();
@@ -63,14 +66,21 @@ export function ModeMenu({
   );
 }
 
-export const ModePicker = ({ agent }: { agent: AgentState }): ReactNode => (
-  <ModeMenu
-    icon
-    now={agent.mode}
-    scope="它会直接运行命令，不再询问你。只对这个任务生效；改受保护的文件时仍会问。"
-    pick={(mode) => void configure({ mode })}
-  />
-);
+/** One without modes has nothing to choose, and what it does unasked is not known here. */
+export const ModePicker = ({ agent: { mode, guest } }: { agent: AgentState }): ReactNode =>
+  guest?.modes.length === 0 ? null : (
+    <ModeMenu
+      icon
+      now={mode}
+      only={guest?.modes}
+      scope={
+        guest
+          ? "它会直接改文件、运行命令，不再询问你。只对这个任务生效。"
+          : "它会直接运行命令，不再询问你。只对这个任务生效；改受保护的文件时仍会问。"
+      }
+      pick={(mode) => void configure({ mode })}
+    />
+  );
 
 /** Stands in the message box while the work may be shared among agents; a click ends that. It is turned on in the menu of the plus. */
 export function SwarmOn({ running }: { running: boolean }): ReactNode {

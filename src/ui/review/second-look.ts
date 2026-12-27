@@ -30,7 +30,8 @@ export async function lookOver({ files, of }: Pane): Promise<void> {
   change(task.id, (t) => ({ ...t, look: { id, of: nameOf(files), went: "reading" } }));
   try {
     await window.studio.start(id, task.project, true);
-    const has = task.state ?? state.fresh;
+    // Only pure can be held to reading: for the task of another agent it does so with its own model.
+    const has = (!task.guest && task.state) || state.fresh;
     if (has?.provider && has.model) await window.studio.ask(id, { type: "set", model: `${has.provider}/${has.model}`, effort: has.effort });
     const content = questionOf(files, of === "task" ? askedOf(task) : [], langOf(state.boot));
     if (looks.has(id)) window.studio.send(id, { type: "prompt", content });

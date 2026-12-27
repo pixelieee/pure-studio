@@ -1,5 +1,7 @@
 // The agents of other makers: which there are on this computer, how they stand, and their own sign-in.
 import type { OtherAgent, Standing } from "../../shared/guests.ts";
+import { retry } from "./chosen.ts";
+import { outdated } from "./processes.ts";
 import { reason, set, state } from "./state.ts";
 
 export interface Other extends OtherAgent {
@@ -51,6 +53,13 @@ export async function signIn(id: string): Promise<void> {
   if (stopped) return;
   await stands(id);
   change(id, ({ signing: _, ...o }) => ({ ...o, ...(trouble && !o.standing?.signedIn && { trouble }) }));
+  if (state.others?.find((o) => o.id === id)?.standing?.signedIn) begun(id);
+}
+
+/** Its processes from before the sign-in may not know of it: those that could not begin start again. */
+function begun(id: string): void {
+  retry(id);
+  for (const t of state.tasks) if (t.guest?.id === id && t.live && !t.state?.session) outdated.add(t.id);
 }
 
 export function stopSignIn(id: string): void {

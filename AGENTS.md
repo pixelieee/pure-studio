@@ -8,6 +8,11 @@ Rules for anyone changing this repository: coding agents and people.
 - If the interface needs something the protocol lacks, add it to `pure --rpc` first. Do not work around it here:
   no reading of the agent's session files, no copy of its logic, no import of its packages.
 - One `pure --rpc` process per open session. A crash in one session must not touch another.
+- Agents of other makers run as their own, unmodified programs that the user installed, over the Agent Client Protocol
+  (`src/main/acp`, one record per maker in `src/main/makers`). Nothing of them is bundled. The window does not know
+  which one it is, only what it can do; pure stays the default.
+- They sign in themselves. Never ask for, read, store, log or pass on their tokens, keys or credential files. Their
+  status comes from their own command or protocol answer, and of that only the version and a yes or no is kept.
 
 ## Interface
 

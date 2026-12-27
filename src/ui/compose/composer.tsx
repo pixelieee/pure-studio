@@ -3,13 +3,15 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { dropPicture, interrupt, submit, type } from "../state/messages.ts";
-import { front, type State } from "../state/state.ts";
+import { modelsAt } from "../state/settings.ts";
+import { agentAt, front, type State } from "../state/state.ts";
 import { seekTaken } from "../state/view.ts";
+import { toldPlainly } from "../talk/failures.ts";
 import { Quotes } from "../talk/quote.tsx";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { Adds, addFiles } from "./adds.tsx";
 import { commandsFor } from "./commands.ts";
-import { ModelPicker } from "./model-menu.tsx";
+import { GuestPicker, ModelPicker } from "./model-menu.tsx";
 import { useOffers } from "./offers.tsx";
 import { ModePicker, SwarmOn } from "./pickers.tsx";
 import { Usage } from "./usage.tsx";
@@ -20,7 +22,10 @@ export function Composer({ state }: { state: State }): ReactNode {
   const box = useRef<HTMLTextAreaElement>(null);
   const task = front(state);
   const draft = task ? task.draft : state.draft;
-  const agent = task ? task.state : state.fresh;
+  const agent = agentAt(state);
+  const guest = task ? task.guest : state.chosen;
+  const models = modelsAt(state);
+  const trouble = toldPlainly(state.trouble, t, guest?.name);
   const running = !!task?.thread.running;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another task came to the front
   useEffect(() => {
@@ -84,15 +89,26 @@ export function Composer({ state }: { state: State }): ReactNode {
       {offers.list}
       {voice.bar}
       <div className="bar" hidden={!!voice.bar}>
-        <Adds box={box} project={place.project} task={task} agent={agent ?? null} look={offers.look} />
-        {agent && <ModelPicker agent={agent} models={state.models} next={task?.next} />}
-        {state.trouble && (
-          <span className="trouble cut" role="alert" title={state.trouble}>
-            {state.trouble}
+        <Adds box={box} project={place.project} task={task} agent={agent} guest={!!guest} look={offers.look} />
+        {guest ? (
+          <GuestPicker
+            name={guest.name}
+            agent={agent}
+            models={models}
+            next={task?.next}
+            fresh={!task}
+            starting={!task && !agent && !state.chosen?.trouble}
+          />
+        ) : (
+          agent && <ModelPicker agent={agent} models={models} next={task?.next} fresh={!task} />
+        )}
+        {trouble && (
+          <span className="trouble cut" role="alert" title={trouble}>
+            {trouble}
           </span>
         )}
         <span className="fill" />
-        {task && <Usage key={task.id} task={task} packs={state.packs} />}
+        {task && <Usage key={task.id} task={task} packs={state.packs && !guest} />}
         {agent?.swarm && <SwarmOn running={running} />}
         {agent && <ModePicker agent={agent} />}
         {voice.button}

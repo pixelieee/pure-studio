@@ -11,6 +11,7 @@ import { loadMemory } from "../state/memory.ts";
 import { aim, loadConfig, setBrowse, setDefaultMode } from "../state/settings.ts";
 import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
+import { toldPlainly } from "../talk/failures.ts";
 import type { Word } from "../words.ts";
 import { Agents } from "./agents.tsx";
 import { Archived } from "./archived.tsx";
@@ -140,7 +141,7 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
       </div>
       {state.trouble && (
         <p className="trouble" role="alert">
-          {state.trouble}
+          {toldPlainly(state.trouble, t)}
         </p>
       )}
       {page === "general" && <General state={state} />}

@@ -101,7 +101,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
   const { data, error, busy, send } = useAgent<{ agents: SubAgent[]; problems?: string[] }>({ type: "agents" }, project);
   const [writing, setWriting] = useState<string | null>(null);
   const [going, setGoing] = useState<SubAgent | null>(null);
-  useEffect(() => void loadModels(), []);
+  useEffect(() => void loadModels(true), []);
   const { provider, model, effort, "swarm.workers": workers } = config;
   const models = state.models ?? [];
   const main = { model: provider.value && model.value ? `${provider.value}/${model.value}` : "", effort: effort.value };

@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { AgentState, Effort, ModelEntry } from "../../shared/protocol.ts";
 import { useWords } from "../context.ts";
+import { Spinner } from "../parts/icons.tsx";
 import { Entry, Menu, More } from "../parts/menu.tsx";
 import { configure, loadModels, usageOf } from "../state/settings.ts";
 import { type Task, usePart } from "../state/state.ts";
@@ -10,6 +11,7 @@ import { openSettings } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { firstOf, keyOf, nameOf, readable } from "./model-names.ts";
 import { short } from "./tokens.ts";
+import { Who } from "./who.tsx";
 
 export const EFFORTS: Record<Effort, Word> = { minimal: "最少", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" };
 /** With more models than this, a field to search them. */
@@ -126,10 +128,27 @@ function Used({ close }: { close: () => void }): ReactNode {
   );
 }
 
-function Choices({ agent, models, close }: { agent: AgentState; models: ModelEntry[] | null; close: () => void }): ReactNode {
+/** `children`: what else there is, below the models. */
+function Choices({
+  agent,
+  models,
+  close,
+  children,
+}: {
+  agent: AgentState;
+  models: ModelEntry[] | null;
+  close: () => void;
+  children?: ReactNode;
+}): ReactNode {
   const { t } = useWords();
   const used = usePart((s) => s.boot?.settings.models) ?? [];
-  if (!models) return <p className="hint">{t("正在读取模型列表")}</p>;
+  if (!models)
+    return (
+      <>
+        <p className="hint">{t("正在读取模型列表")}</p>
+        {children}
+      </>
+    );
   const now = `${agent.provider}/${agent.model}`;
   const first = firstOf(models, now, used);
   const levelOf = (m: ModelEntry) => {
@@ -146,26 +165,80 @@ function Choices({ agent, models, close }: { agent: AgentState; models: ModelEnt
       {first.map((m) => (
         <Model key={keyOf(m)} model={m} on={keyOf(m) === now} effort={levelOf(m)} pick={(effort) => pick(m, effort)} />
       ))}
-      <hr />
+      {(first.length < models.length || children) && <hr />}
       {first.length < models.length && (
         <More label={t("更多模型")} name={t("更多模型")} wide>
           <ModelList models={models} now={models.find((m) => keyOf(m) === now)} pick={(m) => pick(m)} />
         </More>
       )}
-      <Used close={close} />
+      {children}
     </>
   );
 }
 
-/** `next`: what was chosen while the turn runs, for the one after it. */
+/**
+ * For the agent of another maker: its name, and its model where it lets one be chosen. `fresh`: the task has not begun, so
+ * that another agent can still do it.
+ */
+export function GuestPicker({
+  name,
+  agent,
+  models,
+  next,
+  fresh,
+  starting,
+}: {
+  name: string;
+  /** Null while it starts, or when it can't. */
+  agent: AgentState | null;
+  models: ModelEntry[] | null;
+  next: Task["next"];
+  fresh: boolean;
+  /** It has not said yet what can be chosen. */
+  starting: boolean;
+}): ReactNode {
+  const { t } = useWords();
+  const chooses = !!agent?.guest?.models;
+  // "<name>/<model>": the model's own name may have a "/" too.
+  const id = next?.model ? next.model.slice(name.length + 1) : agent?.model;
+  const effort = next?.effort ?? agent?.effort;
+  const known = models?.find((m) => m.id === id);
+  const called = known ? nameOf(known) : (id === agent?.model && agent?.guest?.modelName) || (id && readable(id));
+  const text = (
+    <>
+      <span>{name}</span>
+      {starting && <Spinner label={t("正在启动")} />}
+      {id && <span className="level cut">{[called, effort && t(EFFORTS[effort])].filter(Boolean).join(" ")}</span>}
+      {next && <span className="level">{t("下一轮生效")}</span>}
+    </>
+  );
+  if (!chooses && !fresh) return <span className="gives doer">{text}</span>;
+  return (
+    <Menu label={`${name} ${t("模型")}`} text={text} className="gives" onOpen={() => chooses && void loadModels()}>
+      {(close) => {
+        const who = fresh && <Who close={close} />;
+        if (!agent || !chooses) return who;
+        return (
+          <Choices agent={{ ...agent, model: id ?? null, ...(effort && { effort }) }} models={models} close={close}>
+            {who}
+          </Choices>
+        );
+      }}
+    </Menu>
+  );
+}
+
+/** `next`: what was chosen while the turn runs, for the one after it. `fresh`: the task has not begun. */
 export function ModelPicker({
   agent: now,
   models,
   next,
+  fresh,
 }: {
   agent: AgentState;
   models: ModelEntry[] | null;
   next: Task["next"];
+  fresh: boolean;
 }): ReactNode {
   const { t } = useWords();
   const slash = next?.model?.indexOf("/") ?? -1;
@@ -187,7 +260,12 @@ export function ModelPicker({
       className="gives"
       onOpen={() => void loadModels()}
     >
-      {(close) => <Choices agent={agent} models={models} close={close} />}
+      {(close) => (
+        <Choices agent={agent} models={models} close={close}>
+          {fresh && <Who close={close} />}
+          <Used close={close} />
+        </Choices>
+      )}
     </Menu>
   );
 }

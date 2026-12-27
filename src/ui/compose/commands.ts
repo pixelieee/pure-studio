@@ -1,7 +1,7 @@
 // What "/" at the start of a message offers: things that the window or the agent can do for this task, or for the next
 // one. A pure that can't do one of them does not offer it.
 import { configure, placeOf } from "../state/settings.ts";
-import { front, restful, type State } from "../state/state.ts";
+import { agentAt, front, restful, type State } from "../state/state.ts";
 import { archive, newTask, startNaming } from "../state/tasks.ts";
 import { review } from "../state/view.ts";
 import type { T } from "../words.ts";
@@ -24,11 +24,12 @@ export interface CommandGroup {
 
 export function commandsFor(state: State, t: T): CommandGroup[] {
   const task = front(state);
-  const agent = task ? task.state : state.fresh;
+  const agent = agentAt(state);
   const session = task?.state?.session;
   const all: (Command | false | "" | null | undefined)[] = [
-    !!task?.thread.items.length && { id: "btw", name: t("顺便提问"), note: t("不计入对话") },
+    !!task?.thread.items.length && !task.guest && { id: "btw", name: t("顺便提问"), note: t("不计入对话") },
     agent &&
+      (!agent.guest || (agent.guest.modes.includes("ask") && agent.guest.modes.includes("plan"))) &&
       (agent.mode === "plan"
         ? { id: "ask", name: t("手动批准"), note: t("改文件、运行命令前都会询问"), run: () => void configure({ mode: "ask" }) }
         : { id: "plan", name: t("计划模式"), note: t("只读文件、给出方案，不做改动"), run: () => void configure({ mode: "plan" }) }),

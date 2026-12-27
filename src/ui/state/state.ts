@@ -16,6 +16,7 @@ import type { Hint } from "../talk/hints.ts";
 import type { Quote } from "../talk/quotes.ts";
 import { EMPTY, type Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
+import type { Chosen } from "./chosen.ts";
 import type { Other } from "./guests.ts";
 import { follow as followed, type Trail } from "./trail.ts";
 
@@ -28,6 +29,8 @@ declare global {
 export interface Task {
   id: string;
   project: string;
+  /** The agent of another maker does it; absent for pure. */
+  guest?: { id: string; name: string } | undefined;
   /** The first message, until the session has a name. */
   title: string;
   thread: Thread;
@@ -152,10 +155,14 @@ export interface State {
   pictures: string[];
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
+  /** The agent of another maker that is to do it instead; null for pure. */
+  chosen: Chosen | null;
   /** Whether a first process has answered, or cannot. */
   asked: boolean;
   /** Every model that can be chosen; null until a menu asked for them. */
   models: ModelEntry[] | null;
+  /** Those of the agent of another maker, `of` its process. */
+  theirs: { of: string; models: ModelEntry[] } | null;
   /** The model services, for the settings page; null until it asked for them. */
   providers: ProviderEntry[] | null;
   /** The agents of other makers; null until somebody asked for them. */
@@ -212,8 +219,10 @@ export let state: State = {
   pictures: [],
   draft: "",
   fresh: null,
+  chosen: null,
   asked: false,
   models: null,
+  theirs: null,
   providers: null,
   others: null,
   config: undefined,
@@ -291,7 +300,10 @@ export const change = (id: string, f: (t: Task) => Task) => {
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
 
 /** Nothing can be asked before there is a service to ask. One that was chosen and is not there now is no first run. */
-export const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider && !s.fresh.problem;
+export const needsKey = (s: State): boolean => !s.chosen && !!s.fresh && !s.fresh.provider && !s.fresh.problem;
+
+/** How the agent stands that the message box writes to: the one of the task in front, or of the next one. */
+export const agentAt = (s: State): AgentState | null => (s.open ? (front(s)?.state ?? null) : s.chosen ? s.chosen.state : s.fresh);
 
 /** What the pane is beside: the task in front, or on the page of a new task the desk of its project. */
 export function atHand(s: State): Task | undefined {

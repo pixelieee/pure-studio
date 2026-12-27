@@ -1,5 +1,6 @@
 // What went wrong with a task, told from the words of the model service, and what the user can do about it. Pure.
 // Only what the words say: a failure that is not known here keeps its own text.
+import { type Trouble, troubleIn } from "../../shared/guests.ts";
 import type { ProviderCheck } from "../../shared/protocol.ts";
 import type { T, Word } from "../words.ts";
 
@@ -66,6 +67,21 @@ export const failureIn = (message: string, t: T): string => {
   const cause = causeOf(message);
   return cause ? t(cause.says) : message;
 };
+
+const TROUBLES: Record<Trouble, Word> = {
+  signIn: "还没有登录",
+  reopen: "它不能接着以前的对话",
+  gone: "它那里已经没有这个对话",
+  missing: "没有找到这个程序",
+};
+
+/** What the agent of another maker lacks, in our words, or the message as it is. `beside`: the name that stands there already. */
+export function toldPlainly(message: string, t: T, beside = ""): string {
+  const trouble = troubleIn(message);
+  if (!trouble) return message;
+  const says = t(TROUBLES[trouble.what]);
+  return trouble.name === beside ? says : `${trouble.name}: ${says}`;
+}
 
 /** What came of asking a service, in a few words; the ones that are no failure are not here. */
 export const CHECKS: Partial<Record<ProviderCheck["result"], { says: Word; field?: "key" | "baseURL" }>> = {

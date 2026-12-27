@@ -4,8 +4,9 @@ import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
 import type { UsageReport } from "../../shared/usage.ts";
 import { plainName } from "../parts/exact.ts";
+import { chosenId } from "./chosen.ts";
 import { ask, askAgent, atHand, awake, measure, renew, renewAll, sized, spare, stateOf, warm } from "./processes.ts";
-import { change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
+import { agentAt, change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
 /** Draw everything one size larger or smaller. */
 export function resize(by: 1 | -1): void {
@@ -60,18 +61,20 @@ export function save(patch: Partial<Settings>): void {
 /** Change how the task in front works, or the next one when none is. */
 export async function configure(patch: { model?: string; effort?: Effort; mode?: Mode; swarm?: boolean }): Promise<void> {
   const task = front(state);
-  const id = task?.id ?? spare?.id;
+  const { chosen } = state;
+  const id = task?.id ?? (chosen ? chosenId() : spare?.id);
   if (!id) return;
   set({ trouble: "" });
   const { model, effort } = patch;
-  const before = task?.state ?? state.fresh;
+  const before = agentAt(state);
   if (task?.thread.running && (model || effort))
     return change(id, (t) => ({ ...t, next: { ...(model ? {} : t.next), ...(model && { model }), ...(effort && { effort }) } }));
   try {
     if (task) await awake(task);
     const next = await ask(id, { type: "set", ...patch });
     if (taskOf(id)) change(id, (t) => ({ ...t, state: sized(t.state, next), mended: t.mended || !!patch.model }));
-    else set({ fresh: next });
+    else if (!next.guest) set({ fresh: next });
+    else if (chosenId() === id && state.chosen) set({ chosen: { ...state.chosen, state: next } });
     if (model || effort) remember(next, before);
     if (next.contextWindow === null) void measure(id);
   } catch (e) {
@@ -82,7 +85,7 @@ export async function configure(patch: { model?: string; effort?: Effort; mode?:
 /** The model that was chosen, and how hard it thinks, and the one `before` it: the menu has both at hand from now on. */
 function remember(...chosen: (AgentState | null | undefined)[]): void {
   const now = chosen.flatMap((a) =>
-    a?.provider && a.model ? [{ model: `${a.provider}/${a.model}`, ...(a.effort && { effort: a.effort }) }] : [],
+    a?.provider && a.model && !a.guest ? [{ model: `${a.provider}/${a.model}`, ...(a.effort && { effort: a.effort }) }] : [],
   );
   const all = new Map<string, Settings["models"][number]>();
   for (const m of [...now, ...(state.boot?.settings.models ?? [])]) if (!all.has(m.model)) all.set(m.model, m);
@@ -103,14 +106,17 @@ export async function turnOver(id: string): Promise<void> {
   change(id, ({ next: _, ...t }) => (now ? { ...t, state: sized(t.state, now), mended: t.mended || !!next.model } : t));
 }
 
-export async function loadModels(): Promise<void> {
-  const task = front(state);
-  const id = task?.id ?? spare?.id;
+/** `own`: those of pure, whoever does the task in front. */
+export async function loadModels(own = false): Promise<void> {
+  const [task, chosen] = own ? [front(state)?.guest ? undefined : front(state), null] : [front(state), state.chosen];
+  const id = task?.id ?? (chosen ? chosenId() : spare?.id);
   if (!id) return;
   try {
     if (task) await awake(task);
     const { models } = await window.studio.ask(id, { type: "models" });
-    if (Array.isArray(models)) set({ models: models as ModelEntry[] });
+    if (!Array.isArray(models)) return;
+    if (task?.guest || (!task && chosen)) set({ theirs: { of: id, models } });
+    else set({ models: models as ModelEntry[] });
   } catch (e) {
     set({ trouble: reason(e) });
   }
@@ -119,10 +125,18 @@ export async function loadModels(): Promise<void> {
 /** What the message box writes to: a task, or a project for the next one. */
 export const placeOf = (s: State): string => s.open ?? s.project ?? "";
 
+/** The models that the task in front can go on with, or the next one can begin with; null while they are not known. */
+export function modelsAt(s: State): ModelEntry[] | null {
+  const task = front(s);
+  if (!(task ? task.guest : s.chosen)) return s.models;
+  return s.theirs && s.theirs.of === (task?.id ?? chosenId()) ? s.theirs.models : null;
+}
+
 /** Read the skills of the process that the message box writes to. A pure that has no such request has none. */
 export async function loadSkills(): Promise<void> {
   const of = placeOf(state);
   const task = front(state);
+  if (task ? task.guest : state.chosen) return set({ skills: { of, list: [] } });
   const id = task?.id ?? spare?.id;
   if (!id) return;
   try {

@@ -62,7 +62,7 @@ export function Fresh({ state }: { state: State }): ReactNode {
     >
       <h1 className="unseen">{t("接下来做什么")}</h1>
       <Sea />
-      {state.fresh?.problem ? (
+      {!state.chosen && state.fresh?.problem ? (
         <NoService why={state.fresh.problem} />
       ) : (
         <div className="ideas" inert={!!state.draft.trim() || state.pictures.length > 0}>

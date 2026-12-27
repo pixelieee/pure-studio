@@ -204,7 +204,8 @@ export function archive(session: string, title: string): void {
   // Its last list may be older than its last message.
   const listed = state.saved[task.project]?.find((s) => s.id === session);
   const updated = usedAt(task.thread, listed) ?? Date.now();
-  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated };
+  const agent = task.guest && { agent: task.guest.id };
+  const meta = { id: session, cwd: task.project, title, model: `${task.state?.provider}/${task.state?.model}`, updated, ...agent };
   const others = (state.saved[task.project] ?? []).filter((s) => s.id !== session);
   set({ tasks: state.tasks.filter((t) => t !== task), saved: { ...state.saved, [task.project]: [meta, ...others] } });
   if (state.open === task.id) newTask(task.project);
@@ -269,13 +270,13 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
   // A long one takes a moment: show at once that it comes.
   set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLEARED });
   try {
-    await window.studio.start(id, project);
+    await window.studio.start(id, project, false, meta.agent);
     const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
       events: AgentEvent[];
       state: AgentState;
     };
-    // It goes on with the model it had, where that still works.
-    const same = meta.model === `${opened.provider}/${opened.model}`;
+    // It goes on with the model it had, where that still works. The agent of another maker sees to that itself.
+    const same = !!meta.agent || meta.model === `${opened.provider}/${opened.model}`;
     const s = same ? opened : await ask(id, { type: "set", model: meta.model }).catch(() => opened);
     const lines = events.map((event): AgentLine => ({ kind: "event", agent: "agent", time: 0, event }));
     const thread = { ...apply(EMPTY, lines), running: false };
@@ -288,6 +289,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
         {
           id,
           project,
+          guest: opened.guest && { id: opened.guest.id, name: opened.guest.name },
           title: meta.title,
           thread,
           swarm: ALONE,

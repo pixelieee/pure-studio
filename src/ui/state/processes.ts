@@ -1,6 +1,7 @@
 // The processes of the agent: one for each task in use, one kept ready for the next, and rest for those not in front. Also what they answer when asked: their state, their numbers, the saved conversations.
 import type { AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { plainName } from "../parts/exact.ts";
+import { follow } from "./chosen.ts";
 import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 
 /**
@@ -9,7 +10,7 @@ import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from 
  */
 export let spare: Ready | null = null;
 
-interface Ready {
+export interface Ready {
   id: string;
   project: string;
   /** Throws when it could not be started. */
@@ -23,6 +24,7 @@ let count = 0;
 export const nextId = (): string => `t${++count}`;
 
 export async function warm(project: string): Promise<void> {
+  follow();
   if (spare?.project === project) return;
   const old = spare;
   const id = nextId();
@@ -62,20 +64,27 @@ async function probe(id: string): Promise<void> {
 /** Sessions of tasks that this window had open and put away. */
 export const closedHere = new Set<string>();
 
-/** An agent from before `sessions` answers with an error; the sidebar then shows this window's tasks only. */
-export async function list(id: string, project: string, elsewhere = false): Promise<void> {
+/** What pure has saved in a project; null when it can't say, as one from before `sessions`, or the agent of another maker. */
+async function own(id: string, project: string, elsewhere: boolean): Promise<SessionMeta[] | null> {
   try {
     const { sessions, cwd } = await window.studio.ask(id, { type: "sessions", ...(elsewhere && { cwd: project }) });
     // Without `cwd` in its answer it can only list its own project.
-    if (!Array.isArray(sessions) || (!cwd && elsewhere)) return;
-    const now = (sessions as SessionMeta[]).map((s) => ({ ...s, title: plainName(s.title) }));
-    // A list may be from before this window closed a task: without it, or with an earlier name.
-    const closed = (state.saved[project] ?? []).filter(
-      (s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id && n.updated > s.updated),
-    );
-    const others = now.filter((n) => !closed.some((s) => s.id === n.id));
-    set({ saved: { ...state.saved, [project]: [...closed, ...others].sort((a, b) => b.updated - a.updated) } });
-  } catch {}
+    return Array.isArray(sessions) && (cwd || !elsewhere) ? sessions : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read the saved conversations of a project. When nobody can say, the sidebar shows this window's tasks only. */
+export async function list(id: string, project: string, elsewhere = false): Promise<void> {
+  const [mine, theirs] = await Promise.all([own(id, project, elsewhere), window.studio.guestTasks(project).catch(() => [])]);
+  if (!mine && !theirs.length) return;
+  const before = state.saved[project] ?? [];
+  const now = [...(mine ?? before.filter((s) => !s.agent)), ...theirs].map((s) => ({ ...s, title: plainName(s.title) }));
+  // A list may be from before this window closed a task: without it, or with an earlier name.
+  const closed = before.filter((s) => closedHere.has(s.id) && !now.some((n) => n.id === s.id && n.updated > s.updated));
+  const others = now.filter((n) => !closed.some((s) => s.id === n.id));
+  set({ saved: { ...state.saved, [project]: [...closed, ...others].sort((a, b) => b.updated - a.updated) } });
 }
 
 /** Tasks at rest whose process stays, besides the one in front; each takes about 90 MB. */
@@ -95,7 +104,10 @@ const waking = new Map<string, Promise<void>>();
 
 /** End the processes of tasks that rest and are saved, but for the last few. */
 export function settle(): void {
-  const idle = recent.map(taskOf).filter((t) => t?.live && t.id !== state.open && restful(t)) as Task[];
+  // One that can't open a conversation again keeps its process.
+  const idle = recent
+    .map(taskOf)
+    .filter((t) => t?.live && t.id !== state.open && restful(t) && t.state?.guest?.reopens !== false) as Task[];
   idle.slice(KEPT).forEach(rest);
 }
 
@@ -107,7 +119,8 @@ export function rest({ id }: Task): void {
 /** Something was changed that a process reads when it starts: each task takes it in with its next message. */
 export function renew(): void {
   for (const t of state.tasks)
-    if (t.live && restful(t)) rest(t);
+    if (t.guest) continue;
+    else if (t.live && restful(t)) rest(t);
     else if (t.live) outdated.add(t.id);
 }
 
@@ -180,11 +193,11 @@ export function awake(task: Task): Promise<void> {
   else if (task.live) return Promise.resolve();
   const revive = async () => {
     await resting.get(task.id);
-    await window.studio.start(task.id, task.project);
+    await window.studio.start(task.id, task.project, false, task.guest?.id);
     const s = task.state;
     // It never had a process.
     if (!s) {
-      const fresh = await beginning(task.id);
+      const fresh = await (task.guest ? stateOf(task.id) : beginning(task.id));
       change(task.id, (t) => ({ ...t, state: fresh }));
     }
     // One that died before it took in the first message has saved nothing: the task begins again.
@@ -194,7 +207,9 @@ export function awake(task: Task): Promise<void> {
       // Without a service it takes the one that is chosen now.
       const chosen = s.provider && s.model ? { model: `${s.provider}/${s.model}`, effort: s.effort } : null;
       const swarm = s.swarm ? { swarm: true } : {}; // opening a conversation turned it off
-      const now = await ask(task.id, { type: "set", ...chosen, mode: s.mode, ...swarm });
+      // A mode of its own that the window has no word for can't be set again: it begins with asking.
+      const mode = s.guest && !s.guest.modes.includes(s.mode) ? {} : { mode: s.mode };
+      const now = await ask(task.id, { type: "set", ...chosen, ...mode, ...swarm });
       if (!saved || !chosen) change(task.id, (t) => ({ ...t, state: sized(t.state, now) }));
     }
     change(task.id, (t) => ({ ...t, live: true }));

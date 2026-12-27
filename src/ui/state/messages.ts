@@ -8,9 +8,10 @@ import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
 import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
+import { takeChosen } from "./chosen.ts";
 import { mark, marked } from "./marks.ts";
 import { awake, bringUp, nameless, sized, stateOf, take } from "./processes.ts";
-import { atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+import { agentAt, atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { addProject } from "./tasks.ts";
 import { makeWay, uncover } from "./view.ts";
 
@@ -77,7 +78,7 @@ async function deliver(
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
   const now = front(state);
-  if (now && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
+  if (now && !now.guest && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
   const words = (now ? now.draft : state.draft).trim();
   const quotes = now?.quotes ?? [];
   const text = withQuotes(quotes, words);
@@ -109,15 +110,18 @@ export async function begin(
   const desk = atHand(state);
   if (desk) stopLook(desk); // the task is about to change what is being read
   // The task is there at once, also when its process still has to start.
-  const { id, started, first } = take();
+  const { chosen } = state;
+  const { id, started, first } = takeChosen() ?? take();
   mark({ id, project }, first);
   nameless.set(id, 2);
-  const { fresh } = state;
+  const fresh = agentAt({ ...state, open: null });
+  const guest = chosen && { guest: { id: chosen.id, name: chosen.name } };
   const title = wordsOf(text).replace(/\s+/g, " ").trim().slice(0, 80) || "…";
-  const task: Task = { ...(desk ?? blank("", project)), ...left, look: undefined, id, title, state: fresh, live: true };
+  const task: Task = { ...(desk ?? blank("", project)), ...left, ...guest, look: undefined, id, title, state: fresh, live: true };
   if (desk?.pane?.row.some((tab) => tab.kind === "changes")) task.sees = "begun";
   set({
     ...taken,
+    chosen: null,
     desks: state.desks.filter((d) => d.project !== project),
     tasks: [...state.tasks, { ...task, thread: sent(EMPTY, text, pictures) }],
   });
@@ -143,7 +147,9 @@ export async function begin(
  */
 export async function say(task: Task, text: string, pictures: readonly string[], without: Partial<Task> = {}): Promise<void> {
   set({ trouble: "" });
-  if (task.thread.running && !silent && state.boot?.settings.meanwhile !== "queue") return interject(task, text, pictures, without);
+  // The agent of another maker has no such way: what is said meanwhile waits its turn.
+  const waits = !!task.guest || silent || state.boot?.settings.meanwhile === "queue";
+  if (task.thread.running && !waits) return interject(task, text, pictures, without);
   if (!task.thread.running) mark(task);
   change(task.id, (t) => ({ ...t, ...without, thread: sent(t.thread, text, pictures) }));
   const failed = (why: string) => change(task.id, (t) => ({ ...t, thread: ended(t.thread, why, "unstarted") }));

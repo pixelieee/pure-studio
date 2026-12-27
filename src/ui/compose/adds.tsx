@@ -8,7 +8,7 @@ import { keysOf } from "../keys.ts";
 import { Entry, Menu, More } from "../parts/menu.tsx";
 import { addPictures } from "../state/messages.ts";
 import { configure } from "../state/settings.ts";
-import type { Task } from "../state/state.ts";
+import { agentAt, now, type Task } from "../state/state.ts";
 import { openSettings } from "../state/view.ts";
 import { isPicture } from "../talk/pictures.ts";
 import type { Word } from "../words.ts";
@@ -32,8 +32,10 @@ function say(box: HTMLTextAreaElement, words: string): void {
 /** Pictures go along with the message, and other files and folders are named in it: the agent has its own way to read them. */
 export async function addFiles(box: HTMLTextAreaElement, project: string, files: Iterable<File>): Promise<void> {
   const all = [...files];
-  void addPictures(all);
-  const others = all.filter((f) => !isPicture(f));
+  // An agent that takes no pictures is told where they are, as of any other file.
+  const sees = agentAt(now())?.guest?.pictures !== false;
+  if (sees) void addPictures(all);
+  const others = all.filter((f) => !(sees && isPicture(f)));
   const paths = await Promise.all(others.map((f) => window.studio.pathOf(project, f)));
   const named = paths.filter(Boolean); // a pasted one has no path
   if (named.length) say(box, named.map(mention).join(" "));
@@ -47,12 +49,15 @@ export function Adds({
   project,
   task,
   agent,
+  guest,
   look,
 }: {
   box: RefObject<HTMLTextAreaElement | null>;
   project: string;
   task: Task | undefined;
   agent: AgentState | null;
+  /** It is the agent of another maker: what is set up for pure is not there for it. */
+  guest: boolean;
   /** The list over the box is to look at what stands at the caret now. */
   look: () => void;
 }): ReactNode {
@@ -76,7 +81,7 @@ export function Adds({
   const beginWith = (name: string) => write(box.current!, 0, /^\/\S*\s?/.exec(box.current!.value)?.[0].length ?? 0, `/skill:${name} `);
   return (
     <>
-      <Menu label={t("添加")} icon="plus" bare className="adds" onOpen={extensions.look}>
+      <Menu label={t("添加")} icon="plus" bare className="adds" onOpen={() => guest || extensions.look()}>
         {(close) => {
           const then = (act: () => void) => () => {
             close();
@@ -85,7 +90,7 @@ export function Adds({
           return (
             <>
               <Entry
-                name={t("图片或文件")}
+                name={t(agent?.guest?.pictures === false ? "文件" : "图片或文件")}
                 icon="clip"
                 also={keysOf("图片或文件")}
                 pick={then(() => document.getElementById(CHOOSER)?.click())}
@@ -98,7 +103,7 @@ export function Adds({
               />
               <Entry name={t("提及文件")} icon="at" also="@" off={homeless} pick={then(nameFile)} />
               <Entry name={t("命令")} icon="slash" also="/" pick={then(command)} />
-              <hr />
+              {!guest && <hr />}
               {agent?.swarm !== undefined && (
                 <Entry
                   name={t("Swarm")}
@@ -109,12 +114,14 @@ export function Adds({
                   pick={then(() => void configure({ swarm: !agent.swarm }))}
                 />
               )}
-              <Extended
-                all={extensions.now}
-                busy={running}
-                skill={(name) => then(() => beginWith(name))()}
-                settings={(page) => then(() => openSettings(page))()}
-              />
+              {!guest && (
+                <Extended
+                  all={extensions.now}
+                  busy={running}
+                  skill={(name) => then(() => beginWith(name))()}
+                  settings={(page) => then(() => openSettings(page))()}
+                />
+              )}
             </>
           );
         }}

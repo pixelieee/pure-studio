@@ -3,8 +3,9 @@
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
 **Status: early.** It runs tasks and swarms in several projects at once, asks before commands and edits, shows, comments,
-undoes and commits the changes, and manages models, agents and extensions. There is no release yet: the installer is built
-from this repository (below).
+undoes and commits the changes, and manages models, agents and extensions. A task can also be given to opencode,
+Antigravity or Codex, where they are installed. There is no release yet: the installer is built from this repository
+(below).
 
 ## Run it
 
@@ -51,6 +52,7 @@ The workflow `package` builds all of them on demand and keeps them with its run.
 | Part | Lives in | Job |
 |---|---|---|
 | Agent, tools, sessions, models | `pure-agent` | Does the work |
+| Agents of other makers | their own programs, as the user installed them | Do the work of the tasks they are given |
 | Windows, conversation, review, settings | this repository | Shows the work and asks the user |
 
 The app is Electron with a React interface. It starts one `pure --rpc` process per open session and talks to it
@@ -58,16 +60,16 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
+| `src/main` | The window, one agent process per open task, the agents of other makers (`makers`) and the protocol they speak (`acp`), a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface, a folder per part of the window (below) |
-| `test` | Tests; `fake-pure.mjs` stands in for the agent |
+| `test` | Tests; `fake-pure.mjs` stands in for the agent, `fake-acp.mjs` for one of another maker |
 
 Inside `src/ui`:
 
 | Folder | Holds |
 |---|---|
-| `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news`; `memory` beside them |
+| `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news`; `memory` beside them; the agents of other makers in `guests`, the one chosen for the next task in `chosen` |
 | `talk` | The conversation. `thread.ts` builds it from the agent's lines |
 | `compose` | The message box: files, commands, model, mode, context |
 | `side`, `pane` | The sidebar; the pane on the right with files, terminals and web pages |
@@ -107,9 +109,30 @@ agent (`src/main/browser/taken-out.ts`) and covered in every picture (`secrets.t
 model by what a page shows. It does not keep it from the site, which has it then and may send it anywhere or show it in
 ways that nobody can tell, nor from commands that an agent runs on this computer with the rights of the user.
 
+### Agents of other makers
+
+opencode, Antigravity and Codex run as their makers' own, unmodified programs that the user has installed; nothing of
+them comes with the app. They speak the [Agent Client Protocol](https://agentclientprotocol.com), version 1. `src/main/acp`
+presents one of them by the same lines as pure, so that the window does not know which it is: only what it can do
+(`Guest` in `src/shared/protocol.ts`), and what it can't do is not offered. A maker is one record in
+`src/main/makers/records.ts`: the program, how it says its version and whether somebody is signed in, its own sign-in,
+and what its modes mean here.
+
+- The app never asks for, reads, stores or passes on a token, a key or a file with one. The sign-in is the maker's
+  program's: it opens the user's browser and keeps what comes of it. The app sees a yes or a no.
+- Variables of the environment whose names tell of a key, a token or an address of a service do not reach it.
+- Every conversation begins in the mode that asks. A question is answered with an option that the agent offered: once in
+  the first place, everything else in the second. A question that is not understood is shown as it is.
+- opencode runs commands and edits files without asking unless it is told otherwise. Its process gets a setting that
+  makes it ask, on top of the user's own. What is set up inside an agent, such as its MCP servers, follows its own rules.
+- Codex needs the adapter [codex-acp](https://github.com/agentclientprotocol/codex-acp) besides.
+- They are lent none of the app's own tools, neither the browser nor the programs, and so no saved login either.
+- The app remembers which conversations it had with whom, in `guests.json` of its data folder: their names, not their
+  words. These stay with the agent, which is asked for them when one is opened again.
+
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 
-You bring your own API key. There is no account and no sign-in.
+pure works with your own API key. The app itself has no account and no sign-in.
 
 ## Order of work
 
