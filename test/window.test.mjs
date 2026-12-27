@@ -9,7 +9,7 @@ test("the page has no Node and no way out", async () => {
   assert.deepEqual(await app.run("[typeof require, typeof process, Object.keys(window.studio).sort().join()]"), [
     "undefined",
     "undefined",
-    "aboutCommit,actPage,adoptTask,ask,boot,bringSignIns,changes,clearPages,closeShell,commit,drawnShell,dropProject,dropSignIns,findFiles,goPage,keepAwake,keepKeys,lastPages,list,localServers,mark,notify,onCalled,onNews,onPage,onShell,openOutside,openShell,pathOf,pickFolder,pickProject,picturePage,placePage,read,readSignIns,reveal,revealOwn,save,send,signInSources,sizeShell,start,stillPage,stop,takeBack,undo,writeShell",
+    "aboutCommit,actPage,adoptTask,ask,boot,branches,bringSignIns,changes,clearPages,closeShell,commit,drawnShell,dropProject,dropSignIns,findFiles,goPage,keepAwake,keepKeys,lastPages,list,localServers,mark,notify,onCalled,onNews,onPage,onShell,openOutside,openShell,pathOf,pickFolder,pickProject,picturePage,placePage,read,readSignIns,reveal,revealOwn,save,send,signInSources,sizeShell,start,stillPage,stop,switchBranch,takeBack,undo,writeShell",
   ]);
   assert.match(await app.run("window.studio.start('x', 'C:/').catch(e => e.message)"), /not one of your projects/);
   assert.match(await app.run("window.studio.list('C:/', '').catch(e => e.message)"), /not one of your projects/);

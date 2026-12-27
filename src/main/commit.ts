@@ -5,14 +5,14 @@ import { changesOf, listed, names, picked, type Snapshots } from "./changes.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 
 /** Git waits for nobody here, and says what went wrong in the words that `reasonOf` knows. */
-const ALONE = { GIT_TERMINAL_PROMPT: "0", LANGUAGE: "en" };
+export const ALONE = { GIT_TERMINAL_PROMPT: "0", LANGUAGE: "en" };
 /** Of a hook that talks a lot, the end tells what went wrong. */
 const MAX_WORDS = 4000;
 
 const pathsOf = (files: readonly FileChange[]): string[] => files.flatMap((f) => (f.from === undefined ? [f.path] : [f.from, f.path]));
 
 /** Where a commit goes: the branch, or the commit itself when no branch is checked out. */
-async function placeOf(git: Git): Promise<Pick<AboutCommit, "branch" | "loose">> {
+export async function placeOf(git: Git): Promise<Pick<AboutCommit, "branch" | "loose">> {
   const branch = (await git(["symbolic-ref", "--short", "-q", "HEAD"], { okay: 1 })).trim();
   return branch ? { branch } : { branch: (await git(["rev-parse", "--short", "HEAD"])).trim(), loose: true };
 }

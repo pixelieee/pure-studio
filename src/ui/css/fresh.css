@@ -48,19 +48,18 @@
   min-width: 0;
 }
 /* The branch, as quiet as a value. A long one gives way first, down to what can still be known. */
-.branch {
+.where .branch {
   flex: 0 99 auto;
   min-width: 0;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
   color: var(--ink3);
   transition: opacity var(--open) var(--ease);
 }
-.branch:has(.middle) {
-  min-width: 128px;
+.where .branch:hover,
+.where .branch:has(+ :popover-open) {
+  color: var(--ink);
+}
+.where .branch:has(.middle) {
+  min-width: 140px;
 }
 @starting-style {
   .branch {

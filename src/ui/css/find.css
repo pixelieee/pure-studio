@@ -183,6 +183,9 @@ input.name:focus {
   flex: 1;
   min-width: 0;
 }
+.entry .says > .cut {
+  display: block;
+}
 .entry small {
   overflow: hidden;
   text-overflow: ellipsis;

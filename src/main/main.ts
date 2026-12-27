@@ -22,6 +22,7 @@ import { isLocal, isWeb } from "../shared/address.ts";
 import type { Boot, PageAct, PagePlace, Shown } from "../shared/bridge.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
+import { branchesOf, switchBranch } from "./branches.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { cookiesIn } from "./cookie-file.ts";
@@ -307,6 +308,8 @@ handle("aboutCommit", (dir, files, since) => {
   if (!Array.isArray(files)) throw new Error("expected files");
   return aboutCommit(project(dir), snapshots, files.map(text), snapshot(since));
 });
+handle("branches", (dir) => branchesOf(project(dir)));
+handle("switchBranch", (dir, name, make) => switchBranch(project(dir), text(name), make === true));
 // Not in turn: hooks may run for minutes, and a task elsewhere is not to wait for them.
 handle("commit", (dir, files, words, since) => {
   const message = text(words).trim();

@@ -120,6 +120,17 @@ export type Undone =
   | { kind: "blocked"; path: string }
   | { kind: "failed"; why: string; copies?: string };
 
+/** Where a repository stands, as in `AboutCommit`, and where else it can go. `elsewhere`: another folder works on this one. */
+export interface Branches extends Pick<AboutCommit, "branch" | "loose"> {
+  names: { name: string; elsewhere?: string }[];
+}
+
+/**
+ * What came of going to another branch. `name`: no branch can be called so; `taken`: there is one already;
+ * `unsaved`: changes that are not committed would be lost; `failed`: why, in git's words.
+ */
+export type Switched = { kind: "done" | "name" | "taken" | "unsaved" } | { kind: "failed"; why: string };
+
 /** What the user should know before a commit. */
 export interface AboutCommit {
   /** The branch it goes to; with `loose` there is none, and this is the commit it follows. */
@@ -266,6 +277,10 @@ export interface Bridge {
   takeBack(project: string, back: string): Promise<Undone>;
   /** What to know before a commit of these files, of the changes since a mark or since the last commit. */
   aboutCommit(project: string, files: string[], since?: string): Promise<AboutCommit>;
+  /** The local branches of a project: where it is, then the one worked on last. Rejects where there is no repository. */
+  branches(project: string): Promise<Branches>;
+  /** Go to a branch, with `make` to a new one that begins here. */
+  switchBranch(project: string, name: string, make: boolean): Promise<Switched>;
   /** Commit exactly the changes that were shown. The repository's hooks run, which may take its time. */
   commit(project: string, shown: Shown[], message: string, since?: string): Promise<Committed>;
   /** What is in a folder of a project, by its path there; "" is the project itself. Git's ignored files are left out. */
