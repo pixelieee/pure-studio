@@ -149,6 +149,34 @@ test("the keys of the window work in a page, and all others are the page's", asy
   await app.until("its process to end", async () => !(await app.pages()).length);
 });
 
+test("a page stays in its place when the window gets wider and narrower", async () => {
+  await app.key("t", 2);
+  await go(at("/place"));
+  await inSight("/place");
+  const free = () =>
+    app.run(
+      "(() => { const r = document.querySelector('.webpage.framed').getBoundingClientRect(); return [r.x, r.width].map(Math.round).join(); })()",
+    );
+  const window = "require('electron').BrowserWindow.getAllWindows()[0]";
+  const lies = () =>
+    app.main(
+      `(() => { const b = ${window}.contentView.children.find((v) => v.webContents?.getURL().endsWith("/place")).getBounds(); return [b.x, b.width].join(); })()`,
+    );
+  // Drawn by the user, the pane keeps its width, and only moves.
+  await app.run("document.querySelector('[aria-label=\"右侧栏的宽度\"]').focus()");
+  await app.key("ArrowLeft");
+  await app.until("the width to be kept", () => app.settings().pane > 0);
+  for (const by of [160, -160]) {
+    const was = await free();
+    await app.main(`(() => { const w = ${window}; const b = w.getBounds(); w.setBounds({ ...b, width: b.width + ${by} }); })()`);
+    await app.until("the other width", async () => (await free()) !== was);
+    await app.until("the page in its place", async () => (await lies()) === (await free()));
+  }
+  await app.key("w", 2);
+  await app.gone(".tab");
+  await app.until("its process to end", async () => !(await app.pages()).length);
+});
+
 test("a page that is not seen for a while ends, and comes back as it was left", async () => {
   await app.key("t", 2);
   await go(at("/long"));

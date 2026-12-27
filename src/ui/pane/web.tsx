@@ -227,14 +227,16 @@ function usePlace(box: RefObject<HTMLDivElement | null>, id: string, shown: bool
       const { x, y, width, height } = here.getBoundingClientRect();
       await window.studio.placePage(id, { x, y, width, height });
     };
-    // Its size changes with everything that moves it, as it stands at the right end of the window.
-    const sizes = new ResizeObserver(() => void put());
+    // It stands at the right end of the window: what moves it changes its size, or that of the window.
+    const again = () => void put();
+    const sizes = new ResizeObserver(again);
     // While the pane still comes in, its place is not where it will be.
     const moves = here.closest(".slide")?.getAnimations() ?? [];
     void Promise.allSettled(moves.map((m) => m.finished)).then(() => {
       if (left) return;
       void look();
       sizes.observe(here);
+      window.addEventListener("resize", again);
     });
     const look = async () => {
       const at = here.getBoundingClientRect();
@@ -264,6 +266,7 @@ function usePlace(box: RefObject<HTMLDivElement | null>, id: string, shown: bool
       gone.disconnect();
       covered.current = false;
       sizes.disconnect();
+      window.removeEventListener("resize", again);
       document.removeEventListener("toggle", look, true);
       setStill("");
       hide();
