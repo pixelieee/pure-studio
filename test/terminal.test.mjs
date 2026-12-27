@@ -58,6 +58,41 @@ test("a terminal runs in the project, keeps its keys, and stays while another ta
   await typesIn("#message");
 });
 
+test("what is typed goes to the message, not to a terminal that only came along; opened or clicked, that has the keyboard", async () => {
+  // It would take the keyboard in the same moment in which it is put on the page.
+  const typed = async (text, all) => {
+    await app.see(".shell .xterm");
+    await app.call("Input.insertText", { text });
+    await app.is("document.querySelector('#message').value", all);
+  };
+  await app.click("nav .makes");
+  await app.see(".where");
+  await toggle();
+  await typesIn(".shell");
+  await app.type("which one");
+  await app.key("Enter");
+  await app.see(".mine", "which one");
+  await typed("for the agent", "for the agent");
+
+  await app.click("nav .row", "wait");
+  await app.gone(".shell");
+  await app.click("nav .row", "which one");
+  await typed(", too", "for the agent, too");
+  await app.key(",", 2);
+  await app.gone(".shell");
+  await app.key("Escape");
+  await typed("!", "for the agent, too!");
+
+  // It is in front already, and a click on its tab still is meant for it.
+  await app.click(".tab.is-terminal [role=tab]");
+  await typesIn(".shell");
+  await app.click(".send");
+  await app.see(".mine", "for the agent, too!");
+  await typed("next", "next");
+  await app.click("nav .row", "wait");
+  await app.gone(".shell");
+});
+
 test("code and a terminal that is open already take the font that is picked, one that is missing changes nothing", async () => {
   const font = () => app.run("getComputedStyle(document.querySelector('.xterm-rows')).fontFamily");
   await toggle();

@@ -123,8 +123,17 @@ function make(shell: string, project: string, words: Words): Screen {
   return s;
 }
 
-/** Put the screen of a shell into `box` and give it the keyboard; a new one gets its shell. Returns what takes it out again. */
-export async function showScreen(box: HTMLElement, shell: string, project: string, words: Words): Promise<() => void> {
+/**
+ * Put the screen of a shell into `box`; a new one gets its shell. `shown` hears once it can take the keyboard, and how to
+ * give it that. Returns what takes it out again.
+ */
+export async function showScreen(
+  box: HTMLElement,
+  shell: string,
+  project: string,
+  words: Words,
+  shown: (focus: () => void) => void,
+): Promise<() => void> {
   // The size of a cell is measured once, so the font has to be there.
   await document.fonts.load(`12.5px ${codeFamily()}`);
   if (!box.isConnected) return () => {};
@@ -137,7 +146,7 @@ export async function showScreen(box: HTMLElement, shell: string, project: strin
   box.append(s.place);
   if (!known) s.terminal.open(s.place);
   s.fit.fit();
-  s.terminal.focus();
+  shown(() => s.terminal.focus());
   // While an edge is dragged the shell hears only of the size that is left.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const sizes = new ResizeObserver(() => {

@@ -55,7 +55,9 @@ export async function sendNotes(): Promise<void> {
   if (!task || !ready.length) return;
   makeWay();
   const left = { notes: notes.filter((n) => n.open) };
-  await (state.open ? say(task, messageOf(ready), [], left) : begin(messageOf(ready), [], left));
+  const sent = state.open ? say(task, messageOf(ready), [], left) : begin(messageOf(ready), [], left);
+  document.getElementById("message")?.focus(); // the button is gone
+  await sent;
 }
 
 /** What the user is told when an undo, or taking it back, did not happen. */

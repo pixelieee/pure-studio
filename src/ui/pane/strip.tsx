@@ -85,7 +85,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
     const at = ids.indexOf(id);
     const go = (to: string | undefined) => {
       if (!to) return;
-      turnTab(to);
+      turnTab(to, true);
       focusTab(to);
     };
     if (e.ctrlKey && e.shiftKey && (e.key === "PageUp" || e.key === "PageDown"))

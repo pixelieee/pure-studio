@@ -129,7 +129,7 @@ export function openTab(kind: Exclude<Kind, "file">, another = false): void {
   if (kind === "changes") void review();
   else if (there) putTab(task, there);
   else putTab(task, kind === "terminal" ? terminal() : kind === "web" ? webTab() : { kind });
-  if (kind === "files") set({ seek: true });
+  if (kind === "files" || kind === "terminal") set({ seek: true });
 }
 
 function terminal(): Tab {
@@ -138,11 +138,13 @@ function terminal(): Tab {
   return { kind: "terminal", id: `terminal ${++terminals}`, shell: shell.replace(/^Windows /, ""), runs: "", since: 0 };
 }
 
-export function turnTab(id: string): void {
+/** `walks`: the keyboard only passes along the row, and stays in it. */
+export function turnTab(id: string, walks = false): void {
   const task = inView();
   const tab = task && tabOf(paneOf(task), id);
-  if (!tab || (id === paneOf(task).used[0] && paneOf(task).open)) return;
-  putTab(task, tab);
+  if (!tab) return;
+  if (id !== paneOf(task).used[0] || !paneOf(task).open) putTab(task, tab);
+  if (tab.kind === "terminal" && !walks) set({ seek: true });
 }
 
 /** Go to the tab before or after the one in front, round the ends of the row. */
@@ -198,7 +200,7 @@ export function togglePane(): void {
   else {
     const tab = frontTab(paneOf(task));
     setPane(task.id, (p) => ({ ...p, open: true }));
-    set({ seek: !tab });
+    set({ seek: !tab || tab.kind === "terminal" });
     // It may still be on its way out, and is then not drawn anew.
     if (tab?.kind === "changes") void load(task);
   }
@@ -210,8 +212,10 @@ export function toggleWide(): void {
   if (task) setPane(task.id, (p) => ({ ...p, wide: !p.wide }));
 }
 
-/** The search has taken the keyboard. */
-export const seekTaken = (): void => set({ seek: false });
+/** What was opened has taken the keyboard, or the user has put it elsewhere meanwhile. */
+export const seekTaken = (): void => {
+  if (state.seek) set({ seek: false });
+};
 
 /** Read a file of the project in a tab of its own, by its path there. */
 export function openFile(path: string): void {

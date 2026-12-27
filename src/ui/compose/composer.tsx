@@ -4,6 +4,7 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { dropPicture, interrupt, submit, type } from "../state/messages.ts";
 import { front, type State } from "../state/state.ts";
+import { seekTaken } from "../state/view.ts";
 import { Quotes } from "../talk/quote.tsx";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { Adds, addFiles } from "./adds.tsx";
@@ -63,6 +64,7 @@ export function Composer({ state }: { state: State }): ReactNode {
         }}
         onCompositionEnd={offers.look}
         onSelect={offers.follow}
+        onFocus={seekTaken}
         onBlur={offers.close}
         onPaste={(e) => {
           if (!e.clipboardData.files.length) return;
@@ -100,7 +102,11 @@ export function Composer({ state }: { state: State }): ReactNode {
           aria-label={t(stop ? "停止" : "发送")}
           title={t(stop ? "停止" : "发送")}
           disabled={!stop && empty}
-          onClick={() => (stop ? interrupt() : void submit())}
+          onClick={() => {
+            if (stop) return interrupt();
+            void submit();
+            box.current?.focus();
+          }}
         >
           {stop ? <span className="square" /> : <Icon name="up" />}
         </button>

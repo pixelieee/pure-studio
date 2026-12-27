@@ -153,7 +153,7 @@ export interface State {
   sought: string;
   /** The changes as last read, for the task in front; null before that. */
   review: Pane | null;
-  /** The search in the pane is to take the keyboard. */
+  /** What the user has just opened in the pane is to take the keyboard: the search, or a terminal. */
   seek: boolean;
   /** The search box is open. */
   finding: boolean;

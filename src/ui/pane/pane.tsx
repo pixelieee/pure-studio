@@ -32,14 +32,15 @@ function Changes({ state, task }: { state: State; task: Task }): ReactNode {
   return <Review pane={state.review} both={!!task.files} task={task} still={!busy(state, task.project)} after={state.after} />;
 }
 
-function Shows({ tab, state, task }: { tab: Tab; state: State; task: Task }): ReactNode {
+/** `seek`: it is to take the keyboard, if it has a use for it. */
+function Shows({ tab, state, task, seek }: { tab: Tab; state: State; task: Task; seek: boolean }): ReactNode {
   switch (tab.kind) {
     case "changes":
       return <Changes state={state} task={task} />;
     case "files":
-      return <Files task={task} seek={state.seek} />;
+      return <Files task={task} seek={seek} />;
     case "terminal":
-      return <Terminal id={tab.id} shell={tab.shell} project={task.project} />;
+      return <Terminal id={tab.id} shell={tab.shell} project={task.project} seek={seek} />;
     case "web":
       return <Web id={tab.id} now={tab.now} />;
     case "crew":
@@ -69,7 +70,7 @@ const Sheet = memo(
         onScrollCapture={moved}
       >
         <OnView value={on}>
-          <Shows tab={tab} state={state} task={task} />
+          <Shows tab={tab} state={state} task={task} seek={on && state.seek} />
         </OnView>
       </div>
     );
