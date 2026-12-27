@@ -42,6 +42,8 @@ export type AgentEvent =
 export interface AgentState {
   provider: string | null;
   model: string | null;
+  /** Why the service that was chosen can't be used, in the agent's words; there is no provider then. */
+  problem?: string;
   effort: Effort;
   mode: Mode;
   session: string | null;

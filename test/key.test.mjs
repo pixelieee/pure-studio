@@ -118,3 +118,28 @@ test("a service that could not be saved says so, and shows as the one in use", a
   await app.click("nav .row", "返回");
   await app.see(".pick", "half-way");
 });
+
+test("a chosen service that can't be used is no first run: the window stays, says so, and leads to the services", async () => {
+  const why = 'the saved provider "corp" can\'t be used: CORP_KEY is not set';
+  const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "light" }, env: { FAKE_PROBLEM: why } });
+  try {
+    await own.see(".begin .failure", "选中的模型服务无法使用");
+    await own.gone(".welcome");
+    await own.see("nav .group", "项目");
+    await own.click(".begin .failure .words", "详情");
+    await own.see(".begin .original", why);
+    await own.is("new Set([...document.querySelectorAll('.unready :is(p, button)')].map((e) => getComputedStyle(e).color)).size", 1);
+    await own.click(".begin .remedies button", "模型服务");
+    await own.click(".service .plain", "添加");
+    await own.see("input[name=key]");
+    await own.run("document.querySelector('input[name=key]').select()");
+    await own.call("Input.insertText", { text: "good" });
+    await own.click(".form .main");
+    await own.gone(".form");
+    await own.click("nav .row", "返回");
+    await own.see(".ideas");
+    await own.gone(".begin .failure");
+  } finally {
+    await own.close();
+  }
+});

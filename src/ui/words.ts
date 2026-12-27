@@ -165,6 +165,7 @@ const EN = {
   回到对话: "Back to the conversation",
   "查看 Swarm": "View swarm",
   已发送: "Sent",
+  选中的模型服务无法使用: "The chosen model service can't be used",
   有任务待确认: "A task is waiting for you",
   有任务已结束: "A task has ended",
   回到任务: "Back to the task",

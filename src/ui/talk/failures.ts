@@ -16,6 +16,7 @@ export interface Cause {
 
 const CAUSES = {
   none: { says: "尚未接入模型服务", remedies: ["key"], stuck: true },
+  gone: { says: "选中的模型服务无法使用", remedies: ["key"], stuck: true },
   key: { says: "密钥无效或没有权限", remedies: ["key", "model"], stuck: true },
   forbidden: { says: "模型服务拒绝了这次请求", remedies: ["go-on", "key", "model"] },
   quota: { says: "模型服务的额度或余额不足", remedies: ["go-on", "key", "model"] },
@@ -32,6 +33,7 @@ const CAUSES = {
 
 /** Words that tell the cause whatever the status is, or where there is none. The first that fits counts. */
 const WORDS: [RegExp, keyof typeof CAUSES][] = [
+  [/no provider is set up: ./i, "gone"],
   [/no provider is set up/i, "none"],
   [/insufficient[_ ]quota|exceeded your current quota|credit balance is too low|insufficient (?:balance|credits)/i, "quota"],
   [/rate[ _-]?limit|too many requests/i, "many"],

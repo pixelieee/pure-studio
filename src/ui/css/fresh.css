@@ -114,6 +114,15 @@
   margin-bottom: 10px;
   white-space: nowrap;
 }
+/* In place of the ideas. Its words lie on the water in the dark, so none of them is faint. */
+.unready {
+  flex: none;
+  max-width: 100%;
+  margin-bottom: 14px;
+}
+.fresh.begin > .unready :is(p, button) {
+  color: var(--ink);
+}
 .ideas button {
   height: 34px;
   padding: 0 12px;

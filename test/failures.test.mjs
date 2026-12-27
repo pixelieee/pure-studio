@@ -32,6 +32,7 @@ test("the cause is told only from what the service said", () => {
     "openai: 404 The model `gpt-x` does not exist": "无法使用这个模型",
     "openai: 400 Unsupported parameter": "模型服务不接受这次请求",
     "no provider is set up": "尚未接入模型服务",
+    'no provider is set up: the saved provider "corp" can\'t be used: CORP_KEY is not set': "选中的模型服务无法使用",
   };
   for (const [words, says] of Object.entries(cases)) assert.equal(causeOf(words)?.says, says, words);
   // A number in the text is no status, and what is not known stays as it is.

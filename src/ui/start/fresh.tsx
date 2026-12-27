@@ -2,6 +2,7 @@
 import type { DragEvent, ReactNode } from "react";
 import { Composer } from "../compose/composer.tsx";
 import { useWords } from "../context.ts";
+import { Broken } from "../parts/broken.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { Menu } from "../parts/menu.tsx";
 import { ProjectEntries } from "../side/project-entries.tsx";
@@ -9,6 +10,7 @@ import { ProjectName } from "../side/project-name.tsx";
 import { type } from "../state/messages.ts";
 import type { State } from "../state/state.ts";
 import { addProject, newTask } from "../state/tasks.ts";
+import { openSettings } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { Branch } from "./branch.tsx";
 import { Sea } from "./word.tsx";
@@ -29,6 +31,22 @@ function dropped(e: DragEvent): void {
   void addProject(folder);
 }
 
+/** The service that was chosen can't be used, and the agent takes no other in its place. */
+function NoService({ why }: { why: string }): ReactNode {
+  const { t } = useWords();
+  return (
+    <div className="unready">
+      <Broken says={t("选中的模型服务无法使用")} detail={why} covered>
+        <div className="remedies">
+          <button type="button" onClick={() => openSettings("models")}>
+            {t("模型服务")}
+          </button>
+        </div>
+      </Broken>
+    </div>
+  );
+}
+
 export function Fresh({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const projects = state.boot?.settings.projects ?? [];
@@ -44,21 +62,25 @@ export function Fresh({ state }: { state: State }): ReactNode {
     >
       <h1 className="unseen">{t("接下来做什么")}</h1>
       <Sea />
-      <div className="ideas">
-        {IDEAS.map(([idea, icon]) => (
-          <button
-            key={idea}
-            type="button"
-            onClick={() => {
-              type(t(idea));
-              document.getElementById("message")?.focus();
-            }}
-          >
-            <Icon name={icon} />
-            {t(idea)}
-          </button>
-        ))}
-      </div>
+      {state.fresh?.problem ? (
+        <NoService why={state.fresh.problem} />
+      ) : (
+        <div className="ideas">
+          {IDEAS.map(([idea, icon]) => (
+            <button
+              key={idea}
+              type="button"
+              onClick={() => {
+                type(t(idea));
+                document.getElementById("message")?.focus();
+              }}
+            >
+              <Icon name={icon} />
+              {t(idea)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="frame">
         <div className="where">
           {projects.length ? (

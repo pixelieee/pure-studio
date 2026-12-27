@@ -162,8 +162,8 @@ function Header({ state }: { state: State }): ReactNode {
   );
 }
 
-/** Nothing can be asked before there is a service to ask. */
-const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
+/** Nothing can be asked before there is a service to ask. One that was chosen and is not there now is no first run. */
+const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider && !s.fresh.problem;
 /** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
 const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
 
