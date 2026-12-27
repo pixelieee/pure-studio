@@ -201,6 +201,10 @@ export interface Visit {
   title: string;
 }
 
+export interface SignInSources {
+  open: string[];
+  closed: string[];
+}
 /** A site that another browser has cookies of, and how many. */
 export interface SignInSite {
   site: string;
@@ -350,10 +354,10 @@ export interface Bridge {
   localServers(): Promise<LocalServer[]>;
   /** Forget which web pages were opened and what they kept, and begin anew with those that are open. */
   clearPages(): Promise<void>;
-  /** The profiles of Firefox that have cookies, by name. */
-  signInSources(): Promise<string[]>;
-  /** Read the cookies of one of these, or of a file, and name their sites. The cookies themselves are not told. */
-  readSignIns(from: { firefox: number } | { text: string }): Promise<SignInSite[]>;
+  /** The browsers of this computer, by name: `open` can be read, `closed` keep their cookies to themselves. */
+  signInSources(): Promise<SignInSources>;
+  /** Read the cookies of one that is open, or of a file, and name their sites. The cookies themselves are not told. */
+  readSignIns(from: { browser: number } | { text: string }): Promise<SignInSite[]>;
   /** Give the web pages what was read of these sites. */
   bringSignIns(sites: string[]): Promise<BroughtIn>;
   /** Forget what was read. */

@@ -33,6 +33,7 @@ import { Once } from "./browser/once.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
+import { closed, sources } from "./browsers.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { Computer } from "./computer/computer.ts";
@@ -41,7 +42,7 @@ import { toolsOf } from "./computer/tools.ts";
 import { cookiesIn } from "./cookie-file.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
-import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
+import { cookiesOf } from "./firefox.ts";
 import { Kept } from "./guests/kept.ts";
 import { identity } from "./identity.ts";
 import { Logins } from "./logins.ts";
@@ -459,15 +460,15 @@ handle("clearPages", () => {
   visits.clear();
   return pages.clear();
 });
-// The window names a profile by its place in the list, never by a folder.
+// The window names a browser by its place in the list, never by a folder.
 const signIns = new SignIns();
-handle("signInSources", () => profilesOf(firefoxHome()).map((p) => p.name));
+handle("signInSources", () => ({ open: sources().map((s) => s.name), closed: closed() }));
 handle("readSignIns", (from) => {
-  const { firefox, text: written } = message(from);
+  const { browser, text: written } = message(from);
   if (typeof written === "string") return signIns.hold(cookiesIn(written));
-  const profile = profilesOf(firefoxHome())[Number(firefox)];
-  if (!profile) throw new Error("expected a profile");
-  return signIns.hold(cookiesOf(profile.dir));
+  const source = sources()[Number(browser)];
+  if (!source) throw new Error("expected a browser");
+  return signIns.hold(cookiesOf(source.dir));
 });
 handle("bringSignIns", async (sites) => {
   if (!Array.isArray(sites)) throw new Error("expected sites");

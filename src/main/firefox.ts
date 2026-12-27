@@ -1,17 +1,10 @@
-// The cookies of Firefox, which keeps them readable for the programs of its user. Read only when the user asks for it,
-// from a copy, since Firefox may be running.
+// The cookies of Firefox and those made from it, which keep them readable for the programs of their user. Read only when the user asks for it,
+// from a copy, since the browser may be running.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { cookieOf, type SiteCookie } from "./cookie-file.ts";
-
-/** Where Firefox has its profiles. */
-export function firefoxHome(platform = process.platform, env = process.env, home = os.homedir()): string {
-  if (platform === "win32") return path.join(env.APPDATA ?? path.join(home, "AppData", "Roaming"), "Mozilla", "Firefox");
-  if (platform === "darwin") return path.join(home, "Library", "Application Support", "Firefox");
-  return path.join(home, ".mozilla", "firefox");
-}
 
 const STORE = "cookies.sqlite";
 

@@ -1,9 +1,10 @@
 // Bringing sign-ins from another browser into the web pages: from where, which sites, and how it went.
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import type { BroughtIn, SignInSite } from "../../shared/bridge.ts";
+import type { BroughtIn, SignInSite, SignInSources } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { reason, set } from "../state/state.ts";
+import { leaveSettings, openTab } from "../state/view.ts";
 
 /** The most of a file that is read, in bytes. */
 const BIGGEST = 20_000_000;
@@ -68,8 +69,16 @@ function Sites({ sites, bring, close }: { sites: SignInSite[]; bring: (sites: st
   );
 }
 
-function Bring({ profiles, done, close }: { profiles: string[]; done: (how: BroughtIn) => void; close: () => void }): ReactNode {
-  const { t } = useWords();
+function Bring({
+  from: { open, closed },
+  done,
+  close,
+}: {
+  from: SignInSources;
+  done: (how: BroughtIn) => void;
+  close: () => void;
+}): ReactNode {
+  const { t, lang } = useWords();
   const box = useRef<HTMLDialogElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const [sites, setSites] = useState<SignInSite[] | null>(null);
@@ -117,23 +126,19 @@ function Bring({ profiles, done, close }: { profiles: string[]; done: (how: Brou
           <Sites sites={sites} bring={bring} close={close} />
         ) : (
           <>
-            {profiles.map((name, i) => (
+            {open.map((name, i) => (
               <button
                 key={name}
                 type="button"
                 className="row origin"
                 disabled={works}
-                onClick={() => void read(() => window.studio.readSignIns({ firefox: i }), t("Firefox 里没有登录状态"))}
+                onClick={() => void read(() => window.studio.readSignIns({ browser: i }), t("这个浏览器里没有登录状态"))}
               >
                 <Icon name="web" />
-                {profiles.length > 1 ? `Firefox · ${name}` : "Firefox"}
+                {name}
               </button>
             ))}
-            <button type="button" className="row origin" disabled={works} onClick={() => file.current?.click()}>
-              <Icon name="file" />
-              {t("cookie 文件…")}
-              <small>cookies.txt, JSON</small>
-            </button>
+            {!open.length && !closed.length && <p className="hint">{t("没有找到其他浏览器")}</p>}
             <input
               ref={file}
               type="file"
@@ -150,8 +155,30 @@ function Bring({ profiles, done, close }: { profiles: string[]; done: (how: Brou
                 {trouble}
               </p>
             )}
-            <p className="hint">{t("Chrome 和 Edge 不让其他程序读取登录状态，请直接在网页标签里登录。")}</p>
+            {closed.length > 0 && (
+              <div className="origin sealed">
+                <span>
+                  {closed.join(lang === "zh" ? "、" : ", ")}
+                  <small>{t("不允许其他程序读取。在网页标签里登录一次就会保留。")}</small>
+                </span>
+                <button
+                  type="button"
+                  className="plain"
+                  disabled={works}
+                  onClick={() => {
+                    close();
+                    leaveSettings();
+                    openTab("web", true);
+                  }}
+                >
+                  {t("去登录")}
+                </button>
+              </div>
+            )}
             <div className="buttons">
+              <button type="button" className="plain by-hand" disabled={works} onClick={() => file.current?.click()}>
+                {t("用 cookie 文件…")}
+              </button>
               {works && <Spinner />}
               <button type="button" className="plain" onClick={close}>
                 {t("取消")}
@@ -167,7 +194,7 @@ function Bring({ profiles, done, close }: { profiles: string[]; done: (how: Brou
 /** The row of the settings that begins it. */
 export function SignIns(): ReactNode {
   const { t, lang } = useWords();
-  const [profiles, setProfiles] = useState<string[] | null>(null);
+  const [from, setFrom] = useState<SignInSources | null>(null);
   const [went, setWent] = useState<BroughtIn | null>(null);
   const said = went && (lang === "zh" ? `已导入 ${went.sites} 个网站` : `Imported ${went.sites} ${went.sites === 1 ? "site" : "sites"}`);
   const partly = went?.partly.length ? went.partly.join(lang === "zh" ? "、" : ", ") : "";
@@ -178,7 +205,7 @@ export function SignIns(): ReactNode {
         {partly ? (
           <small role="status">{lang === "zh" ? `可能还要重新登录：${partly}` : `You may have to sign in again: ${partly}`}</small>
         ) : (
-          <small>{t("从 Firefox 或 cookie 文件")}</small>
+          <small>{t("从这台电脑上的其他浏览器")}</small>
         )}
       </span>
       <span className="right">
@@ -192,13 +219,13 @@ export function SignIns(): ReactNode {
           className="plain"
           onClick={() => {
             setWent(null);
-            window.studio.signInSources().then(setProfiles, (e) => set({ trouble: reason(e) }));
+            window.studio.signInSources().then(setFrom, (e) => set({ trouble: reason(e) }));
           }}
         >
           {t("导入…")}
         </button>
       </span>
-      {profiles && <Bring profiles={profiles} done={setWent} close={() => setProfiles(null)} />}
+      {from && <Bring from={from} done={setWent} close={() => setFrom(null)} />}
     </div>
   );
 }

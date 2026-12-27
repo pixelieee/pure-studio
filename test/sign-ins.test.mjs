@@ -5,6 +5,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { closed, sources } from "../src/main/browsers.ts";
 import { cookiesIn } from "../src/main/cookie-file.ts";
 import { clean } from "./clean.mjs";
 import { agent } from "./shared.mjs";
@@ -56,10 +57,12 @@ test("a list in JSON, as extensions write it; anything else holds no cookies", (
 /** A Firefox of the test, for the platform it runs on. */
 async function firefox(rows) {
   const { DatabaseSync } = await import("node:sqlite");
-  const { firefoxHome } = await import("../src/main/firefox.ts");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-fox-"));
   const env = process.platform === "win32" ? { APPDATA: root } : { HOME: root };
-  const home = firefoxHome(process.platform, env, root);
+  const home = path.join(
+    root,
+    { win32: "Mozilla/Firefox", darwin: "Library/Application Support/Firefox" }[process.platform] ?? ".mozilla/firefox",
+  );
   fs.mkdirSync(path.join(home, "Profiles", "one"), { recursive: true });
   fs.writeFileSync(
     path.join(home, "profiles.ini"),
@@ -74,8 +77,37 @@ async function firefox(rows) {
   );
   for (const row of rows) add.run(...row);
   db.close();
+  // Beside it a browser that keeps its cookies to itself: only the program, which is never started.
+  const chrome =
+    { win32: "Google/Chrome/Application/chrome.exe", darwin: "Applications/Google Chrome.app" }[process.platform] ?? "google-chrome";
+  fs.mkdirSync(path.dirname(path.join(root, chrome)), { recursive: true });
+  fs.writeFileSync(path.join(root, chrome), "");
+  if (process.platform === "win32") env.LOCALAPPDATA = root;
+  else env.PATH = `${root}${path.delimiter}${process.env.PATH}`;
   return { root, env };
 }
+
+test("browsers are found by themselves, on every system; those that keep their cookies are only named", async () => {
+  const fox = await firefox([]);
+  const around = { platform: process.platform, env: fox.env, home: fox.root, exists: fs.existsSync };
+  assert.deepEqual(
+    sources(around).map((s) => s.name),
+    ["Firefox"],
+  );
+  assert.ok(closed(around).includes("Chrome"));
+  clean(fox.root);
+  const has = (...files) => ({ exists: (file) => files.includes(file), home: "/home/me" });
+  assert.deepEqual(closed({ platform: "darwin", env: {}, ...has("/Applications/Safari.app", "/home/me/Applications/Brave Browser.app") }), [
+    "Brave",
+    "Safari",
+  ]);
+  assert.deepEqual(closed({ platform: "linux", env: { PATH: "/usr/bin" }, ...has("/usr/bin/microsoft-edge-stable") }), ["Edge"]);
+  const files = "C:\\Programs";
+  assert.deepEqual(
+    closed({ platform: "win32", env: { ProgramFiles: files }, ...has(`${files}\\Google\\Chrome\\Application\\chrome.exe`) }),
+    ["Chrome"],
+  );
+});
 
 let kept;
 const server = http.createServer((q, a) => {
@@ -117,7 +149,8 @@ test("the sites that are chosen are signed in to, and no other; the window never
     await app.see(".setting", "导入登录状态");
     await begin();
     await app.see("dialog[open] .origin", "Firefox"); // the profile without cookies is left out
-    await app.is("document.querySelectorAll('dialog .origin').length", 2);
+    await app.is("document.querySelectorAll('dialog button.origin').length", 1);
+    await app.see("dialog .sealed", "Chrome");
     await app.click("dialog .origin", "Firefox");
     await app.is(names, "localhost,news.test,shop.test");
     await app.is("document.querySelector('dialog .main').disabled", true);
@@ -136,7 +169,7 @@ test("the sites that are chosen are signed in to, and no other; the window never
       await app.call("DOM.setFileInputFiles", { objectId: result.result.objectId, files: [file] });
     };
     await begin();
-    await app.see("dialog[open] .origin", "cookie 文件");
+    await app.see("dialog[open] .by-hand", "cookie 文件");
     await pick("no cookies at all");
     await app.see("dialog .trouble", "没有还能用的 cookie");
     await pick(
@@ -149,8 +182,8 @@ test("the sites that are chosen are signed in to, and no other; the window never
     assert.equal(later, 0);
 
     // The page of such a site has it.
-    await app.key("Escape");
-    await app.key("t", 2);
+    await begin();
+    await app.click("dialog .sealed button", "去登录");
     await app.see(".sheet:not([hidden]) .address");
     await app.run("document.querySelector('.sheet:not([hidden]) .address').focus()");
     await app.call("Input.insertText", { text: `http://localhost:${server.address().port}/who` });
