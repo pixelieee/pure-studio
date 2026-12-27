@@ -1,6 +1,8 @@
 // The board of each task: what is on it, the steps back and forward, and keeping it with the conversation.
-import type { Board } from "../../shared/board.ts";
-import { change, reason, set, state, type Task, withPanes } from "./state.ts";
+import { type Board, type BoardChange, changed } from "../../shared/board.ts";
+import { put as inFront, putAside, tabOf } from "../pane/tabs.ts";
+import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
+import { paneOf, setPane } from "./view.ts";
 
 export interface Drawn {
   now: Board;
@@ -23,13 +25,12 @@ function put(id: string, f: (d: Drawn) => Drawn): void {
   timers.set(id, setTimeout(keep, REST, id));
 }
 
-/** A task that has not begun has no conversation yet: its board is kept with the first change after that. */
-function keep(id: string): void {
+/** A task that has not begun has no agent to read its board: it is kept as soon as it has one. */
+export function keep(id: string): void {
   timers.delete(id);
   const task = withPanes(state).find((t) => t.id === id);
-  const session = task?.state?.session;
-  if (task?.board && session && task.thread.items.length)
-    window.studio.keepBoard(session, task.board.now).catch((e) => set({ trouble: reason(e) }));
+  if (task?.board && task.thread.items.length)
+    window.studio.keepBoard(id, task.state?.session ?? null, task.board.now).catch((e) => set({ trouble: reason(e) }));
 }
 
 /** Another board. `goes`: it goes on with the step before, as a shape does that is still dragged. */
@@ -46,10 +47,19 @@ export const back = (id: string): void =>
 export const again = (id: string): void =>
   put(id, (d) => (d.next.length ? { now: d.next[0]!, past: [...d.past, d.now], next: d.next.slice(1) } : d));
 
+/** The agent has drawn: one step, which the user can take back. The first time the board comes into view, but over nothing. */
+export function onBoard({ task: id, change: news }: { task: string; change: BoardChange }): void {
+  const task = taskOf(id);
+  if (!task) return;
+  if (task.board) draw(id, (board) => changed(board, news));
+  const pane = paneOf(task);
+  if (tabOf(pane, "board")) return;
+  setPane(id, (p) => (p.open && p.row.length ? putAside(p, { kind: "board" }) : inFront(p, { kind: "board" })));
+}
+
 /** What was drawn before the window was closed. */
 export async function loadBoard(task: Task): Promise<void> {
-  const session = task.state?.session;
-  if (task.board || !session) return;
-  const now = await window.studio.readBoard(session).catch(() => []);
+  if (task.board || !task.thread.items.length) return;
+  const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch(() => []);
   change(task.id, (t) => (t.board ? t : { ...t, board: { ...EMPTY, now } }));
 }

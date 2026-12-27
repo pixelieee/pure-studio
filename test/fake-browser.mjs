@@ -5,13 +5,16 @@ import { clientOf, refIn } from "./mcp-client.mjs";
 
 /** `plan`: opening a page asks each time, and says so. */
 export async function browse(say, content, allowed, plan) {
-  const client = await clientOf(process.argv[process.argv.indexOf("--mcp-config") + 1]);
+  const clients = {};
+  const file = process.argv[process.argv.indexOf("--mcp-config") + 1];
   let seen = "";
   for (const [i, [tool, given, by]] of JSON.parse(content.slice(content.indexOf("["))).entries()) {
     const input = Object.fromEntries(
       Object.entries(given).map(([k, v]) => [k, ["ref", "name", "password"].includes(k) ? refIn(seen, v) : v]),
     );
-    const call = { id: `b${i}`, name: `mcp__pure_studio__${tool}` };
+    const server = tool.startsWith("board_") ? "pure_studio_board" : "pure_studio";
+    clients[server] ??= await clientOf(file, server);
+    const call = { id: `b${i}`, name: `mcp__${server}__${tool}` };
     const tell = (event) => say(event, by && `agent/${by}`);
     tell({ type: "tool_call", ...call, input });
     if (!content.startsWith("browse!") && !/read|login|scroll|screenshot/.test(tool)) {
@@ -29,7 +32,7 @@ export async function browse(say, content, allowed, plan) {
         continue;
       }
     }
-    const { content: output, isError = false } = await client.call(tool, input);
+    const { content: output, isError = false } = await clients[server].call(tool, input);
     seen += `\n${output[0].text}`;
     tell({
       type: "tool_result",

@@ -87,6 +87,11 @@ under the same rules, and the two can talk to each other. Cookies are kept apart
 folder, and so are the addresses opened last, until both are cleared in the settings. A new page offers these addresses
 and the servers that run on this computer (`src/main/servers.ts`): the system is asked for them, never the servers.
 
+The board beside a conversation is plain data (`src/shared/board.ts`), drawn as SVG and kept in a file of the app's own for
+each conversation. The agent reads it and draws on it with two tools (`src/main/board-tools.ts`). They run unasked, as they
+reach nothing but that drawing. The window has the last word: what the user moves stays where the user puts it, and what the
+agent draws is one step to take back. The agents of other makers do not have these tools.
+
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
 text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Files

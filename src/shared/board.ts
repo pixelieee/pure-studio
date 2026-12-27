@@ -216,3 +216,49 @@ export function boardFrom(v: unknown): Board {
   const once = [...new Map(all.map((s) => [s.id, s])).values()];
   return once.filter((s) => s.kind !== "arrow" || !!wayOf(once, s));
 }
+
+/** Shapes that are new or another than they were, and the names of those that go. */
+export interface BoardChange {
+  put: readonly Shape[];
+  remove: readonly string[];
+}
+
+/** With a change: a shape that is there keeps its place in the order, and a new one is on top. */
+export function changed(board: Board, { put, remove }: BoardChange): Board {
+  const news = new Map(put.map((s) => [s.id, s]));
+  const all = board.map((s) => {
+    const other = news.get(s.id);
+    news.delete(s.id);
+    return other ?? s;
+  });
+  const next = [...all, ...news.values()];
+  return remove.length ? without(next, new Set(remove)) : next;
+}
+
+/** The change that an agent asks for. What it leaves out of a shape that is there stays. Throws what is wrong, in words for it. */
+export function changeFrom(board: Board, given: Record<string, unknown>): BoardChange {
+  const list = (v: unknown, name: string): unknown[] => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) throw new Error(`"${name}" has to be a list.`);
+    return v;
+  };
+  const remove = list(given.remove, "remove").map((id) => {
+    if (!board.some((s) => s.id === id)) throw new Error(`There is no shape ${JSON.stringify(id)} on the board. Read it with board_read.`);
+    return id as string;
+  });
+  const put = list(given.shapes, "shapes").map((v) => {
+    const said = isObject(v) ? v : {};
+    const there = board.find((s) => s.id === said.id);
+    const end = (e: unknown) => (typeof e === "string" ? { on: e } : e);
+    const ends = { ...("from" in said && { from: end(said.from) }), ...("to" in said && { to: end(said.to) }) };
+    const usual = !there && said.kind === "box" ? USUAL : {};
+    const shape = shapeFrom({ ...usual, ...there, ...said, ...ends });
+    if (!shape || (there && there.kind !== shape.kind)) throw new Error(`This is no shape: ${JSON.stringify(v).slice(0, 200)}`);
+    return shape;
+  });
+  const next = changed(board, { put, remove });
+  if (next.length > MOST.shapes) throw new Error(`A board holds ${MOST.shapes} shapes at most.`);
+  for (const s of put)
+    if (s.kind === "arrow" && !wayOf(next, s)) throw new Error(`The arrow ${s.id} has to join shapes that are on the board.`);
+  return { put, remove };
+}

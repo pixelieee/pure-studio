@@ -1,6 +1,7 @@
 // Every text of the interface. The Chinese text is the key, so a missing English one is a type error.
 // What people and models write is never translated.
 
+import { boardTool } from "../shared/board-tools.ts";
 import type { Boot } from "../shared/bridge.ts";
 import { pageTool } from "../shared/browser.ts";
 import { computerTool } from "../shared/computer.ts";
@@ -109,6 +110,8 @@ const EN = {
   和上面一个重名: "Same name as one above",
   已撤销: "Undone",
   白板: "Board",
+  画白板: "Draw on the board",
+  看白板: "Read the board",
   白板工具: "Board tools",
   选择图形: "Select",
   方框: "Box",
@@ -818,6 +821,8 @@ export function tally(
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
   const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
   const inPrograms = steps.filter((s) => computerTool(s.tool));
+  const onBoard = steps.filter((s) => boardTool(s.tool));
+  const drawn = onBoard.some((s) => boardTool(s.tool) === "board_edit");
   const programs = [...new Set(inPrograms.filter((s) => s.what).map((s) => calledBy(s.what, s.use?.names, translator(lang))))];
   const edited = each("edit", "write");
   // Who edits a file has read it.
@@ -833,7 +838,7 @@ export function tally(
     named(shared, "个 agent", "agent"),
     named(skills, "个技能", "skill"),
   ];
-  const other = steps.filter((s) => !known.includes(s.tool)).length - own.length - inPrograms.length;
+  const other = steps.filter((s) => !known.includes(s.tool)).length - own.length - inPrograms.length - onBoard.length;
   const opened = [...new Set(steps.filter((s) => pageTool(s.tool) === "browser_open").map((s) => s.what))].length;
   const inPages = own.filter((tool) => tool !== "browser_open").length;
   const parts: [number, string, string][] = [
@@ -850,6 +855,7 @@ export function tally(
       `使用 ${named(programs, "个程序", "program") || "程序"}`,
       `Used ${named(programs, "个程序", "program") || "programs"}`,
     ],
+    [onBoard.length, drawn ? "画白板" : "看白板", drawn ? "Drew on the board" : "Read the board"],
     [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],

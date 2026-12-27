@@ -19,12 +19,14 @@ import {
   type WebContents,
 } from "electron";
 import { isLocal, isWeb } from "../shared/address.ts";
+import { BOARD_SERVER } from "../shared/board-tools.ts";
 import type { Boot, PageAct, PagePlace, TaskNews } from "../shared/bridge.ts";
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
+import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board-tools.ts";
 import { Boards } from "./boards.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
 import { Access, type Own } from "./browser/access.ts";
@@ -119,6 +121,9 @@ const hiding = async (text: string): Promise<string> => {
   return logins.hides.from(text);
 };
 const server = new ToolServer(TOOLS, hiding);
+const boards = new Boards(path.join(app.getPath("userData"), "boards"));
+const whose = whoseBoard(async (task) => tasks?.ask(task, { type: "state" }));
+const boardServer = new ToolServer(BOARD_TOOL_LIST, hiding);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
 const own: Own[] = [
@@ -130,6 +135,17 @@ const own: Own[] = [
     autoApprove: "readOnly",
     askInPlan: ["browser_open"] satisfies PageTool[],
     on: () => settings.browse,
+  },
+  {
+    name: BOARD_SERVER,
+    server: boardServer,
+    begin: (task) =>
+      boardOf(
+        boards,
+        () => whose(task),
+        (change) => window?.webContents.send("boardNews", { task, change }),
+      ),
+    autoApprove: "all",
   },
 ];
 const access = new Access(path.join(entries, String(process.pid)), own);
@@ -438,9 +454,8 @@ handle("picturePage", async (page) => {
 handle("pickOnPage", (page) => logins.load().then(() => pages.pick(text(page))));
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
-const boards = new Boards(path.join(app.getPath("userData"), "boards"));
-handle("readBoard", (session) => boards.read(text(session)));
-handle("keepBoard", (session, board) => boards.keep(text(session), board));
+handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
+handle("keepBoard", async (task, known, board) => boards.keep(await whose(task, known), board));
 handle("lastPages", () => visits.list());
 handle("localServers", localServers);
 handle("clearPages", () => {
@@ -550,6 +565,7 @@ app.on("before-quit", (e) => {
   // An undo that has begun is finished too.
   void Promise.all([tasks.stopAll(), turn]).finally(() => {
     server.close();
+    boardServer.close();
     computer?.close();
     saved = true;
     app.quit();
@@ -574,7 +590,7 @@ void app.whenReady().then(async () => {
   });
   // Before the first agent starts. Without it they work all the same, but have no page to use.
   const lent = await lendComputer().catch(() => undefined);
-  await Promise.allSettled([server.listen(), lent?.listen()]);
+  await Promise.allSettled([server.listen(), boardServer.listen(), lent?.listen()]);
   void logins.load();
   open();
   for (const dir of [kept, entries]) {

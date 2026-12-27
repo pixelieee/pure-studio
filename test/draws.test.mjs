@@ -130,3 +130,52 @@ test("the board of a conversation that is opened again is there, all of it in si
   })()`;
   await app.is(out, true);
 });
+
+test("the agent draws too: in sight at once, one step to take back, and what the user moves stays the user's", async () => {
+  await start(
+    `browse! [["board_edit",{"shapes":[{"id":"api","kind":"box","x":0,"y":0,"text":"接口"},{"id":"db","kind":"box","x":0,"y":200,"text":"数据库"},{"id":"q","kind":"arrow","from":"api","to":"db"}]}]]`,
+  );
+  await app.see(".board .a-box", "数据库");
+  await app.is(`[${count(".a-box")}, ${count(".an-arrow")}].join()`, "2,1");
+  await app.see(".end");
+  await app.see(".came", "画白板");
+  await settled();
+  const top = "[...document.querySelectorAll('.board .a-box rect')].map((r) => +r.getAttribute('y')).join()";
+  const [x, y] = await app.run(
+    "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.board .a-box rect').getBoundingClientRect())",
+  );
+  await mouse("mousePressed", x, y);
+  await mouse("mouseMoved", x, y + 20);
+  await app.is(top, "20,200");
+  await mouse("mouseMoved", x, y + 40);
+  await mouse("mouseReleased", x, y + 40);
+  await app.is(top, "40,200");
+  await app.type(
+    'browse! [["board_edit",{"shapes":[{"id":"db","y":300}],"remove":["q"]}],["board_edit",{"shapes":[{"id":"x","kind":"arrow","from":"api","to":"nobody"}]}],["board_read",{}]]',
+  );
+  await app.key("Enter");
+  await app.is(top, "40,300");
+  await app.until("the end", () => app.run("document.querySelectorAll('.end').length === 2"));
+  await app.is(count(".an-arrow"), 0);
+  await app.run("document.querySelector('.board').focus()");
+  await app.key("z", 2);
+  await app.is(top, "40,200");
+  await app.is(count(".an-arrow"), 1);
+});
+
+test("what was drawn before the first message is there for the agent, and a conversation without a name has a board too", async () => {
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  if (!(await app.run("!!document.querySelector('.begins .opener')"))) await app.click("header .aside");
+  await app.click(".opener", "白板");
+  await app.see(".board");
+  await settled();
+  await app.key("r");
+  await drag([200, 200]);
+  await text("草图");
+  await app.key("Enter");
+  await app.type('browse! [["board_read",{}],["board_edit",{"shapes":[{"id":"box1","text":"成图"}]}]]');
+  await app.key("Enter");
+  await app.see(".board .a-box", "成图");
+  await app.is(count(".a-box"), 1);
+});

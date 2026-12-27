@@ -1,6 +1,7 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
 import { type ReactNode, useContext, useEffect, useState } from "react";
+import { boardTool } from "../../shared/board-tools.ts";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import { Code } from "../code/code.tsx";
@@ -37,7 +38,8 @@ const ICONS: Record<string, IconName> = {
   web_search: "web",
   web_fetch: "web",
 };
-const iconOf = (tool: string): IconName => ICONS[tool] ?? (pageTool(tool) ? "web" : computerTool(tool) ? "app" : "tool");
+const iconOf = (tool: string): IconName =>
+  ICONS[tool] ?? (pageTool(tool) ? "web" : computerTool(tool) ? "app" : boardTool(tool) ? "pen" : "tool");
 
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 

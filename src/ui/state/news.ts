@@ -9,6 +9,7 @@ import { testedIn } from "../review/tested.ts";
 import { toldPlainly } from "../talk/failures.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
+import { onBoard } from "./board.ts";
 import { lostChosen, stay } from "./chosen.ts";
 import { onComputer } from "./computer.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
@@ -30,6 +31,7 @@ export async function begin(): Promise<void> {
   window.studio.onPage(onPage);
   window.studio.onAsk(onAsk);
   window.studio.onComputer(onComputer);
+  window.studio.onBoard(onBoard);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;

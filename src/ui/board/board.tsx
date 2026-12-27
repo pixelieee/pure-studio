@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import {
+  changed,
   type End,
   LEAST,
   moved,
@@ -28,7 +29,7 @@ import { boardText } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
-import { again, back, draw, drawnOf, loadBoard } from "../state/board.ts";
+import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
 import { addPictures, quote } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
 import type { Word } from "../words.ts";
@@ -94,6 +95,10 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [space, setSpace] = useState(false);
   const v = view ?? FIRST;
   useEffect(() => void loadBoard(task), [task]);
+  const begun = task.thread.items.length > 0;
+  useEffect(() => {
+    if (begun) keep(id);
+  }, [begun, id]);
   const fit = () => {
     const room = roomOfAll(drawnOf(task).now, measure);
     const { clientWidth: w, clientHeight: h } = box.current!;
@@ -193,7 +198,9 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const p = at(e);
     if (deed.does === "frame") return setDeed({ ...deed, to: p });
     const put = (f: (was: Shapes) => Shapes) => {
-      draw(id, () => f(deed.was), deed.goes);
+      // What the agent draws meanwhile stays, and what the user moves is where the user puts it.
+      const news = f(deed.was).filter((s, i) => s !== deed.was[i]);
+      draw(id, (is) => changed(is, { put: news, remove: [] }), deed.goes);
       if (!deed.goes) setDeed({ ...deed, goes: true });
     };
     if (deed.does === "size") {

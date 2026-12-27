@@ -96,7 +96,7 @@ async function agentOf(words = "my tools") {
 test("a page is opened, read, filled in and sent, and the user sees it when they want to", async () => {
   const { file, use, call } = await agentOf();
   // Without a library for it (used-program.test.mjs) nothing is said of desktop programs.
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers), ["pure_studio"]);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers), ["pure_studio", "pure_studio_board"]);
   const page = await use("browser_open", { url: `localhost:${port}/form` });
   assert.match(page, new RegExp(`^page: ${at("/form")}\n`));
   assert.match(page, /title "页 \/form"\n- heading "注册" \[level=1\]\n- form/);
@@ -610,7 +610,9 @@ test("with the switch off nobody is given the tools, and who is at work with the
   await app.click(".run .step .over[aria-label^=点击]");
   await app.see(".run", "turned off the use of this browser");
   await start("my tools");
-  await app.see(".prose", "none");
+  await app.see(".prose code");
+  const given = await app.run("[...document.querySelectorAll(`.prose code`)].at(-1).textContent");
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(given, "utf8")).mcpServers), ["pure_studio_board"]);
   await flip(true);
   await (await agentOf()).use("browser_open", { url: at("/shift") });
 });
