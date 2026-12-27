@@ -87,6 +87,9 @@
   --open: 0.2s;
   --shut: 0.15s;
   --side: 0.24s;
+  /* What the page makes room for: it starts softly, so that the eye can follow it. */
+  --glide: 0.3s;
+  --soften: cubic-bezier(0.3, 0.4, 0.25, 1);
   --menu: 0.12s;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* For what only changes its state. */

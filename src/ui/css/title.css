@@ -44,7 +44,7 @@ header .cut {
   display: flex;
   align-items: center;
   gap: 2px;
-  transition: --opened var(--side) var(--ease);
+  transition: --opened var(--glide) var(--soften);
 }
 .corner.reaching {
   --opened: 1;

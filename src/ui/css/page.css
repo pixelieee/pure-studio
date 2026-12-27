@@ -55,6 +55,7 @@
     --open: 0s;
     --shut: 0s;
     --side: 0s;
+    --glide: 0s;
   }
   .rise {
     animation-name: appear;

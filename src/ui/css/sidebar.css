@@ -10,7 +10,7 @@ main {
   overflow: hidden;
 }
 main {
-  transition: margin var(--side) var(--ease);
+  transition: margin var(--glide) var(--soften);
 }
 main.full {
   margin-left: 8px;

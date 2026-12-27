@@ -23,8 +23,8 @@
   display: flex;
   justify-content: flex-end;
   transition:
-    width var(--side) var(--ease),
-    opacity var(--side) var(--ease);
+    width var(--glide) var(--soften),
+    opacity var(--glide) var(--soften);
 }
 @starting-style {
   .grow {

@@ -72,7 +72,7 @@ export function Edge({
   const reset = () => {
     const from = now.current;
     put(usual);
-    const [seconds, easing] = ["--side", "--ease"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v));
+    const [seconds, easing] = ["--glide", "--soften"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v));
     for (const part of document.querySelectorAll(parts))
       part.animate({ "--wide": [`${from}px`, `${now.current}px`] }, { duration: Number.parseFloat(seconds!) * 1000, easing: easing! });
     done(usual);
