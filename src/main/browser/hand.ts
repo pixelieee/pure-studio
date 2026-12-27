@@ -1,34 +1,19 @@
 // An agent's hand in one web page: it reads the page, and clicks, types and scrolls there with real input, through
 // Chromium's debugging protocol. This works in a page out of sight too, and takes the keyboard from nobody. One thing at a
 // time; each waits until the page has come to rest, but not for ever.
-import { type Debugger, nativeImage, type WebContents } from "electron";
+import type { Debugger, WebContents } from "electron";
+import { Camera } from "./camera.ts";
 import { type Answer, type Box, onDialog } from "./dialogs.ts";
+import { Finder } from "./finder.ts";
 import { FOLLOW, type FrameNow, Frames, type Send } from "./frames.ts";
 import { clickAt, keyFor } from "./keys.ts";
-import { type AXNode, fieldsOf, type Named, namedOf, outline, usedAround } from "./outline.ts";
-import { GONE, HIDDEN, MOVE_MS, PRESSES, pointAt, SHOWN, WAITS } from "./pointer.ts";
+import { type AXNode, fieldsOf, type Named, namedOf, outline } from "./outline.ts";
+import { GONE, MOVE_MS, PRESSES, pointAt, WAITS } from "./pointer.ts";
 import { Quiet } from "./quiet.ts";
-import {
-  CHOOSE,
-  DIFFERS,
-  at as elementAt,
-  HOLDER,
-  INSIDE,
-  SECRET as IS_SECRET,
-  KIND,
-  type Kind,
-  OUTSIDE,
-  PARSED,
-  POINT,
-  PRESSED,
-  pressedSince,
-  SCROLLED,
-  SET,
-  TAKE,
-} from "./scripts.ts";
+import { CHOOSE, DIFFERS, KIND, type Kind, OUTSIDE, PARSED, POINT, PRESSED, pressedSince, SCROLLED, SET, TAKE } from "./scripts.ts";
 import { type Shot, sameAround } from "./shot.ts";
 import { FILE, NOT_NOW, SECRET, STIRRED, theirs, UNKNOWN } from "./why-not.ts";
-import { type Remote, World } from "./world.ts";
+import { World } from "./world.ts";
 
 /** The longest wait after a step, and for a page that was asked for. */
 const AFTER = 6000;
@@ -42,9 +27,6 @@ const TRIES = 4;
 const IDLE = 30_000;
 /** How large a page is that nobody has seen yet, in px. */
 const UNSEEN = { width: 1024, height: 768 };
-/** The widest picture, in px, and how good it is: more tells a model nothing. */
-const WIDE = 1280;
-const QUALITY = 75;
 
 /** A thing in a page: the document it is in, its node there, and what it was when the agent was told of it. */
 export interface Thing extends Named {
@@ -54,11 +36,6 @@ export interface Thing extends Named {
   /** The site of the frame that it is in, when that is another than the page's. */
   site?: string;
 }
-interface Described {
-  node: { nodeName: string; backendNodeId: number; frameId?: string };
-}
-/** Elements that hold a frame. */
-const FRAMED = /^(i?frame|object|embed)$/i;
 interface Place {
   x: number;
   y: number;
@@ -89,6 +66,8 @@ export class Hand {
   private readonly theirs: () => boolean;
   private readonly frames: Frames;
   private readonly world: World;
+  private readonly finder: Finder;
+  private readonly camera: Camera;
   private readonly quiet = new Quiet();
   private ready: Promise<unknown> | undefined;
   private size = UNSEEN;
@@ -118,6 +97,8 @@ export class Hand {
       ...(this.acts ? [this.keepChooser(true, session)] : []),
     ]);
     this.world = new World(send, this.frames);
+    this.finder = new Finder(send, this.frames, this.world);
+    this.camera = new Camera(contents, send, this.frames, this.world, unseen);
     this.bug.on("message", (_, method, params, session) => this.hear(method, params, session ?? ""));
     this.bug.on("detach", () => {
       this.ready = undefined;
@@ -158,7 +139,7 @@ export class Hand {
     this.step(new AbortController().signal, async () => {
       this.pointing = false;
       const { waits } = this;
-      if (!waits || !sameAround(waits.shot, await this.picture(), waits)) return this.world.evaluate(GONE);
+      if (!waits || !sameAround(waits.shot, await this.camera.take(), waits)) return this.world.evaluate(GONE);
       await this.show(placeIn(waits.shot, waits));
       if (this.waits === waits) await this.world.evaluate(WAITS);
     }).catch(() => {
@@ -276,7 +257,7 @@ export class Hand {
 
   /** The site that keys go to, when a frame of another one has the keyboard; else "". */
   async elsewhere(): Promise<string> {
-    return (await this.keyboard()).site;
+    return (await this.finder.keyboard()).site;
   }
 
   /** A click on a thing, in a step. */
@@ -306,7 +287,7 @@ export class Hand {
     await this.pressOn(thing);
     if (!(await this.world.on<boolean>(thing, TAKE))) throw new Error("The field does not take the keyboard.");
     // The click may have led to another field.
-    if ((await this.keyboard()).secret) throw new Error(SECRET);
+    if ((await this.finder.keyboard()).secret) throw new Error(SECRET);
     this.mayGoOn();
     if (text) await this.send("Input.insertText", { text });
     else await this.strike("Delete");
@@ -316,7 +297,7 @@ export class Hand {
   /** Press a key, wherever the keyboard is in the page. */
   async strike(name: string): Promise<void> {
     const { events, writes } = keyFor(name);
-    if (writes && (await this.keyboard()).secret) throw new Error(SECRET);
+    if (writes && (await this.finder.keyboard()).secret) throw new Error(SECRET);
     await this.input("Input.dispatchKeyEvent", events);
   }
 
@@ -338,37 +319,12 @@ export class Hand {
 
   /** A click at a place of a picture, in its pixels, when that part of the page still looks as it did there. */
   async clickAt(shot: Shot, at: Place): Promise<void> {
-    if (!sameAround(shot, await this.picture(), at))
+    if (!sameAround(shot, await this.camera.take(), at))
       throw new Error("The page has changed or was scrolled since that screenshot. Take another.");
     const place = placeIn(shot, at);
-    await this.nameless(place);
+    await this.finder.nameless(place);
     await this.show(place);
     await this.press(place);
-  }
-
-  /** Throws when the place is of something that has a ref: the user is to read what is clicked. */
-  private async nameless(place: Place): Promise<void> {
-    let frame = (await this.frames.all())[0];
-    let { x, y } = place;
-    while (frame) {
-      const { id, session, site } = frame;
-      if (site) throw new Error(`That is in a frame of ${site}. Use a ref there, or open its address in a tab of your own.`);
-      const params = { expression: elementAt(x, y), contextId: await this.world.idIn(id) };
-      const { objectId } = (await this.send<Remote>("Runtime.evaluate", params, ANSWER, session)).result;
-      if (!objectId) throw new Error("There is nothing at this place.");
-      const { node } = await this.send<Described>("DOM.describeNode", { objectId }, ANSWER, session);
-      const inner: FrameNow | undefined = node.frameId && FRAMED.test(node.nodeName) ? this.frames.get(node.frameId) : undefined;
-      if (inner) {
-        ({ x, y } = await this.world.call<Place>(objectId, INSIDE, session, [x, y]));
-        frame = inner;
-        continue;
-      }
-      const around = { backendNodeId: node.backendNodeId, fetchRelatives: true };
-      const { nodes } = await this.send<{ nodes: AXNode[] }>("Accessibility.getPartialAXTree", around, ANSWER, session);
-      const used = usedAround(nodes, node.backendNodeId);
-      if (used) throw new Error(`That is the ${used.role} ${JSON.stringify(used.name)}: use its ref.`);
-      return;
-    }
   }
 
   /** Throws when nothing may be done in the page now: it is the user's, or they have done something there since the step began. */
@@ -378,30 +334,8 @@ export class Hand {
   }
 
   /** What can be seen of the page. */
-  async picture(): Promise<Shot> {
-    const { cssVisualViewport: v } = await this.send<{
-      cssVisualViewport: Record<"pageX" | "pageY" | "clientWidth" | "clientHeight", number>;
-    }>("Page.getLayoutMetrics");
-    const dense = await this.world.evaluate<number>("devicePixelRatio");
-    const scale = Math.min(1, WIDE / v.clientWidth) / (dense || 1);
-    const clip = { x: v.pageX, y: v.pageY, width: v.clientWidth, height: v.clientHeight, scale };
-    const of = [(await this.frames.all())[0]?.loader, v.pageX, v.pageY, v.clientWidth, v.clientHeight].join(" ");
-    await this.world.evaluate(HIDDEN);
-    try {
-      // The debugger draws the page anew for a picture, which somebody who looks at it would see.
-      const seen = this.unseen() ? null : await this.contents.capturePage();
-      if (seen && !seen.isEmpty()) {
-        const wide = await this.world.evaluate<number>("innerWidth");
-        const image = seen.resize({ width: Math.round(Math.min(wide, WIDE)), quality: "best" });
-        const { width, height } = image.getSize();
-        return { data: image.toJPEG(QUALITY).toString("base64"), width, height, scale: width / wide, of };
-      }
-      const { data } = await this.send<{ data: string }>("Page.captureScreenshot", { format: "jpeg", quality: QUALITY, clip });
-      const { width, height } = nativeImage.createFromBuffer(Buffer.from(data, "base64")).getSize();
-      return { data, width, height, scale: width / v.clientWidth, of };
-    } finally {
-      await this.world.evaluate(SHOWN).catch(() => {});
-    }
+  picture(): Promise<Shot> {
+    return this.camera.take();
   }
 
   private async begin(): Promise<void> {
@@ -523,26 +457,6 @@ export class Hand {
     const now = nodes[0] && namedOf(nodes[0]);
     if (now?.role !== thing.role || now.name !== thing.name)
       throw new Error("It is not there any more, or has become something else. Read the page again.");
-  }
-
-  /** The element that has the keyboard, whichever frame it is in: whether only the user may type there, and the site of a frame of another one. */
-  private async keyboard(): Promise<{ secret: boolean; site: string }> {
-    let frame: FrameNow | undefined = (await this.frames.all())[0];
-    try {
-      for (;;) {
-        if (!frame) return { secret: true, site: "" };
-        const { session, site = "" } = frame;
-        const params = { expression: HOLDER, contextId: await this.world.idIn(frame.id) };
-        const { objectId } = (await this.send<Remote>("Runtime.evaluate", params, ANSWER, session)).result;
-        if (!objectId) return { secret: false, site };
-        const { node } = await this.send<Described>("DOM.describeNode", { objectId }, ANSWER, session);
-        // Where nobody can look, there may be anything.
-        if (FRAMED.test(node.nodeName)) frame = this.frames.get(node.frameId ?? "");
-        else return { secret: (await this.world.call<boolean>(objectId, IS_SECRET, session)) !== false, site };
-      }
-    } catch {
-      return { secret: true, site: frame?.site ?? "" };
-    }
   }
 
   /** Where a thing can be clicked, in the pixels of the page. */
