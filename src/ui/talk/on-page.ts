@@ -92,7 +92,7 @@ export function deedOf(tool: string, input: Record<string, unknown>, known: Told
   const kind = pageTool(tool);
   if (!kind) return null;
   const said = (name: string) => (typeof input[name] === "string" ? input[name] : "");
-  const ref = said("ref");
+  const ref = kind === "browser_login" ? said("password") || said("name") : said("ref");
   const element = known.elements[ref];
   const url = said("url");
   const tab = element?.tab ?? (said("tab") || known.last);
@@ -120,6 +120,7 @@ const VERBS: Record<PageTool, Word> = {
   browser_click: "点击",
   browser_type: "填入",
   browser_press: "按下",
+  browser_login: "填入登录信息",
   browser_scroll: "滚动网页",
   browser_screenshot: "截图",
 };

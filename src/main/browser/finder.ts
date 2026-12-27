@@ -2,6 +2,7 @@
 import type { FrameNow, Frames, Send } from "./frames.ts";
 import { type AXNode, usedAround } from "./outline.ts";
 import { at as elementAt, HOLDER, INSIDE, SECRET as IS_SECRET } from "./scripts.ts";
+import type { Secrets } from "./secrets.ts";
 import type { Remote, World } from "./world.ts";
 
 interface Place {
@@ -18,11 +19,13 @@ export class Finder {
   private readonly send: Send;
   private readonly frames: Frames;
   private readonly world: World;
+  private readonly secrets: Secrets;
 
-  constructor(send: Send, frames: Frames, world: World) {
+  constructor(send: Send, frames: Frames, world: World, secrets: Secrets) {
     this.send = send;
     this.frames = frames;
     this.world = world;
+    this.secrets = secrets;
   }
 
   /** Throws when the place is of something that has a ref: the user is to read what is clicked. */
@@ -63,7 +66,10 @@ export class Finder {
         const { node } = await this.send<Described>("DOM.describeNode", { objectId }, session);
         // Where nobody can look, there may be anything.
         if (FRAMED.test(node.nodeName)) frame = this.frames.get(node.frameId ?? "");
-        else return { secret: (await this.world.call<boolean>(objectId, IS_SECRET, session)) !== false, site };
+        else {
+          const secret = (await this.world.call<boolean>(objectId, IS_SECRET, session)) !== false;
+          return { secret: secret || this.secrets.wasSecret(frame.id, node.backendNodeId), site };
+        }
       }
     } catch {
       return { secret: true, site: frame?.site ?? "" };

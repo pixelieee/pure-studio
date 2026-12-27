@@ -1,4 +1,5 @@
 // What the app itself asks before an agent goes on. It waits among the other questions of the task.
+import { shortOf } from "../../shared/address.ts";
 import type { OwnAsk, OwnAskNews } from "../../shared/own-asks.ts";
 import { nameIn } from "../talk/program-name.ts";
 import { answered, called, denied, waits } from "../talk/thread.ts";
@@ -18,15 +19,20 @@ export function onAsk(news: OwnAskNews): void {
     window.studio.answerAsk(ask.id, false);
     return;
   }
-  const named = ask.kind !== "tab" && ask.name;
+  const named = ask.kind !== "tab" && ask.kind !== "login" && ask.name;
   change(news.task, (t) => ({ ...t, thread: waits(named ? called(t.thread, ask.program, named) : t.thread, ask) }));
   const t = translator(langOf(state.boot));
-  const about = ask.kind === "tab" ? ask.title || ask.url : nameIn(ask.program, t, ask.name);
-  window.studio.notify(news.task, "waiting", `${t("待你确认")} · ${task.title}`, about);
+  window.studio.notify(news.task, "waiting", `${t("待你确认")} · ${task.title}`, aboutOf(ask, t));
 }
 
-/** Yes or no. `why` tells the agent why not. */
-export function answerOwn(task: string, ask: OwnAsk, allow: boolean, why?: string): void {
-  window.studio.answerAsk(ask.id, allow, why);
+function aboutOf(ask: OwnAsk, t: ReturnType<typeof translator>): string {
+  if (ask.kind === "tab") return ask.title || ask.url;
+  if (ask.kind === "login") return shortOf(ask.site);
+  return nameIn(ask.program, t, ask.name);
+}
+
+/** Yes or no. `why` tells the agent why not; `chosen`: which of several things the yes is for. */
+export function answerOwn(task: string, ask: OwnAsk, allow: boolean, why?: string, chosen?: string): void {
+  window.studio.answerAsk(ask.id, allow, why, chosen);
   change(task, (t) => ({ ...t, thread: allow ? answered(t.thread, ask.id) : denied(t.thread, ask) }));
 }

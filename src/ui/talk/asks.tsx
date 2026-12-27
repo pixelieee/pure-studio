@@ -4,12 +4,16 @@ import type { OwnAsk } from "../../shared/own-asks.ts";
 import { Motion } from "../parts/motion.tsx";
 import type { Task } from "../state/state.ts";
 import { Approval } from "./approval.tsx";
+import { LoginCard } from "./login-card.tsx";
 import { ProgramAsk } from "./program-ask.tsx";
 import { Questions } from "./questions.tsx";
 import { TabCard } from "./tab-card.tsx";
 
-const Own = ({ task, ask }: { task: string; ask: OwnAsk }): ReactNode =>
-  ask.kind === "tab" ? <TabCard task={task} ask={ask} /> : <ProgramAsk task={task} ask={ask} />;
+function Own({ task, ask }: { task: string; ask: OwnAsk }): ReactNode {
+  if (ask.kind === "tab") return <TabCard task={task} ask={ask} />;
+  if (ask.kind === "login") return <LoginCard task={task} ask={ask} />;
+  return <ProgramAsk task={task} ask={ask} />;
+}
 
 /** `worker`: only what this one asks. */
 export function Asks({ task, worker }: { task: Task; worker?: string }): ReactNode {

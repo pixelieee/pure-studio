@@ -87,8 +87,8 @@ and the servers that run on this computer (`src/main/servers.ts`): the system is
 
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
-text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Passwords
-and files stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
+text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Files
+stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
 has seen them or is to have them. In a tab of the user's it reads and takes pictures. Whatever acts there the app asks
 about itself, in every mode of the task (`src/main/browser/lending.ts`); a yes is for that page and that turn. Where pure asks about the act anyway, its card names the tab, and the yes there
 is for that one act (`once.ts`). While the user
@@ -98,6 +98,14 @@ click at a place of a picture is asked about with that part of the picture, and 
 opening one, clicking and typing ask as any other tool does in the mode of the task. In plan mode only opening one can be
 asked for, each time, with a pure that knows `askInPlan`. A switch in the settings keeps
 agents out of the browser.
+
+An agent types no passwords. The user can save a login in the settings, and the agent can have it filled in: the app asks
+each time, fills it in itself, and tells the agent only that it did. It does so only on the very site that it was saved
+for (`https`, or this computer), and in no frame of or in another one. The logins are in one file, encrypted with
+Electron's `safeStorage`; without it none is saved. What was filled in is taken out of every text on its way to the
+agent (`src/main/browser/taken-out.ts`) and covered in every picture (`secrets.ts`). This keeps a password from the
+model by what a page shows. It does not keep it from the site, which has it then and may send it anywhere or show it in
+ways that nobody can tell, nor from commands that an agent runs on this computer with the rights of the user.
 
 Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
 

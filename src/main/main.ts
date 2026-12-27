@@ -83,29 +83,41 @@ const shells = new Shells(
 );
 const visits = new Visits(path.join(app.getPath("userData"), "visits.json"));
 const logins = new Logins(path.join(app.getPath("userData"), "logins"), sealer);
+/** A page as the window may hear of it: a site can write a password into its title and address. */
+const asTold = <T extends { title: string; url: string }>(page: T): T => ({
+  ...page,
+  title: logins.hides.from(page.title),
+  url: logins.hides.from(page.url),
+});
 const pages = new Pages({
   window: () => window,
-  tell: (news) => window?.webContents.send("pageNews", news),
+  tell: (news) => window?.webContents.send("pageNews", news.kind === "now" ? { ...news, now: asTold(news.now) } : news),
   dress: withMenu,
   visits,
+  hides: () => logins.hides,
   // Tests do not wait for minutes.
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
 const asked = new Asked();
 const asks = new Asks((news) => {
-  window?.webContents.send("ownAsks", news);
+  window?.webContents.send("ownAsks", news.kind === "ask" && news.ask.kind === "tab" ? { ...news, ask: asTold(news.ask) } : news);
   return !!window;
 });
 const once = new Once();
 const lending = new Lending(pages, asks, once);
-const server = new ToolServer(TOOLS);
+/** Every text for a model goes through this, from whichever server of the app: the one last place. */
+const hiding = async (text: string): Promise<string> => {
+  await logins.load();
+  return logins.hides.from(text);
+};
+const server = new ToolServer(TOOLS, hiding);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
 const own: Own[] = [
   {
     name: OWN_SERVER,
     server,
-    begin: (task) => browserOf(task, { pages, asked, lending }, () => settings.browse),
+    begin: (task) => browserOf(task, { pages, asked, lending, asks, logins }, () => settings.browse),
     // What only looks at a page runs unasked, also while a plan is made. To open one is a part of that too.
     autoApprove: "readOnly",
     askInPlan: ["browser_open"] satisfies PageTool[],
@@ -135,7 +147,7 @@ const tasks = "problem" in launch ? null : new Tasks(launch, tell, access.give);
 async function lendComputer(): Promise<ToolServer | undefined> {
   const library = await loadLibrary(process.env.PURE_STUDIO_COMPUTER);
   if (!library) return;
-  const lent = new ToolServer(toolsOf(library));
+  const lent = new ToolServer(toolsOf(library), hiding);
   computer = new Computer({
     library,
     asks,
@@ -416,7 +428,10 @@ const place = (v: unknown): PagePlace => {
   return { x: x!, y: y!, width: width!, height: height! };
 };
 handle("placePage", (page, at) => pages.place(text(page), at === null ? null : place(at)));
-handle("picturePage", async (page) => (await pages.picture(text(page)))?.toPNG() ?? null);
+handle("picturePage", async (page) => {
+  await logins.load();
+  return (await pages.pictureToSend(text(page)))?.toPNG() ?? null;
+});
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
 handle("lastPages", () => visits.list());
@@ -448,8 +463,9 @@ ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
 });
-ipcMain.on("answerAsk", (e, id, allow, why) => {
-  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: allow === true, ...(why && { reason: text(why) }) });
+ipcMain.on("answerAsk", (e, id, allow, why, chosen) => {
+  if (e.senderFrame !== window?.webContents.mainFrame) return;
+  asks.settle(text(id), { allow: allow === true, ...(why && { reason: text(why) }), ...(chosen && { chosen: text(chosen) }) });
 });
 ipcMain.on("lendOnce", (e, task, ask, page, url) => {
   if (e.senderFrame === window?.webContents.mainFrame) once.yes(text(task), text(ask), text(page), text(url));
@@ -541,6 +557,7 @@ void app.whenReady().then(async () => {
   // Before the first agent starts. Without it they work all the same, but have no page to use.
   const lent = await lendComputer().catch(() => undefined);
   await Promise.allSettled([server.listen(), lent?.listen()]);
+  void logins.load();
   open();
   for (const dir of [kept, entries]) {
     const old = (await fs.promises.readdir(dir).catch(() => [])).filter((d) => d !== String(process.pid));

@@ -62,11 +62,14 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     ],
     {
       env: { ...outer, ...env, PURE_STUDIO_DATA: data, PURE_STUDIO_AGENT: agent, PURE_STUDIO_ASIDE: "1" },
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
     },
   );
   let log = "";
   const base = await new Promise((resolve, reject) => {
+    child.stdout.setEncoding("utf8").on("data", (d) => {
+      log += d;
+    });
     child.stderr.setEncoding("utf8").on("data", (d) => {
       log += d;
       const m = /DevTools listening on ws:\/\/([^/]+)/.exec(log);
@@ -105,6 +108,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     run,
     call,
     pid: child.pid,
+    /** What the app has said so far where a log would be kept. */
+    log: () => log,
     until,
     /** The value of an expression in the main process. */
     main: async (expression) => {

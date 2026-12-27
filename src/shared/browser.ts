@@ -10,6 +10,7 @@ export const PAGE_TOOLS = [
   "browser_click",
   "browser_type",
   "browser_press",
+  "browser_login",
   "browser_scroll",
   "browser_screenshot",
 ] as const;

@@ -5,6 +5,8 @@ import type { OwnAskNews, OwnQuestion } from "../shared/own-asks.ts";
 export interface Answer {
   allow: boolean;
   reason?: string;
+  /** Which of several things the yes is for. */
+  chosen?: string;
 }
 
 interface Open {

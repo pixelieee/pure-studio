@@ -11,7 +11,15 @@ export interface TabQuestion {
   url: string;
 }
 
-export type OwnQuestion = TabQuestion | ProgramQuestion;
+/** Whether the app may fill in a login on this page, one of those that are saved for its site. The yes says which name. */
+export interface LoginQuestion {
+  kind: "login";
+  page: string;
+  site: string;
+  names: string[];
+}
+
+export type OwnQuestion = TabQuestion | LoginQuestion | ProgramQuestion;
 export type OwnAsk = { id: string } & OwnQuestion;
 
 /** A task waits for the user's answer to this; and it does not any more. */

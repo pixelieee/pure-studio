@@ -1,17 +1,34 @@
 // An agent's hand in one web page: it reads the page, and clicks, types and scrolls there with real input, through
 // Chromium's debugging protocol. This works in a page out of sight too, and takes the keyboard from nobody. One thing at a
 // time; each waits until the page has come to rest, but not for ever.
-import type { Debugger, WebContents } from "electron";
+import type { Debugger, NativeImage, WebContents } from "electron";
 import { Camera } from "./camera.ts";
 import { type Answer, type Box, onDialog } from "./dialogs.ts";
 import { Finder } from "./finder.ts";
 import { FOLLOW, type FrameNow, Frames, type Send } from "./frames.ts";
 import { clickAt, keyFor } from "./keys.ts";
-import { type AXNode, fieldsOf, type Named, namedOf, outline } from "./outline.ts";
+import { type AXNode, clip, fieldsOf, type Named, namedOf, outline } from "./outline.ts";
 import { GONE, MOVE_MS, PRESSES, pointAt, WAITS } from "./pointer.ts";
 import { Quiet } from "./quiet.ts";
-import { CHOOSE, DIFFERS, KIND, type Kind, OUTSIDE, PARSED, POINT, PRESSED, pressedSince, SCROLLED, SET, TAKE } from "./scripts.ts";
+import {
+  CHOOSE,
+  DIFFERS,
+  FILL,
+  KIND,
+  type Kind,
+  OUTSIDE,
+  PARSED,
+  POINT,
+  PRESSED,
+  pressedSince,
+  SCROLLED,
+  SET,
+  SITE_OF,
+  TAKE,
+} from "./scripts.ts";
+import { Secrets } from "./secrets.ts";
 import { type Shot, sameAround } from "./shot.ts";
+import type { TakesOut } from "./taken-out.ts";
 import { FILE, NOT_NOW, SECRET, STIRRED, theirs, UNKNOWN } from "./why-not.ts";
 import { World } from "./world.ts";
 
@@ -40,6 +57,11 @@ interface Place {
   x: number;
   y: number;
 }
+/** A field of a login: for its password, or for the name. */
+export interface Field {
+  thing: Thing;
+  secret: boolean;
+}
 /** What was read of a page. `doc` names the document: another one has another name. */
 export interface Seen {
   doc: string;
@@ -66,6 +88,7 @@ export class Hand {
   private readonly theirs: () => boolean;
   private readonly frames: Frames;
   private readonly world: World;
+  private readonly secrets: Secrets;
   private readonly finder: Finder;
   private readonly camera: Camera;
   private readonly quiet = new Quiet();
@@ -85,8 +108,8 @@ export class Hand {
   private waits: (Place & { shot: Shot }) | undefined;
   private pointing = false;
 
-  /** `unseen`: whether nobody sees the page now. `theirs`: whether it is the user's, and may only be looked at. */
-  constructor(contents: WebContents, unseen: () => boolean, theirs: () => boolean) {
+  /** `unseen`: whether nobody sees the page now. `theirs`: whether it is the user's, and may only be looked at. `hides`: the passwords that no model is to see. */
+  constructor(contents: WebContents, unseen: () => boolean, theirs: () => boolean, hides: () => TakesOut) {
     this.contents = contents;
     this.bug = contents.debugger;
     this.unseen = unseen;
@@ -97,8 +120,9 @@ export class Hand {
       ...(this.acts ? [this.keepChooser(true, session)] : []),
     ]);
     this.world = new World(send, this.frames);
-    this.finder = new Finder(send, this.frames, this.world);
-    this.camera = new Camera(contents, send, this.frames, this.world, unseen);
+    this.secrets = new Secrets(send, this.frames, this.world, hides);
+    this.finder = new Finder(send, this.frames, this.world, this.secrets);
+    this.camera = new Camera(contents, send, this.frames, this.world, this.secrets, unseen);
     this.bug.on("message", (_, method, params, session) => this.hear(method, params, session ?? ""));
     this.bug.on("detach", () => {
       this.ready = undefined;
@@ -274,7 +298,7 @@ export class Hand {
   async type(thing: Thing, text: string): Promise<string> {
     await this.same(thing);
     const { kind, secret, shut } = await this.world.on<Kind>(thing, KIND);
-    if (secret) throw new Error(SECRET);
+    if (secret || this.secrets.wasSecret(thing.frame, thing.node)) throw new Error(SECRET);
     if (kind === "file") throw new Error(FILE);
     if (shut) throw new Error(shut === "disabled" ? "It is disabled." : "It can only be read.");
     if (kind === "other") throw new Error("Nothing can be typed into it.");
@@ -289,9 +313,34 @@ export class Hand {
     // The click may have led to another field.
     if ((await this.finder.keyboard()).secret) throw new Error(SECRET);
     this.mayGoOn();
+    this.secrets.writes(thing.frame, thing.node, { secret: false, filled: false });
     if (text) await this.send("Input.insertText", { text });
     else await this.strike("Delete");
     return this.world.on<string>(thing, DIFFERS, text).catch(() => ""); // the page went on by itself
+  }
+
+  /** The site that a login for these fields has to be saved for; "" when there is none, as in a frame of another site. */
+  async loginSite(fields: readonly Field[]): Promise<string> {
+    let site = "";
+    for (const { thing, secret } of fields) {
+      await this.same(thing);
+      const { kind, dots, shut } = await this.world.on<Kind>(thing, KIND);
+      if (shut) throw new Error(shut === "disabled" ? "It is disabled." : "It can only be read.");
+      if (kind !== "text" || dots !== secret) throw new Error(`This is no field for a ${secret ? "password" : "name"}.`);
+      site = await this.world.on<string>(thing, SITE_OF);
+    }
+    return site;
+  }
+
+  /** Put a login of this site into its fields, in a step. What is in them is not told from now on. */
+  async fill(fields: readonly (Field & { value: string })[], site: string): Promise<void> {
+    for (const { thing, secret, value } of fields) {
+      await this.same(thing);
+      this.mayGoOn();
+      this.secrets.writes(thing.frame, thing.node, { secret, filled: true });
+      this.went = true;
+      await this.world.on(thing, FILL, value, site, secret ? 1 : 0);
+    }
   }
 
   /** Press a key, wherever the keyboard is in the page. */
@@ -336,6 +385,11 @@ export class Hand {
   /** What can be seen of the page. */
   picture(): Promise<Shot> {
     return this.camera.take();
+  }
+
+  /** The picture that the user takes of the page as they see it, in a step: it goes to a model too. */
+  cover(take: () => Promise<NativeImage | null>): Promise<NativeImage | null> {
+    return this.camera.cover(take);
   }
 
   private async begin(): Promise<void> {
@@ -409,7 +463,7 @@ export class Hand {
   private answer = ({ kind, message }: Box): Answer => {
     if (!this.acts && !this.unseen()) return null;
     const ok = kind === "alert" || (kind === "confirm" && this.consent);
-    const said = JSON.stringify(message.replace(/\s+/g, " ").slice(0, 300));
+    const said = JSON.stringify(clip(message.replace(/\s+/g, " "), 300));
     this.notes.push(
       kind === "alert"
         ? `The page showed a message: ${said}`
@@ -435,15 +489,18 @@ export class Hand {
         () => {},
       );
     const base = { frame: id, loader, ...(site && { site }) };
-    const secrets = new Set<number>();
+    const hidden = new Map<number, "" | "secret" | "filled">();
     await Promise.all(
       fieldsOf(nodes).map(async (node) => {
-        // One that can't be looked at is not shown either.
         const kind = await this.world.on<Kind>({ ...base, node }, KIND).catch(() => null);
-        if (kind?.secret !== false) secrets.add(node);
+        hidden.set(node, this.secrets.see(id, node, kind));
       }),
     );
-    return outline(nodes, { frames, secret: (node) => secrets.has(node), refFor: (node, what) => refFor({ ...base, node, ...what }) });
+    return outline(nodes, {
+      frames,
+      hidden: (node) => hidden.get(node) ?? "secret",
+      refFor: (node, what) => refFor({ ...base, node, ...what }),
+    });
   }
 
   /** Throws unless a thing is still what the agent was told, and the user has read: a page may give a button another meaning. */

@@ -362,8 +362,8 @@ export interface Bridge {
   onComputer(listener: (news: ComputerNews) => void): () => void;
   /** What the app itself asks before an agent goes on. */
   onAsk(listener: (news: OwnAskNews) => void): () => void;
-  /** Yes or no to that. `why` tells the agent why not. */
-  answerAsk(id: string, allow: boolean, why?: string): void;
+  /** Yes or no to that. `why` tells the agent why not; `chosen`: which of several things the yes is for. */
+  answerAsk(id: string, allow: boolean, why?: string, chosen?: string): void;
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;

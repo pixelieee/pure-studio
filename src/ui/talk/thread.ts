@@ -429,7 +429,8 @@ export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks
 
 /** The user said no to what the app asked: the step that waited for it did not run, or not to its end. */
 export function denied(t: Thread, { id, ...about }: OwnAsk): Thread {
-  const waited = (s: Step) => (about.kind === "tab" ? s.deed?.tab === about.page : !!s.use && onComputer.isIn(s.use, about.program));
+  const waited = (s: Step) =>
+    about.kind === "tab" || about.kind === "login" ? s.deed?.tab === about.page : !!s.use && onComputer.isIn(s.use, about.program);
   const steps = t.items.flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const at = steps.findLast((s) => s.state === "running" && waited(s));
   return answered(at ? step(t, at.id, (s) => ({ ...s, refused: true })) : t, id);

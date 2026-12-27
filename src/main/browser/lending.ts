@@ -45,6 +45,23 @@ export class Lending {
       await this.ready(task, id, signal);
       return work();
     }
+    return this.loan(task, id, url, signal, work);
+  }
+
+  /** The same for what the user has just said yes to here, at this address. */
+  async allowed<T>(task: string, id: string, url: string, signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+    while (this.loans.has(id)) await this.loans.get(id);
+    return this.loan(task, id, url, signal, work);
+  }
+
+  /** Lend a page for one act, if it is not the agent's own or lent anyway. */
+  private async loan<T>(task: string, id: string, url: string, signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+    const { pages } = this;
+    const was = pages.mayAct(task, id);
+    if (was) {
+      await this.ready(task, id, signal);
+      return work();
+    }
     pages.lend(task, id, url, true);
     const done = this.ready(task, id, signal)
       .then(work)

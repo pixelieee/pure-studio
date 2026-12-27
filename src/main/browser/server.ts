@@ -56,12 +56,14 @@ export class ToolServer {
   private readonly tools: readonly ToolInfo[];
   private readonly guests = new Map<string, Guest>();
   private readonly server = http.createServer((q, a) => void this.answer(q, a).catch(() => a.destroy()));
+  private readonly last: (text: string) => Promise<string>;
   private readonly alive: number;
   private port = 0;
 
-  /** `alive`: see ALIVE. */
-  constructor(tools: readonly ToolInfo[], alive = ALIVE) {
+  /** `last`: every text of a result, and of what went wrong, goes through this and then to the agent. `alive`: see ALIVE. */
+  constructor(tools: readonly ToolInfo[], last: (text: string) => Promise<string>, alive = ALIVE) {
     this.tools = tools;
+    this.last = last;
     this.alive = alive;
   }
 
@@ -150,10 +152,12 @@ export class ToolServer {
       clearInterval(alive);
       call.abort();
     });
-    const result = await session.runs(String(name), input, call.signal).then(
-      (content) => ({ content }),
-      (e: unknown) => ({ content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true }),
+    const { content, ...more } = await session.runs(String(name), input, call.signal).then(
+      (content): { content: Content[]; isError?: true } => ({ content }),
+      (e: unknown) => ({ content: [{ type: "text" as const, text: e instanceof Error ? e.message : String(e) }], isError: true }),
     );
+    const last = async (c: Content): Promise<Content> => (c.type === "text" ? { ...c, text: await this.last(c.text) } : c);
+    const result = { content: await Promise.all(content.map(last)), ...more };
     clearInterval(alive);
     session.calls.delete(m.id);
     if (!a.destroyed) end(200, { jsonrpc: "2.0", id: m.id, result });

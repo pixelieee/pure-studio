@@ -5,15 +5,17 @@ import { randomBytes, randomInt } from "node:crypto";
 import { addressOf, hostOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure } from "../../shared/bridge.ts";
 import { AT, FRAME, KEYS, type PageTool } from "../../shared/browser.ts";
+import type { Asks } from "../asks.ts";
+import type { Logins } from "../logins.ts";
 import type { Pages } from "../pages.ts";
 import type { Asked } from "./asked.ts";
 import type { Hand, Seen, Thing } from "./hand.ts";
 import type { Lending } from "./lending.ts";
 import type { Call } from "./once.ts";
-import { changesIn, ONLY_USER, oneLine, within } from "./outline.ts";
+import { changesIn, clip, ONLY_USER, oneLine, within } from "./outline.ts";
 import type { Content, Runs } from "./server.ts";
 import type { Shot } from "./shot.ts";
-import { OTHER_PICTURE, STIRRED, UNKNOWN } from "./why-not.ts";
+import { NONE_SAVED, OTHER_PICTURE, REFUSED, STIRRED, UNKNOWN } from "./why-not.ts";
 
 /** The most of a page, and of what a step changed there, that a result holds, in characters. */
 const WHOLE = 14_000;
@@ -50,6 +52,8 @@ export interface Desk {
   pages: Pages;
   asked: Asked;
   lending: Lending;
+  asks: Asks;
+  logins: Logins;
 }
 
 /** One client of a task's agent: what it was told of the pages, and which tab it used last. */
@@ -58,6 +62,8 @@ class Browser {
   private readonly pages: Pages;
   private readonly asked: Asked;
   private readonly lending: Lending;
+  private readonly asks: Asks;
+  private readonly logins: Logins;
   /** What each ref stands for. One that this client was not told is none. */
   private readonly things = new Map<string, Thing & { page: string }>();
   private readonly refs = new Map<string, string>();
@@ -74,11 +80,13 @@ class Browser {
   /** Where the last click or text went. */
   private at: string | undefined;
 
-  constructor(task: string, { pages, asked, lending }: Desk) {
+  constructor(task: string, { pages, asked, lending, asks, logins }: Desk) {
     this.task = task;
     this.pages = pages;
     this.asked = asked;
     this.lending = lending;
+    this.asks = asks;
+    this.logins = logins;
   }
 
   run: Runs = async (name, input, signal) => {
@@ -115,6 +123,8 @@ class Browser {
           await hand.strike(key);
         });
       }
+      case "browser_login":
+        return this.login(input, signal);
       case "browser_scroll": {
         const to = needed(input, "to");
         if (to !== "down" && to !== "up") throw new Error('"to" has to be "down" or "up".');
@@ -173,6 +183,39 @@ class Browser {
     return this.lending.during(this.task, id, signal, call, () => soon(signal, go));
   }
 
+  /** Put a saved login into the fields of a page, if the user allows it now. Its values are in no answer and no error. */
+  private async login(input: Input, signal: AbortSignal): Promise<Content[]> {
+    const fields = (["name", "password"] as const).flatMap((which) => {
+      const ref = given(input, which);
+      return ref === undefined ? [] : [{ thing: this.thing(ref), secret: which === "password" }];
+    });
+    const [first] = fields;
+    if (!first) throw new Error('Give the ref of the field as "password", that of the user name as "name", or both.');
+    const { page, frame } = first.thing;
+    if (fields.some((f) => f.thing.page !== page || f.thing.frame !== frame)) throw new Error("The two fields are not in the same form.");
+    const inPage = <T>(work: (hand: Hand) => Promise<T>): Promise<T> =>
+      soon(signal, async (signal) => {
+        const hand = await this.pages.hand(this.task, page, signal);
+        return hand.step(signal, () => {
+          this.still(hand, first.thing);
+          return work(hand);
+        });
+      });
+    const site = await inPage((hand) => hand.loginSite(fields));
+    const names = await this.logins.namesAt(site);
+    if (!names.length) throw new Error(NONE_SAVED);
+    const { url = "" } = this.pages.of(this.task).find((t) => t.id === page)?.now ?? {};
+    const said = await this.asks.ask(this.task, { kind: "login", page, site, names }, signal);
+    signal.throwIfAborted();
+    if (!said?.allow) throw new Error(REFUSED);
+    const login = await this.logins.take(site, said.chosen ?? "");
+    if (!login) throw new Error(NONE_SAVED);
+    const values = fields.map((f) => ({ ...f, value: f.secret ? login.password : login.name }));
+    await this.lending.allowed(this.task, page, url, signal, () => inPage((hand) => hand.fill(values, site)));
+    this.at = page;
+    return [{ type: "text", text: "Filled in." }];
+  }
+
   private async picture(id: string, signal: AbortSignal): Promise<Content[]> {
     const hand = await this.pages.hand(this.task, id, signal);
     const shot = await hand.step(signal, () => hand.picture());
@@ -211,11 +254,13 @@ class Browser {
     if (now.failed) throw new Error(`The page did not open: ${FAILED[now.failed]}. ${AT}${now.url}`);
     const hand = await this.pages.hand(this.task, id);
     const there = new Set<string>();
-    const fresh = await hand.read((thing) => {
+    const read = await hand.read((thing) => {
       const ref = this.refOf(id, thing);
       there.add(ref);
       return ref;
     });
+    // Before anything is looked for or compared: whether a line is found would tell what is in it.
+    const fresh = { ...read, lines: read.lines.map(this.logins.hides.from) };
     this.forget(id, there);
     const before = this.seen.get(id);
     this.seen.set(id, fresh);
@@ -272,7 +317,7 @@ class Browser {
   }
 
   private named(tabs: ReturnType<Pages["of"]>): string {
-    return `Other tabs: ${tabs.map((t) => `${t.id}${t.now.led ? "" : ", the user's"} (${shortOf(t.now.url).slice(0, 80)})`).join(", ")}.`;
+    return `Other tabs: ${tabs.map((t) => `${t.id}${t.now.led ? "" : ", the user's"} (${clip(shortOf(t.now.url), 80)})`).join(", ")}.`;
   }
 
   private noTab(name: string): string {

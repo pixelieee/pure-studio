@@ -28,14 +28,15 @@ export interface Named {
 
 export interface OutlineOptions {
   refFor(node: number, what: Named): string;
-  /** Fields whose value is the user's secret. */
-  secret(node: number): boolean;
+  /** Why the value of a field is not told: it is the user's secret, or this app has filled it in. "" when it is told. */
+  hidden(node: number): "" | "secret" | "filled";
   /** The lines of the frame that an <iframe> holds, by its node. One that is not there could not be read. */
   frames: ReadonlyMap<number, string[]>;
 }
 
-/** Stands behind a field for a password. */
-export const ONLY_USER = "[password: only the user can fill it in]";
+/** Stands behind a field for a password, and behind one that a part of a saved login was put into. */
+export const ONLY_USER = "[password: browser_login fills in a saved one, else only the user]";
+const FILLED = "[filled in by the app]";
 /** What can be used, and gets a ref. */
 const USED = new Set(
   "Date DateTime InputTime ColorWell button link textbox searchbox combobox listbox option checkbox radio switch slider spinbutton menuitem menuitemcheckbox menuitemradio tab treeitem".split(
@@ -54,11 +55,14 @@ const DROPPED = new Set(["InlineTextBox", "LineBreak", "ListMarker"]);
 /** One field each, although the tree has their parts too. */
 const DATES = new Set(["Date", "DateTime", "InputTime"]);
 const FIELDS = new Set(["textbox", "searchbox"]);
+/** What somebody writes something into. */
+const WRITTEN = new Set([...FIELDS, "combobox", "spinbutton"]);
 const VALUED = new Set([...DATES, ...FIELDS, "combobox", "slider", "spinbutton", "progressbar", "meter", "ColorWell"]);
 /** So many choices of a list are named. */
 const CHOICES = 25;
 
-const clip = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
+/** A text that is too long ends in "…": what takes passwords out knows by that that one may have been cut. */
+export const clip = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 /** A text of the page on one line. */
 export const oneLine = (v: unknown): string =>
   String(v ?? "")
@@ -82,7 +86,7 @@ export function usedAround(nodes: readonly AXNode[], node: number): Named | null
 
 /** The nodes of a tree that hold what somebody wrote. */
 export const fieldsOf = (nodes: readonly AXNode[]): number[] =>
-  nodes.flatMap((n) => (!n.ignored && FIELDS.has(roleOf(n)) && n.backendDOMNodeId !== undefined ? [n.backendDOMNodeId] : []));
+  nodes.flatMap((n) => (!n.ignored && WRITTEN.has(roleOf(n)) && n.backendDOMNodeId !== undefined ? [n.backendDOMNodeId] : []));
 
 function flags(node: AXNode, role: string): string[] {
   const is = (name: string) => [true, "true"].includes(prop(node, name) as boolean | string);
@@ -137,12 +141,12 @@ export function outline(nodes: readonly AXNode[], o: OutlineOptions): string[] {
     const value = oneLine(node.value?.value);
     // Only the button of a file field has a value: the file that was chosen.
     const file = role === "button" && !!value;
-    const secret = at !== undefined && FIELDS.has(role) && o.secret(at);
+    const hidden = at !== undefined && WRITTEN.has(role) ? o.hidden(at) : "";
     const parts = [file ? "file" : role === "Iframe" ? "iframe" : DATES.has(role) ? role.toLowerCase() : role || "generic"];
     if (name) parts.push(quote(name, 120));
     if ((used || reached) && at !== undefined) parts.push(`[ref=${o.refFor(at, { role, name })}]`);
     parts.push(...flags(node, role));
-    if (secret) parts.push(ONLY_USER);
+    if (hidden) parts.push(hidden === "filled" ? FILLED : ONLY_USER);
     else if ((VALUED.has(role) || file) && value && value !== name) parts.push(`value=${quote(value, 80)}`);
     const menu = role === "combobox" ? children.find((c) => roleOf(c) === "MenuListPopup") : undefined;
     if (menu) {

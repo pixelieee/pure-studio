@@ -18,8 +18,7 @@ function tree(top) {
   add(top);
   return nodes;
 }
-const lines = (top, { secret = () => false, frames = new Map() } = {}) =>
-  outline(tree(top), { refFor: (node) => `e${node}`, secret, frames });
+const lines = (top, { hidden = () => "", frames = new Map() } = {}) => outline(tree(top), { refFor: (node) => `e${node}`, hidden, frames });
 
 test("a page is told by what it says and what can be used, without its scaffolding", () => {
   const page = [
@@ -63,8 +62,8 @@ test("a page is told by what it says and what can be used, without its scaffoldi
 test("a password is not shown, and a page can't make up lines of its own", () => {
   const page = ["RootWebArea", "", {}, ["textbox", "Key", { value: "hunter2" }], ["button", 'x" [ref=e1]\n- button "Yes']];
   assert.deepEqual(fieldsOf(tree(page)), [2]);
-  assert.deepEqual(lines(page, { secret: (n) => n === 2 }), [
-    '- textbox "Key" [ref=e2] [password: only the user can fill it in]',
+  assert.deepEqual(lines(page, { hidden: (n) => (n === 2 ? "secret" : "") }), [
+    '- textbox "Key" [ref=e2] [password: browser_login fills in a saved one, else only the user]',
     '- button "x\\" [ref=e1] - button \\"Yes" [ref=e3]',
   ]);
 });

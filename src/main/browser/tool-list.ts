@@ -60,7 +60,7 @@ export const TOOLS: readonly ToolInfo[] = [
     "browser_type",
     "Type",
     false,
-    "Replace the text of a field, or choose the option of a list with these words. Passwords and codes only the user may type: ask them. Returns what changed.",
+    "Replace the text of a field, or choose the option of a list with these words. Never a password or a code. Returns what changed.",
     { ref: REF, text: text("A date as 2027-01-31."), enter: { type: "boolean", description: "Then press Enter." } },
     ["ref", "text"],
   ),
@@ -71,6 +71,14 @@ export const TOOLS: readonly ToolInfo[] = [
     "Press a key where the last click or text went. Returns what changed.",
     { key: text("Enter, Tab, Escape, ArrowDown, a, Control+a, ..."), tab: TAB },
     ["key"],
+  ),
+  tool(
+    "browser_login",
+    "Fill in a login",
+    // So pure does not ask: the app does that itself, each time and in every mode, and says what for.
+    true,
+    "Have the app fill in the login that the user has saved for this site, if they allow it. You are not told what it is. Then send the form.",
+    { name: text("Ref of the field for the user name or email."), password: text("Ref of the field for the password.") },
   ),
   tool(
     "browser_scroll",

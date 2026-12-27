@@ -5,10 +5,12 @@ import { type BrowserWindow, type Input, type Session, type WebContents, WebCont
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
 import { Hand } from "./browser/hand.ts";
+import { clip } from "./browser/outline.ts";
+import type { TakesOut } from "./browser/taken-out.ts";
 import { NOT_NOW, theirs } from "./browser/why-not.ts";
 import { isWriting } from "./browser/writing.ts";
 import { BLANK, type Page } from "./page.ts";
-import { failureOf, keyOf } from "./page-names.ts";
+import { failureOf, keyOf, PAGE_KEYS } from "./page-names.ts";
 import type { Visits } from "./visits.ts";
 import { FENCED, webStore } from "./web-store.ts";
 
@@ -25,19 +27,13 @@ const RECENT = 5000;
 /** The corners of a page, as its place in the window has them (css/web.css). */
 const ROUND = 8;
 
-/** What a browser's own keys do in a page. */
-const PAGE_KEYS: Record<string, PageAct> = {
-  "Ctrl+R": "reload",
-  F5: "reload",
-  ...(process.platform === "darwin" ? { "Ctrl+[": "back", "Ctrl+]": "forward" } : { "Alt+←": "back", "Alt+→": "forward" }),
-};
-
 export class Pages {
   private readonly all = new Map<string, Page>();
   private readonly window: () => BrowserWindow | null;
   private readonly tell: (news: PageNews) => void;
   private readonly dress: (page: WebContents) => void;
   private readonly visits: Visits;
+  private readonly hides: () => TakesOut;
   private readonly unseen: number;
   private popups = 0;
   private led = 0;
@@ -47,18 +43,20 @@ export class Pages {
   /** The keys that stay the window's while a page has the keyboard, by the names of `keyOf`. */
   keys: ReadonlySet<string> = new Set();
 
-  /** `dress` gives a new page what every text of the window has: its menu. */
+  /** `dress` gives a new page what every text of the window has: its menu. `hides`: the passwords that no model is to see. */
   constructor(p: {
     window: () => BrowserWindow | null;
     tell: (news: PageNews) => void;
     dress: (page: WebContents) => void;
     visits: Visits;
+    hides: () => TakesOut;
     unseen?: number;
   }) {
     this.window = p.window;
     this.tell = p.tell;
     this.dress = p.dress;
     this.visits = p.visits;
+    this.hides = p.hides;
     this.unseen = p.unseen || UNSEEN;
   }
 
@@ -187,6 +185,7 @@ export class Pages {
         page.view!.webContents,
         () => !page.at,
         () => !page.now.led && !page.lent,
+        this.hides,
       );
       // Out of sight it stays as large as the user saw it, or it would be laid out anew.
       page.hand.fit(page.view!.getBounds());
@@ -274,6 +273,18 @@ export class Pages {
     if (!view?.getVisible()) return null;
     const image = await view.webContents.capturePage().catch(() => null);
     return image?.isEmpty() ? null : image;
+  }
+
+  /** The same for a message to an agent: what a model is not to see is covered. Null too when nobody can tell where that is. */
+  async pictureToSend(id: string): Promise<Electron.NativeImage | null> {
+    const page = this.all.get(id);
+    if (!page?.view?.getVisible()) return null;
+    const hand = this.handIn(page);
+    return new Promise((resolve) => {
+      // The user does not wait until the page is at rest.
+      const work = async () => resolve(await hand.cover(() => this.picture(id)));
+      hand.step(AbortSignal.timeout(OPENING), work).catch(() => resolve(null));
+    });
   }
 
   closeAll(): void {
@@ -511,9 +522,9 @@ export class Pages {
     );
     contents.on("page-title-updated", (_, title, own) =>
       on(() => {
-        this.say(page, { title: title.slice(0, 200) });
+        this.say(page, { title: clip(title, 200) });
         // Without one of its own Chromium takes the address.
-        if (page.visit && own) this.visits.name(page.visit, page.now.title);
+        if (page.visit && own) this.visits.name(page.visit, this.hides().from(page.now.title));
       })(),
     );
     contents.on("did-fail-load", (_, code, _words, url, main) => {

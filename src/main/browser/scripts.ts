@@ -9,20 +9,28 @@ export interface Kind {
   /** `set`: a field whose value can't be typed, such as a date. */
   kind: "text" | "choice" | "file" | "set" | "other";
   secret: boolean;
+  /** Its letters are not shown now. */
+  dots: boolean;
+  empty: boolean;
   /** Why nothing can be written there now. */
   shut: "" | "disabled" | "readonly";
 }
 
-/** Whether an <input> takes what only the user should know. One whose letters are shown for a moment still does. */
+const FOR_SECRETS = /password|one-time-code/i;
+const NAMED_SO = /passw|passcode|pwd/i;
+/** Whether an <input> takes what only the user should know, by its attributes. One whose letters are shown for a moment still does. */
+export const isSecret = (type: string, autocomplete: string, name: string, id: string): boolean =>
+  type.toLowerCase() === "password" || FOR_SECRETS.test(autocomplete) || NAMED_SO.test(`${name} ${id}`);
+/** The same in the page. */
 const IS_SECRET = `(el) => /^(input|textarea)$/i.test(el.tagName) && (el.type === 'password' ||
-  /password|one-time-code/i.test(el.getAttribute('autocomplete') || '') || /passw|passcode|pwd/i.test((el.name || '') + ' ' + (el.id || '')))`;
+  ${FOR_SECRETS}.test(el.getAttribute('autocomplete') || '') || ${NAMED_SO}.test((el.name || '') + ' ' + (el.id || '')))`;
 
 export const KIND = `function () {
   const tag = String(this.tagName || '').toLowerCase(), type = tag === 'input' ? String(this.type).toLowerCase() : '';
   const kind = tag === 'select' ? 'choice' : type === 'file' ? 'file'
     : ['date', 'time', 'datetime-local', 'month', 'week', 'color', 'range'].includes(type) ? 'set'
     : tag === 'textarea' || this.isContentEditable || (type && !['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'hidden'].includes(type)) ? 'text' : 'other';
-  return { kind, secret: (${IS_SECRET})(this), shut: this.matches && this.matches(':disabled') ? 'disabled' : this.readOnly ? 'readonly' : '' };
+  return { kind, secret: (${IS_SECRET})(this), dots: type === 'password', empty: !this.value, shut: this.matches && this.matches(':disabled') ? 'disabled' : this.readOnly ? 'readonly' : '' };
 }`;
 
 /** The element of a document that has the keyboard, inside of others too. For one in a frame it is the frame. */
@@ -52,8 +60,8 @@ const HIT = `(doc, x, y) => { let hit = doc.elementFromPoint(x, y); for (;;) { c
 /** Why an element can't be clicked, by what lies over it. */
 const COVERED = `(cover) => {
   if (!cover) return { problem: 'It has no place on the page where it can be clicked.' };
-  const says = String(cover.getAttribute('aria-label') || cover.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
-  return { problem: 'Something else lies over it: <' + cover.tagName.toLowerCase() + '>' + (says ? ' ' + JSON.stringify(says) : '') + '.' };
+  const says = String(cover.getAttribute('aria-label') || cover.innerText || '').replace(/\\s+/g, ' ').trim();
+  return { problem: 'Something else lies over it: <' + cover.tagName.toLowerCase() + '>' + (says ? ' ' + JSON.stringify(says.length > 80 ? says.slice(0, 79) + '…' : says) : '') + '.' };
 }`;
 
 /** The place in the element where a click meets it and nothing else, once it stands still. In the pixels of its document. */
@@ -103,6 +111,32 @@ export const at = (x: number, y: number): string => `(${HIT})(document, ${Number
 /** A place in the document around a frame as one of the frame's, with the frame as `this`. */
 export const INSIDE = `function (x, y) { const f = (${INSET})(this); return { x: (x - f.x) / f.sx, y: (y - f.y) / f.sy }; }`;
 
+/** The same as numbers: the frame's place, and by how much it is drawn larger. */
+export const INSET_OF = `function () { return (${INSET})(this); }`;
+
+/**
+ * The site of a document when all around it is of the same one, up to the page; else "". The document is asked, not its
+ * address: one in a sandbox is of no site, whatever its address says.
+ */
+const SITE = `(el) => {
+  const own = el.ownerDocument.defaultView;
+  try { for (let w = own; w !== w.parent; w = w.parent) if (w.parent.origin !== own.origin) return ''; } catch { return ''; }
+  return own.origin;
+}`;
+export const SITE_OF = `function () { return (${SITE})(this); }`;
+
+/**
+ * Put a part of a login into a field, if the page is of this site still, and a password only where its letters are not
+ * shown. All in one go: nothing of the page runs in between.
+ */
+export const FILL = `function (value, site, password) {
+  const problem = 'The page has changed. Read it again.';
+  if (!this.isConnected || (${SITE})(this) !== site || (this.type === 'password') !== !!password) return { problem };
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(this, value);
+  for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+  return {};
+}`;
+
 /** After the click: choose all that is in the field, so that what comes takes its place. Whether it has the keyboard. */
 export const TAKE = `function () {
   const holds = () => { for (let n = (${ACTIVE})(this.ownerDocument); n; n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null) if (n === this) return true; return false; };
@@ -117,7 +151,8 @@ export const TAKE = `function () {
 export const DIFFERS = `function (typed) {
   const plain = (s) => String(s).replace(/\\s+/g, ' ').trim();
   const now = this.isContentEditable ? this.innerText : String(this.value);
-  return plain(now) === plain(typed) ? '' : plain(now).slice(0, 200) || 'nothing';
+  const is = plain(now);
+  return is === plain(typed) ? '' : (is.length > 200 ? is.slice(0, 199) + '…' : is) || 'nothing';
 }`;
 
 /** Choose an entry of a <select> by its words. */

@@ -11,7 +11,7 @@ import { TOOLS } from "../src/main/browser/tool-list.ts";
 import { clientOf } from "./mcp-client.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "access-"));
-const server = new ToolServer(TOOLS, 50);
+const server = new ToolServer(TOOLS, async (text) => text.replaceAll("hunter2", "[out]"), 50);
 /** Each client's calls, by its task. */
 const clients = [];
 let stuck;
@@ -32,6 +32,8 @@ const begin = (task) => {
         goesOn = resolve;
       });
     if (input.url === "bad") throw new Error("no such place");
+    if (input.url === "tells") return [{ type: "text", text: "it is hunter2" }];
+    if (input.url === "cries") throw new Error("not hunter2");
     return [{ type: "text", text: `${task} ${name}` }];
   };
 };
@@ -42,6 +44,12 @@ await server.listen();
 after(() => {
   server.close();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("each text of a result and of an error passes the last place", async () => {
+  const { call } = await clientOf(access.give("last").flag[1]);
+  assert.equal((await call("browser_open", { url: "tells" })).content[0].text, "it is [out]");
+  assert.deepEqual(await call("browser_open", { url: "cries" }), { content: [{ type: "text", text: "not [out]" }], isError: true });
 });
 
 test("a call that waits for the user shows life meanwhile, and its answer is whole", async () => {
@@ -64,7 +72,7 @@ test("an agent is told of the tools, and each client of a task is one of its own
   const { tools } = (await (await one.say("tools/list")).json()).result;
   assert.deepEqual(
     tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name),
-    ["browser_read", "browser_scroll", "browser_screenshot"],
+    ["browser_read", "browser_login", "browser_scroll", "browser_screenshot"],
     "only what changes nothing may run unasked",
   );
   assert.ok(JSON.stringify(tools).length < 5000, "each request to a model carries them");

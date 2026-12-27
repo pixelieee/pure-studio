@@ -3,15 +3,15 @@ import type { ReactNode } from "react";
 import { hostOf, shortOf } from "../../shared/address.ts";
 import type { PageNow } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
-import { tabOf } from "../pane/tabs.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
-import { type Task, usePart } from "../state/state.ts";
+import type { Task } from "../state/state.ts";
 import { AllowCard } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
 import { from, REASONS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
+import { useOwnTab } from "./own-tab.ts";
 import { Spot } from "./spot.tsx";
 import type { Ask } from "./thread.ts";
 import { mcp } from "./verbs.ts";
@@ -71,11 +71,7 @@ function useDeed(
 export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approve" }> }): ReactNode {
   const { t, lang } = useWords();
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
-  const own = usePart((s) => {
-    const { pane } = s.tasks.find((k) => k.id === task.id) ?? {};
-    const tab = pane && ask.deed && tabOf(pane, ask.deed.tab);
-    return tab?.kind === "web" && !tab.now.led ? tab.now : undefined;
-  });
+  const own = useOwnTab(task.id, ask.deed?.tab);
   const deed = useDeed(ask.deed, own);
   const { spot } = ask.deed ?? {};
   // While a plan is made nothing is allowed for good.

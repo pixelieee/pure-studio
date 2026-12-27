@@ -1,5 +1,5 @@
 // A picture of a page, as an agent was given it: what a place in it stands for, and whether it still looks the same there.
-import { nativeImage } from "electron";
+import { type NativeImage, nativeImage } from "electron";
 
 export interface Shot {
   /** As a JPEG in base64. */
@@ -11,6 +11,32 @@ export interface Shot {
   scale: number;
   /** The document, and which part of it: another one, or one that was scrolled, has another. */
   of: string;
+}
+
+/** A part of the page's window, in its pixels. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Grey, for any page. */
+const PAINT = Buffer.from([0x99, 0x99, 0x99, 0xff]);
+/** A picture with parts of it painted over. `scale`: so many of its pixels are one of the page's. */
+export function covered(image: NativeImage, boxes: readonly Box[], scale: number): NativeImage {
+  if (!boxes.length) return image;
+  const { width, height } = image.getSize();
+  const pixels = image.toBitmap();
+  const within = (v: number, most: number) => Math.min(most, Math.max(0, v));
+  for (const b of boxes) {
+    const left = within(Math.floor(b.x * scale), width);
+    const right = within(Math.ceil((b.x + b.width) * scale), width);
+    const bottom = within(Math.ceil((b.y + b.height) * scale), height);
+    for (let y = within(Math.floor(b.y * scale), height); y < bottom; y++)
+      pixels.fill(PAINT, (y * width + left) * 4, (y * width + right) * 4);
+  }
+  return nativeImage.createFromBitmap(pixels, { width, height });
 }
 
 /** So far around a place it has to look the same, in pixels of the picture. */

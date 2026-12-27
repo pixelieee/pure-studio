@@ -8,11 +8,13 @@ export async function browse(say, content, allowed, plan) {
   const client = await clientOf(process.argv[process.argv.indexOf("--mcp-config") + 1]);
   let seen = "";
   for (const [i, [tool, given, by]] of JSON.parse(content.slice(content.indexOf("["))).entries()) {
-    const input = { ...given, ...(given.ref && { ref: refIn(seen, given.ref) }) };
+    const input = Object.fromEntries(
+      Object.entries(given).map(([k, v]) => [k, ["ref", "name", "password"].includes(k) ? refIn(seen, v) : v]),
+    );
     const call = { id: `b${i}`, name: `mcp__pure_studio__${tool}` };
     const tell = (event) => say(event, by && `agent/${by}`);
     tell({ type: "tool_call", ...call, input });
-    if (!content.startsWith("browse!") && !/read|scroll|screenshot/.test(tool)) {
+    if (!content.startsWith("browse!") && !/read|login|scroll|screenshot/.test(tool)) {
       tell({
         type: "approval_request",
         ...call,

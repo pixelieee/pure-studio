@@ -17,6 +17,7 @@ export function AllowCard({
   children,
   rest = [],
   why,
+  choice,
   yes = "允许一次",
   more,
   reasons = true,
@@ -33,6 +34,8 @@ export function AllowCard({
   /** What else there is to know, by name. */
   rest?: readonly (readonly [name: string, value: string])[];
   why?: string | undefined;
+  /** Where the user says which of several things the yes is for. */
+  choice?: ReactNode;
   yes?: "允许一次" | "允许";
   /** What else yes can mean. */
   more?: { name: string; note?: string; pick: () => void } | false;
@@ -75,6 +78,7 @@ export function AllowCard({
         )}
         {why && <p className="why">{exact(why)}</p>}
       </div>
+      {choice}
       {no ? (
         <form
           className="buttons"
