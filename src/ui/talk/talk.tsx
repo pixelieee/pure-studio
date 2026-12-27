@@ -9,7 +9,7 @@ import { Motion } from "../parts/motion.tsx";
 import { spotted } from "../state/search.ts";
 import { Wanted } from "./fold.tsx";
 import { Unfolded, useFollow } from "./follow.ts";
-import { HintLine } from "./hint.tsx";
+import { HintCard } from "./hint.tsx";
 import { Look } from "./look.tsx";
 import { isEnd, Now } from "./now.tsx";
 import { Quoting, Said } from "./quote.tsx";
@@ -183,7 +183,7 @@ export const Talk = memo(function Talk({
             <Look known={thread.pages.agent} />
           )}
           <Offer />
-          <HintLine />
+          <HintCard />
           {!running && <Asides asides={asides} />}
           {(items.length ? queued : []).map((q, i) => (
             <p key={i} className="mine waiting">

@@ -1,22 +1,35 @@
-/* The quiet line at the end of a task that is over. */
+/* The card at the end of a task that is over (talk/hint.tsx). */
 .hinted {
-  margin-top: 14px;
+  margin-top: 18px;
+  padding: 12px 10px 12px 16px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
+  border-radius: 14px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.hinted > .icon {
+  margin-right: 4px;
+  color: var(--ink2);
+}
+.hinted p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
   font-size: 13px;
   line-height: 20px;
   color: var(--ink3);
 }
-.hinted > button:not(.round) {
-  flex: none;
-  height: 28px;
-  margin-left: 4px;
-  padding: 0 8px;
+.hinted strong {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--mid);
   color: var(--ink);
 }
-.hinted > button:not(.round):hover {
-  background: var(--hov);
+.hinted > .plain {
+  flex: none;
 }
 .hinted .round {
   width: 28px;

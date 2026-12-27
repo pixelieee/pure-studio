@@ -1,12 +1,12 @@
-// The quiet line at the end of a task that is over: put it away, or go on in a new one.
+// The card at the end of a task that is over: put it away, or go on in a new one.
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
-import { IconButton } from "../parts/icons.tsx";
+import { Icon, IconButton } from "../parts/icons.tsx";
 import { front, useStore } from "../state/state.ts";
 import { archive, newTask, noHints, suggest, waveHint } from "../state/tasks.ts";
 import { useStay } from "./stay.ts";
 
-export function HintLine(): ReactNode {
+export function HintCard(): ReactNode {
   const { t } = useWords();
   const state = useStore();
   // It is about the task, not about a worker that is shown in its place.
@@ -26,17 +26,27 @@ export function HintLine(): ReactNode {
   const tidy = hint.kind === "tidy";
   return (
     <div ref={line} className="hinted rise">
+      <Icon name={tidy ? "archive" : "plus"} size={18} />
       {hint.asks ? (
         <>
-          <span>{t(tidy ? "以后不再建议归档？" : "以后不再建议新开任务？")}</span>
-          <button type="button" onClick={() => noHints(hint.kind)}>
+          <p>
+            <strong>{t(tidy ? "以后不再建议归档？" : "以后不再建议新开任务？")}</strong>
+          </p>
+          <button type="button" className="plain" onClick={() => noHints(hint.kind)}>
             {t("不再建议")}
           </button>
         </>
       ) : (
         <>
-          <span>{t(tidy ? "改动都已提交。归档后仍然能搜到。" : "这段对话已经很长。换个任务时新开一个，会更快也更省。")}</span>
-          <button type="button" onClick={() => (tidy ? archive(task.state!.session!, task.title) : newTask(task.project))}>
+          <p>
+            <strong className="cut">{tidy ? task.title : t("这段对话已经很长")}</strong>
+            <span>{t(tidy ? "改动都已提交。归档后仍能在「已归档」里找到。" : "换个任务时新开一个，会更快也更省。")}</span>
+          </p>
+          <button
+            type="button"
+            className="plain"
+            onClick={() => (tidy ? archive(task.state!.session!, task.title) : newTask(task.project))}
+          >
             {t(tidy ? "归档" : "新任务")}
           </button>
         </>
