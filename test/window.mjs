@@ -39,21 +39,22 @@ async function talkTo(target) {
 /**
  * `motion`: leave the animations on, for a test about them; the others do not wait for any.
  * `inspect`: let the main process be asked too, with `main`.
+ * `program`: an app that is packed, in place of the one in dist; without `agent` it runs its own.
  * `args`: more switches for Chromium. `data`: the folder that an earlier window left behind, with its settings.
  */
-export async function openApp({ agent, settings = {}, env = {}, motion = false, inspect = false, data, args = [] }) {
+export async function openApp({ agent, settings = {}, env = {}, motion = false, inspect = false, data, args = [], program }) {
   // Electron would tell this in a box on the user's screen and wait there.
-  if (!fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
+  if (!program && !fs.existsSync("dist/main.js")) throw new Error("no dist/main.js: build first");
   if (!data) {
     data = fs.mkdtempSync(path.join(os.tmpdir(), "studio-"));
     fs.writeFileSync(path.join(data, "settings.json"), JSON.stringify(settings));
   }
   const { ELECTRON_RUN_AS_NODE: _, ...outer } = process.env;
   const child = spawn(
-    electron,
+    program ?? electron,
     [
       ...(inspect ? ["--inspect=0"] : []),
-      ".",
+      ...(program ? [] : ["."]),
       "--remote-debugging-port=0",
       ...(motion ? ["--force-prefers-no-reduced-motion"] : ["--force-prefers-reduced-motion"]),
       "--disable-features=CalculateNativeWinOcclusion",

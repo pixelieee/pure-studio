@@ -10,6 +10,7 @@
   "scripts": {
     "setup": "npm ci --ignore-scripts && node node_modules/electron/install.js",
     "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
     "start": "npm run build && electron .",
     "check": "biome check && tsc --noEmit",
     "test": "npm run build && node --test --test-concurrency=2 --test-timeout=180000 test/*.test.mjs"

@@ -3,7 +3,8 @@
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
 **Status: early.** It runs tasks and swarms in several projects at once, asks before commands and edits, shows, comments,
-undoes and commits the changes, and manages models, agents and extensions. There is no installer yet.
+undoes and commits the changes, and manages models, agents and extensions. There is no release yet: the installer is built
+from this repository (below).
 
 ## Run it
 
@@ -14,14 +15,36 @@ npm run setup
 npm start
 ```
 
-`PURE_STUDIO_AGENT` names the agent to run: the path of `packages/code/dist/main.js` in that checkout.
-`PURE_STUDIO_COMPUTER` can name the folder of a library with which agents use desktop programs; the calls it needs are in
-`src/main/computer/library.ts`. None comes with the app, and without one agents have no such tools.
+| Variable | Names |
+|---|---|
+| `PURE_STUDIO_AGENT` | The agent to run: the path of `packages/code/dist/main.js` in that checkout |
+| `PURE_STUDIO_DATA` | The folder for settings and sign-ins, in place of `Pure Studio Dev` in the system's folder for app data |
+| `PURE_STUDIO_COMPUTER` | The folder of a library with which agents use desktop programs; the calls it needs are in `src/main/computer/library.ts`. None comes with the app, and without one agents have no such tools |
 
 | Command | Does |
 |---|---|
 | `npm run check` | Lint, format and types |
 | `npm test` | Builds, then every test, with a stand-in for the agent |
+| `npm run package` | Builds the installer for this system into `out/packages` |
+
+## The installer
+
+`npm run package` needs git and the network: it installs its tools (`packaging/`, with a lock file of their own) and builds
+the agent from the commit in `packaging/pure.json`. `npm run package -- --dir` makes only the unpacked app. On Linux
+`npm rebuild node-pty` comes first.
+
+| System | Package |
+|---|---|
+| Windows (x64) | An installer for the user who runs it, without administrator rights |
+| Mac (arm64, x64) | A disk image |
+| Linux (x64) | An AppImage and a `.tar.gz` |
+
+None is signed yet, so Windows and Mac warn before the first start. The app runs the agent inside it, unless
+`PURE_STUDIO_AGENT` names another; it never takes one that is installed elsewhere, as the two have to fit. Both use the same
+`~/.pure`. An installed app keeps its own data in `Pure Studio` in the system's folder for app data, apart from that of a
+checkout, and removing it leaves both folders. `node test/installed.mjs <program>` tries a packed app.
+
+The workflow `package` builds all of them on demand and keeps them with its run.
 
 ## How it fits together
 
