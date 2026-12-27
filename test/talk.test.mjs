@@ -213,6 +213,53 @@ test("who comes back to a conversation finds the place where they left it, and i
   await app.is(end, true);
 });
 
+test("Ctrl+F finds words in the conversation, goes from place to place, and Escape closes it without stopping the task", async () => {
+  await start("long");
+  await app.see(".end");
+  const shown = `(() => {
+    const [here] = CSS.highlights.get("here") ?? [];
+    const box = document.querySelector(".talk").getBoundingClientRect(), at = here?.getBoundingClientRect();
+    return here && at.top > box.top && at.bottom < box.bottom ? here.startContainer.parentElement.closest("p").textContent : "";
+  })()`;
+  await app.key("f", 2);
+  await app.is("document.activeElement.id", "within");
+  // Half of it is bold in the text.
+  await app.call("Input.insertText", { text: "一行 重点 和" });
+  await app.see(".within .tally", "/2000");
+  const first = Number.parseInt(await app.run("document.querySelector('.within .tally').textContent"), 10);
+  assert.ok(first > 1900, "it begins with what is on screen");
+  await app.is(shown, `第 ${first - 1} 段：一行 重点 和 code。`);
+  // All of them are above: the last one is shown, and after it comes the first.
+  await app.run("document.querySelector('#within').select()");
+  await app.call("Input.insertText", { text: "00 段" });
+  await app.see(".within .tally", "19/19");
+  await app.is(shown, "第 1900 段：一行 重点 和 code。");
+  await app.key("Enter");
+  await app.see(".within .tally", "1/19");
+  await app.is(shown, "第 100 段：一行 重点 和 code。");
+  await app.key("Enter", 8);
+  await app.see(".within .tally", "19/19");
+  await app.run("document.querySelector('#within').select()");
+  await app.call("Input.insertText", { text: "第 1000 段" });
+  await app.see(".within .tally", "1/1");
+  await app.is(shown, "第 1000 段：一行 重点 和 code。");
+  await app.run("document.querySelector('#within').select()");
+  await app.call("Input.insertText", { text: "nowhere" });
+  await app.see(".within .tally", "没有结果");
+  await app.is("CSS.highlights.has('here')", false);
+  await app.key("Escape");
+  await app.gone(".within");
+  await app.is("document.activeElement.id", "message");
+  await start("wait here");
+  await app.key("f", 2);
+  await app.run("document.getElementById('message').focus()");
+  await app.key("Escape");
+  await app.gone(".within");
+  await app.see("[aria-label='停止']");
+  await app.key("Escape");
+  await app.gone("[aria-label='停止']");
+});
+
 test("steps on two files of one name say where each lies", async () => {
   await start("twins");
   await app.see(".prose", "看完了。");

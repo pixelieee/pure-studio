@@ -100,6 +100,53 @@ input.name:focus {
 ::highlight(found) {
   background: color-mix(in srgb, var(--acc) 26%, transparent);
 }
+::highlight(here) {
+  background: var(--found);
+}
+/* The box that finds words in the conversation, over its top right corner. */
+.within {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 18px;
+  max-width: calc(100% - 36px);
+  height: 40px;
+  padding: 0 5px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 11px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink3);
+  transition: opacity var(--shut) var(--ease);
+}
+@starting-style {
+  .within {
+    opacity: 0;
+  }
+}
+/* The first words are not under it. */
+.view:has(> .within) .column {
+  padding-top: 36px;
+}
+.within input {
+  width: 160px;
+  min-width: 60px;
+  margin: 0 8px 0 6px;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+}
+.within .tally {
+  min-width: 34px;
+  margin-right: 4px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .hit[aria-selected="true"] {
   background: var(--hov);
 }

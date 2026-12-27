@@ -16,7 +16,12 @@ export function Visit({ state, task, name }: { state: State; task: Task; name: s
   if (!thread) return null;
   return (
     <>
-      <Talk name={`${task.id}/${name}`} thread={thread} unfold={!!state.boot?.settings.unfold} />
+      <Talk
+        name={`${task.id}/${name}`}
+        thread={thread}
+        unfold={!!state.boot?.settings.unfold}
+        finds={state.within === `${task.id}/${name}`}
+      />
       <div className="foot">
         <Asks task={task} worker={name} />
         <Tell task={task} name={name} enter={state.boot?.settings.enter ?? "send"} />

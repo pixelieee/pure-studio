@@ -9,9 +9,12 @@ import { takeBack } from "./state/undo.ts";
 import {
   closePane,
   closeTab,
+  closeWithin,
   find,
+  findWithin,
   go,
   halt,
+  isWithin,
   leaveSettings,
   openSettings,
   openTab,
@@ -49,6 +52,7 @@ const writing = (): boolean => {
 export const ANYWHERE: Shortcut[] = [
   { name: "新任务", keys: ["Ctrl", "N"], run: () => newTask() },
   { name: "搜索", keys: ["Ctrl", "K"], run: () => find() },
+  { name: "在对话中查找", keys: ["Ctrl", "F"], when: (s) => !s.settings && !!front(s), run: () => findWithin() },
   { name: "后退", keys: ["Alt", "←"], run: () => go("back") },
   { name: "前进", keys: ["Alt", "→"], run: () => go("forward") },
   { name: "上一个任务", keys: ["Alt", "↑"], run: () => stepTask(-1) },
@@ -132,7 +136,7 @@ const IN_TASK: Shortcut[] = [
     name: "停止",
     keys: ["Esc"],
     // What lies over the conversation goes first.
-    run: (s) => (s.settings ? leaveSettings() : paneOver() ? closePane() : halt()),
+    run: (s) => (s.settings ? leaveSettings() : isWithin() ? closeWithin() : paneOver() ? closePane() : halt()),
   },
 ];
 

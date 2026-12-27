@@ -14,24 +14,27 @@ import { Asides } from "./reply.tsx";
 import { leadTo } from "./spot.ts";
 import { type Thread, turns } from "./thread.ts";
 import { TurnView } from "./turn.tsx";
+import { Within } from "./within.tsx";
 
 /** Farther from the end than this, in px, there is a button that leads back. */
 const AWAY = 160;
 
 /**
  * `name` names it in the whole window, for the place where the reader leaves it. `unfold`: the work of a turn stays open
- * when it is over. `spot`: words that a search leads to.
+ * when it is over. `spot`: words that a search leads to. `finds`: the box that finds words in it is open.
  */
 export const Talk = memo(function Talk({
   name,
   thread,
   unfold,
   spot = null,
+  finds = false,
 }: {
   name: string;
   thread: Thread;
   unfold: boolean;
   spot?: readonly string[] | null;
+  finds?: boolean;
 }): ReactNode {
   const { t } = useWords();
   const view = useRef<HTMLDivElement>(null);
@@ -110,6 +113,7 @@ export const Talk = memo(function Talk({
   return (
     <div className="view" ref={view}>
       <Quoting within={view} />
+      {finds && <Within box={box} stamp={items} leave={follow.leave} />}
       <Rail turns={all} here={here} go={go} />
       <div
         className="talk scroll"

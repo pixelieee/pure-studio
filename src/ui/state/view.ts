@@ -221,6 +221,24 @@ export const find = (): void => set({ finding: true });
 
 export const closeFind = (): void => set({ finding: false });
 
+/** The conversation on screen, by the task and its worker. */
+const talkInView = (): string => (state.worker ? `${state.open}/${state.worker}` : (state.open ?? ""));
+
+/** Whether the box that finds words in the conversation is open there. */
+export const isWithin = (): boolean => !!state.within && state.within === talkInView();
+
+/** Look for words in the conversation on screen. */
+export function findWithin(): void {
+  uncover();
+  if (isWithin()) (document.getElementById("within") as HTMLInputElement | null)?.select();
+  else set({ within: talkInView() });
+}
+
+export function closeWithin(): void {
+  set({ within: "" });
+  document.getElementById("message")?.focus();
+}
+
 /** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane.css). */
 const NARROW = { window: 1000, page: 800 };
 

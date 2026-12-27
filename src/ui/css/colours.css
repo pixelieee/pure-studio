@@ -37,6 +37,8 @@
   --chipbg: rgba(0, 0, 0, 0.05);
   --hot: #935600;
   --hotbg: rgba(255, 170, 30, 0.2);
+  /* The place that a search shows, among the others. */
+  --found: rgba(255, 170, 30, 0.6);
   --ok: #0f7a42;
   --bad: #c42f25;
   --add: rgba(40, 160, 90, 0.11);
@@ -115,6 +117,7 @@
     --chipbg: rgba(255, 255, 255, 0.09);
     --hot: #ffbf5e;
     --hotbg: rgba(255, 191, 94, 0.16);
+    --found: rgba(255, 191, 94, 0.45);
     --ok: #6edb9f;
     --bad: #ff8d84;
     --add: rgba(70, 210, 130, 0.14);

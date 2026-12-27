@@ -208,6 +208,7 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
             thread={task.thread}
             unfold={!!state.boot?.settings.unfold}
             spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
+            finds={state.within === task.id}
           />
         </Activity>
         {state.worker ? (

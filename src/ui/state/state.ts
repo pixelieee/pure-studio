@@ -145,6 +145,8 @@ export interface State {
   seek: boolean;
   /** The search box is open. */
   finding: boolean;
+  /** The conversation in which words are looked for, by the task and its worker; "" for none. */
+  within: string;
   /** Words that a search found in a conversation, until it is in front and shows them. */
   spot: { session: string; words: string[] } | null;
   /** Where the user has been, for going back and forward. */
@@ -183,6 +185,7 @@ export let state: State = {
   review: null,
   seek: false,
   finding: false,
+  within: "",
   spot: null,
   trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
   gone: null,
