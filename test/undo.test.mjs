@@ -146,6 +146,38 @@ test("a file keeps the line ends it had, also where git would write others", asy
   }
 });
 
+test("many new files are read at once, in a folder of the repository too, and the repository stays as it was", async (t) => {
+  const p = project(t, { "a.txt": "one\n" }, { sub: "part" });
+  const count = 40;
+  for (let i = 0; i < count; i++) p.put(`in/new ${i}.txt`, `${i}\n`);
+  p.put("empty.txt", "");
+  p.put("ü \u4e2d.txt", "x"); // no line feed at its end
+  p.put("a.txt", "two\n");
+  const before = p.all();
+  const files = await changesOf(p.dir);
+  assert.equal(files.length, count + 3);
+  assert.deepEqual(p.all(), before);
+  const of = (name) => files.find((f) => f.path === name);
+  assert.deepEqual([of("a.txt").was, of("a.txt").added, of("a.txt").removed], [true, 1, 1]);
+  const fresh = of("in/new 7.txt");
+  assert.deepEqual([fresh.was, fresh.is, fresh.added, fresh.diff], [false, true, 1, "@@ -0,0 +1 @@\n+7"]);
+  assert.deepEqual([of("empty.txt").was, of("empty.txt").diff], [false, ""]);
+  assert.match(of("ü \u4e2d.txt").diff, /\+x\n\\ No newline/);
+});
+
+test("before the first commit every file is new, staged or not", async (t) => {
+  const p = project(t, { "a.txt": "one\n" });
+  p.git("update-ref", "-d", "HEAD");
+  p.put("b.txt", "b\n");
+  assert.deepEqual(
+    (await changesOf(p.dir)).map((f) => [f.path, f.was, f.added]),
+    [
+      ["a.txt", false, 1],
+      ["b.txt", false, 1],
+    ],
+  );
+});
+
 test("to the last commit: also what is staged, new files, and line ends as git writes them", async (t) => {
   const p = project(t, { "a.txt": "one\r\ntwo\r\n", "b.txt": "b\r\n", "c.txt": "c\r\n" }, { crlf: true });
   const before = p.all();

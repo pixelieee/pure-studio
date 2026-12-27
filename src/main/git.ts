@@ -2,12 +2,16 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { onPath } from "./programs.ts";
+import { turns } from "./turns.ts";
 
 const run = promisify(execFile);
 const MAX = 20 * 1024 * 1024;
 // The repository's own config may name programs to run on a diff or a status: turn those off. Its hooks run for a commit only.
 const SAFE = ["-c", "core.fsmonitor=false", "-c", "core.quotePath=false"];
 const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
+
+/** A project with two hundred new files must not start as many programs at once. */
+const inTurn = turns(6);
 
 /** Where git is, once it was found. */
 let program: string | null = null;
@@ -23,8 +27,9 @@ export const gitIn =
   async (args, { okay, env, input, hooks } = {}) => {
     program ??= onPath("git");
     if (!program) throw new Error("git was not found on PATH");
-    try {
-      const git = run(program, [...SAFE, ...(hooks ? [] : NO_HOOKS), ...args], {
+    const at = program;
+    const start = async () => {
+      const git = run(at, [...SAFE, ...(hooks ? [] : NO_HOOKS), ...args], {
         cwd,
         env: { ...process.env, ...env },
         maxBuffer: MAX,
@@ -35,9 +40,15 @@ export const gitIn =
         git.child.stdin?.end(input);
       }
       return (await git).stdout;
+    };
+    try {
+      // The user's own hooks may take minutes, and hold up nobody.
+      return await (hooks ? start() : inTurn(start));
     } catch (e) {
-      const { code, stdout } = e as { code?: number; stdout?: string };
+      const { code, signal, stdout, stderr } = e as { code?: number | string; signal?: string; stdout?: string; stderr?: string };
       if (code !== undefined && code === okay) return stdout ?? "";
+      // Node's message is the whole command line, which says nothing to the user.
+      if (typeof code !== "string") (e as Error).message = stderr?.trim() || `git ${args[0]} failed (${code ?? signal})`;
       throw e;
     }
   };

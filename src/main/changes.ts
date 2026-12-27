@@ -1,6 +1,7 @@
 // What changed in a project, from git: against the last commit, or since a snapshot taken before a task.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { FileChange, Shown } from "../shared/bridge.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
@@ -78,18 +79,44 @@ export async function changesOf(cwd: string): Promise<FileChange[]> {
   const git = gitIn(cwd);
   // At once, as starting git is what takes the time. All of them end before anything is said: a running git holds on to
   // the folder.
-  const [repository, head, found] = await Promise.allSettled([git(["rev-parse", "--git-dir"]), headOf(git), newFiles(git)]);
+  const [repository, head, found] = await Promise.allSettled([
+    git(["rev-parse", "--path-format=absolute", "--git-path", "index", "--show-prefix"]),
+    headOf(git),
+    newFiles(git),
+  ]);
   if (repository.status === "rejected") return [];
   if (head.status === "rejected") throw head.reason;
   if (found.status === "rejected") throw found.reason;
-  const diffs = await Promise.allSettled([
-    git([...DIFF, "--relative", ...(head.value ? ["HEAD"] : ["--cached"]), "--"]),
-    // --no-index exits with 1 when the files differ, which a new file always does.
-    ...found.value.slice(0, MAX_NEW).map((f) => git([...DIFF, "--no-index", "--", "/dev/null", f], { okay: 1 })),
-  ]);
-  const failed = diffs.find((d) => d.status === "rejected");
-  if (failed) throw failed.reason;
-  return byPath(diffs.flatMap((d) => (d.status === "fulfilled" ? splitDiff(d.value) : [])));
+  const [real, prefix = ""] = repository.value.split(/\r?\n/);
+  const fresh = found.value.slice(0, MAX_NEW);
+  const base = head.value || (await git(["hash-object", "-t", "tree", "--stdin"], { input: "" })).trim();
+  const compare = async (env: Record<string, string> = {}) => splitDiff(await git([...DIFF, "--relative", base, "--"], { env }));
+  if (!fresh.length) return byPath(await compare());
+  // A copy of the index that knows the new files too, as empty ones: git then compares them all at once, and one that is
+  // gone by then is no change.
+  const index = path.join(os.tmpdir(), `pure-studio-index-${randomUUID()}`);
+  try {
+    await fs.promises.copyFile(real!, index).catch(() => {});
+    const env = { GIT_INDEX_FILE: index };
+    const [empty, off] = await Promise.all([
+      git(["hash-object", "--stdin"], { input: "" }),
+      git(["diff", "--cached", "--no-renames", "--no-ext-diff", "--name-only", "--diff-filter=D", "--relative", "-z", base, "--"]),
+    ]);
+    // Taken out of git but still on the disk, a file is two changes: gone there, and new here.
+    const removed = new Set(names(off));
+    const input = fresh.flatMap((name) => (removed.has(name) ? [] : `100644 ${empty.trim()}\t${prefix}${name}\0`)).join("");
+    await git(["update-index", "-z", "--index-info"], { env, input });
+    const files = await Promise.all([
+      compare(env),
+      // --no-index exits with 1 when the files differ, which a new file always does.
+      ...fresh
+        .filter((name) => removed.has(name))
+        .map(async (name) => splitDiff(await git([...DIFF, "--no-index", "--", "/dev/null", name], { okay: 1 }))),
+    ]);
+    return byPath(files.flat());
+  } finally {
+    await fs.promises.rm(index, { force: true });
+  }
 }
 
 /**
