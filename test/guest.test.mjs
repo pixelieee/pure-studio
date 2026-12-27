@@ -70,6 +70,10 @@ test("one with the older modes is set by their own request", async () => {
   assert.equal((await agent.ask({ type: "set", mode: "auto" })).mode, "auto");
 });
 
+test("one that can not be made to ask does not begin", async () => {
+  await assert.rejects(guest("bold").agent.ask({ type: "state" }), /can not be made to ask/);
+});
+
 test("a mode that the window has no words for counts as the widest", async () => {
   const g = guest();
   prompt(g, "drift");

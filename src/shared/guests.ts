@@ -25,6 +25,7 @@ export const TROUBLES = {
   reopen: "can not open a conversation again",
   gone: "does not have this conversation any more",
   missing: "not found on this computer",
+  asks: "can not be made to ask here",
 } as const;
 export type Trouble = keyof typeof TROUBLES;
 

@@ -197,6 +197,8 @@ test("the tools of the app, and so the saved logins, are lent to pure alone", ()
       return {};
     },
   );
+  // What is to read only is never left to an agent that this app can't hold to it.
+  assert.throws(() => tasks.start("look", home, true, "opencode"), /only pure/);
   tasks.start("theirs", home, false, "opencode");
   assert.deepEqual([begun, lent], [["opencode"], []]);
   assert.throws(() => tasks.start("own", home, false), /no process/);

@@ -37,6 +37,7 @@ export class Tasks {
   /** `reads`: it can only read. `guest`: the agent of another maker does it, by its id. */
   start(task: string, cwd: string, reads: boolean, guest = ""): void {
     if (this.running.has(task)) return;
+    if (reads && guest) throw new Error("only pure can be held to reading");
     const given = reads || guest ? null : this.give(task);
     const onLine = (line: AgentLine) => this.add(task, line);
     const onEnd = (why: string) => {

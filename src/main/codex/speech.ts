@@ -1,6 +1,6 @@
 // Codex's own protocol, for a conversation with it: `codex app-server`, JSON-RPC over standard input and output, as the
 // program itself describes it (`codex app-server generate-ts`). Seen with version 0.177.
-import type { Trouble } from "../../shared/guests.ts";
+import { type Trouble, troubleOf } from "../../shared/guests.ts";
 import { about, type Choice } from "../guests/choices.ts";
 import { Connection, RpcError } from "../guests/connection.ts";
 import { fields, isObject, items, type Json, words } from "../guests/read.ts";
@@ -207,7 +207,7 @@ export class CodexSpeech implements Speech {
     this.#model = words(now.model);
     this.#effort = words(now.reasoningEffort);
     this.#mode = modeIn(now);
-    if (this.#mode !== "read-only") throw new Error(`${this.#at.name}: can not be made to ask here`);
+    if (this.#mode !== "read-only") throw new Error(troubleOf(this.#at.name, "asks"));
   }
 
   #told(method: string, p: Json): void {

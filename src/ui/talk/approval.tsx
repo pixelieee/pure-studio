@@ -6,6 +6,7 @@ import { useWords } from "../context.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
+import type { Word } from "../words.ts";
 import { AllowCard, type Further } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
 import { from, REASONS } from "./card.ts";
@@ -28,8 +29,20 @@ const LASTS = { turn: "本轮内始终允许", session: "本任务内始终允�
 /** A tab of the user, as it is now. */
 type Own = Pick<PageNow, "title" | "url">;
 
-/** What agents call the folder that a command runs in. */
+/** What agents call the folder that a command runs in, and the file that a call is about. */
 const FOLDER = /^(cwd|workdir|working_directory)$/;
+const FILE = /^(path|file_?path)$/i;
+
+/** What is asked about a call that is about no page of the app's own and of no server. */
+function titleOf({ tool, permission }: Extract<Ask, { kind: "approve" }>): Word {
+  if (tool === "shell") return "允许运行这条命令吗？";
+  if (permission === "write") return "允许修改这个文件吗？";
+  if (tool === "read") return "允许读取这个文件吗？";
+  return tool === "web_fetch" ? "允许打开这个网页吗？" : "允许使用这个工具吗？";
+}
+
+/** The name of a value that a call was given, where all agents mean the same by it. */
+const nameOf = (name: string): Word | null => (FOLDER.test(name) ? "文件夹" : FILE.test(name) ? "路径" : null);
 
 /** What is asked about a page: the element by its name, on one line, as the page wrote it. */
 function useDeed(
@@ -89,7 +102,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       ? lang === "zh"
         ? `允许 ${server} 使用 ${tool} 吗？`
         : `Let ${server} use ${tool}?`
-      : t(ask.tool === "shell" ? "允许运行这条命令吗？" : ask.permission === "write" ? "允许修改这个文件吗？" : "允许使用这个工具吗？");
+      : t(titleOf(ask));
   const say = (allow: boolean, more?: { always?: true; reason?: string; site?: string; way?: string }) => {
     // The card has said whose tab it is: the app does not ask about that again.
     if (allow && own && ask.deed) window.studio.lendOnce(task.id, ask.id, ask.deed.tab, own.url);
@@ -122,7 +135,13 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
           {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
         </>
       }
-      rest={deed?.rest ?? ask.rest.map(([name, value]) => [!server && FOLDER.test(name) ? t("文件夹") : name, value])}
+      rest={
+        deed?.rest ??
+        ask.rest.map(([name, value]) => {
+          const known = server ? null : nameOf(name);
+          return [known ? t(known) : name, value];
+        })
+      }
       why={reason ? t(reason) : ask.reason}
       once={ways?.once ?? true}
       more={more}

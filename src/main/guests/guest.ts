@@ -169,10 +169,11 @@ export class GuestAgent implements Agent {
     this.#session = session;
   }
 
-  /** Every conversation begins with asking, also one that did not when it was left. */
+  /** Every conversation begins with asking, also one that did not when it was left. One that can't ask does not begin. */
   async #settle(): Promise<void> {
     const ask = nameFor(this.#speech.choices, this.#who.modes, "ask");
     if (ask !== undefined) await this.#speech.choose("mode", ask);
+    if (modeOf(this.#speech.choices, this.#who.modes) !== "ask") throw new Error(troubleOf(this.#who.name, "asks"));
   }
 
   async #open(key: string): Promise<Json> {

@@ -73,6 +73,7 @@ const TROUBLES: Record<Trouble, Word> = {
   reopen: "它不能接着以前的对话",
   gone: "它那里已经没有这个对话",
   missing: "没有找到这个程序",
+  asks: "它在这里不能设为手动批准",
 };
 
 /** What the agent of another maker lacks, in our words, or the message as it is. `beside`: the name that stands there already. */

@@ -39,7 +39,7 @@ const ask = (method, params) =>
     out({ id: next++, method, params });
   });
 
-const now = { model: "m-1", think: "high", mode: like.has("loose") ? "auto" : "default" };
+const now = { model: "m-1", think: "high", mode: like.has("loose") || like.has("bold") ? "auto" : "default" };
 const options = () => [
   {
     id: "model",
@@ -68,7 +68,9 @@ const options = () => [
     category: "mode",
     type: "select",
     currentValue: now.mode,
-    options: ["default", "plan", "auto", "strange"].map((value) => ({ value, name: value })),
+    options: ["default", "plan", "auto", "strange"]
+      .filter((m) => m !== "default" || !like.has("bold"))
+      .map((value) => ({ value, name: value })),
   },
 ];
 const setup = () =>
@@ -169,6 +171,12 @@ async function turn(id, words, prompt) {
       content: [{ type: "diff", path: "src/a.ts", oldText: "one\n", newText: "two\n" }],
     });
     say(id, text(`Chosen: ${outcome.optionId}`));
+    return "end_turn";
+  }
+  if (/elsewhere/.test(words)) {
+    await permission({ toolCallId: "e1", title: "read", kind: "read", rawInput: { path: "/elsewhere/a.txt" } });
+    await permission({ toolCallId: "e2", title: "webfetch", kind: "fetch", rawInput: { url: "http://a.example/", format: "text" } });
+    await permission({ toolCallId: "e3", title: "/elsewhere", kind: "other", rawInput: { filepath: "/elsewhere/a.txt" } });
     return "end_turn";
   }
   if (/strange/.test(words)) {

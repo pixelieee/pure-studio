@@ -123,6 +123,20 @@ test("a command waits for the user; its own ways come in the second place, in it
   await app.gone(".ask");
 });
 
+test("a file and a page are asked about as such", async () => {
+  await say("elsewhere");
+  for (const [title, what] of [
+    ["允许读取这个文件吗？", "/elsewhere/a.txt"],
+    ["允许打开这个网页吗？", "http://a.example/"],
+    ["允许使用这个工具吗？", "路径/elsewhere/a.txt"],
+  ]) {
+    await app.see(".ask h2", title);
+    await app.see(".ask", what);
+    await app.click(".ask .buttons button", "拒绝");
+  }
+  await app.gone(".ask");
+});
+
 test("what can't be allowed just once has no button for that, and no key", async () => {
   await say("strange");
   await app.see(".ask", "rm -r b");
