@@ -364,6 +364,9 @@ test("the line for the steps names what there is little of, and counts the rest"
   assert.equal(of("en"), "Searched 1 time · Edited a.ts · Ran 2 commands");
   const reads = (n) => Array.from({ length: n }, (_, i) => ({ tool: "read", what: `src/${i}.ts` }));
   assert.equal(tally([...reads(2), { tool: "shell", what: "npm test" }], "zh"), "读取 0.ts、1.ts · 运行 npm test");
+  const same = ["/p/ai/index.ts", "/p/core/index.ts"].map((what) => ({ tool: "read", what }));
+  assert.equal(tally(same, "zh"), "读取 ai/index.ts、core/index.ts");
+  assert.equal(tally([same[0], { ...same[1], tool: "edit" }], "zh"), "读取 ai/index.ts · 编辑 core/index.ts");
   assert.equal(tally(reads(3), "zh"), "读取 3 个文件");
   assert.equal(tally(reads(3), "en"), "Read 3 files");
   const long = { tool: "shell", what: "node --test --test-name-pattern=one test/a.test.mjs" };

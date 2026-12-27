@@ -2,7 +2,7 @@
 // What people and models write is never translated.
 
 import type { Boot } from "../shared/bridge.ts";
-import { baseName } from "./parts/path.ts";
+import { nameAmong } from "./parts/path.ts";
 
 const EN = {
   新任务: "New task",
@@ -565,9 +565,10 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
   const of = (...tools: string[]) => steps.filter((s) => tools.includes(s.tool));
   const each = (...tools: string[]) => [...new Set(of(...tools).map((s) => s.what))];
   const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-  const named = (what: string[], zh: string, en: string) =>
+  // Of two files of one name, also when one was read and the other changed, each says where it lies.
+  const named = (what: string[], zh: string, en: string, among = what) =>
     what.length <= FEW && what.every(Boolean)
-      ? what.map(baseName).join(lang === "zh" ? "、" : ", ")
+      ? what.map((w) => nameAmong(w, among)).join(lang === "zh" ? "、" : ", ")
       : lang === "zh"
         ? `${what.length} ${zh}`
         : many(what.length, en);
@@ -576,13 +577,14 @@ export function tally(all: readonly { tool: string; what: string; refused?: bool
   const edited = each("edit", "write");
   // Who edits a file has read it.
   const read = each("read").filter((f) => !edited.includes(f));
+  const files = [...read, ...edited];
   const [looked, commands] = [of("ls", "grep", "glob").length, of("shell")];
   const [shared, web, pages, skills] = [each("agent"), of("web_search").length, each("web_fetch").length, each("skill")];
   const ran = commands.length;
   const only = ran === 1 && commands[0]!.what.length <= SHORT && !commands[0]!.what.includes("\n") ? commands[0]!.what : "";
   const [reads, edits, mates, used] = [
-    named(read, "个文件", "file"),
-    named(edited, "个文件", "file"),
+    named(read, "个文件", "file", files),
+    named(edited, "个文件", "file", files),
     named(shared, "个 agent", "agent"),
     named(skills, "个技能", "skill"),
   ];

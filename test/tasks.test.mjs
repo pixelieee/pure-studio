@@ -150,7 +150,7 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
   }
 });
 
-test("running tasks say which project is theirs once they are of several", async () => {
+test("running tasks stand under the names of their projects once they are of several", async () => {
   const other = fs.mkdtempSync(path.join(os.tmpdir(), "other-"));
   const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh", theme: "dark" } });
   const homes = "[...document.querySelectorAll('nav .home')].map(e => e.textContent).sort().join()";
@@ -173,6 +173,10 @@ test("running tasks say which project is theirs once they are of several", async
         .sort()
         .join(),
     );
+    // The name has a line of its own right above its task, whose title has the whole row.
+    const below =
+      "[...document.querySelectorAll('nav .home')].map(e => e.nextElementSibling?.querySelector('.cut').textContent).sort().join()";
+    await own.is(below, "wait here,wait there");
   } finally {
     await own.close();
     fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
