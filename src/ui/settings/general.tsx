@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
+import { CALLED, PALETTES, type Palette, paletteOf } from "../parts/code-colours.ts";
 import { codeFonts, drawnWith, familyOf } from "../parts/code-font.ts";
 import { textOf } from "../parts/press.ts";
 import { Sure } from "../parts/sure.tsx";
@@ -41,7 +42,7 @@ const PROPOSALS: [Proposal, Word][] = [
 /** Has what tells one font for code from another: signs that look alike, arrows, and Chinese beside Latin. */
 const SAMPLE = `// 0O 1lI 你好
 const total = items
-  .filter((i) => i.price >= 10 && i.id !== null)
+  .filter((i) => i.price >= 10 && i.kind !== "gift")
   .reduce((sum, i) => sum + i.price, 0);`;
 
 /** What the web pages have kept, and a way to be rid of it. */
@@ -92,7 +93,9 @@ export function General({ state }: { state: State }): ReactNode {
   const { settings, shells, version } = state.boot!;
   /** The font that the user is at in the menu. */
   const [tried, setTried] = useState<string | null>(null);
-  const { theme, lang, size, codeFont, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
+  /** The same for the palette of code. */
+  const [tint, setTint] = useState<Palette | null>(null);
+  const { theme, lang, size, codeFont, codeColours, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
     <>
@@ -113,7 +116,23 @@ export function General({ state }: { state: State }): ReactNode {
           drawn={familyOf}
           near={setTried}
         />
-        <div className="sample" role="img" aria-label={t("代码示例")} style={tried === null ? undefined : drawnWith(tried)}>
+        <Choice
+          name={t("代码配色")}
+          value={paletteOf(codeColours)}
+          options={PALETTES.map((p) => {
+            const called = CALLED[p];
+            return [p, typeof called === "string" ? called : t(called.word)];
+          })}
+          pick={(v) => save({ codeColours: v })}
+          near={setTint}
+        />
+        <div
+          className="sample"
+          role="img"
+          aria-label={t("代码示例")}
+          data-code={tint ?? undefined}
+          style={tried === null ? undefined : drawnWith(tried)}
+        >
           <Code text={SAMPLE} lang="ts" />
         </div>
       </Group>

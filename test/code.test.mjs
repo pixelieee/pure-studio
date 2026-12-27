@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { Block, KINDS, Lexer, languageOf, rowsOf } from "../src/ui/code/lexer.ts";
+import { PALETTES } from "../src/ui/parts/code-colours.ts";
 import { rows } from "../src/ui/review/diff.ts";
 
 /** The pieces that have a colour, as "kind text". */
@@ -118,11 +119,12 @@ test("no text takes long, whatever stands in it", () => {
     }
 });
 
-test("the colours can be read, day and night, also on lines that were added or removed", () => {
+test("the colours of every palette can be read, day and night, also on lines that were added or removed", () => {
   const css = fs.readFileSync(path.join(import.meta.dirname, "../src/ui/css/colours.css"), "utf8");
   const [day, night] = css.split("@media (prefers-color-scheme: dark)");
-  const colour = (sheet, name) => {
-    const value = new RegExp(`--${name}: ([^;]+);`).exec(sheet)[1];
+  const colour = (sheet, name, within = sheet) => {
+    const value = new RegExp(`--${name}: ([^;]+);`).exec(within)[1];
+    if (value.startsWith("var(--")) return colour(sheet, value.slice(6, -1));
     if (!value.startsWith("#")) return value.match(/[\d.]+/g).map(Number);
     const hex = value.length === 4 ? value.replace(/\w/g, "$&$&") : value;
     return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
@@ -135,11 +137,14 @@ test("the colours can be read, day and night, also on lines that were added or r
   for (const sheet of [day, night]) {
     const page = colour(sheet, "bg");
     const grounds = [page, colour(sheet, "up"), over(colour(sheet, "add"), page), over(colour(sheet, "del"), page)];
-    for (const kind of KINDS)
-      for (const ground of grounds) {
-        const [a, b] = [light(colour(sheet, `code-${kind}`)), light(ground)].sort((x, y) => y - x);
-        const contrast = (a + 0.05) / (b + 0.05);
-        assert.ok(contrast >= 4.5, `${sheet === day ? "day" : "night"}, ${kind} on ${ground}: ${contrast.toFixed(2)}`);
-      }
+    for (const palette of PALETTES) {
+      const own = new RegExp(`\\[data-code="${palette}"\\] \\{([^}]+)\\}`).exec(sheet)[1];
+      for (const kind of KINDS)
+        for (const ground of grounds) {
+          const [a, b] = [light(colour(sheet, `code-${kind}`, own)), light(ground)].sort((x, y) => y - x);
+          const contrast = (a + 0.05) / (b + 0.05);
+          assert.ok(contrast >= 4.5, `${palette}, ${sheet === day ? "day" : "night"}, ${kind} on ${ground}: ${contrast.toFixed(2)}`);
+        }
+    }
   }
 });

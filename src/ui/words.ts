@@ -206,6 +206,8 @@ const EN = {
   外观: "Appearance",
   界面大小: "Size",
   代码字体: "Code font",
+  代码配色: "Code colours",
+  黑白: "Black and white",
   缩小: "Smaller",
   小: "Small",
   标准: "Standard",

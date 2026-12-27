@@ -62,12 +62,6 @@
   --glint: var(--bg);
   --below: #4f97e6;
   --deep: #a6cffa;
-  /* Code: words of the language, strings, numbers and values, names, notes. Readable on added and removed lines too. */
-  --code-word: #7a3f9d;
-  --code-string: #0b6670;
-  --code-number: #8a4f0a;
-  --code-name: #2358a5;
-  --code-note: #67676d;
   /* What programs in the terminal may colour with. */
   --sh-black: #17171a;
   --sh-red: #c42f25;
@@ -96,6 +90,53 @@
   /* For what only changes its state. */
   --state: cubic-bezier(0.4, 0, 0.2, 1);
   interpolate-size: allow-keywords;
+}
+/*
+ * Code: words of the language, strings, numbers and values, names, notes. Readable on added and removed lines too. The
+ * first is the app's own; the others are after the palettes of that name, some a little darker or lighter to be read.
+ */
+:root,
+[data-code="pure"] {
+  --code-word: #7a3f9d;
+  --code-string: #0b6670;
+  --code-number: #8a4f0a;
+  --code-name: #2358a5;
+  --code-note: #67676d;
+}
+[data-code="github"] {
+  --code-word: #c9212d;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-name: #794acf;
+  --code-note: #59636e;
+}
+[data-code="one"] {
+  --code-word: #a626a4;
+  --code-string: #397339;
+  --code-number: #8b5f01;
+  --code-name: #3563c7;
+  --code-note: #646772;
+}
+[data-code="catppuccin"] {
+  --code-word: #8437e8;
+  --code-string: #2f7620;
+  --code-number: #b14608;
+  --code-name: #1b5de0;
+  --code-note: #646777;
+}
+[data-code="solarized"] {
+  --code-word: #5f6e00;
+  --code-string: #1e736d;
+  --code-number: #b82f71;
+  --code-name: #1d6ca2;
+  --code-note: #576a71;
+}
+[data-code="mono"] {
+  --code-word: var(--ink);
+  --code-string: var(--ink2);
+  --code-number: var(--ink2);
+  --code-name: var(--ink);
+  --code-note: var(--ink3);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -136,11 +177,6 @@
     --veil: rgba(5, 6, 7, 0.6);
     --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --above: #f7f8fa;
-    --code-word: #cfa6ea;
-    --code-string: #86cdd6;
-    --code-number: #e6bd7f;
-    --code-name: #93c0f2;
-    --code-note: #9b9ba2;
     --sh-black: #404047;
     --sh-red: #ff8d84;
     --sh-green: #7fdca8;
@@ -159,5 +195,48 @@
     --weight: 350;
     --mid: 480;
     --big: 580;
+  }
+  :root,
+  [data-code="pure"] {
+    --code-word: #cfa6ea;
+    --code-string: #86cdd6;
+    --code-number: #e6bd7f;
+    --code-name: #93c0f2;
+    --code-note: #9b9ba2;
+  }
+  [data-code="github"] {
+    --code-word: #ff7b72;
+    --code-string: #a5d6ff;
+    --code-number: #79c0ff;
+    --code-name: #d2a8ff;
+    --code-note: #979ea7;
+  }
+  [data-code="one"] {
+    --code-word: #ca82df;
+    --code-string: #98c379;
+    --code-number: #d19a66;
+    --code-name: #61afef;
+    --code-note: #989eab;
+  }
+  [data-code="catppuccin"] {
+    --code-word: #cba6f7;
+    --code-string: #a6e3a1;
+    --code-number: #fab387;
+    --code-name: #89b4fa;
+    --code-note: #989eb5;
+  }
+  [data-code="solarized"] {
+    --code-word: #96a724;
+    --code-string: #45ada5;
+    --code-number: #e37dae;
+    --code-name: #57a5dc;
+    --code-note: #91a0a2;
+  }
+  [data-code="mono"] {
+    --code-word: var(--ink);
+    --code-string: var(--ink2);
+    --code-number: var(--ink2);
+    --code-name: var(--ink);
+    --code-note: var(--ink3);
   }
 }
