@@ -6,10 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { Finder, matching } from "../src/main/find-files.ts";
+import { clean } from "./clean.mjs";
 
 function project(t) {
   const outer = fs.mkdtempSync(path.join(os.tmpdir(), "find-"));
-  t.after(() => fs.rmSync(outer, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => clean(outer));
   const dir = path.join(outer, "project");
   fs.mkdirSync(dir);
   const put = (name, minutes = 0, root = dir) => {

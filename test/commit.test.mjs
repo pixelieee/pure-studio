@@ -7,9 +7,10 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { changesOf, Snapshots } from "../src/main/changes.ts";
 import { aboutCommit, commit } from "../src/main/commit.ts";
+import { clean } from "./clean.mjs";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-commit-"));
-after(() => fs.rmSync(root, { recursive: true, force: true }));
+after(() => clean(root));
 
 const FILES = {
   "a.txt": "1\n",

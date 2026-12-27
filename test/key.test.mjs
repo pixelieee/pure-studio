@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -16,7 +17,7 @@ before(async () => {
 });
 after(async () => {
   await app.close();
-  fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(project);
 });
 const fill = async (name, text) => {
   await app.see(`input[name=${name}]`);

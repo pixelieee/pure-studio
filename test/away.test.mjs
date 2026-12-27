@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -18,7 +19,7 @@ before(async () => {
 });
 after(async () => {
   await app.close();
-  for (const dir of [one, two, store]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(one, two, store);
 });
 
 const row = (title) => `[...document.querySelectorAll('.line')].find(l => l.textContent.includes(${JSON.stringify(title)}))`;

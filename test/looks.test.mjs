@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -143,6 +144,6 @@ for (const theme of ["light", "dark"])
       assert.deepEqual([...new Set(wrong)], []);
     } finally {
       await app.close();
-      fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      clean(project);
     }
   });

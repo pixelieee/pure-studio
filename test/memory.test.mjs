@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { placeOn, readPlace, writePlace } from "../src/main/place.ts";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const main = { x: 0, y: 0, width: 1920, height: 1040 };
@@ -31,7 +32,7 @@ test("a window whose screen is gone comes to the middle of the main one, and non
 
 test("a damaged file about the place counts as none", (t) => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "place-")), "window.json");
-  t.after(() => fs.rmSync(path.dirname(file), { recursive: true }));
+  t.after(() => clean(path.dirname(file)));
   assert.equal(readPlace(file), null);
   writePlace(file, old({ full: true }));
   assert.deepEqual(readPlace(file), old({ full: true }));
@@ -47,7 +48,7 @@ test("the next window has the size, the project, the sidebar and the drafts of t
   let app;
   t.after(async () => {
     await app?.close();
-    for (const dir of [one, two, store]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(one, two, store);
   });
   const env = { FAKE_STORE: store };
   const draft = (text) => app.is("document.querySelector('textarea').value", text);

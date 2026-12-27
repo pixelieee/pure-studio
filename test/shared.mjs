@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before } from "node:test";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 /** The stand-in for pure. */
@@ -28,7 +29,7 @@ export function openShared(more = {}) {
   after(async () => {
     await app.close();
     const saved = fs.existsSync(mark);
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
     assert.ok(saved, "every agent gets to save before the app is gone");
   });
 }

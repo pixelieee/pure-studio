@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { folderApart, nameAmong } from "../src/ui/parts/path.ts";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -24,7 +25,7 @@ before(async () => {
 });
 after(async () => {
   await app?.close();
-  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(root);
 });
 
 const folders = "[...document.querySelectorAll('nav .folder')].slice(0, 3).map(p => p.textContent)";

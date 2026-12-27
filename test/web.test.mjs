@@ -376,6 +376,8 @@ test("links to this computer open here, from an answer, a terminal and the searc
   const place = `(() => { const row = [...${rows}.children].find(r => r.textContent.includes('/terminal')); if (!row) return null;
     const r = row.getBoundingClientRect(); return [r.x + 80, r.y + r.height / 2]; })()`;
   const [x, y] = await app.until("the address in the terminal", () => app.run(place));
+  // What is printed after it takes the link away again.
+  await app.until("the next prompt", async () => (await app.run(`${rows}.innerText`)).trimEnd().endsWith(">"));
   // The terminal finds its links under the mouse.
   await app.until("the link", async () => {
     await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + Math.random(), y });

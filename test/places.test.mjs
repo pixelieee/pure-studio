@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { age } from "../src/ui/words.ts";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -24,7 +25,7 @@ before(async () => {
 });
 after(async () => {
   await app?.close();
-  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(root);
 });
 
 /** Whether the end of a name is inside its box, and its middle is not all there. */

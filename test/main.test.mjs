@@ -10,10 +10,11 @@ import { changesOf, readChanges, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
 import { textMenu } from "../src/main/text-menu.ts";
 import { parseLine } from "../src/shared/protocol.ts";
+import { clean } from "./clean.mjs";
 
 const folder = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "main-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => clean(dir));
   return dir;
 };
 

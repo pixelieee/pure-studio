@@ -7,6 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { allCommitted, hintFor } from "../src/ui/talk/hints.ts";
 import { EMPTY } from "../src/ui/talk/thread.ts";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 const end = { kind: "end", id: 7, at: 1, took: 1, edited: true };
@@ -69,7 +70,7 @@ test("in the window: undone changes are not called committed", async () => {
     assert.equal(await app.run("document.querySelectorAll('.hinted').length"), 0);
   } finally {
     await app.close();
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
   }
 });
 
@@ -149,6 +150,6 @@ test("in the window: after the commit, once for a task, and never again when it 
     assert.equal(app.settings().hinted.length, 5);
   } finally {
     await app.close();
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
   }
 });

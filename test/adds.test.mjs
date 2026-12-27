@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { nameOf } from "../src/main/files.ts";
+import { clean } from "./clean.mjs";
 import { app, openShared, project, start } from "./shared.mjs";
 
 openShared();
@@ -26,7 +27,7 @@ const choose = async (...files) => {
 
 test("a file or folder is named by its path in the project, one from elsewhere by its whole path", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "name-"));
-  t.after(() => fs.rmSync(root, { recursive: true }));
+  t.after(() => clean(root));
   fs.mkdirSync(path.join(root, "src", "deep"), { recursive: true });
   fs.writeFileSync(path.join(root, "src", "a.ts"), "");
   const whole = (...parts) => path.join(root, ...parts).replaceAll(path.sep, "/");

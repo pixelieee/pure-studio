@@ -7,13 +7,14 @@ import path from "node:path";
 import { test } from "node:test";
 import { changesOf, Snapshots, splitDiff } from "../src/main/changes.ts";
 import { Undo } from "../src/main/undo.ts";
+import { clean } from "./clean.mjs";
 
 /** A repository with one commit, and the undo of an app that has it open. `crlf`: git turns line ends, as on Windows. */
 function project(t, files, { crlf = false, sub = "" } = {}) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "undo-"));
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "own-"));
   t.after(() => {
-    for (const d of [top, own]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(top, own);
   });
   const dir = path.join(top, sub);
   fs.mkdirSync(dir, { recursive: true });
@@ -263,7 +264,7 @@ test("more new files than are shown: none of the user's is taken for the task's"
 test("nothing is written or removed behind a link", async (t) => {
   const p = project(t, { "in/a.txt": "a\n", "b.txt": "b\n" });
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "outside-"));
-  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  t.after(() => clean(outside));
   fs.writeFileSync(path.join(outside, "a.txt"), "not of this project\n");
   const mark = await p.snapshots.take(p.dir);
   fs.rmSync(p.at("in"), { recursive: true });

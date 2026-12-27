@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { clean } from "./clean.mjs";
 import { agent } from "./shared.mjs";
 import { openApp } from "./window.mjs";
 
@@ -25,7 +26,7 @@ const app = await openApp({
 });
 after(async () => {
   await app.close();
-  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(root);
 });
 const tabs = () => app.run("[...document.querySelectorAll('.tab [role=tab]')].map(t => t.textContent)");
 const screen = "document.querySelector('.xterm-rows')?.innerText ?? ''";

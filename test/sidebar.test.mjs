@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { clean } from "./clean.mjs";
 import { agent, app, openShared, project, start } from "./shared.mjs";
 import { openApp } from "./window.mjs";
 
@@ -139,7 +140,7 @@ test("the tasks stand under their projects, or all in one list by their time", a
     await own.see("nav .project", "other");
   } finally {
     await own.close();
-    fs.rmSync(path.dirname(other), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(path.dirname(other));
   }
 });
 

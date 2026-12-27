@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { causeOf, remediesFor } from "../src/ui/talk/failures.ts";
 import { apply, EMPTY } from "../src/ui/talk/thread.ts";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 test("the cause is told only from what the service said", () => {
@@ -129,7 +130,7 @@ test("a task that failed goes on from where it was, and the key or the model can
     await mine(["which came too soon"]);
   } finally {
     await app.close();
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
   }
 });
 
@@ -163,7 +164,7 @@ test("a pure that is gone is told once, and the message goes out when it is back
     await app.is(start, null);
   } finally {
     await app.close();
-    for (const dir of [one, two]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(one, two);
   }
 });
 
@@ -218,7 +219,7 @@ test("a message that could not go out is in one place only, and what is typed me
     await app.is(`${mine}.at(-1)`, "which other");
   } finally {
     await app.close();
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
   }
 });
 
@@ -267,6 +268,6 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     assert.ok(fs.existsSync(path.join(store, `${session}.ended`)), "the process with the old key has ended");
   } finally {
     await app.close();
-    fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(project);
   }
 });

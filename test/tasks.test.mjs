@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { clean } from "./clean.mjs";
 import { agent, app, openShared, project, start, store } from "./shared.mjs";
 import { openApp } from "./window.mjs";
 
@@ -146,7 +147,7 @@ test("a project is removed with its tasks, but not while one of them runs", asyn
     await own.is("document.querySelectorAll('nav .home').length", 0);
   } finally {
     await own.close();
-    fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(other);
   }
 });
 
@@ -179,7 +180,7 @@ test("running tasks stand under the names of their projects once they are of sev
     await own.is(below, "wait here,wait there");
   } finally {
     await own.close();
-    fs.rmSync(other, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    clean(other);
   }
 });
 

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fromLinux, fromMac, fromWindows, pagesOf } from "../src/main/servers.ts";
 import { Visits } from "../src/main/visits.ts";
 import { offersOf } from "../src/ui/pane/web-offers.ts";
+import { clean } from "./clean.mjs";
 
 const urls = (all) => pagesOf(all).map((s) => `${s.url} ${s.program}`);
 
@@ -54,7 +55,7 @@ LISTEN 0      511            [::1]:5173         [::]:*    users:(("MainThread",p
 
 test("the addresses opened last are kept, each once, and forgotten", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "visits-"));
-  t.after(() => fs.rmSync(dir, { recursive: true }));
+  t.after(() => clean(dir));
   const file = path.join(dir, "visits.json");
   const visits = new Visits(file);
   assert.deepEqual(visits.list(), []);

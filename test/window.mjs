@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import electron from "electron";
+import { clean } from "./clean.mjs";
 
 /** Chromium's debugging protocol with one page. */
 async function talkTo(target) {
@@ -168,7 +169,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
         await exit;
         ws.close();
       }
-      if (!keep) fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      if (!keep) clean(data);
     },
     settings: () => JSON.parse(fs.readFileSync(path.join(data, "settings.json"), "utf8")),
   };

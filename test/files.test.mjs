@@ -6,11 +6,12 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { listFolder, readFile } from "../src/main/files.ts";
+import { clean } from "./clean.mjs";
 
 /** A project in a folder that also holds a file which is none of its business. */
 function project(t) {
   const outer = fs.mkdtempSync(path.join(os.tmpdir(), "files-"));
-  t.after(() => fs.rmSync(outer, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => clean(outer));
   const dir = path.join(outer, "project");
   fs.mkdirSync(path.join(outer, "project-2"));
   fs.mkdirSync(dir);

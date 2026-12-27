@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
 // Node's own prompt is the shell here: it is on every machine and reads nothing of the user's.
@@ -14,7 +15,7 @@ const app = await openApp({
 });
 after(async () => {
   await app.close();
-  fs.rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  clean(project);
 });
 
 const shows = (what) =>
