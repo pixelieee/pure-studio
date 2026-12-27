@@ -65,7 +65,7 @@ export function Fresh({ state }: { state: State }): ReactNode {
       {state.fresh?.problem ? (
         <NoService why={state.fresh.problem} />
       ) : (
-        <div className="ideas">
+        <div className="ideas" inert={!!state.draft.trim() || state.pictures.length > 0}>
           {IDEAS.map(([idea, icon]) => (
             <button
               key={idea}

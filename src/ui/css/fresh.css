@@ -16,6 +16,14 @@
 .begin > * {
   z-index: 1;
 }
+.water {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition:
+    translate var(--open) var(--ease),
+    opacity var(--open) var(--ease);
+}
 .word {
   position: absolute;
   left: 50%;
@@ -78,6 +86,13 @@
   gap: 4px;
   margin-bottom: 10px;
   white-space: nowrap;
+}
+/* Whoever writes has an idea. Their room stays, so that nothing moves. */
+.ideas {
+  transition: opacity var(--open) var(--ease);
+}
+.ideas[inert] {
+  opacity: 0;
 }
 /* In place of the ideas. */
 .unready {
