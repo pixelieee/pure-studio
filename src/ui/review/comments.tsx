@@ -1,6 +1,16 @@
 // Comments on lines of the changes. The line under the pointer, or under the keys, has a + in its margin; what is written
 // stays below the line until all of it is sent.
-import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useWords } from "../context.ts";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -110,6 +120,8 @@ export function Commented({
   const table = useMemo(() => <Lines rows={rows} path={path} under={under} />, [rows, path, under]);
   /** The line with the +, and whether it is seen. */
   const [mark, setMark] = useState<{ i: number; top: number; seen: boolean }>({ i: -1, top: 0, seen: false });
+  /** The keys chose the line. What then moves below a pointer at rest chooses none, only the pointer itself does. */
+  const keyed = useRef(false);
   const first = rows.findIndex((r) => r.kind !== "gap");
   const i = rows[mark.i] ? mark.i : first;
   const row = rows[i];
@@ -124,17 +136,26 @@ export function Commented({
     let to = i + step;
     while (rows[to]?.kind === "gap") to += step;
     if (!rows[to]) return;
+    keyed.current = true;
     move(to, mark.seen);
     box.current?.querySelector(`[data-at="${to}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+  const point = (e: PointerEvent) => {
+    const line = (e.target as Element).closest<HTMLElement>("[data-at]");
+    if (line) move(Number(line.dataset.at), true);
+    else if (!(e.target as Element).closest(".mark-line")) setMark({ ...mark, seen: false });
   };
   return (
     <div
       ref={box}
       className="commented"
       onPointerOver={(e) => {
-        const line = (e.target as Element).closest<HTMLElement>("[data-at]");
-        if (line) move(Number(line.dataset.at), true);
-        else if (!(e.target as Element).closest(".mark-line")) setMark({ ...mark, seen: false });
+        if (!keyed.current) point(e);
+      }}
+      onPointerMove={(e) => {
+        if (!keyed.current) return;
+        keyed.current = false;
+        point(e);
       }}
       onPointerLeave={() => setMark({ ...mark, seen: false })}
     >
