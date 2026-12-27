@@ -1,5 +1,6 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
 
+import { wordsOf } from "../review/notes.ts";
 import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
@@ -7,9 +8,9 @@ import { type Quote, withQuotes } from "../talk/quotes.ts";
 import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { mark, marked } from "./marks.ts";
-import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
+import { awake, bringUp, nameless, sized, stateOf, take } from "./processes.ts";
 import { atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
-import { addProject, nameless } from "./tasks.ts";
+import { addProject } from "./tasks.ts";
 import { makeWay, uncover } from "./view.ts";
 
 export const type = (text: string): void => {
@@ -111,7 +112,7 @@ export async function begin(
   mark({ id, project }, first);
   nameless.set(id, 2);
   const { fresh } = state;
-  const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
+  const title = wordsOf(text).replace(/\s+/g, " ").trim().slice(0, 80) || "…";
   const task: Task = { ...(desk ?? blank("", project)), ...left, look: undefined, id, title, state: fresh, live: true };
   if (desk?.pane?.row.some((tab) => tab.kind === "changes")) task.sees = "begun";
   set({

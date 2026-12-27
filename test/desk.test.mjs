@@ -12,6 +12,8 @@ import { openApp } from "./window.mjs";
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "desk-")));
 const [one, two] = ["one", "two"].map((name) => path.join(root, name));
 for (const dir of [one, two]) fs.mkdirSync(dir);
+const store = path.join(root, "store");
+fs.mkdirSync(store);
 const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: one });
 git("init", "-q");
 fs.writeFileSync(path.join(one, "list.txt"), "first\nsecond\n");
@@ -22,7 +24,7 @@ fs.writeFileSync(path.join(one, "list.txt"), "first\nchanged\n");
 const app = await openApp({
   agent,
   settings: { projects: [one, two], last: one, lang: "zh", theme: "light" },
-  env: { PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HISTORY: "", NO_COLOR: "1" },
+  env: { FAKE_STORE: store, PURE_STUDIO_SHELL: process.execPath, NODE_REPL_HISTORY: "", NO_COLOR: "1" },
 });
 after(async () => {
   await app.close();
@@ -76,9 +78,25 @@ test("a comment on a change there is the first message of a task", async () => {
   await app.see(".comment textarea");
   await app.call("Input.insertText", { text: "which word is this" });
   await app.key("Enter");
+  await app.type("half a sentence");
   await app.click(".deal .main", "发送 1 条评论");
   await app.see(".mine", "which word is this");
   await app.gone(".deal .main", "条评论");
+  // It goes by what the user said, not by the line that is about; also once the agent has no name for it.
+  const named = () => app.run("['header .title', 'nav .row[aria-current=true] .cut'].map(s => document.querySelector(s).textContent)");
+  assert.deepEqual(await named(), ["which word is this", "which word is this"]);
+  await app.see(".end");
+  await app.until("the agent has it too", () =>
+    fs
+      .readdirSync(store)
+      .some((f) => f.endsWith(".json") && fs.readFileSync(path.join(store, f), "utf8").includes('"title":"which word is this"')),
+  );
+  assert.deepEqual(await named(), ["which word is this", "which word is this"]);
+  // What was begun in the message box goes along.
+  await app.is("document.querySelector('#message').value", "half a sentence");
+  await begin(one);
+  await app.is("document.querySelector('#message').value", "");
+  await app.click("nav .row", "which word is this");
   await app.see(".review", "changed");
 });
 

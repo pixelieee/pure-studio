@@ -119,10 +119,14 @@ export const ask = async (id: string, message: Record<string, unknown>) => (awai
 
 export const stateOf = (id: string) => ask(id, { type: "state" });
 
+/** New tasks that still go by their first message, with the times a name may yet be asked for. */
+export const nameless = new Map<string, number>();
+
 export async function refresh(id: string): Promise<void> {
   try {
     const s = await stateOf(id);
-    change(id, (t) => ({ ...t, state: sized(t.state, s), title: plainName(s.title) || t.title }));
+    // Before it has a name the agent calls it by its whole first message, also by what is quoted there.
+    change(id, (t) => ({ ...t, state: sized(t.state, s), title: nameless.has(id) ? t.title : plainName(s.title) || t.title }));
     if (s.contextWindow === null) void measure(id);
   } catch {}
 }

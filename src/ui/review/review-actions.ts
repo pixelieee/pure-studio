@@ -55,7 +55,11 @@ export async function sendNotes(): Promise<void> {
   if (!task || !ready.length) return;
   makeWay();
   const left = { notes: notes.filter((n) => n.open) };
-  const sent = state.open ? say(task, messageOf(ready), [], left) : begin(messageOf(ready), [], left);
+  // What is written on the page of a new task goes along with the task.
+  const { draft, pictures } = state;
+  const sent = state.open
+    ? say(task, messageOf(ready), [], left)
+    : begin(messageOf(ready), [], { ...left, draft, pictures }, { draft: "", pictures: [] });
   document.getElementById("message")?.focus(); // the button is gone
   await sent;
 }

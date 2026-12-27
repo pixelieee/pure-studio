@@ -12,14 +12,11 @@ import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
 import { firstMark, marks } from "./marks.ts";
-import { ask, atHand, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
+import { ask, atHand, awake, bringUp, closedHere, list, measure, nameless, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
 import { usedAt } from "./used.ts";
-
-/** New tasks that still go by their first message, with the times a name may yet be asked for. */
-export const nameless = new Map<string, number>();
 
 /** Ask the agent for a short name: once when the task is saved, and again after its first turn if that failed. The user's own name stays. */
 export async function christen(id: string): Promise<void> {
@@ -35,7 +32,10 @@ export async function christen(id: string): Promise<void> {
     // An older pure, or a model that gave none: the first message stays.
     if (!nameless.has(id)) return;
     nameless.set(id, tries - 1);
-    if (!taskOf(id)?.thread.running) await christen(id); // its first turn is over already
+    const task = taskOf(id);
+    // It gets none any more. The words of the user are better than what they are about, which stands before them.
+    if (tries === 1 && task?.state?.title?.startsWith(">")) await ask(id, { type: "rename", title: task.title }).catch(() => {});
+    if (!task?.thread.running) await christen(id); // its first turn is over already
   }
 }
 
