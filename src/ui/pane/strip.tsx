@@ -30,15 +30,18 @@ export function nameOf(tab: Tab, t: T): string {
 }
 
 /** What a tab says of itself under the pointer, where its name may be cut or is not all. */
-function hintFor(tab: Tab): string | undefined {
+function hintFor(tab: Tab, t: T): string | undefined {
   if (tab.kind === "file") return tab.path;
-  if (tab.kind === "web") return [tab.now.title, shortOf(tab.now.url)].filter(Boolean).join("\n") || undefined;
+  if (tab.kind === "web")
+    return [tab.now.title, shortOf(tab.now.url), tab.now.led && t("agent 打开的标签")].filter(Boolean).join("\n") || undefined;
   return (tab.kind === "terminal" && tab.runs) || undefined;
 }
 
 function Sign({ tab }: { tab: Tab }): ReactNode {
   if (tab.kind === "file") return <Kind path={tab.path} />;
   if (tab.kind === "web" && tab.now.loading) return <Spinner />;
+  // One that the agent uses has its pointer in place of the globe.
+  if (tab.kind === "web" && tab.now.led) return <Icon name="point" size={15} />;
   return <KindIcon kind={tab.kind} size={15} />;
 }
 
@@ -124,7 +127,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
             className={`tab is-${tab.kind}${isShort(name) ? " short" : ""}${held?.id === id ? " lifted" : ""}`}
             data-on={on || undefined}
             style={by ? { transform: `translateX(${by}px)` } : undefined}
-            title={hintFor(tab)}
+            title={hintFor(tab, t)}
             onPointerDown={(e) => {
               if (e.button === 0) turnTab(id);
               press(e, id);
@@ -139,6 +142,7 @@ export function Strip({ task }: { task: Task }): ReactNode {
               type="button"
               role="tab"
               aria-selected={on}
+              aria-description={tab.kind === "web" && tab.now.led ? t("agent 打开的标签") : undefined}
               aria-controls={on ? sheetIdOf(id) : undefined}
               tabIndex={on ? 0 : -1}
               onClick={() => turnTab(id)}

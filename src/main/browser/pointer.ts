@@ -47,7 +47,8 @@ export const WAITS = onIt(`el.setAttribute('data-waits', '');
   addEventListener('scroll', () => { const el = document.querySelector('${TAG}[data-waits]'); if (el) el.remove(); }, { capture: true, once: true });`);
 /** Show that it clicks. */
 export const PRESSES = onIt("el.setAttribute('data-press', '')");
-/** Take it out of the way of a picture, and back. */
-export const HIDDEN = onIt("el.style.visibility = 'hidden'");
+/** Take it out of the way of a picture, which it is once the page is drawn again; and back. */
+export const HIDDEN = `(() => { const el = document.querySelector('${TAG}'); if (!el) return; el.style.visibility = 'hidden';
+  return new Promise((done) => { setTimeout(done, 100); requestAnimationFrame(() => requestAnimationFrame(done)); }); })()`;
 export const SHOWN = onIt("el.style.visibility = ''");
 export const GONE = onIt("el.remove()");

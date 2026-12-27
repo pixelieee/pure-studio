@@ -47,6 +47,7 @@ const bridge: Bridge = {
     ipcRenderer.on("pageNews", on);
     return () => ipcRenderer.off("pageNews", on);
   },
+  answerPage: (id, answer) => ipcRenderer.send("answerPage", id, answer),
   lastPages: () => ipcRenderer.invoke("lastPages"),
   localServers: () => ipcRenderer.invoke("localServers"),
   clearPages: () => ipcRenderer.invoke("clearPages"),

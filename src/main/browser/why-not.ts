@@ -8,6 +8,11 @@ export const FILE = "Only the user can choose a file: tell them in the conversat
 /** Doing it again could order a thing twice. */
 export const UNKNOWN = "The page does not answer. It is not known whether that was done: read the page before you do it again.";
 /** The refs of before are not to be trusted then. */
-export const STIRRED = "The user has clicked or typed in this page since you read it. Read it again before you go on.";
+export const STIRRED = "The user has clicked or typed in this page, or scrolled it, since you read it. Read it again before you go on.";
+/** What an agent may not do in a tab of the user, and what it can do. */
+export const theirs = (url: string): string =>
+  `This tab is the user's, and they did not allow you to act in it. You may read it and take a picture. To do more, open ${url} in a tab of your own with browser_open, or ask them in the conversation.`;
+export const IN_HAND =
+  "The user is using this tab now, so nothing was done. Open the address in a tab of your own, or tell them in the conversation what you wait for.";
 /** A yes is for the picture that was shown with the question. */
 export const OTHER_PICTURE = "The user said yes to a place in another picture than the last one of this page. Take a new screenshot.";

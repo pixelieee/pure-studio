@@ -9,6 +9,8 @@ import type { AddressInfo } from "node:net";
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 /** The most that a request may hold, in bytes. */
 const MOST = 1024 * 1024;
+/** So often, in ms, a space goes ahead of an answer that takes long, as when the user is asked: clients give up on one that says nothing. */
+const ALIVE = 60_000;
 const HOST = "127.0.0.1";
 const PATH = "/mcp";
 
@@ -47,16 +49,20 @@ export interface Entry {
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Looked up by this, so that the time it takes says nothing about the secrets there are. */
+const JSON_TYPE = { "content-type": "application/json" };
 const digest = (secret: string): string => createHash("sha256").update(secret).digest("hex");
 
 export class ToolServer {
   private readonly tools: readonly ToolInfo[];
   private readonly guests = new Map<string, Guest>();
   private readonly server = http.createServer((q, a) => void this.answer(q, a).catch(() => a.destroy()));
+  private readonly alive: number;
   private port = 0;
 
-  constructor(tools: readonly ToolInfo[]) {
+  /** `alive`: see ALIVE. */
+  constructor(tools: readonly ToolInfo[], alive = ALIVE) {
     this.tools = tools;
+    this.alive = alive;
   }
 
   /** Begin to listen, on a free port. */
@@ -94,7 +100,7 @@ export class ToolServer {
 
   private async answer(q: http.IncomingMessage, a: http.ServerResponse): Promise<void> {
     const end = (status: number, body?: Json) => {
-      a.writeHead(status, body && { "content-type": "application/json" });
+      if (!a.headersSent) a.writeHead(status, body && JSON_TYPE);
       a.end(body && JSON.stringify(body));
     };
     // A name that somebody else points at this computer is in "Host", and a browser says in "Origin" which page asks.
@@ -136,11 +142,19 @@ export class ToolServer {
     if (!this.tools.some((t) => t.name === name) || !isObject(input)) return end(200, fault(m.id, -32602, "no such tool"));
     const call = new AbortController();
     session.calls.set(m.id, call);
-    a.once("close", () => call.abort());
+    const alive = setInterval(() => {
+      if (!a.headersSent) a.writeHead(200, JSON_TYPE);
+      a.write(" ");
+    }, this.alive);
+    a.once("close", () => {
+      clearInterval(alive);
+      call.abort();
+    });
     const result = await session.runs(String(name), input, call.signal).then(
       (content) => ({ content }),
       (e: unknown) => ({ content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true }),
     );
+    clearInterval(alive);
     session.calls.delete(m.id);
     if (!a.destroyed) end(200, { jsonrpc: "2.0", id: m.id, result });
   }

@@ -9,13 +9,13 @@ import { atHand, usePart } from "../state/state.ts";
 import { tabInFront, turnTab } from "../state/view.ts";
 import type { Told } from "./on-page.ts";
 
-/** `known`: what the agent was told of the pages. Nothing is drawn while the page is in front, or gone. */
-export function Look({ known }: { known: Told | undefined }): ReactNode {
+/** `known`: what the agent was told of the pages; or `page`: this one. Nothing is drawn while the page is in front, or gone. */
+export function Look({ known, page }: { known?: Told | undefined; page?: string }): ReactNode {
   const { t } = useWords();
   const tab = usePart((s) => {
     const pane = atHand(s)?.pane;
-    if (!pane || !known) return undefined;
-    const there = [...Object.keys(known.tabs), known.last].findLast((id) => tabOf(pane, id));
+    if (!pane) return undefined;
+    const there = page ?? (known && [...Object.keys(known.tabs), known.last].findLast((id) => tabOf(pane, id)));
     const tab = there && tabOf(pane, there);
     return tab && tab.kind === "web" && tabInFront(s) !== tab ? tab : undefined;
   });

@@ -25,6 +25,8 @@ import { agentLaunch } from "./agent-launch.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
 import { Access } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
+import { Lending } from "./browser/lending.ts";
+import { PageAsks } from "./browser/page-asks.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
@@ -78,10 +80,17 @@ const pages = new Pages({
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
 const asked = new Asked();
+const pageAsks = new PageAsks((news) => {
+  window?.webContents.send("pageNews", news);
+  return !!window;
+});
+const lending = new Lending(pages, pageAsks);
 const server = new ToolServer(TOOLS);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
-const access = new Access(path.join(entries, String(process.pid)), server, (task) => browserOf(task, pages, asked, () => settings.browse));
+const access = new Access(path.join(entries, String(process.pid)), server, (task) =>
+  browserOf(task, { pages, asked, lending }, () => settings.browse),
+);
 const tell = (news: TaskNews[]): void => {
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) {
@@ -386,6 +395,7 @@ ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
 });
+ipcMain.on("answerPage", (e, id, answer) => e.senderFrame === window?.webContents.mainFrame && pageAsks.answer(text(id), answer));
 ipcMain.on("ownPage", (e, page, task) => {
   if (e.senderFrame === window?.webContents.mainFrame) pages.own(text(page), text(task));
 });

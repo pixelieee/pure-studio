@@ -363,10 +363,10 @@ test("a page out of sight takes itself for the one in front while an agent uses 
 test("an agent closes its own tabs when its turn is over, and no other; the user's go nowhere", async () => {
   const { use } = await agentOf();
   await openByHand("/mine");
-  await assert.rejects(
-    use("browser_open", { url: at("/there"), tab: /tab: (web \d+)/.exec(await use("browser_read"))[1] }),
-    /tab is the user's/,
-  );
+  const tab = /tab: (web \d+)/.exec(await use("browser_read"))[1];
+  const refused = assert.rejects(use("browser_open", { url: at("/there"), tab }), /tab is the user's/);
+  await app.click(".ask .no");
+  await refused;
   await use("browser_open", { url: at("/gone") });
   await use("browser_open", { url: at("/shown"), tab: "new" });
   await use("browser_open", { url: at("/left"), tab: "new", keep: true });

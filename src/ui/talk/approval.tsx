@@ -1,5 +1,5 @@
 // The card that asks whether the agent may do something: what it is, whole, and yes, yes for good, or no with a reason.
-import { type KeyboardEvent as KeyDown, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { hostOf, shortOf } from "../../shared/address.ts";
 import { useWords } from "../context.ts";
 import { keysOf } from "../keys.ts";
@@ -9,7 +9,8 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
 import { AskedChange } from "./asked-change.tsx";
-import { from, message, REASONS, SETTLE_MS } from "./card.ts";
+import { from, message, REASONS } from "./card.ts";
+import { useCardKeys } from "./card-keys.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
 import { Spot } from "./spot.tsx";
@@ -50,7 +51,6 @@ function useDeed(deed: Deed | undefined): { title: string; what: string; rest: [
 export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approve" }> }): ReactNode {
   const { t, lang } = useWords();
   const card = useRef<HTMLElement>(null);
-  const [born] = useState(() => performance.now());
   const [no, setNo] = useState(false);
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
   const deed = useDeed(ask.deed);
@@ -77,31 +77,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       : ask.always === ask.what && CHAINED.test(ask.what)
         ? { name: t("本任务内始终允许这条命令") }
         : { name: t("本任务内始终允许"), note: site || exactLine(each(ask.always)) };
-  // The keys go to the card, unless something is being written.
-  useEffect(() => {
-    const at = document.activeElement;
-    if (at === document.body || (at === message() && !message()?.value)) card.current?.querySelector<HTMLElement>(".once")?.focus();
-  }, []);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.repeat) approve(task.id, ask, true);
-    };
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [task.id, ask]);
-  const keys = (e: KeyDown<HTMLElement>) => {
-    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-    // The menu beside the button moves by its own keys.
-    if ((e.target as HTMLElement).closest(".menu")) return;
-    const rows = [...card.current!.querySelectorAll<HTMLElement>(".buttons > button, .buttons .split > button")];
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (step) {
-      e.preventDefault();
-      rows.at((rows.indexOf(document.activeElement as HTMLElement) + step) % rows.length)?.focus();
-    } else if (e.key === "Enter" || e.key === " ") {
-      if (e.repeat || performance.now() - born < SETTLE_MS) e.preventDefault();
-    } else if (e.key.length === 1) message()?.focus(); // the user writes a message: the key goes there
-  };
+  const keys = useCardKeys(card, () => approve(task.id, ask, true));
   return (
     <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
       <div className="asking">

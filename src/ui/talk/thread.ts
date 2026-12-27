@@ -1,6 +1,6 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 
-import type { Changes, FileChange } from "../../shared/bridge.ts";
+import type { Changes, FileChange, PageQuestion } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
 import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
@@ -99,7 +99,9 @@ export type Ask =
       /** What it would do in a web page of the task. */
       deed?: Deed;
     }
-  | { kind: "question"; id: string; agent: string; questions: Question[] };
+  | { kind: "question"; id: string; agent: string; questions: Question[] }
+  /** Asked by the app itself, and answered to it. */
+  | { kind: "page"; id: string; agent: string; question: PageQuestion };
 
 export interface Thread {
   items: Item[];

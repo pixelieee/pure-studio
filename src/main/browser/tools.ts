@@ -8,14 +8,17 @@ import { AT, FRAME, KEYS, type PageTool } from "../../shared/browser.ts";
 import type { Pages } from "../pages.ts";
 import type { Asked } from "./asked.ts";
 import type { Hand, Seen, Thing } from "./hand.ts";
+import type { Lending } from "./lending.ts";
 import { changesIn, ONLY_USER, oneLine, within } from "./outline.ts";
 import type { Content, Runs } from "./server.ts";
 import type { Shot } from "./shot.ts";
-import { OTHER_PICTURE, STIRRED } from "./why-not.ts";
+import { OTHER_PICTURE, STIRRED, UNKNOWN } from "./why-not.ts";
 
 /** The most of a page, and of what a step changed there, that a result holds, in characters. */
 const WHOLE = 14_000;
 const CHANGED = 5000;
+/** The longest that may take in which nobody is asked, in ms. */
+const LONGEST = 90_000;
 /** So many tabs an agent may open in a task. */
 const TABS = 8;
 
@@ -41,11 +44,19 @@ function needed(input: Input, name: string): string {
   return v;
 }
 
+/** What the tools have to do with. */
+export interface Desk {
+  pages: Pages;
+  asked: Asked;
+  lending: Lending;
+}
+
 /** One client of a task's agent: what it was told of the pages, and which tab it used last. */
 class Browser {
   private readonly task: string;
   private readonly pages: Pages;
   private readonly asked: Asked;
+  private readonly lending: Lending;
   /** What each ref stands for. One that this client was not told is none. */
   private readonly things = new Map<string, Thing & { page: string }>();
   private readonly refs = new Map<string, string>();
@@ -62,10 +73,11 @@ class Browser {
   /** Where the last click or text went. */
   private at: string | undefined;
 
-  constructor(task: string, pages: Pages, asked: Asked) {
+  constructor(task: string, { pages, asked, lending }: Desk) {
     this.task = task;
     this.pages = pages;
     this.asked = asked;
+    this.lending = lending;
   }
 
   run: Runs = async (name, input, signal) => {
@@ -73,7 +85,7 @@ class Browser {
       case "browser_open":
         return this.open(needed(input, "url"), given(input, "tab"), signal, input.keep === true);
       case "browser_read":
-        return this.read(this.tab(input), signal, given(input, "find"), input.keep === true);
+        return soon(signal, (signal) => this.read(this.tab(input), signal, given(input, "find"), input.keep === true));
       case "browser_click": {
         if (input.x !== undefined || input.y !== undefined) return this.clickAt(input, signal);
         const thing = this.thing(needed(input, "ref"));
@@ -112,7 +124,7 @@ class Browser {
         });
       }
       case "browser_screenshot":
-        return this.picture(this.tab(input), signal);
+        return soon(signal, (signal) => this.picture(this.tab(input), signal));
     }
   };
 
@@ -121,15 +133,18 @@ class Browser {
     if (!address) throw new Error("Only http and https addresses can be opened here, such as localhost:3000 or https://example.com.");
     const tabs = this.pages.of(this.task);
     if (tab !== undefined && tab !== "new" && !tabs.some((t) => t.id === tab)) throw new Error(this.noTab(tab));
-    const own = tabs.filter((t) => t.led);
+    const own = tabs.filter((t) => t.now.led);
     const at = tab === "new" ? undefined : (tab ?? own.find((t) => t.now.url === address)?.id ?? own.find((t) => t.id === this.mine)?.id);
     if (!at && own.length >= TABS) throw new Error(`You have ${own.length} tabs already: use one of them. ${this.named(own)}`);
-    const id = await this.pages.lead(this.task, address, signal, at);
-    if (!at) this.mine = id;
-    this.at = id;
-    if (keep) this.pages.keep(this.task, id);
-    this.seen.delete(id);
-    return this.tell(id);
+    if (at) await this.lending.ready(this.task, at, signal);
+    return soon(signal, async (signal) => {
+      const id = await this.pages.lead(this.task, address, signal, at);
+      if (!at) this.mine = id;
+      this.at = id;
+      if (keep) this.pages.keep(this.task, id);
+      this.seen.delete(id);
+      return this.tell(id);
+    });
   }
 
   private async read(id: string, signal: AbortSignal, find: string | undefined, keep: boolean): Promise<Content[]> {
@@ -141,16 +156,19 @@ class Browser {
   }
 
   private async step(id: string, signal: AbortSignal, work: (hand: Hand) => Promise<unknown>, consent = false): Promise<Content[]> {
-    const hand = await this.pages.hand(this.task, id, signal);
-    await hand.step(signal, () => work(hand), consent);
-    this.at = id;
-    const { opened } = hand;
-    if (!opened) return this.tell(id);
-    const notes = hand.notes.splice(0);
-    const other = await this.pages.hand(this.task, opened, signal);
-    await other.step(signal, async () => {});
-    other.notes.unshift(...notes, "This opened another tab, which is the one in use now.");
-    return this.tell(opened);
+    await this.lending.ready(this.task, id, signal);
+    return soon(signal, async (signal) => {
+      const hand = await this.pages.hand(this.task, id, signal);
+      await hand.step(signal, () => work(hand), consent);
+      this.at = id;
+      const { opened } = hand;
+      if (!opened) return this.tell(id);
+      const notes = hand.notes.splice(0);
+      const other = await this.pages.hand(this.task, opened, signal);
+      await other.step(signal, async () => {});
+      other.notes.unshift(...notes, "This opened another tab, which is the one in use now.");
+      return this.tell(opened);
+    });
   }
 
   private async picture(id: string, signal: AbortSignal): Promise<Content[]> {
@@ -228,7 +246,7 @@ class Browser {
     const others = tabs.filter((t) => t.id !== id);
     return [
       `${AT}${tabs.find((t) => t.id === id)?.now.url ?? ""}`,
-      `tab: ${id}${tabs.find((t) => t.id === id)?.led ? "" : ", the user's"}${others.length ? `. ${this.named(others)}` : ""}`,
+      `tab: ${id}${tabs.find((t) => t.id === id)?.now.led ? "" : ", the user's"}${others.length ? `. ${this.named(others)}` : ""}`,
       ...(site === hostOf(tabs.find((t) => t.id === id)?.now.url ?? "") ? [] : [`${KEYS}${site}`]),
       ...(hand.status ? [`The server answered ${hand.status}.`] : []),
       ...hand.notes.splice(0),
@@ -251,7 +269,7 @@ class Browser {
   }
 
   private named(tabs: ReturnType<Pages["of"]>): string {
-    return `Other tabs: ${tabs.map((t) => `${t.id}${t.led ? "" : ", the user's"} (${shortOf(t.now.url).slice(0, 80)})`).join(", ")}.`;
+    return `Other tabs: ${tabs.map((t) => `${t.id}${t.now.led ? "" : ", the user's"} (${shortOf(t.now.url).slice(0, 80)})`).join(", ")}.`;
   }
 
   private noTab(name: string): string {
@@ -301,6 +319,13 @@ class Browser {
   }
 }
 
+/** Do something without an end of its own, and give it up when it takes too long. */
+function soon<T>(signal: AbortSignal, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const late = AbortSignal.timeout(LONGEST);
+  const over = new Promise<never>((_, reject) => late.addEventListener("abort", () => reject(new Error(UNKNOWN))));
+  return Promise.race([work(AbortSignal.any([signal, late])), over]);
+}
+
 /** What a page wrote, between marks that it can't have written itself. */
 function between(lines: readonly string[]): string[] {
   const id = randomBytes(4).toString("hex");
@@ -315,8 +340,8 @@ const OFF =
   "The user has turned off the use of this browser in the settings of the app. Do not look for another way to open the page: tell them if it is needed.";
 
 /** Begin with a client of a task's agent. `allowed`: whether the user lets agents use the browser now. */
-export function browserOf(task: string, pages: Pages, asked: Asked, allowed: () => boolean): Runs {
-  const { run } = new Browser(task, pages, asked);
+export function browserOf(task: string, desk: Desk, allowed: () => boolean): Runs {
+  const { run } = new Browser(task, desk);
   return async (...call) => {
     if (!allowed()) throw new Error(OFF);
     return run(...call);

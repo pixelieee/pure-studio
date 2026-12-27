@@ -28,7 +28,7 @@ import {
   TOP,
 } from "./scripts.ts";
 import { type Shot, sameAround } from "./shot.ts";
-import { FILE, NOT_NOW, SECRET, STIRRED, UNKNOWN } from "./why-not.ts";
+import { FILE, NOT_NOW, SECRET, STIRRED, theirs, UNKNOWN } from "./why-not.ts";
 import { type Remote, World } from "./world.ts";
 
 /** The longest wait after a step, and for a page that was asked for. */
@@ -43,8 +43,9 @@ const TRIES = 4;
 const IDLE = 30_000;
 /** How large a page is that nobody has seen yet, in px. */
 const UNSEEN = { width: 1024, height: 768 };
-/** The widest picture, in px: more tells a model nothing. */
+/** The widest picture, in px, and how good it is: more tells a model nothing. */
 const WIDE = 1280;
+const QUALITY = 75;
 
 /** A thing in a page: the document it is in, its node there, and what it was when the agent was told of it. */
 export interface Thing extends Named {
@@ -86,6 +87,7 @@ export class Hand {
   private readonly contents: WebContents;
   private readonly bug: Debugger;
   private readonly unseen: () => boolean;
+  private readonly theirs: () => boolean;
   private readonly frames: Frames;
   private readonly world: World;
   private readonly quiet = new Quiet();
@@ -93,6 +95,10 @@ export class Hand {
   private size = UNSEEN;
   private tail: Promise<unknown> = Promise.resolve();
   private steps = 0;
+  /** So many of them may act in the page; what `stirs` was when the last of these began; and whether the page takes itself for the one in front. */
+  private acts = 0;
+  private since = 0;
+  private inFront = false;
   private idle: NodeJS.Timeout | undefined;
   private consent = false;
   /** Input has gone out in this step. */
@@ -101,15 +107,16 @@ export class Hand {
   private waits: (Place & { shot: Shot }) | undefined;
   private pointing = false;
 
-  /** `unseen`: whether nobody sees the page now. */
-  constructor(contents: WebContents, unseen: () => boolean) {
+  /** `unseen`: whether nobody sees the page now. `theirs`: whether it is the user's, and may only be looked at. */
+  constructor(contents: WebContents, unseen: () => boolean, theirs: () => boolean) {
     this.contents = contents;
     this.bug = contents.debugger;
     this.unseen = unseen;
+    this.theirs = theirs;
     const send: Send = (method, params, session, most) => this.send(method, params, most, session);
     this.frames = new Frames(send, (session) => [
       ...this.prepare(ANSWER, session),
-      ...(this.steps ? [this.keepChooser(true, session)] : []),
+      ...(this.acts ? [this.keepChooser(true, session)] : []),
     ]);
     this.world = new World(send, this.frames);
     this.bug.on("message", (_, method, params, session) => this.hear(method, params, session ?? ""));
@@ -123,12 +130,16 @@ export class Hand {
     onDialog(contents, this.answer);
   }
 
-  /** Whether it is at work, so that what the page does now is the agent's doing. */
+  /** Whether it is at work in the page. */
   get busy(): boolean {
     return this.steps > 0;
   }
+  /** Whether it may act there now and the user has done nothing meanwhile, so that what the page does is the agent's doing. */
+  get acting(): boolean {
+    return this.acts > 0 && this.stirs === this.since;
+  }
 
-  /** The user has clicked or typed in the page. */
+  /** The user has clicked or typed in the page, or scrolled it. */
   stir(): void {
     this.stirs++;
   }
@@ -143,7 +154,7 @@ export class Hand {
   }
 
   private point(): void {
-    if (this.pointing || this.unseen()) return;
+    if (this.pointing || this.unseen() || this.theirs()) return;
     this.pointing = true;
     this.step(new AbortController().signal, async () => {
       this.pointing = false;
@@ -189,9 +200,14 @@ export class Hand {
       : this.send("Emulation.clearDeviceMetricsOverride", {}, most);
   }
 
-  /** Do something in the page after what was begun there before, and wait until it is at rest. */
+  /**
+   * Do something in the page after what was begun there before, and wait until it is at rest. In one of the user's that may
+   * only be looked at nothing changes meanwhile: its boxes and its focus stay theirs.
+   */
   step<T>(signal: AbortSignal, work: () => Promise<T>, consent = false): Promise<T> {
+    const acts = !this.theirs();
     this.steps++;
+    if (acts) this.acts++;
     clearTimeout(this.idle);
     const turn = this.tail.then(async () => {
       try {
@@ -204,9 +220,13 @@ export class Hand {
         const been = !!this.contents.getURL();
         if (been) await this.ready;
         // Or a click could open a dialog of the system. The user's own clicks do.
-        if (been) await this.keepChoosers(true);
+        if (been && acts) {
+          await this.keepChoosers(true);
+          await this.comeToFront();
+        }
         this.consent = consent;
         this.went = false;
+        this.since = this.stirs;
         this.opened = undefined;
         const [done] = await Promise.all([work(), this.ready]);
         await this.parsed().catch(() => {}); // it went elsewhere meanwhile
@@ -214,8 +234,9 @@ export class Hand {
         return done;
       } finally {
         this.consent = false;
-        if (this.ready) await this.keepChoosers(false).catch(() => {});
+        if (this.ready && acts) await this.keepChoosers(false).catch(() => {});
         this.steps--;
+        if (acts) this.acts--;
         if (!this.steps) this.idle = setTimeout(() => this.release(), IDLE).unref();
       }
     });
@@ -279,15 +300,15 @@ export class Hand {
     if (kind === "other") throw new Error("Nothing can be typed into it.");
     if (kind !== "text") {
       await this.pointOf(thing).then(this.show, () => {}); // it need not be in sight for that
+      this.mayGoOn();
       await this.world.on(thing, kind === "choice" ? CHOOSE : SET, text);
       return "";
     }
-    const { stirs } = this;
     await this.pressOn(thing);
     if (!(await this.world.on<boolean>(thing, TAKE))) throw new Error("The field does not take the keyboard.");
     // The click may have led to another field.
     if ((await this.keyboard()).secret) throw new Error(SECRET);
-    if (stirs !== this.stirs) throw new Error(STIRRED);
+    this.mayGoOn();
     if (text) await this.send("Input.insertText", { text });
     else await this.strike("Delete");
     return this.world.on<string>(thing, DIFFERS, text).catch(() => ""); // the page went on by itself
@@ -310,7 +331,7 @@ export class Hand {
     await this.show({ x, y });
     const top = await this.world.evaluate<number>(TOP);
     const deltaY = Math.round(view.clientHeight * 0.85) * (down ? 1 : -1);
-    await this.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY });
+    await this.input("Input.dispatchMouseEvent", [{ type: "mouseWheel", x, y, deltaX: 0, deltaY }]);
     return this.world.evaluate<[number, number]>(scrolledFrom(top, down));
   }
 
@@ -349,6 +370,12 @@ export class Hand {
     }
   }
 
+  /** Throws when nothing may be done in the page now: it is the user's, or they have done something there since the step began. */
+  private mayGoOn(): void {
+    if (this.theirs()) throw new Error(theirs(this.contents.getURL()));
+    if (this.stirs !== this.since) throw new Error(STIRRED);
+  }
+
   /** What can be seen of the page. */
   async picture(): Promise<Shot> {
     const { cssVisualViewport: v } = await this.send<{
@@ -360,7 +387,15 @@ export class Hand {
     const of = [(await this.frames.all())[0]?.loader, v.pageX, v.pageY, v.clientWidth, v.clientHeight].join(" ");
     await this.world.evaluate(HIDDEN);
     try {
-      const { data } = await this.send<{ data: string }>("Page.captureScreenshot", { format: "jpeg", quality: 75, clip });
+      // The debugger draws the page anew for a picture, which somebody who looks at it would see.
+      const seen = this.unseen() ? null : await this.contents.capturePage();
+      if (seen && !seen.isEmpty()) {
+        const wide = await this.world.evaluate<number>("innerWidth");
+        const image = seen.resize({ width: Math.round(Math.min(wide, WIDE)), quality: "best" });
+        const { width, height } = image.getSize();
+        return { data: image.toJPEG(QUALITY).toString("base64"), width, height, scale: width / wide, of };
+      }
+      const { data } = await this.send<{ data: string }>("Page.captureScreenshot", { format: "jpeg", quality: QUALITY, clip });
       const { width, height } = nativeImage.createFromBuffer(Buffer.from(data, "base64")).getSize();
       return { data, width, height, scale: width / v.clientWidth, of };
     } finally {
@@ -371,6 +406,7 @@ export class Hand {
   private async begin(): Promise<void> {
     if (!this.bug.isAttached()) this.bug.attach("1.3");
     this.contents.setBackgroundThrottling(false);
+    this.inFront = this.unseen() || !this.theirs();
     await Promise.all([...this.prepare(OPENING), this.send("Target.setAutoAttach", FOLLOW, OPENING), this.measure(OPENING)]);
   }
 
@@ -380,9 +416,19 @@ export class Hand {
       this.send("Page.enable", {}, most, session),
       // Only to know what is under way: nothing of it is kept.
       this.send("Network.enable", { maxTotalBufferSize: 0, maxResourceBufferSize: 0 }, most, session),
-      // Out of sight a page takes no input otherwise.
-      this.send("Emulation.setFocusEmulationEnabled", { enabled: true }, most, session),
+      ...(this.inFront ? [this.focus(most, session)] : []),
     ];
+  }
+
+  /** Out of sight a page takes no input otherwise. */
+  private focus(most: number, session?: string): Promise<unknown> {
+    return this.send("Emulation.setFocusEmulationEnabled", { enabled: true }, most, session);
+  }
+
+  private async comeToFront(): Promise<void> {
+    if (this.inFront) return;
+    this.inFront = true;
+    await Promise.all([this.focus(ANSWER), ...this.frames.others.map((s) => this.focus(ANSWER, s).catch(() => {}))]);
   }
 
   private keepChooser(enabled: boolean, session?: string): Promise<unknown> {
@@ -426,7 +472,7 @@ export class Hand {
   }
 
   private answer = ({ kind, message }: Box): Answer => {
-    if (!this.busy && !this.unseen()) return null;
+    if (!this.acts && !this.unseen()) return null;
     const ok = kind === "alert" || (kind === "confirm" && this.consent);
     const said = JSON.stringify(message.replace(/\s+/g, " ").slice(0, 300));
     this.notes.push(
@@ -539,6 +585,7 @@ export class Hand {
   };
 
   private async input(method: string, events: Record<string, unknown>[]): Promise<void> {
+    this.mayGoOn();
     this.sending = true;
     this.went = true;
     try {

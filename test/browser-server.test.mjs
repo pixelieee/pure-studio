@@ -11,10 +11,11 @@ import { TOOLS } from "../src/main/browser/tool-list.ts";
 import { clientOf } from "./mcp-client.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "access-"));
-const server = new ToolServer(TOOLS);
+const server = new ToolServer(TOOLS, 50);
 /** Each client's calls, by its task. */
 const clients = [];
 let stuck;
+let goesOn;
 const access = new Access(dir, server, (task) => {
   const calls = [];
   clients.push({ task, calls });
@@ -26,6 +27,10 @@ const access = new Access(dir, server, (task) => {
       await aborted;
       calls.push("aborted");
     }
+    if (input.url === "long")
+      await new Promise((resolve) => {
+        goesOn = resolve;
+      });
     if (input.url === "bad") throw new Error("no such place");
     return [{ type: "text", text: `${task} ${name}` }];
   };
@@ -35,6 +40,17 @@ await server.listen();
 after(() => {
   server.close();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("a call that waits for the user shows life meanwhile, and its answer is whole", async () => {
+  const { say } = await clientOf(access.give("waits").flag[1]);
+  const reply = await say("tools/call", { name: "browser_open", arguments: { url: "long" } });
+  const parts = reply.body.pipeThrough(new TextDecoderStream())[Symbol.asyncIterator]();
+  let text = (await parts.next()).value;
+  assert.match(text, /^ +$/);
+  goesOn();
+  for await (const more of parts) text += more;
+  assert.equal(JSON.parse(text).result.content[0].text, "waits browser_open");
 });
 
 test("an agent is told of the tools, and each client of a task is one of its own", async () => {

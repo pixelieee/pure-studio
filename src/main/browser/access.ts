@@ -44,7 +44,8 @@ export class Access {
       // Known to the model from the start: one that has to look for them first looks elsewhere.
       exposure: "direct",
       protocol: "legacy",
-      timeouts: { connectSec: 5, listSec: 5, callSec: 90 },
+      // The user may be asked during a call. All else has an end of its own (tools.ts).
+      timeouts: { connectSec: 5, listSec: 5, callSec: 3600 },
     };
     try {
       fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });

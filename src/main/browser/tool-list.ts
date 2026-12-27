@@ -36,11 +36,17 @@ export const TOOLS: readonly ToolInfo[] = [
     },
     ["url"],
   ),
-  tool("browser_read", "Read a page", true, "Read the page in a tab, also one of the user's: an outline with refs.", {
-    find: text("Only lines with this text."),
-    tab: TAB,
-    keep: { type: "boolean" },
-  }),
+  tool(
+    "browser_read",
+    "Read a page",
+    true,
+    "Read the page in a tab, also one of the user's, where you do nothing more unless they allow it: an outline with refs.",
+    {
+      find: text("Only lines with this text."),
+      tab: TAB,
+      keep: { type: "boolean" },
+    },
+  ),
   tool("browser_click", "Click", false, "Click an element. Returns what changed.", {
     ref: REF,
     x: {

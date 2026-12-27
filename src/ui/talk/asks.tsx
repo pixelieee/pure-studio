@@ -4,6 +4,7 @@ import { Motion } from "../parts/motion.tsx";
 import type { Task } from "../state/state.ts";
 import { Approval } from "./approval.tsx";
 import { Questions } from "./questions.tsx";
+import { TabCard } from "./tab-card.tsx";
 
 /** `worker`: only what this one asks. */
 export function Asks({ task, worker }: { task: Task; worker?: string }): ReactNode {
@@ -11,6 +12,7 @@ export function Asks({ task, worker }: { task: Task; worker?: string }): ReactNo
   return (
     <Motion on={!!ask} kind="grow">
       {ask?.kind === "approve" && <Approval key={ask.id} task={task} ask={ask} />}
+      {ask?.kind === "page" && <TabCard key={ask.id} task={task} ask={ask} />}
       {ask?.kind === "question" && <Questions key={ask.id} task={task} ask={ask} />}
     </Motion>
   );

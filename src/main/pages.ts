@@ -1,21 +1,16 @@
 // The web pages in the tabs of the pane. What they show is not ours and may be hostile, so each is a view of its own that
 // the main process holds: a sandboxed process without Node and without our preload, so that `window.studio` does not
 // exist in it, and with storage of its own. The window only says which page goes where, and hears how it stands.
-import {
-  type BrowserWindow,
-  type Input,
-  type Session,
-  session,
-  type WebContents,
-  WebContentsView,
-  type WebPreferences,
-  type WindowOpenHandlerResponse,
-} from "electron";
+import { type BrowserWindow, type Input, type Session, type WebContents, WebContentsView, type WindowOpenHandlerResponse } from "electron";
 import { isWeb } from "../shared/address.ts";
 import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
 import { Hand } from "./browser/hand.ts";
+import { NOT_NOW, theirs } from "./browser/why-not.ts";
+import { isWriting } from "./browser/writing.ts";
+import { BLANK, type Page } from "./page.ts";
 import { failureOf, keyOf } from "./page-names.ts";
 import type { Visits } from "./visits.ts";
+import { FENCED, webStore } from "./web-store.ts";
 
 /** After so long out of sight, in ms, a page is given up. It comes back at its address, as it was scrolled and filled in. */
 const UNSEEN = 5 * 60_000;
@@ -23,58 +18,12 @@ const UNSEEN = 5 * 60_000;
 const MANY = 3;
 /** The longest wait for a page that an agent uses again, in ms. */
 const OPENING = 30_000;
+/** So long after the user did something in a page they still have it in hand, in ms. */
+const HANDS = 5000;
 /** So long after a click or a key, in ms, a page may open another one, as in any browser. */
 const RECENT = 5000;
 /** The corners of a page, as its place in the window has them (css/web.css). */
 const ROUND = 8;
-
-/** What a page may do with this computer: nothing. Each is said, so that a page cannot ask for more for one it opens. */
-const FENCED: WebPreferences = {
-  sandbox: true,
-  contextIsolation: true,
-  nodeIntegration: false,
-  webviewTag: false,
-  spellcheck: false,
-  // Or each page that opens would take the keyboard, out of sight too. Who is to have it is said (`take`).
-  focusOnNavigation: false,
-  // A page that asks again and again can be made to stop.
-  safeDialogs: true,
-};
-
-type History = Parameters<WebContents["navigationHistory"]["restore"]>[0];
-
-interface Page {
-  id: string;
-  /** The task whose tab it is: only its agent can use the page. */
-  task: string;
-  now: PageNow;
-  /** Absent before the first address, and once the page was given up. */
-  view?: WebContentsView | undefined;
-  /** Where it is to be seen; absent while it is not. */
-  at?: PagePlace | undefined;
-  /** It has something to show: before that the window's own ground is there, and not a white one. */
-  ready: boolean;
-  /** It is to have the keyboard once it is seen. */
-  take: boolean;
-  /** What to bring back. */
-  history?: History | undefined;
-  /** Runs while it is out of sight. */
-  timer?: ReturnType<typeof setTimeout> | undefined;
-  /** The address it was sent to, until it opens; and after that, while it still shows what is there. */
-  sent?: string | undefined;
-  visit?: string | undefined;
-  /** The page that opened it and is told how it went, as for a sign-in. While one of the two is seen, both stay. */
-  opener?: Page | undefined;
-  /** When it was last seen, and last clicked or typed in. */
-  seen: number;
-  touched: number;
-  /** The agent opened it, in this turn. Every other one is the user's: it stays, and goes to no other address for an agent. */
-  led?: boolean;
-  /** The user has seen it, or is to have it when the turn is over. */
-  kept?: boolean;
-  /** The agent's hand in it, once it has used the page. */
-  hand?: Hand | undefined;
-}
 
 /** What a browser's own keys do in a page. */
 const PAGE_KEYS: Record<string, PageAct> = {
@@ -82,7 +31,6 @@ const PAGE_KEYS: Record<string, PageAct> = {
   F5: "reload",
   ...(process.platform === "darwin" ? { "Ctrl+[": "back", "Ctrl+]": "forward" } : { "Alt+←": "back", "Alt+→": "forward" }),
 };
-const BLANK: PageNow = { url: "", title: "", loading: false, back: false, forward: false };
 
 export class Pages {
   private readonly all = new Map<string, Page>();
@@ -118,12 +66,15 @@ export class Pages {
   go(id: string, address: string, take: boolean, task: string): void {
     if (!isWeb(address)) throw new Error("not a web address");
     const page = this.all.get(id) ?? this.add(id, task);
+    // Whoever sends it somewhere has it from then on.
+    page.lent = undefined;
+    if (page.now.led) this.say(page, { led: false });
     page.sent = address;
     this.load(page, address, take);
   }
 
   private add(id: string, task: string, more: Partial<Page> = {}): Page {
-    const page: Page = { id, task, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0, ...more };
+    const page: Page = { id, task, now: BLANK, ready: false, take: false, seen: Date.now(), touched: 0, used: 0, ...more };
     this.all.set(id, page);
     return page;
   }
@@ -131,11 +82,13 @@ export class Pages {
   /** A page goes to another task. */
   own(id: string, task: string): void {
     const page = this.all.get(id);
-    if (page) page.task = task;
+    if (!page || page.task === task) return;
+    page.task = task;
+    page.lent = undefined;
   }
 
-  /** The pages of a task that have an address: the one in sight first, then as they were last used. `led`: the agent's own. */
-  of(task: string): { id: string; now: PageNow; led?: boolean }[] {
+  /** The pages of a task that have an address: the one in sight first, then as they were last used. */
+  of(task: string): { id: string; now: PageNow }[] {
     const mine = [...this.all.values()].filter((p) => p.task === task && isWeb(p.now.url));
     return mine.sort((a, b) => Number(!!b.at) - Number(!!a.at) || b.seen - a.seen);
   }
@@ -149,12 +102,13 @@ export class Pages {
   over(task: string): void {
     for (const page of [...this.all.values()]) {
       if (page.task !== task) continue;
-      if (page.led && !page.kept) {
+      if (page.now.led && !page.kept) {
         this.close(page);
         this.tell({ kind: "closed", page: page.id });
         continue;
       }
-      page.led = false;
+      if (page.now.led) this.say(page, { led: false });
+      page.lent = undefined;
       page.kept = false;
       page.hand?.release();
     }
@@ -168,8 +122,7 @@ export class Pages {
     if (!isWeb(address)) throw new Error("not a web address");
     if (this.clearing) throw new Error("The browser is being cleared. Try again.");
     const page = id === undefined ? this.beside(task, address) : this.mine(task, id);
-    if (!page.led && page.now.url !== address)
-      throw new Error("This tab is the user's: it is not to go elsewhere. Open the address in a tab of your own.");
+    if (!this.mayAct(task, page.id)) throw new Error(theirs(address));
     page.view ??= this.make(page);
     const hand = this.handIn(page);
     await hand.step(signal, () => hand.arrive(() => this.load(page, address, false)));
@@ -190,6 +143,25 @@ export class Pages {
     return hand;
   }
 
+  /** Whether an agent may act in a page: always in its own; in the user's undefined while they were not asked. */
+  mayAct(task: string, id: string): boolean | undefined {
+    const page = this.mine(task, id);
+    return page.now.led || page.lent;
+  }
+
+  /** The user's answer to that. `url`: where the page was when they were asked. */
+  lend(task: string, id: string, url: string, may: boolean): void {
+    const page = this.mine(task, id);
+    if (page.now.url !== url) throw new Error(NOT_NOW);
+    page.lent = may;
+  }
+
+  /** Whether the user is at work in a page: they did something there just now, or one of theirs has their keyboard in a field. */
+  async inHand(task: string, id: string): Promise<boolean> {
+    const { used, now, view } = this.mine(task, id);
+    return Date.now() - used < HANDS || (!now.led && !!view && (await isWriting(view.webContents)));
+  }
+
   private mine(task: string, id: string): Page {
     const page = this.all.get(id);
     if (page?.task !== task) throw new Error("The tab was closed.");
@@ -198,13 +170,21 @@ export class Pages {
 
   /** A new page for an agent, as a tab of its task that nobody has to look at. */
   private beside(task: string, address: string): Page {
-    const page = this.add(`agent ${++this.led}`, task, { led: true });
+    const page = this.add(`agent ${++this.led}`, task, { now: { ...BLANK, led: true } });
     this.tell({ kind: "open", address, task, page: page.id, behind: true });
     return page;
   }
 
   private handIn(page: Page): Hand {
-    page.hand ??= new Hand(page.view!.webContents, () => !page.at);
+    if (!page.hand) {
+      page.hand = new Hand(
+        page.view!.webContents,
+        () => !page.at,
+        () => !page.now.led && !page.lent,
+      );
+      // Out of sight it stays as large as the user saw it, or it would be laid out anew.
+      page.hand.fit(page.view!.getBounds());
+    }
     return page.hand;
   }
 
@@ -352,7 +332,7 @@ export class Pages {
   /** Give up those out of sight that are too many. An agent with many pages costs the user none. */
   private thin(): void {
     const hidden = [...this.all.values()].filter((p) => p.view && !p.at && !this.stays(p)).sort((a, b) => b.seen - a.seen);
-    for (const led of [true, false]) for (const p of hidden.filter((p) => !!p.led === led).slice(MANY)) this.giveUp(p);
+    for (const led of [true, false]) for (const p of hidden.filter((p) => !!p.now.led === led).slice(MANY)) this.giveUp(p);
   }
 
   /** What plays is listened to, an agent is not left with half a step; and a page waits for the one it opened, as that one needs it. */
@@ -417,24 +397,15 @@ export class Pages {
     this.tell({ kind: "now", page: page.id, now });
   }
 
-  /** Where pages keep their cookies: apart from the window's own, and from one start of the app to the next. */
   private storage(): Session {
     if (this.kept) return this.kept;
-    const kept = session.fromPartition("persist:web");
-    this.kept = kept;
-    // Sites that know Electron by its name take it for an app of their own or a robot; ours is nobody's business.
-    kept.setUserAgent(kept.getUserAgent().replace(/ (?!AppleWebKit|Chrome|Safari)[\w.-]+\/\S+/g, ""));
-    // Camera, place, notifications, the clipboard, other programs: nobody is asked, so the answer is no.
-    kept.setPermissionRequestHandler((_page, _permission, answer) => answer(false));
-    kept.setPermissionCheckHandler(() => false);
-    kept.setDevicePermissionHandler(() => false);
-    kept.on("will-download", (e, item, contents) => {
-      e.preventDefault();
+    const kept = webStore((address, by) => {
       // It is told to who asked for it.
-      const hand = [...this.all.values()].find((p) => p.view?.webContents === contents)?.hand;
-      if (hand?.busy) hand.notes.push("The page wanted to download a file, which does not happen here.");
-      else this.tell({ kind: "download", address: item.getURL() });
+      const hand = [...this.all.values()].find((p) => p.view?.webContents === by)?.hand;
+      if (hand?.acting) hand.notes.push("The page wanted to download a file, which does not happen here.");
+      else this.tell({ kind: "download", address });
     });
+    this.kept = kept;
     return kept;
   }
 
@@ -446,7 +417,7 @@ export class Pages {
     const add = () => this.window()?.contentView.addChildView(view);
     // One that a page opened takes the keyboard as it goes to its address, whatever it was told: an agent's is not in the
     // window until then.
-    if (contents && page.led) contents.once("did-navigate", add);
+    if (contents && page.now.led) contents.once("did-navigate", add);
     else add();
     this.dress(view.webContents);
     this.listen(page, view);
@@ -467,9 +438,9 @@ export class Pages {
         const { webContents } = options as { webContents?: WebContents };
         if (!webContents) throw new Error("a page without contents");
         const id = `popup ${++this.popups}`;
-        const now = { ...BLANK, url: address, loading: !!address };
-        const led = !!opener.hand?.busy;
-        const page = this.add(id, opener.task, { now, take: !led, opener, led });
+        const led = !!opener.hand?.acting;
+        const now = { ...BLANK, url: address, loading: !!address, led };
+        const page = this.add(id, opener.task, { now, take: !led, opener });
         if (led && address) opener.hand!.opened = id;
         page.view = this.make(page, webContents);
         this.tell({ kind: "open", address, from: opener.id, page: id, ...(led && { behind: true as const }) });
@@ -493,8 +464,14 @@ export class Pages {
       "did-stop-loading",
       on(() => this.say(page, { loading: false, ...steps() })),
     );
+    /** The user's yes is for the page that they saw, and for where the agent goes from there: not for one that they go to. */
+    const went = (url: string) => {
+      const bare = (u: string) => u.replace(/#.*/, "");
+      if (!page.hand?.acting && bare(url) !== bare(page.now.url)) page.lent = undefined;
+    };
     contents.on("did-navigate", (_, url, status) =>
       on(() => {
+        went(url);
         page.visit = isWeb(url) && status < 400 ? page.sent : undefined;
         page.sent = undefined;
         if (page.visit) this.visits.add(page.visit);
@@ -522,6 +499,7 @@ export class Pages {
         on(() => {
           // Once it has its title, another place of it has another one.
           if (page.now.title) page.visit = undefined;
+          went(url);
           this.say(page, { url, ...steps() });
         })(),
     );
@@ -548,9 +526,14 @@ export class Pages {
     // A page that wants to be asked before it is left would stay for ever, as nobody is asked.
     contents.on("will-prevent-unload", (e) => e.preventDefault());
     contents.on("input-event", (_, { type }) => {
-      if (type !== "mouseDown" && type !== "keyDown" && type !== "rawKeyDown") return;
-      page.touched = Date.now();
-      if (!page.hand?.sending) page.hand?.stir();
+      const acts = type === "mouseDown" || type === "keyDown" || type === "rawKeyDown";
+      if (!acts && type !== "mouseWheel") return;
+      if (acts) page.touched = Date.now();
+      if (page.hand?.sending) return;
+      // In a page of the agent's own whoever looks at it may scroll.
+      if (!acts && page.now.led) return;
+      page.used = Date.now();
+      page.hand?.stir();
     });
     // Never a window of its own: that would be a page without an address in sight. One that was just clicked gets a tab.
     contents.setWindowOpenHandler(({ url, disposition }) => {
@@ -560,7 +543,7 @@ export class Pages {
       // One click, one page.
       page.touched = 0;
       if (popup) return this.popup(page, isWeb(url) ? url : "");
-      if (page.hand?.busy) {
+      if (page.hand?.acting) {
         // The agent goes on there, and does not wait until somebody looks at it.
         const other = this.beside(page.task, url);
         page.hand.opened = other.id;
