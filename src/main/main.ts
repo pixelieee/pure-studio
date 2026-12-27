@@ -42,6 +42,7 @@ import { cookiesIn } from "./cookie-file.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { cookiesOf, firefoxHome, profilesOf } from "./firefox.ts";
+import { identity } from "./identity.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { localServers } from "./servers.ts";
@@ -58,10 +59,12 @@ const BAR = 44;
 /** Longer than any message; a command has room for this much. */
 const MAX_MESSAGE = 10_000;
 
-if (process.env.PURE_STUDIO_DATA) app.setPath("userData", process.env.PURE_STUDIO_DATA);
-if (!app.requestSingleInstanceLock()) app.quit();
-// Windows groups windows and finds their icon in the taskbar by this name.
-app.setAppUserModelId("dev.pure-agent.studio");
+const me = identity(app.isPackaged, app.getPath("appData"), process.env);
+app.setPath("userData", me.data);
+/** One app for a data folder. A second one brings the first to the front, and touches nothing. */
+const first = app.requestSingleInstanceLock();
+if (!first) app.quit();
+app.setAppUserModelId(me.id);
 
 const file = path.join(app.getPath("userData"), "settings.json");
 let settings = readSettings(file);
@@ -488,8 +491,11 @@ ipcMain.on("notify", (e, task, about, title, body) => {
 });
 
 function front(): void {
-  if (window?.isMinimized()) window.restore();
-  window?.focus();
+  if (aside) window?.showInactive();
+  else {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  }
 }
 app.on("second-instance", front);
 app.on("window-all-closed", () => app.quit());
@@ -512,6 +518,7 @@ app.on("before-quit", (e) => {
 
 // Not a top-level await: Electron is ready only after this module has run to its end.
 void app.whenReady().then(async () => {
+  if (!first) return;
   // Without the menu that Electron brings along: its keys reload the page, close the window and zoom past the settings.
   // A Mac needs one to copy and to quit.
   const mac: MenuItemConstructorOptions[] = [
