@@ -159,6 +159,16 @@
   display: flex;
   justify-content: flex-end;
 }
+/* The changed files: as in their list, each with its lines at the right. */
+.menu:has(> .changed) {
+  width: 380px;
+  max-width: calc(100vw - 24px);
+}
+.changed .says {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 /* A second menu, beside the entry it belongs to; its first entry stands level with that one. */
 .menu.beyond {
   margin: -6px 9px;

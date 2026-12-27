@@ -331,3 +331,30 @@ test("changes that git can't read are not told as none: its words are there, and
   await app.gone(".review .failure");
   await app.see(".review .file, .review .none");
 });
+
+test("among many changed files one finds the one to read by its name", async () => {
+  for (let i = 10; i < 34; i++) put(`many/part ${i}/index.txt`, `${i}\n`.repeat(30));
+  await app.click(".sub button.name");
+  await app.click(".menu .entry", "全部未提交的改动");
+  await app.see(".sub", "25 个文件");
+  await app.is("document.querySelectorAll('.file > .head > [aria-expanded=true]').length", 0);
+  await app.click(".sub .pick:not(.name)", "25 个文件");
+  await app.is("document.activeElement.getAttribute('aria-label')", "搜索文件");
+  await app.call("Input.insertText", { text: "many 27" });
+  await app.is("document.querySelectorAll('.changed .entry').length", 1);
+  await app.key("Enter");
+  await app.gone(".changed");
+  const open = "[...document.querySelectorAll('.file')].filter(f => f.querySelector('.head > [aria-expanded=true]'))";
+  await app.is(`${open}.map(f => f.querySelector('.dir').textContent).join()`, "many/part 27");
+  await app.is(
+    `(() => { const [f] = ${open}; const r = f.getBoundingClientRect(); const all = f.closest('.scroll').getBoundingClientRect();
+      return r.top >= all.top - 1 && r.top < all.bottom - 100; })()`,
+    true,
+  );
+  await app.click(".sub .pick:not(.name)");
+  await app.call("Input.insertText", { text: "nowhere" });
+  await app.see(".changed .hint", "没有结果");
+  await app.key("Escape");
+  await app.gone(".changed");
+  await app.see(".review");
+});

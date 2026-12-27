@@ -1,5 +1,5 @@
 // The changes, file by file: of the task in front, or everything since the last commit.
-import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AboutCommit, FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
@@ -15,11 +15,14 @@ import type { Word } from "../words.ts";
 import { Commented, Loose } from "./comments.tsx";
 import { CommitForm } from "./commit.tsx";
 import { rows } from "./diff.ts";
+import { FilesMenu } from "./files-menu.tsx";
 import type { Note } from "./notes.ts";
 import { askCommit, calm, commitFiles, keepMessage, messageFor, sendNotes, takeBack, undoFiles } from "./review-actions.ts";
 
 /** Files past this many changed lines start folded. */
 const LONG = 400;
+/** Of more files than this all start folded: one looks for a file first. */
+const CROWD = 20;
 const NONE: Note[] = [];
 const grouped = (notes: Note[]): Map<string, Note[]> => {
   const by = new Map<string, Note[]>();
@@ -30,23 +33,34 @@ const grouped = (notes: Note[]): Map<string, Note[]> => {
 /** Why a change shows no lines. */
 const emptyWord = (f: FileChange): Word => (f.binary ? "二进制文件" : f.from ? "仅重命名" : f.was && f.is ? "内容未变" : "空文件");
 
-/** `notes`: the comments on its lines. */
+/** `notes`: the comments on its lines. `folded`: how it starts. `led`: the user was led here; each time is another object. */
 const File = memo(function File({
   file,
   notes,
   task,
   undo,
+  folded,
+  led,
 }: {
   file: FileChange;
   notes: Note[];
   task: string;
+  folded: boolean;
+  led: object | null;
   undo: ((path: string) => void) | null;
 }): ReactNode {
   const { t } = useWords();
   const all = useMemo(() => rows(file.diff), [file.diff]);
-  const [open, setOpen] = useKept(`fold ${task} ${file.path} ${file.is}`, file.added + file.removed <= LONG);
+  const [open, setOpen] = useKept(`fold ${task} ${file.path} ${file.is}`, !folded);
+  const box = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the user is led here
+  useLayoutEffect(() => {
+    if (!led) return;
+    setOpen(true);
+    box.current!.scrollIntoView({ block: "start" });
+  }, [led]);
   return (
-    <section className="file">
+    <section ref={box} className="file">
       <div className="head">
         <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={file.path}>
           <Icon name="next" size={14} />
@@ -291,6 +305,7 @@ export function Review({
   const { t } = useWords();
   const [asked, setAsked] = useState<Pane | null>(null);
   const ask = useCallback((path: string) => pane && setAsked({ of: pane.of, files: pane.files.filter((f) => f.path === path) }), [pane]);
+  const [led, setLed] = useState<{ path: string } | null>(null);
   const notes = useMemo(() => grouped(task.notes ?? NONE), [task.notes]);
   if (!pane) return <Soon />;
   // Comments on files that are not among the changes any more.
@@ -311,6 +326,7 @@ export function Review({
                   on={of === pane.of}
                   pick={() => {
                     close();
+                    setLed(null);
                     void review(of);
                   }}
                 />
@@ -320,6 +336,7 @@ export function Review({
         ) : (
           <span className="name">{title}</span>
         )}
+        <FilesMenu files={pane.files} go={(path) => setLed({ path })} />
         {pane.files.length > 0 && <Count {...total(pane.files)} />}
       </div>
       <div className="files scroll">
@@ -340,6 +357,8 @@ export function Review({
             notes={notes.get(f.path) ?? NONE}
             task={task.id}
             undo={free && !f.committed ? ask : null}
+            folded={pane.files.length > CROWD || f.added + f.removed > LONG}
+            led={led?.path === f.path ? led : null}
           />
         ))}
         {pane.trouble !== undefined ? <Unread pane={pane} why={pane.trouble} /> : !left.length && <Rest {...pane} />}
