@@ -21,6 +21,7 @@ import {
 import { isLocal, isWeb } from "../shared/address.ts";
 import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge.ts";
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
+import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
@@ -34,6 +35,9 @@ import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
+import { Computer } from "./computer/computer.ts";
+import { loadLibrary } from "./computer/library.ts";
+import { toolsOf } from "./computer/tools.ts";
 import { cookiesIn } from "./cookie-file.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
@@ -103,6 +107,8 @@ const own: Own[] = [
   },
 ];
 const access = new Access(path.join(entries, String(process.pid)), own);
+/** Absent without the library for it. */
+let computer: Computer | undefined;
 const tell = (news: TaskNews[]): void => {
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) {
@@ -115,9 +121,30 @@ const tell = (news: TaskNews[]): void => {
     asked.over(task, ended !== undefined);
     once.over(task);
     pages.over(task);
+    computer?.over(task, ended !== undefined);
   }
 };
 const tasks = "problem" in launch ? null : new Tasks(launch, tell, access.give);
+/** The programs of this computer as tools of an agent, where there is a library that can use them. */
+async function lendComputer(): Promise<ToolServer | undefined> {
+  const library = await loadLibrary(process.env.PURE_STUDIO_COMPUTER);
+  if (!library) return;
+  const lent = new ToolServer(toolsOf(library));
+  computer = new Computer({
+    library,
+    asks,
+    tell: (news) => window?.webContents.send("computerNews", news),
+    plans: async (task) => (await running().ask(task, { type: "state" })).mode === "plan",
+    icon: async (program) => {
+      const icon = await app.getFileIcon(program, { size: "normal" }).catch(() => null);
+      return icon && !icon.isEmpty() ? icon.toDataURL() : undefined;
+    },
+    own: process.execPath,
+  });
+  // The user is asked here, once about each program.
+  own.push({ name: COMPUTER_SERVER, server: lent, begin: computer.begin, autoApprove: "all" });
+  return lent;
+}
 /** Set while the computer is kept awake. */
 let blocker: number | null = null;
 function keepAwake(on: boolean): void {
@@ -425,8 +452,18 @@ ipcMain.on("keepKeys", (e, keys) => {
   if (e.senderFrame === window?.webContents.mainFrame && Array.isArray(keys)) pages.keys = new Set(keys.map(text));
 });
 ipcMain.on("send", (e, task, m) => {
-  if (e.senderFrame === window?.webContents.mainFrame) tasks?.send(text(task), message(m));
+  if (e.senderFrame !== window?.webContents.mainFrame) return;
+  const { type } = message(m);
+  if (type === "interrupt") {
+    // Before the agent has heard of it: from now on nothing is done in any program.
+    computer?.stop(text(task));
+    asks.drop(text(task));
+  }
+  if (type === "prompt") computer?.goOn(text(task));
+  tasks?.send(text(task), message(m));
 });
+handle("showProgram", (task) => computer?.show(text(task)) ?? false);
+handle("pictureProgram", (task, since, side) => computer?.picture(text(task), text(since), count(side)) ?? null);
 
 ipcMain.on("keepAwake", (e, on) => {
   if (e.senderFrame === window?.webContents.mainFrame) keepAwake(on === true);
@@ -467,6 +504,7 @@ app.on("before-quit", (e) => {
   // An undo that has begun is finished too.
   void Promise.all([tasks.stopAll(), turn]).finally(() => {
     server.close();
+    computer?.close();
     saved = true;
     app.quit();
   });
@@ -488,7 +526,8 @@ void app.whenReady().then(async () => {
     answer(permission === "clipboard-sanitized-write" || (permission === "media" && !!kinds?.length && kinds.every((k) => k === "audio")));
   });
   // Before the first agent starts. Without it they work all the same, but have no page to use.
-  await server.listen().catch(() => {});
+  const lent = await lendComputer().catch(() => undefined);
+  await Promise.allSettled([server.listen(), lent?.listen()]);
   open();
   for (const dir of [kept, entries]) {
     const old = (await fs.promises.readdir(dir).catch(() => [])).filter((d) => d !== String(process.pid));

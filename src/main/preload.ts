@@ -58,6 +58,13 @@ const bridge: Bridge = {
   openOutside: (address) => ipcRenderer.invoke("openOutside", address),
   notify: (task, about, title, body) => ipcRenderer.send("notify", task, about, title, body),
   keepAwake: (on) => ipcRenderer.send("keepAwake", on),
+  showProgram: (task) => ipcRenderer.invoke("showProgram", task),
+  pictureProgram: (task, since, side) => ipcRenderer.invoke("pictureProgram", task, since, side),
+  onComputer: (listener) => {
+    const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
+    ipcRenderer.on("computerNews", on);
+    return () => ipcRenderer.off("computerNews", on);
+  },
   onAsk: (listener) => {
     const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
     ipcRenderer.on("ownAsks", on);

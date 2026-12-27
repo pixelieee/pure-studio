@@ -94,7 +94,9 @@ async function agentOf(words = "my tools") {
 }
 
 test("a page is opened, read, filled in and sent, and the user sees it when they want to", async () => {
-  const { use, call } = await agentOf();
+  const { file, use, call } = await agentOf();
+  // Without a library for it (used-program.test.mjs) nothing is said of desktop programs.
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers), ["pure_studio"]);
   const page = await use("browser_open", { url: `localhost:${port}/form` });
   assert.match(page, new RegExp(`^page: ${at("/form")}\n`));
   assert.match(page, /title "页 \/form"\n- heading "注册" \[level=1\]\n- form/);

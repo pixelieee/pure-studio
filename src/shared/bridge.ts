@@ -1,4 +1,5 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
+import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OwnAskNews } from "./own-asks.ts";
 import type { AgentLine, Effort, Mode } from "./protocol.ts";
 
@@ -344,6 +345,11 @@ export interface Bridge {
   notify(task: string, about: Notice, title: string, body: string): void;
   /** Whether the computer has to stay awake now. */
   keepAwake(on: boolean): void;
+  /** Bring the window that the agent of a task uses to the front. False when the system refuses. */
+  showProgram(task: string): Promise<boolean>;
+  /** What that window looks like, at most `side` pixels long. "same" as in the picture of that stamp; null when it gives none. */
+  pictureProgram(task: string, since: string, side: number): Promise<ComputerPicture | "same" | null>;
+  onComputer(listener: (news: ComputerNews) => void): () => void;
   /** What the app itself asks before an agent goes on. */
   onAsk(listener: (news: OwnAskNews) => void): () => void;
   /** Yes or no to that. `why` tells the agent why not. */

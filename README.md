@@ -15,6 +15,8 @@ npm start
 ```
 
 `PURE_STUDIO_AGENT` names the agent to run: the path of `packages/code/dist/main.js` in that checkout.
+`PURE_STUDIO_COMPUTER` can name the folder of a library with which agents use desktop programs; the calls it needs are in
+`src/main/computer/library.ts`. None comes with the app, and without one agents have no such tools.
 
 | Command | Does |
 |---|---|
@@ -33,7 +35,7 @@ in JSON lines over standard input and output. It does not import the agent's cod
 
 | Folder | Holds |
 |---|---|
-| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), git changes, the project's files, the app's own settings |
+| `src/main` | The window, one agent process per open task, a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
 | `src/shared` | The protocol's types and the calls the window may make |
 | `src/ui` | The interface, a folder per part of the window (below) |
 | `test` | Tests; `fake-pure.mjs` stands in for the agent |

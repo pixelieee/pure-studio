@@ -19,7 +19,7 @@ export function onAsk(news: OwnAskNews): void {
   }
   change(news.task, (t) => ({ ...t, thread: waits(t.thread, ask) }));
   const t = translator(langOf(state.boot));
-  window.studio.notify(news.task, "waiting", `${t("待你确认")} · ${task.title}`, ask.title || ask.url);
+  window.studio.notify(news.task, "waiting", `${t("待你确认")} · ${task.title}`, ask.kind === "tab" ? ask.title || ask.url : ask.program);
 }
 
 export function answerOwn(task: string, ask: string, allow: boolean): void {

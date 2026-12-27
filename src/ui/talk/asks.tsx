@@ -12,7 +12,7 @@ export function Asks({ task, worker }: { task: Task; worker?: string }): ReactNo
   return (
     <Motion on={!!ask} kind="grow">
       {ask?.kind === "approve" && <Approval key={ask.id} task={task} ask={ask} />}
-      {ask?.kind === "own" && <TabCard key={ask.id} task={task.id} ask={ask.about} />}
+      {ask?.kind === "own" && ask.about.kind === "tab" && <TabCard key={ask.id} task={task.id} ask={ask.about} />}
       {ask?.kind === "question" && <Questions key={ask.id} task={task} ask={ask} />}
     </Motion>
   );
