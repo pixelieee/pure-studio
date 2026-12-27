@@ -71,11 +71,23 @@ function useHeld(verb: string, what: string): [string, string] {
   return shown;
 }
 
+const runningOf = (end: Thread["items"][number] | undefined): Step | undefined =>
+  end?.kind === "steps" ? end.steps.findLast((s) => s.state === "running") : undefined;
+
+/** What the agent does at this moment, as a verb and what it does it to. */
+export function useDoing({ items }: Thread): [string, string] {
+  const { t } = useWords();
+  const end = items.at(-1);
+  const step = runningOf(end);
+  const does: [string, string] = step ? told(step, t) : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
+  return useHeld(...does);
+}
+
 /** How much of a command's output is looked at for its last lines. */
 const LAST = 1200;
 
 export function Now({ thread }: { thread: Thread }): ReactNode {
-  const { t, lang } = useWords();
+  const { lang } = useWords();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -85,11 +97,10 @@ export function Now({ thread }: { thread: Thread }): ReactNode {
   const { items } = thread;
   const steps = items.slice(items.findLastIndex((i) => i.kind === "user") + 1).flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const end = items.at(-1);
-  const step = end?.kind === "steps" ? end.steps.findLast((s) => s.state === "running") : undefined;
+  const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took ? end.text : "";
   const prints = step?.output.trimEnd().slice(-LAST) ?? "";
-  const does: [string, string] = step ? told(step, t) : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
-  const [label, what] = useHeld(...does);
+  const [label, what] = useDoing(thread);
   return (
     <div className="going">
       <button type="button" className="now" disabled={!steps.length} aria-expanded={open} onClick={() => setOpen(!open)}>

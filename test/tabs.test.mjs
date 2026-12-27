@@ -271,24 +271,31 @@ test("without room beside the conversation it lies over it, above the message bo
   await app.gone("main.narrow");
 });
 
-test("over the whole width the conversation is out of reach, but not a question of the task", async () => {
+test("over the whole width one can write to the task, sees what it does and what it said, and comes back to that", async () => {
   const covered = "document.querySelector('.review').offsetWidth === document.querySelector('main').offsetWidth";
   await app.click(".widen");
   await app.is(covered, true);
-  await app.is("document.querySelector('.front').inert", true);
-  await app.click(".widen");
-  await app.is(covered, false);
-  await app.is("document.querySelector('.front').inert", false);
+  await app.is("getComputedStyle(document.querySelector('.view')).interactivity", "inert");
+  await app.gone(".behind"); // nothing was said since
+  await app.run("document.getElementById('message').focus()");
   await app.type("读一下");
   await app.key("Enter");
-  await app.click(".widen");
   await app.see(".ask");
-  await app.is("document.querySelector('.front').inert", false);
   await app.is("document.querySelector('.ask').getBoundingClientRect().bottom <= innerHeight", true);
+  await app.is(
+    "document.querySelector('.review').getBoundingClientRect().bottom <= document.querySelector('.ask').getBoundingClientRect().top",
+    true,
+  );
+  await app.gone(".behind");
   await app.click(".ask .once");
-  await app.see(".end");
+  await app.see(".behind:not(:has(.beat))");
   await app.is(covered, true);
-  await app.click(".widen");
+  const said = "[...document.querySelectorAll('.view .item:last-child .prose')].at(-1).textContent.slice(0, 4)";
+  assert.equal((await app.run("document.querySelector('.behind').textContent")).slice(0, 4), await app.run(said));
+  await app.click(".behind");
+  await app.is(covered, false);
+  await app.gone(".behind");
+  await app.is("getComputedStyle(document.querySelector('.view')).interactivity", "auto");
 });
 
 test("each terminal has a shell of its own, which ends with its tab", async () => {

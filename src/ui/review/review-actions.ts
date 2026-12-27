@@ -3,7 +3,7 @@ import type { AboutCommit, Committed, FileChange, Shown, Undone } from "../../sh
 import { firstMark } from "../state/marks.ts";
 import { say } from "../state/messages.ts";
 import { type After, change, front, now, type Pane, reason, set, type Task } from "../state/state.ts";
-import { busy, reread, uncover } from "../state/view.ts";
+import { busy, makeWay, reread } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { inOrder, type Line, messageOf, type Note } from "./notes.ts";
 
@@ -43,7 +43,7 @@ export async function sendNotes(): Promise<void> {
   const notes = task?.notes ?? [];
   const ready = inOrder(notes, state.review?.files ?? []);
   if (!task || !ready.length) return;
-  uncover();
+  makeWay();
   await say(task, messageOf(ready), [], { notes: notes.filter((n) => n.open) });
 }
 

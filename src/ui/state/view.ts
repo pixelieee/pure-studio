@@ -220,6 +220,11 @@ export const isNarrow = (): boolean => innerWidth <= NARROW.window || document.q
 /** Whether the pane lies over the conversation. */
 export const paneOver = (): boolean => !state.settings && !!front(state)?.pane?.open && isNarrow();
 
+/** A message goes out: where the pane is only over the conversation for lack of room, it makes way. */
+export function makeWay(): void {
+  if (paneOver()) closePane();
+}
+
 /** Bring the conversation out from behind the pane, as something in it is to be seen. */
 export function uncover(): void {
   if (paneOver()) closePane();

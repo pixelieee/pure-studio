@@ -162,6 +162,7 @@ const EN = {
   你: "You",
   "停止这个 agent": "Stop this agent",
   发送消息: "Send it a message",
+  回到对话: "Back to the conversation",
   回到任务: "Back to the task",
   "它已经结束，收不到消息了": "It has ended and takes no more messages",
   等待你确认: "Waiting for you",

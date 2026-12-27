@@ -41,6 +41,7 @@ import { doneNaming, newTask, rename } from "./state/tasks.ts";
 import { canGo, find, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
+import { Behind } from "./talk/behind.tsx";
 import { Checklist } from "./talk/checklist.tsx";
 import { Talk } from "./talk/talk.tsx";
 import { langOf, translator } from "./words.ts";
@@ -141,7 +142,7 @@ const needsKey = (s: State): boolean => !!s.fresh && !s.fresh.provider;
 /** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
 const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
 
-/** Whether the pane lies over the conversation, as the page is too narrow for both. */
+/** Whether the page is too narrow for the pane beside the conversation. */
 function useNarrow(): [boolean, (page: HTMLElement) => () => void] {
   const [narrow, setNarrow] = useState(false);
   const watch = useCallback((page: HTMLElement) => {
@@ -152,8 +153,8 @@ function useNarrow(): [boolean, (page: HTMLElement) => () => void] {
   return [narrow, watch];
 }
 
-/** `narrow`: the pane lies over the conversation. */
-function Stage({ state, narrow }: { state: State; narrow: boolean }): ReactNode {
+/** `over`: an open pane lies over the conversation, down to the message box. */
+function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
   const { t } = useWords();
   const task = front(state);
   if (state.boot?.problem)
@@ -174,11 +175,7 @@ function Stage({ state, narrow }: { state: State; narrow: boolean }): ReactNode 
   const open = !!task.pane?.open;
   return (
     <>
-      <section
-        className="front"
-        aria-label={state.worker || task.title}
-        inert={open && !narrow && task.pane!.wide && !task.thread.asks.length}
-      >
+      <section className="front" aria-label={state.worker || task.title}>
         {/* It stays while a worker is looked at, so that the reader comes back to the same place. */}
         <Activity key={task.id} mode={state.worker ? "hidden" : "visible"}>
           <Talk
@@ -191,13 +188,14 @@ function Stage({ state, narrow }: { state: State; narrow: boolean }): ReactNode 
           <Visit key={`${task.id}/${state.worker}`} state={state} task={task} name={state.worker} />
         ) : (
           <div className="foot">
+            {open && over && <Behind key={`behind ${task.id}`} thread={task.thread} />}
             <Asks task={task} />
             <Checklist key={task.id} todos={task.thread.todos} running={task.thread.running} />
             <Composer state={state} />
           </div>
         )}
       </section>
-      {open && !narrow && !task.pane!.wide && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
+      {open && !over && <PaneEdge saved={state.boot?.settings.pane ?? 0} />}
       <Motion on={open} kind="slide">
         {open && <SidePane state={state} task={task} />}
       </Motion>
@@ -264,7 +262,8 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
-  const lies = !pane ? "" : narrow ? "narrow" : front(state)!.pane!.wide ? "covers" : "";
+  const over = narrow || !!front(state)?.pane?.wide;
+  const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers" : "";
   const side = !!state.settings || (state.boot.settings.sideOpen && furnished(state));
   return (
     <WordsContext value={words}>
@@ -291,7 +290,7 @@ function App(): ReactNode {
           />
         )}
         <main ref={watch} className={[side ? "" : "full", lies].join(" ").trim()}>
-          <Stage state={state} narrow={narrow} />
+          <Stage state={state} over={over} />
           {!side && <GoneNote gone={state.gone} kind="float" />}
         </main>
       </div>

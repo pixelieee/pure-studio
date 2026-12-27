@@ -11,7 +11,7 @@ import { mark, marked } from "./marks.ts";
 import { awake, bringUp, sized, stateOf, take } from "./processes.ts";
 import { change, front, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 import { addProject, nameless } from "./tasks.ts";
-import { uncover } from "./view.ts";
+import { makeWay, uncover } from "./view.ts";
 
 export const type = (text: string): void => {
   if (state.open) change(state.open, (t) => ({ ...t, draft: text }));
@@ -83,7 +83,7 @@ export async function submit(): Promise<void> {
   const pictures = now ? now.pictures : state.pictures;
   if (!text && !pictures.length) return;
   if (now) {
-    uncover();
+    makeWay();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });
   }
   set({ trouble: "" });
