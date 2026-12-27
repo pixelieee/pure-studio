@@ -9,7 +9,13 @@ const LIMIT = 4096;
 const day = () => new Date().toISOString().slice(0, 10);
 
 const read = () => ({ global: "", project: "", suggestions: [], last: 0, ...JSON.parse(fs.readFileSync(FAKE_MEMORY, "utf8")) });
-const write = (now) => fs.writeFileSync(FAKE_MEMORY, JSON.stringify(now));
+/** In one go over what is there, so that nobody finds the file empty meanwhile. Spaces after the end mean nothing in JSON. */
+function write(now) {
+  const text = Buffer.from(JSON.stringify(now));
+  const file = fs.openSync(FAKE_MEMORY, "r+");
+  fs.writeSync(file, Buffer.concat([text, Buffer.alloc(Math.max(0, fs.fstatSync(file).size - text.length), " ")]));
+  fs.closeSync(file);
+}
 
 const reply = (more = {}) => {
   const now = read();
