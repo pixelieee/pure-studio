@@ -19,7 +19,7 @@ test("in the conversation many workers fold while the pane shows them", async ()
   await app.see(".team .all .far", "已完成 5/12");
   await app.is("document.querySelectorAll('.team b').length", 12);
   await app.click("header .changes");
-  await app.is("document.querySelectorAll('.member').length", 12);
+  await app.is("document.querySelectorAll('.node.card-of').length", 12);
   await app.is("document.querySelectorAll('.team b').length", 0);
   await app.click(".team .all");
   await app.is("document.querySelectorAll('.team b').length", 12);

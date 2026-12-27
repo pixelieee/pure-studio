@@ -4,9 +4,10 @@ import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { failureIn } from "../talk/failures.ts";
 import { verbOf } from "../talk/verbs.ts";
-import type { T } from "../words.ts";
+import { duration, type T } from "../words.ts";
 import { gist } from "./gist.ts";
-import type { Worker, WorkerState } from "./swarm.ts";
+import { useNow } from "./now.ts";
+import { busy, type Worker, type WorkerState } from "./swarm.ts";
 
 /** The state of a worker as a sign. Each has a shape of its own, so none depends on its colour. */
 export function Sign({ state }: { state: WorkerState }): ReactNode {
@@ -19,6 +20,13 @@ export function Sign({ state }: { state: WorkerState }): ReactNode {
       {state === "failed" && <Icon name="x" size={14} />}
     </span>
   );
+}
+
+/** How long it took, or has been at it. `at`: the moment looked back at; 0 is now. */
+export function Took({ worker, at }: { worker: Worker; at: number }): ReactNode {
+  const { lang } = useWords();
+  const now = useNow(!at && busy(worker));
+  return <time>{duration((worker.ended || at || now) - worker.began, lang)}</time>;
 }
 
 const fileOf = (what: string) => (/^[^\s]+[\\/][^\\/\s]+$/.test(what) ? what.split(/[\\/]/).at(-1)! : what);

@@ -12,7 +12,7 @@ import { Far } from "./far.tsx";
 import { useNow } from "./now.ts";
 import { doing, Sign } from "./worker.tsx";
 
-/** More than these have a line above them that says how far they are, and that folds them. */
+/** More than these have a line above them that says how far they are, and that folds them; so do few beside the pane. */
 const FEW = 6;
 
 /** `mates` is what the conversation keeps of them; the swarm knows more while it is still the one at work. */
@@ -21,18 +21,20 @@ export function Team({ mates }: { mates: Mate[] }): ReactNode {
   const state = useStore();
   const task = front(state);
   const now = useNow(mates.some((m) => m.state === "working"));
-  /** What the user chose; until then many of them are not listed twice, here and in the pane. */
+  /** What the user chose; until then they are not listed twice, here and in the pane. */
   const [wish, setWish] = useState<boolean | null>(null);
   if (!task) return null;
   const many = mates.length > FEW;
-  const open = !many || (wish ?? tabInFront(state)?.kind !== "crew");
+  const beside = tabInFront(state)?.kind === "crew";
+  const line = many || beside;
+  const open = !line || (wish ?? !beside);
   const all = mates.map((m) => {
     const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
     return { ...m, w, state: w?.state ?? m.state };
   });
   return (
     <section className="team" aria-label={t("Swarm")}>
-      {many && (
+      {line && (
         <button type="button" className="all" aria-expanded={open} onClick={() => setWish(!open)}>
           <Icon name="crew" size={16} />
           <Far workers={all} />

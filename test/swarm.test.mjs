@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gist, opening, partsOf } from "../src/ui/crew/gist.ts";
-import { CARD, NODE, place } from "../src/ui/crew/place.ts";
+import { CARD, place } from "../src/ui/crew/place.ts";
 import { ALONE, at, follow, halted, received, sending } from "../src/ui/crew/swarm.ts";
 
 let clock = 0;
@@ -87,27 +87,29 @@ test("the next task's first worker begins a new picture; without one the old sta
   assert.equal(s.frames.length, 1);
 });
 
-test("one to twelve workers fit any width without touching, by name and as cards", () => {
-  for (const [width, size] of [284, 320, 460, 720, 1100].flatMap((w) => [NODE, CARD].map((s) => [w, s])))
+test("one to twelve workers fit any width without touching", () => {
+  for (const width of [284, 320, 460, 720, 1100])
     for (let n = 1; n <= 12; n++) {
-      const p = place(
-        Array.from({ length: n }, (_, i) => (i === 5 ? 240 : 100 + 4 * i)),
-        110,
-        width,
-        size,
-      );
+      const p = place(n, 110, width);
       assert.equal(p.workers.length, n);
       p.workers.forEach((b, i) => {
-        assert.ok(b.x >= 0 && b.x + b.w <= width && b.w >= 96, `${n} in ${width}: ${JSON.stringify(b)}`);
+        assert.ok(b.x >= 0 && b.x + b.w <= width && b.w >= 200, `${n} in ${width}: ${JSON.stringify(b)}`);
         for (const d of p.workers.slice(i + 1))
-          assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + size.high, `${n} in ${width}`);
+          assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + CARD.high, `${n} in ${width}`);
       });
     }
 });
 
-test("a name is not cut while there is room for it, and one that is too long does not widen the others", () => {
-  assert.equal(place([110, 110, 110, 110, 110, 110, 110, 128], 100, 480).workers[0].w, 128);
-  assert.equal(place([110, 110, 110, 110, 110, 110, 110, 400], 100, 480).workers[0].w, 110);
+test("the cards stand in as many columns as there is room for, evenly filled", () => {
+  const columns = (n, width) => new Set(place(n, 110, width).workers.map((b) => b.x)).size;
+  assert.deepEqual(
+    [344, 484, 800, 1100].map((w) => columns(4, w)),
+    [1, 2, 2, 4],
+  );
+  assert.deepEqual(
+    [344, 484, 800, 1100].map((w) => columns(12, w)),
+    [1, 2, 3, 4],
+  );
 });
 
 test("workers that were called for have their place before they start, unless the call failed", () => {

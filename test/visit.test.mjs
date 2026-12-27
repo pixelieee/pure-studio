@@ -99,10 +99,10 @@ test("the swarm view leads to a worker and back by its nodes", async () => {
   await app.click("header .changes");
   await app.click(".node", "review");
   await app.see("header", "swarm it/review");
-  await app.see('.member[aria-pressed="true"]', "review");
+  await app.see('.node[aria-pressed="true"]', "review");
   await app.click(".node", "主 agent");
   await app.gone(".leave");
-  await app.click(".member", "docs");
+  await app.click(".node", "docs");
   await app.see("header", "swarm it/docs");
   await app.click(".node", "主 agent");
   await app.click("header .changes");

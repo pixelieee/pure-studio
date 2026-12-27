@@ -100,3 +100,30 @@ test("the way back to the end is a glide, and the reader can stop it", async () 
   const stopped = await go(true);
   assert.ok(stopped.left > 1, "it went on");
 });
+
+test("on the way to the whole width no card of a worker lies over another", async () => {
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await app.key("n", 2);
+  await app.see("h1", "接下来做什么");
+  await app.type("swarm it");
+  await app.key("Enter");
+  await app.see(".ask");
+  if (!(await app.run("!!document.querySelector('.review')"))) await app.click("header .changes");
+  await app.see(".node.is-waiting");
+  const touching = await app.run(`new Promise((done) => {
+    let most = 0;
+    let frames = 0;
+    const look = () => {
+      const all = [...document.querySelectorAll(".node")].map((e) => e.getBoundingClientRect());
+      const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      most = Math.max(most, all.filter((a, i) => all.slice(i + 1).some((b) => over(a, b))).length);
+      if (++frames < 40) requestAnimationFrame(look);
+      else done(most);
+    };
+    document.querySelector(".widen").click();
+    look();
+  })`);
+  assert.equal(touching, 0);
+  await app.is("document.querySelector('.crew').matches('.roomy')", true);
+  await app.call("Emulation.clearDeviceMetricsOverride");
+});

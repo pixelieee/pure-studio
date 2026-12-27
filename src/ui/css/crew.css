@@ -1,4 +1,4 @@
-/* The workers of a task: the goal, the drawing, and the list of them or of their messages. */
+/* The workers of a task: the goal, the drawing of who does what, and their messages. */
 /* It takes the width it is given; long names and words ask for none. */
 .crew {
   contain: inline-size;
@@ -55,9 +55,9 @@
 }
 /* The drawing. */
 .map {
-  flex: none;
-  max-height: 46%;
-  padding: 12px 18px 18px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 18px 20px;
   overflow-x: hidden;
 }
 .graph {
@@ -75,6 +75,11 @@
   opacity: 0.16;
 }
 .graph path {
+  transition:
+    stroke var(--quick),
+    opacity var(--side);
+}
+.graph.moves path {
   transition:
     d var(--side) var(--ease),
     stroke var(--quick),
@@ -136,6 +141,11 @@
   font-size: 13px;
   transition:
     background-color var(--quick),
+    opacity var(--side);
+}
+.moves .node {
+  transition:
+    background-color var(--quick),
     opacity var(--side),
     left var(--side) var(--ease),
     top var(--side) var(--ease),
@@ -156,13 +166,13 @@
   color: var(--ink);
   background: linear-gradient(var(--here), var(--here)), var(--raise);
 }
-/* With what the worker does below its name. */
+/* A worker: what it was given and what it does stand below its name. */
 .node.card-of {
   height: 86px;
   padding: 10px 11px 0 10px;
   flex-wrap: wrap;
   align-content: flex-start;
-  row-gap: 5px;
+  row-gap: 0;
 }
 .node.card-of > .cut {
   flex: 1;
@@ -175,12 +185,21 @@
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
 }
-.node.card-of > .now-at {
+.node.card-of > :is(.part, .now-at) {
   width: 100%;
-  margin: 0;
+  margin-top: 5px;
   font-size: 12.5px;
   line-height: 19px;
   text-align: left;
+}
+.node.card-of > .part + .now-at {
+  margin-top: 0;
+}
+/* One line each where there are both. */
+.node.card-of > :is(.part, .part + .now-at) {
+  -webkit-line-clamp: 1;
+  overflow-wrap: normal;
+  word-break: break-all;
 }
 .node.is-done > .now-at {
   color: var(--ink3);
@@ -194,7 +213,7 @@
 /* All of the pane: the drawing leads, and what passed stands beside it. */
 .crew.roomy {
   display: grid;
-  grid-template: auto 40px minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 28%, 380px);
+  grid-template: auto 40px minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 28%, 380px);
 }
 .roomy .aim {
   grid-column: 1 / -1;
@@ -202,8 +221,7 @@
   border-bottom: 1px solid var(--line);
 }
 .roomy .map {
-  grid-row: 2 / -1;
-  max-height: none;
+  grid-area: 2 / 1 / -1;
   padding-top: 20px;
 }
 .roomy :is(.lists, .people) {
@@ -230,7 +248,7 @@
 .mark svg {
   width: 62%;
 }
-/* Which list. */
+/* Which of the two is seen; at full width, the title of the messages. */
 .lists {
   flex: none;
   height: 40px;
@@ -238,7 +256,6 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  border-top: 1px solid var(--line);
   font-size: 13px;
 }
 .lists button {
@@ -271,23 +288,9 @@
 .people > li {
   border-radius: 10px;
 }
-.people > li:is(.is-near, :has(> .member[aria-pressed="true"])) {
+.people > li.is-near {
   background: var(--pass);
 }
-.member {
-  position: relative;
-  width: 100%;
-  padding: 9px 8px 10px 42px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 20px;
-}
-.member:active {
-  transform: none;
-}
-.member > .mark,
 .message > .mark {
   position: absolute;
   left: 10px;
@@ -327,12 +330,6 @@
 .now-at {
   margin-top: 1px;
   color: var(--ink2);
-}
-.member.is-waiting .now-at {
-  color: var(--hot);
-}
-.member.is-failed .now-at {
-  color: var(--bad);
 }
 .message {
   position: relative;
@@ -376,7 +373,6 @@
 .words {
   user-select: text;
 }
-/* As wide as the sign of a worker, which stands there in the other list. */
 .more {
   position: relative;
   width: 14px;

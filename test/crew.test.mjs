@@ -14,9 +14,12 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
   await app.see(".team .is-waiting", "等待你确认");
   await app.click("header .changes");
-  await app.see(".member.is-failed", "模型服务繁忙");
-  await app.see(".member.is-waiting", "等待你确认");
+  await app.see(".node.is-failed", "模型服务繁忙");
+  await app.see(".node.is-waiting", "等待你确认");
   await app.see(".node", "review");
+  // Beside the pane that says it all, they are one line in the conversation.
+  await app.see(".team .all .far", "已完成 1/4");
+  await app.gone(".team b");
   await app.is('document.querySelectorAll(".graph .node").length', 5);
   await app.is('!!document.querySelector(".replay, .again")', false);
 });
@@ -30,11 +33,12 @@ test("the goal, how far it is, and each worker's own part without what all were 
     "修好 config.test.mjs 里不稳定的测试，跑三遍确认。",
     "看 parser 的改动有没有改变行为，只看不改。",
   ]);
-  await app.see(".member.is-done .now-at", "拆好了：readConfig 只读文件");
+  await app.see(".node.is-done .now-at", "拆好了：readConfig 只读文件");
 });
 
 test("the messages: the latest on top, an instruction as its part, all of it on a click, and no code cut in two", async () => {
   await app.click(".lists button", "消息");
+  await app.is("document.querySelector('.graph').offsetHeight", 0);
   await app.is('document.querySelectorAll(".message").length', 7);
   await app.see(".message:has(.bad)", "模型服务繁忙");
   await app.is('document.querySelectorAll(".message .code").length', 0);
@@ -42,55 +46,59 @@ test("the messages: the latest on top, an instruction as its part, all of it on 
   await app.see(".message .code", "node --test test/parser.test.mjs");
   await app.see(".message", "你是重构小队的成员之一");
   await app.click(".lists button", "成员");
-  await app.see(".member", "parser");
+  await app.is("document.querySelector('.graph').offsetHeight > 0 && document.querySelector('.people').offsetHeight === 0", true);
 });
 
 test("the members and the messages each stay where they were scrolled to", async () => {
-  const list = "document.querySelector('.people')";
-  const to = async (px) => {
+  const [map, people] = ["document.querySelector('.map')", "document.querySelector('.people')"];
+  const to = async (list, px) => {
     await app.run(`${list}.scrollTop = ${px}`);
     // It is kept as the scrolling is told, which is with the next frame.
     await app.run("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   };
   await app.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 560, deviceScaleFactor: 1, mobile: false });
   try {
-    await app.see(".member", "parser");
-    await to(30);
+    await to(map, 30);
     await app.click(".lists button", "消息");
-    await app.see(".message");
-    await app.is(`${list}.scrollTop`, 0);
-    await to(80);
+    await app.is(`${people}.scrollTop`, 0);
+    await to(people, 80);
     await app.click(".lists button", "成员");
-    await app.is(`${list}.scrollTop`, 30);
+    await app.is(`${map}.scrollTop`, 30);
     await app.click(".lists button", "消息");
-    await app.is(`${list}.scrollTop`, 80);
+    await app.is(`${people}.scrollTop`, 80);
+    // The same when the pane was closed meanwhile, with one of them out of sight.
+    await app.click("header .changes");
+    await app.gone(".crew");
+    await app.click("header .changes");
+    await app.is(`${people}.scrollTop`, 80);
+    await app.click(".lists button", "成员");
+    await app.is(`${map}.scrollTop`, 30);
   } finally {
     await app.click(".lists button", "成员");
     await app.call("Emulation.clearDeviceMetricsOverride");
   }
 });
 
-test("with all the room the drawing says what everyone does, and the messages stand beside it instead of the list", async () => {
+test("with all the room the messages stand beside the drawing", async () => {
   await app.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await app.click(".widen");
   await app.see(".node.is-failed .now-at", "模型服务繁忙");
   await app.see(".node.is-waiting .now-at", "等待你确认");
   await app.is('document.querySelectorAll(".node time").length', 4);
   await app.see(".message", "模型服务繁忙");
-  await app.gone(".member");
+  await app.gone(".lists button", "成员");
   await app.is(
     "document.querySelector('.map').getBoundingClientRect().right <= document.querySelector('.people').getBoundingClientRect().left + 1",
     true,
   );
   // The words of a card end inside it.
   await app.is(
-    `[...document.querySelectorAll(".node .now-at")].every(e =>
+    `[...document.querySelectorAll(".node :is(.part, .now-at)")].every(e =>
       e.getBoundingClientRect().bottom <= e.parentElement.getBoundingClientRect().bottom - 4)`,
     true,
   );
   await app.click(".widen");
-  await app.see(".member", "parser");
-  await app.gone(".node .now-at");
+  await app.see(".lists button", "成员");
   await app.call("Emulation.clearDeviceMetricsOverride");
 });
 
@@ -111,16 +119,17 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.see(".far", "用时");
   await app.gone(".mates .spin");
   await app.click(".again");
-  // It goes through the messages, so these are what the list shows.
-  await app.see('.lists [aria-pressed="true"]', "消息");
   const go = (to) =>
     app.run(`(() => {
       const r = document.querySelector(".replay input");
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(r, ${to});
       r.dispatchEvent(new Event("input", { bubbles: true }));
     })()`);
+  await app.click(".replay button");
   await go("0");
   await app.see(".node.is-working", "parser");
+  // The time of a card is that of the moment looked back at.
+  await app.is("document.querySelector('.node time').textContent", "1 秒");
   // Those still to come have their place already.
   await app.is('document.querySelectorAll(".node").length', 5);
   await app.is('document.querySelectorAll(".node.is-coming").length', 3);
