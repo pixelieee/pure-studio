@@ -3,8 +3,10 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useWords } from "../context.ts";
 import { Spinner } from "../parts/icons.tsx";
+import { choose } from "../state/chosen.ts";
 import { askOthers, loadOthers, type Other, signIn, stopSignIn } from "../state/guests.ts";
 import type { State } from "../state/state.ts";
+import { newTask } from "../state/tasks.ts";
 import { Row, Trouble } from "./extensions/parts.tsx";
 import { Group } from "./rows.tsx";
 
@@ -49,6 +51,19 @@ function One({ one }: { one: Other }): ReactNode {
               {t("登录")}
             </button>
           )
+        )}
+        {standing?.signedIn && !signing && (
+          <button
+            type="button"
+            className="plain"
+            aria-label={`${name} ${t("新任务")}`}
+            onClick={() => {
+              newTask();
+              choose(one);
+            }}
+          >
+            {t("新任务")}
+          </button>
         )}
         {!found && page(one.page)}
       </Row>
