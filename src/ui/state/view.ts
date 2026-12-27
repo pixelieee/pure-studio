@@ -244,19 +244,41 @@ export const closeFind = (): void => set({ finding: false });
 /** The conversation on screen, by the task and its worker. */
 const talkInView = (): string => (state.worker ? `${state.open}/${state.worker}` : (state.open ?? ""));
 
-/** Whether the box that finds words in the conversation is open there. */
-export const isWithin = (): boolean => !!state.within && state.within === talkInView();
+/** The name of a tab in the whole window, for what is kept of it. */
+export const placeIn = (task: Task, tab: Tab): string => `${task.id} ${idOf(tab)}`;
 
-/** Look for words in the conversation on screen. */
-export function findWithin(): void {
-  uncover();
-  if (isWithin()) (document.getElementById("within") as HTMLInputElement | null)?.select();
-  else set({ within: talkInView() });
+/** The file that the pane shows, or "". */
+function fileInView(): string {
+  const task = inView();
+  const tab = task?.pane?.open && frontTab(task.pane);
+  return tab && tab.kind === "file" ? placeIn(task, tab) : "";
 }
 
+/** Whether the user is at something in the pane: by the keyboard, or by the last click in a text. */
+function atPane(): boolean {
+  const { activeElement: at, body } = document;
+  const place = at && at !== body ? at : getSelection()?.anchorNode;
+  return !!(place instanceof Element ? place : place?.parentElement)?.closest(".review");
+}
+
+/** Whether the box that finds words is open in what is on screen. */
+export const isWithin = (): boolean => !!state.within && [talkInView(), fileInView()].includes(state.within);
+
+/** Look for words: in the file in the pane, when the user is at it or sees nothing else, or in the conversation. */
+export function findWithin(): void {
+  const file = fileInView();
+  const inFile = file && (atPane() || paneOver() || inView()?.pane?.wide);
+  if (!inFile) uncover();
+  const within = inFile ? file : talkInView();
+  if (state.within === within) (document.getElementById("within") as HTMLInputElement | null)?.select();
+  else set({ within });
+}
+
+/** The keyboard goes back to the file, or else to the message box. */
 export function closeWithin(): void {
+  const file = document.getElementById("within")?.closest(".reads")?.querySelector<HTMLElement>(".scroll");
   set({ within: "" });
-  document.getElementById("message")?.focus();
+  (file ?? document.getElementById("message"))?.focus();
 }
 
 /** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane.css). */

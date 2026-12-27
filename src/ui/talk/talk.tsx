@@ -1,10 +1,11 @@
 // The conversation: its turns one below the other, what goes on at the end, and where the reader is in it.
-import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { forgetPlace, hasPlace, usePlace } from "../pane/kept.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { spotted } from "../state/search.ts";
+import { Wanted } from "./fold.tsx";
 import { useFollow } from "./follow.ts";
 import { HintLine } from "./hint.tsx";
 import { Now } from "./now.tsx";
@@ -21,22 +22,23 @@ const AWAY = 160;
 
 /**
  * `name` names it in the whole window, for the place where the reader leaves it. `unfold`: the work of a turn stays open
- * when it is over. `spot`: words that a search leads to. `finds`: the box that finds words in it is open.
+ * when it is over. `spot`: words that a search leads to. `finds`: the words that are looked for in it, null while the box for that is not open.
  */
 export const Talk = memo(function Talk({
   name,
   thread,
   unfold,
   spot = null,
-  finds = false,
+  finds = null,
 }: {
   name: string;
   thread: Thread;
   unfold: boolean;
   spot?: readonly string[] | null;
-  finds?: boolean;
+  finds?: string | null;
 }): ReactNode {
   const { t } = useWords();
+  const words = useDeferredValue(finds?.trim().toLowerCase() ?? "");
   const view = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const follow = useFollow(box);
@@ -113,7 +115,7 @@ export const Talk = memo(function Talk({
   return (
     <div className="view" ref={view}>
       <Quoting within={view} />
-      {finds && <Within box={box} stamp={items} leave={follow.leave} />}
+      {finds !== null && <Within box={box} label={t("在对话中查找")} text={finds} words={words} leave={follow.leave} />}
       <Rail turns={all} here={here} go={go} />
       <div
         className="talk scroll"
@@ -127,11 +129,13 @@ export const Talk = memo(function Talk({
         }}
       >
         <div className="column" ref={column}>
-          {all.map((turn, i) => (
-            <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
-              <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
-            </div>
-          ))}
+          <Wanted value={words}>
+            {all.map((turn, i) => (
+              <div key={turn.id} className={turn.id < seen ? "item" : "item rise"} data-path={`turn ${turn.id}`}>
+                <TurnView turn={turn} live={running && i === all.length - 1} unfold={unfold} />
+              </div>
+            ))}
+          </Wanted>
           {!items.length &&
             queued.map((q, i) => (
               <p key={i} className="mine">

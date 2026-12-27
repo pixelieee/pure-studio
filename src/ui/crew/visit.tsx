@@ -20,7 +20,7 @@ export function Visit({ state, task, name }: { state: State; task: Task; name: s
         name={`${task.id}/${name}`}
         thread={thread}
         unfold={!!state.boot?.settings.unfold}
-        finds={state.within === `${task.id}/${name}`}
+        finds={state.within === `${task.id}/${name}` ? state.wanted : null}
       />
       <div className="foot">
         <Asks task={task} worker={name} />

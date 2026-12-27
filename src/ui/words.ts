@@ -7,6 +7,8 @@ import { nameAmong } from "./parts/path.ts";
 const EN = {
   新任务: "New task",
   在对话中查找: "Find in the conversation",
+  在对话或文件中查找: "Find in the conversation or file",
+  在文件中查找: "Find in the file",
   "上一处（Shift+Enter）": "Previous (Shift+Enter)",
   "下一处（Enter）": "Next (Enter)",
   侧栏宽度: "Sidebar width",

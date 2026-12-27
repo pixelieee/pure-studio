@@ -6,7 +6,7 @@ import { hintOf } from "../keys.ts";
 import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
-import { busy, paneOf, readChanges, toggleWide } from "../state/view.ts";
+import { busy, paneOf, placeIn, readChanges, toggleWide } from "../state/view.ts";
 import { Files, Read } from "./files.tsx";
 import { usePlace } from "./kept.ts";
 import { OnView, useOnView } from "./on-view.ts";
@@ -32,8 +32,9 @@ function Changes({ state, task }: { state: State; task: Task }): ReactNode {
   return <Review pane={state.review} both={!!task.files} task={task} still={!busy(state, task.project)} after={state.after} />;
 }
 
-/** `seek`: it is to take the keyboard, if it has a use for it. */
-function Shows({ tab, state, task, seek }: { tab: Tab; state: State; task: Task; seek: boolean }): ReactNode {
+/** `on`: it is in front, and may take the keyboard if it has a use for it. */
+function Shows({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; task: Task }): ReactNode {
+  const seek = on && state.seek;
   switch (tab.kind) {
     case "changes":
       return <Changes state={state} task={task} />;
@@ -46,12 +47,9 @@ function Shows({ tab, state, task, seek }: { tab: Tab; state: State; task: Task;
     case "crew":
       return <Crew task={task} picked={state.worker} place={placeIn(task, tab)} />;
     case "file":
-      return <Read task={task} path={tab.path} />;
+      return <Read task={task} path={tab.path} finds={on && state.within === placeIn(task, tab) ? state.wanted : null} />;
   }
 }
-
-/** The name of a tab in the whole window, for what is kept of it. */
-const placeIn = (task: Task, tab: Tab): string => `${task.id} ${idOf(tab)}`;
 
 /** What a tab shows. Behind another one it is out of sight and is not drawn again until it comes back. */
 const Sheet = memo(
@@ -70,7 +68,7 @@ const Sheet = memo(
         onScrollCapture={moved}
       >
         <OnView value={on}>
-          <Shows tab={tab} state={state} task={task} seek={on && state.seek} />
+          <Shows tab={tab} on={on} state={state} task={task} />
         </OnView>
       </div>
     );

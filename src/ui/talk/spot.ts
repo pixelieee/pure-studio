@@ -8,7 +8,7 @@ const NAME = "found";
 const has = (text: string, words: readonly string[]) => words.every((w) => text.includes(w));
 
 /** What each paragraph, line of a list or cell of a table is. Words do not go on from one into the next. */
-const PARTS = "p, li, td, th, pre, h1, h2, h3, h4, h5, h6, .mine, .prose";
+const PARTS = "p, li, td, th, pre, h1, h2, h3, h4, h5, h6, .mine, .prose, .step";
 
 /** Where the words stand in it, also those of which a part is bold or a link. */
 function rangesIn(block: Element, words: readonly string[]): Range[] {
@@ -36,6 +36,8 @@ function rangesIn(block: Element, words: readonly string[]): Range[] {
       search();
       [part, nodes, text] = [own, [], ""];
     }
+    // The parts of a line stand apart, which only its style says.
+    if (text && own?.matches(".step")) text += " ";
     nodes.push({ node, from: text.length });
     // A lower-case letter can be longer than its capital: then the places would be wrong, so such a piece stays as it is.
     const low = node.nodeValue!.toLowerCase();
@@ -45,9 +47,22 @@ function rangesIn(block: Element, words: readonly string[]): Range[] {
   return found;
 }
 
-/** Every place where the text (in lower case) stands in what was said, from the top. */
+/** What is looked through: what was said, thought and done, and the text of a file. */
+const SEARCHED = [
+  ".mine",
+  ".prose",
+  ".step",
+  ".now .mono",
+  ".output pre:not(.typed), .output .long",
+  ".change tr:not(.gap) > td:last-child",
+  ".source > pre:last-child",
+].join();
+/** What is on its way out, and steps that are there a second time. */
+const NOT = ".leaving, .sofar";
+
+/** Every place where the text (in lower case) stands in a conversation or a file, from the top. */
 export const placesOf = (box: Element, text: string): Range[] =>
-  [...box.querySelectorAll(".mine, .prose")].flatMap((said) => rangesIn(said, [text]));
+  [...box.querySelectorAll(SEARCHED)].flatMap((said) => (said.closest(NOT) ? [] : rangesIn(said, [text])));
 
 /** Mark all places, and the one that is shown more than the others. */
 export function markHere(all: readonly Range[], here: Range): void {
@@ -60,13 +75,23 @@ export function unmark(): void {
   for (const name of [NAME, "here"]) CSS.highlights.delete(name);
 }
 
+/** Scroll something so that a place in it shows. `outer`: the box of the search lies over its upper edge. */
+function fit(e: Element, place: Range, outer: boolean): void {
+  const [at, view] = [place.getBoundingClientRect(), e.getBoundingClientRect()];
+  if (at.top < view.top + (outer ? 60 : 0) || at.bottom > view.bottom - (outer ? 40 : 0))
+    e.scrollTop += at.top - view.top - view.height / 2;
+  if (at.left < view.left || at.right > view.right) e.scrollLeft += at.left - view.left - view.width / 2;
+}
+
 /** Bring a place into view, if it is not there. */
 export function bring(box: HTMLElement, place: Range): void {
+  const own = place.startContainer.parentElement!;
   const go = () => {
-    const [at, view] = [place.getBoundingClientRect(), box.getBoundingClientRect()];
-    if (at.height && at.top > view.top + 60 && at.bottom < view.bottom - 40) return;
-    if (at.height) box.scrollTop += at.top - view.top - view.height / 2;
-    else place.startContainer.parentElement!.scrollIntoView({ block: "center" });
+    if (!place.getBoundingClientRect().height) return own.scrollIntoView({ block: "center" });
+    // A long output scrolls inside of what is said.
+    const scrolls: Element[] = [];
+    for (let e = own; e !== box.parentElement; e = e.parentElement!) if (/auto|scroll/.test(getComputedStyle(e).overflow)) scrolls.push(e);
+    for (const e of scrolls) fit(e, place, e === scrolls.at(-1));
   };
   go();
   // What came into view has its real height only now.

@@ -166,6 +166,22 @@ main {
   width: 20px;
   color: var(--ink3);
 }
+/* What a file shows, and over it the box that finds words in it. */
+.reads {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reads > .scroll {
+  outline: none;
+}
+/* It stands over the row with the path, so that no line is under it. */
+.reads > .within {
+  top: -40px;
+  right: 8px;
+}
 .source {
   flex: 1;
   min-height: 0;

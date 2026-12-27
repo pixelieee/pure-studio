@@ -126,9 +126,14 @@ input.name:focus {
     opacity: 0;
   }
 }
-/* The first words are not under it. */
-.view:has(> .within) .column {
-  padding-top: 36px;
+/* The first words are not under it. Room that comes as a part of its own does not move what the reader sees further down. */
+.view:has(> .within) .column::before {
+  content: "";
+  height: 8px;
+}
+/* What opens for a place that is found opens at once: the place is brought into view. */
+.view:has(> .within) .grow:has(> .hang) {
+  transition: none;
 }
 .within input {
   width: 160px;

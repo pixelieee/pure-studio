@@ -225,7 +225,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
           thread={task.thread}
           unfold={!!state.boot?.settings.unfold}
           spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
-          finds={state.within === task.id}
+          finds={state.within === task.id ? state.wanted : null}
         />
       </Activity>
       {state.worker ? (

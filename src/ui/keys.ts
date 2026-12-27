@@ -126,7 +126,7 @@ const IN_TASK: Shortcut[] = [
     when: () => !!document.getElementById("voice"),
   },
   { id: "message", name: "回到输入框", keys: "Ctrl+L", run: () => document.getElementById("message")?.focus() },
-  { id: "find", name: "在对话中查找", keys: "Ctrl+F", when: (s) => !s.settings && !!front(s), run: () => findWithin() },
+  { id: "find", name: "在对话或文件中查找", keys: "Ctrl+F", when: (s) => !s.settings && !!front(s), run: () => findWithin() },
   { id: "allow", name: "允许一次", keys: "Ctrl+Enter", fixed: true },
   {
     id: "stop",

@@ -162,8 +162,10 @@ export interface State {
   seek: boolean;
   /** The search box is open. */
   finding: boolean;
-  /** The conversation in which words are looked for, by the task and its worker; "" for none. */
+  /** Where words are looked for: a conversation, by the task and its worker, or a file in the pane, by its tab; "" for nowhere. */
   within: string;
+  /** What was looked for last, there or in a file. */
+  wanted: string;
   /** Words that a search found in a conversation, until it is in front and shows them. */
   spot: { session: string; words: string[] } | null;
   /** Where the user has been, for going back and forward. */
@@ -204,6 +206,7 @@ export let state: State = {
   seek: false,
   finding: false,
   within: "",
+  wanted: "",
   spot: null,
   trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
   gone: null,

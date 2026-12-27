@@ -4,11 +4,11 @@ import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
-import { Motion } from "../parts/motion.tsx";
 import { baseName, nameAmong } from "../parts/path.ts";
 import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { duration, tally } from "../words.ts";
+import { Fold } from "./fold.tsx";
 import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
@@ -79,6 +79,15 @@ function How({ step }: { step: Step }): ReactNode {
   return parts.length ? <p className="how">{parts.join(" · ")}</p> : null;
 }
 
+/** A command longer than this may be cut off in its line, so it is looked through again where all of it stands. */
+const SHORT = 60;
+
+/** Whether what a step opens has the words. */
+const has = (step: Step, words: string): boolean =>
+  (step.change && step.state === "done" ? step.change.map((r) => (r.kind === "gap" ? "" : r.text)) : [step.output, step.what]).some((s) =>
+    s.toLowerCase().includes(words),
+  );
+
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
@@ -95,7 +104,7 @@ function Result({ step }: { step: Step }): ReactNode {
     <>
       {(output || !step.pictures) && (
         <div className="output">
-          {step.tool === "shell" && <pre className="typed">{step.what}</pre>}
+          {step.tool === "shell" && <pre className={step.what.length > SHORT ? "typed long" : "typed"}>{step.what}</pre>}
           <pre>{output || <span>{t("没有输出")}</span>}</pre>
           {step.tool === "shell" && <How step={step} />}
           {output && <CopyButton text={output} />}
@@ -130,11 +139,9 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
           <Icon name="next" size={14} />
         </button>
       </div>
-      <Motion on={open} kind="grow">
-        <div className="hang">
-          <Result step={step} />
-        </div>
-      </Motion>
+      <Fold open={open} has={(words) => has(step, words)}>
+        <Result step={step} />
+      </Fold>
     </div>
   );
 }
@@ -200,19 +207,17 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
         )}
         <Icon name="next" size={14} />
       </button>
-      <Motion on={open} kind="grow">
-        <div className="hang">
-          {items.map((i) =>
-            i.kind === "thought" ? (
-              <Thought key={i.id} text={i.text} />
-            ) : i.kind === "text" ? (
-              <Remark key={i.id} text={i.text} />
-            ) : (
-              i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} among={files} />)
-            ),
-          )}
-        </div>
-      </Motion>
+      <Fold open={open}>
+        {items.map((i) =>
+          i.kind === "thought" ? (
+            <Thought key={i.id} text={i.text} />
+          ) : i.kind === "text" ? (
+            <Remark key={i.id} text={i.text} />
+          ) : (
+            i.steps.filter((s) => s.state !== "running").map((s) => <StepRow key={s.id} step={s} among={files} />)
+          ),
+        )}
+      </Fold>
     </div>
   );
 }

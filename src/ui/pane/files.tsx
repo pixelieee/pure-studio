@@ -12,6 +12,7 @@ import type { Task } from "../state/state.ts";
 import { foldFolder, openFile, showInTree } from "../state/view.ts";
 import { Prose } from "../talk/prose.tsx";
 import type { Item } from "../talk/thread.ts";
+import { Within } from "../talk/within.tsx";
 import { fileActions, Kind } from "./file-name.tsx";
 import { FileSearch } from "./file-search.tsx";
 import { lastAsked } from "./last-asked.ts";
@@ -63,8 +64,9 @@ export function Files({ task, seek }: { task: Task; seek: boolean }): ReactNode 
   );
 }
 
-export function Read({ task, path }: { task: Task; path: string }): ReactNode {
-  return <File project={task.project} path={path} stamp={useStamp(task)} />;
+/** `finds`: the words that are looked for in it, null while the box for that is not open. */
+export function Read({ task, path, finds }: { task: Task; path: string; finds: string | null }): ReactNode {
+  return <File project={task.project} path={path} stamp={useStamp(task)} finds={finds} />;
 }
 
 type Lists = Record<string, Folder>;
@@ -165,7 +167,9 @@ function Branch({ at, depth, ...rest }: BranchProps): ReactNode {
   );
 }
 
-const File = memo(function File({ project, path, stamp }: { project: string; path: string; stamp: string }): ReactNode {
+const File = memo(function File(p: { project: string; path: string; stamp: string; finds: string | null }): ReactNode {
+  const { project, path, stamp, finds } = p;
+  const box = useRef<HTMLDivElement>(null);
   const { t } = useWords();
   const on = useOnView();
   const [file, setFile] = useState<FileContent | "closed" | null>(null);
@@ -199,7 +203,10 @@ const File = memo(function File({ project, path, stamp }: { project: string; pat
         <Copy text={fullPath(project, path)} />
         <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void window.studio.reveal(project, path).catch(() => {})} />
       </div>
-      {file && <Content file={file} path={path} />}
+      <div className="reads" ref={box}>
+        {file && finds !== null && <Within box={box} label={t("在文件中查找")} text={finds} words={finds.trim().toLowerCase()} />}
+        {file && <Content file={file} path={path} />}
+      </div>
     </>
   );
 });
@@ -240,7 +247,7 @@ function Content({ file, path }: { file: FileContent | "closed"; path: string })
       );
     case "text":
       return /\.(md|markdown)$/i.test(path) && file.text.length <= LONG ? (
-        <div className="files paper scroll">
+        <div className="files paper scroll" tabIndex={-1}>
           <Prose text={file.text} />
         </div>
       ) : (
@@ -259,7 +266,7 @@ function Source({ text, path }: { text: string; path: string }): ReactNode {
     return Array.from({ length: Math.max(1, count) }, (_, i) => i + 1).join("\n");
   }, [text]);
   return (
-    <div ref={box} className="source scroll">
+    <div ref={box} className="source scroll" tabIndex={-1}>
       <pre aria-hidden="true">{numbers}</pre>
       <pre ref={pre}>{text}</pre>
     </div>
