@@ -75,9 +75,9 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
 /** What else a page or a row is looked for by, in both languages: the choices in it, and what other apps call it. */
 const ALSO: Partial<Record<Word, string>> = {
   界面语言: "中文 english chinese language 语言",
-  主题: "深色 浅色 暗色 夜间 白天 跟随系统 外观 颜色 dark light night appearance color colour",
-  界面大小: "字号 字体 缩放 放大 缩小 font text zoom scale",
-  代码字体: "等宽 mono font typeface",
+  主题: "深色 浅色 暗色 暗黑 黑暗 夜间 日间 白天 跟随系统 外观 颜色 皮肤 dark light night appearance color colour",
+  界面大小: "字号 字体 文字 缩放 放大 缩小 font text zoom scale",
+  代码字体: "等宽 字体 mono font typeface",
   发送用: "enter 回车 换行 快捷键 newline shortcut",
   任务进行中发的消息: "插话 排队 引导 steer queue interrupt",
   完成后收起过程: "思考 步骤 折叠 展开 thinking steps fold collapse",
@@ -114,10 +114,24 @@ export interface Setting {
   row?: Word;
 }
 
-/** Whether a page or a row is meant by what was typed (in lower case): its name has it, or other names begin with its words. */
+/** Words that go with any setting, and so tell none: "dark mode", "字体大小". */
+const COMMON = /模式|大小|设置|选项|调整|修改|更改|切换|mode|size|settings?|options?|change/g;
+
+/**
+ * Whether a page or a row is meant by what was typed (in lower case): its name has it, or it is made of its other names,
+ * or the beginnings of them, and common words. Chinese has no spaces, so other names are also taken out of a word.
+ */
 export function fits(w: Word, typed: string, t: T): boolean {
+  if (t(w).toLowerCase().includes(typed)) return true;
   const others = ALSO[w]?.split(" ") ?? [];
-  return t(w).toLowerCase().includes(typed) || typed.split(/\s+/).every((part) => others.some((other) => other.startsWith(part)));
+  let named = false;
+  const told = typed.split(/\s+/).every((part) => {
+    const begins = others.some((other) => other.startsWith(part));
+    const rest = begins ? "" : others.reduce((left, other) => left.replace(other, ""), part);
+    named ||= rest !== part;
+    return !rest.replace(COMMON, "");
+  });
+  return named && told;
 }
 
 /** What is meant by the text, in the order of the pages. */
