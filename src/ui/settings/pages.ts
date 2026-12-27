@@ -84,11 +84,11 @@ const ALSO: Partial<Record<Word, string>> = {
   桌面通知: "提醒 声音 notification alert",
   任务进行时阻止睡眠: "休眠 sleep awake power",
   终端: "powershell bash cmd shell terminal",
-  网页数据: "浏览器 登录 缓存 历史 cookie browser cache history",
+  网页数据: "浏览器 登录 缓存 历史 数据 删除 清除 cookie browser cache history data clear delete",
   导入登录状态: "浏览器 cookie cookies firefox chrome edge 登录 import sign in",
   关于: "版本 更新 version update about",
-  快捷键: "键盘 按键 hotkey keyboard",
-  Agents: "模型 子任务 subagent model",
+  快捷键: "键盘 按键 hotkey keyboard shortcut",
+  Agents: "模型 思考强度 子任务 subagent model effort thinking",
   模型服务: "密钥 接口 地址 key api token provider openai anthropic claude gemini deepseek",
   语音模型: "语音输入 麦克风 听写 voice speech microphone dictation",
   权限模式: "批准 询问 全自动 自动 计划 只读 approval approve auto plan",
@@ -115,7 +115,7 @@ export interface Setting {
 }
 
 /** Words that go with any setting, and so tell none: "dark mode", "字体大小". */
-const COMMON = /模式|大小|设置|选项|调整|修改|更改|切换|mode|size|settings?|options?|change/g;
+const COMMON = /模式|大小|设置|选项|调整|修改|更改|切换|改|换|mode|size|settings?|options?|change/g;
 
 /**
  * Whether a page or a row is meant by what was typed (in lower case): its name has it, or it is made of its other names,
@@ -123,7 +123,7 @@ const COMMON = /模式|大小|设置|选项|调整|修改|更改|切换|mode|siz
  */
 export function fits(w: Word, typed: string, t: T): boolean {
   if (t(w).toLowerCase().includes(typed)) return true;
-  const others = ALSO[w]?.split(" ") ?? [];
+  const others = [w.toLowerCase(), ...(ALSO[w]?.split(" ") ?? [])];
   let named = false;
   const told = typed.split(/\s+/).every((part) => {
     const begins = others.some((other) => other.startsWith(part));

@@ -23,6 +23,10 @@ test("a setting is found by its name, by the choices in it, and by what other ap
     ["font size", "界面大小"],
     ["字体大小", "界面大小"],
     ["修改密钥", "模型服务"],
+    ["改快捷键", "快捷键"],
+    ["删除数据", "网页数据"],
+    ["思考强度", "Agents"],
+    ["换模型", "Agents"],
   ])
     assert.ok(found(text).includes(name), `${text}: ${found(text)}`);
   assert.ok(found("dark", "en").includes("主题"));

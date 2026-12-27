@@ -28,6 +28,7 @@ export function Menu({
   disabled = false,
   bare = false,
   onOpen,
+  onClose,
   children,
 }: {
   label: string;
@@ -38,6 +39,7 @@ export function Menu({
   /** The button is a round one with only its icon. */
   bare?: boolean;
   onOpen?: () => void;
+  onClose?: () => void;
   children: (close: () => void) => ReactNode;
 }): ReactNode {
   const { id, anchor } = useAnchor();
@@ -68,7 +70,7 @@ export function Menu({
           if (e.target !== e.currentTarget) return; // a second menu in this one
           const opens = e.newState === "open";
           setOpen(opens);
-          if (opens) onOpen?.();
+          (opens ? onOpen : onClose)?.();
         }}
       >
         {open && children(() => closeMenu(id))}
@@ -110,7 +112,7 @@ function Row({
 /**
  * One entry of a menu. With `on` it is one of several choices, or a switch, and the chosen one carries a mark. `also`: its
  * keys, or its value; `off`: it can't be done now, and why where a word says it. `tip` says more to who asks for it, `note` always.
- * `next`: Enter takes it, from the field above.
+ * `next`: Enter takes it, from the field above. `near`: the pointer or the focus came to it.
  */
 export function Entry({
   name,
@@ -121,6 +123,7 @@ export function Entry({
   on,
   off = false,
   next = false,
+  near,
   pick,
 }: {
   name: ReactNode;
@@ -131,6 +134,7 @@ export function Entry({
   on?: boolean;
   off?: string | boolean;
   next?: boolean;
+  near?: (() => void) | undefined;
   pick: () => void;
 }): ReactNode {
   return (
@@ -138,6 +142,8 @@ export function Entry({
       type="button"
       {...(on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on })}
       className={next ? "entry next" : "entry"}
+      onPointerEnter={near}
+      onFocus={near}
       title={tip}
       disabled={!!off}
       onClick={pick}

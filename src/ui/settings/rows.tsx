@@ -51,6 +51,7 @@ export function Choice<V extends string | number>({
   pick,
   fixed = false,
   drawn,
+  near,
 }: {
   name: string;
   note?: string;
@@ -61,6 +62,8 @@ export function Choice<V extends string | number>({
   fixed?: boolean;
   /** How the name of an option is drawn in the menu, where that shows what it is. */
   drawn?: (v: V) => CSSProperties;
+  /** The option that the user is at in the open menu, null when it closes. */
+  near?: (v: V | null) => void;
 }): ReactNode {
   if (fixed)
     return (
@@ -79,13 +82,14 @@ export function Choice<V extends string | number>({
   return (
     <div className="setting">
       <Name note={note}>{name}</Name>
-      <Menu label={name} text={options.find(([v]) => v === value)?.[1]} className="plain">
+      <Menu label={name} text={options.find(([v]) => v === value)?.[1]} className="plain" onClose={() => near?.(null)}>
         {(close) =>
           options.map(([v, label]) => (
             <Entry
               key={v}
               name={drawn ? <span style={drawn(v)}>{label}</span> : label}
               on={v === value}
+              near={near && (() => near(v))}
               pick={() => {
                 close();
                 pick(v);

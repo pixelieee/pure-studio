@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
-import { codeFonts, familyOf } from "../parts/code-font.ts";
+import { codeFonts, drawnWith, familyOf } from "../parts/code-font.ts";
 import { textOf } from "../parts/press.ts";
 import { Sure } from "../parts/sure.tsx";
 import { save } from "../state/settings.ts";
@@ -89,6 +89,8 @@ function PageData(): ReactNode {
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
+  /** The font that the user is at in the menu. */
+  const [tried, setTried] = useState<string | null>(null);
   const { theme, lang, size, codeFont, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
@@ -108,8 +110,9 @@ export function General({ state }: { state: State }): ReactNode {
           options={[["", "Geist Mono"], ...codeFonts().map((f): [string, string] => [f, f])]}
           pick={(v) => save({ codeFont: v })}
           drawn={familyOf}
+          near={setTried}
         />
-        <div className="sample" role="img" aria-label={t("代码示例")}>
+        <div className="sample" role="img" aria-label={t("代码示例")} style={tried === null ? undefined : drawnWith(tried)}>
           <Code text={SAMPLE} lang="ts" />
         </div>
       </Group>

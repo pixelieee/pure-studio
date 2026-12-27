@@ -1,4 +1,5 @@
 // The font of code and terminals: which of the usual ones this computer has, and the one that is drawn with.
+import type { CSSProperties } from "react";
 
 /** Fonts that people write code in, by the names they are installed under. */
 const KNOWN = [
@@ -40,6 +41,10 @@ export function codeFonts(): string[] {
 export const familyOf = (name: string): { fontFamily: string } => ({
   fontFamily: `${JSON.stringify(name || "Geist Mono")}, var(--mono)`,
 });
+
+/** The same for whatever is drawn as code inside an element. */
+export const drawnWith = (name: string): CSSProperties =>
+  ({ "--mono": `${JSON.stringify(name || "Geist Mono")}, ${codeFamily()}` }) as CSSProperties;
 
 /** Draw code with this font from now on; "" is the app's own. What the font lacks comes from the usual ones. */
 export function drawCodeWith(name: string): void {

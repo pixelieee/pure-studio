@@ -188,6 +188,11 @@
     left span-top;
   transform-origin: top left;
 }
+/* A short one goes down as long as it has the room, and is never cut. */
+.menu.beyond:not(.long-list) {
+  position-try-order: normal;
+  min-height: max-content;
+}
 .menu.long-list {
   width: 300px;
 }
