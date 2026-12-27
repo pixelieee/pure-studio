@@ -1,7 +1,7 @@
 // Whether the changes were tested, as the commands of the conversation tell it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { testedIn, testIn } from "../src/ui/review/tested.ts";
+import { stillTrue, testedIn, testIn } from "../src/ui/review/tested.ts";
 
 const ran = (what, code = 0, more = {}) => ({ tool: "shell", what, code, state: code === 0 ? "done" : "failed", output: "", ...more });
 const edit = { tool: "edit", what: "a.ts", state: "done", output: "", change: [{ kind: "add", text: "x" }] };
@@ -59,4 +59,17 @@ test("behind a pipe the exit code is another one's: then the output says how it 
   assert.equal(piped("something else"), null);
   assert.equal(went(ran("npm test || true", 0, { output: "3 failing" })), "failed");
   assert.equal(went(ran("npm run build && npm test && echo ok")), "passed");
+});
+
+test("how they went is said only of the files they ran with", () => {
+  const tests = (went) => ({ step: "a", command: "npm test", went });
+  const stood = { step: "a", tree: "1", same: true };
+  for (const went of ["passed", "failed", "cut"]) {
+    assert.equal(stillTrue(tests(went), stood).went, went);
+    assert.equal(stillTrue(tests(went), { ...stood, same: false }), null, "changed since");
+    assert.equal(stillTrue(tests(went), { ...stood, step: "b" }), null, "known of other tests only");
+    assert.equal(stillTrue(tests(went), undefined), null, "from before this window");
+  }
+  for (const went of ["running", "stale"]) assert.equal(stillTrue(tests(went), undefined).went, went);
+  assert.equal(stillTrue(null, stood), null);
 });

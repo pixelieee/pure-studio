@@ -1,5 +1,5 @@
 // Where the files of a project stood when a task began, and when its last turn began.
-import { set, state } from "./state.ts";
+import { change, set, state, type Task } from "./state.ts";
 
 /** The project before a task's first message, and before its latest one. */
 export const marks = new Map<string, { first: Promise<string>; latest: Promise<string> }>();
@@ -17,6 +17,20 @@ export function mark({ id, project }: { id: string; project: string }, also?: Pr
   const latest = window.studio.mark(project).catch(() => "");
   ready.set(id, Promise.all([also, Promise.race([latest, new Promise((over) => setTimeout(over, PATIENCE))])]));
   marks.set(id, { first: marks.get(id)?.first ?? latest, latest });
+}
+
+/** Remember the project as the tests in this step left it: what they said is true of nothing else. */
+export async function markTests({ id, project }: { id: string; project: string }, step: string): Promise<void> {
+  const tree = await window.studio.mark(project).catch(() => "");
+  change(id, (t) => ({ ...t, stood: { step, tree, same: !!tree } }));
+}
+
+/** Whether nothing has changed since the last tests of a task. */
+export async function checkTests({ id, project, stood }: Pick<Task, "id" | "project" | "stood">): Promise<void> {
+  if (!stood?.tree) return;
+  const now = await window.studio.changes(project, stood.tree).catch(() => null);
+  const same = !!now && !now.files.length && !now.more;
+  change(id, (t) => (t.stood?.tree === stood.tree && t.stood.same !== same ? { ...t, stood: { ...t.stood, same } } : t));
 }
 
 /** The mark that the changes of a task count from, or "". */

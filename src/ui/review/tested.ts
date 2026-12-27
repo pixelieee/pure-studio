@@ -34,14 +34,35 @@ function wentOf(step: Step, tells: boolean): Tested | null {
   return FAILED.test(step.output) ? "failed" : PASSED.test(step.output) ? "passed" : null;
 }
 
-/** How the last tests of a conversation went, with their command; null when none ran or their end can't be told. */
-export function testedIn(items: readonly Item[]): { went: Tested; command: string } | null {
+/** The last tests of a conversation: the step they ran in, its command, and how they went. */
+export interface Tests {
+  step: string;
+  command: string;
+  went: Tested;
+}
+
+/** Where the project stood when tests were over: a snapshot, and whether nothing has changed since, as last read. */
+export interface Stood {
+  step: string;
+  tree: string;
+  same: boolean;
+}
+
+/**
+ * What may be said of the tests now. How they went counts for the files they ran with: once these are others, by whose
+ * hand ever, or when nobody knows, it is not said.
+ */
+export const stillTrue = (tests: Tests | null, stood: Stood | undefined): Tests | null =>
+  tests && (["running", "stale"].includes(tests.went) || (stood?.step === tests.step && stood.same)) ? tests : null;
+
+/** How the last tests of a conversation went; null when none ran or their end can't be told. */
+export function testedIn(items: readonly Item[]): Tests | null {
   let changed = false;
   for (const step of items.flatMap((i) => (i.kind === "steps" ? i.steps : [])).reverse()) {
     if (step.change?.length && step.state === "done" && !step.refused) changed = true;
     const test = step.tool === "shell" && testIn(step.what);
     const went = test && wentOf(step, test.tells);
-    if (went) return { went: changed && went !== "running" ? "stale" : went, command: step.what };
+    if (went) return { step: step.id, command: step.what, went: changed && went !== "running" ? "stale" : went };
   }
   return null;
 }

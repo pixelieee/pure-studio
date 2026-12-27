@@ -9,7 +9,7 @@ import type { Word } from "../words.ts";
 import { CommitForm } from "./commit.tsx";
 import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
 import { lookOver, nameOf, stopLook } from "./second-look.ts";
-import { type Tested, testedIn } from "./tested.ts";
+import { stillTrue, type Tested, testedIn } from "./tested.ts";
 
 /** How the last thing done with the changes went. */
 function Went({ after }: { after: After }): ReactNode {
@@ -133,7 +133,7 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
   const committing = went?.working === "正在提交";
   // What was read counts for as long as nothing has changed since.
   const look = task.look?.went === "reading" || (open && task.look?.of === nameOf(open.files)) ? task.look : undefined;
-  const tested = open && testedIn(task.thread.items);
+  const tested = open && stillTrue(testedIn(task.thread.items), task.stood);
   const writing = form?.task === task.id && (committing || form.of === open?.of) ? form : null;
   const begin = async () => {
     const about = open && (await askCommit(task, open));

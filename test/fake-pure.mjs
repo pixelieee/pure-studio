@@ -177,6 +177,22 @@ function prompt(content, images = []) {
     text("好，要不要记下由你决定。");
     return done();
   }
+  if (content.includes("tests pass")) {
+    say({ type: "tool_call", id: "t1", name: "shell", input: { command: "npm test" } });
+    say({ type: "tool_result", id: "t1", name: "shell", output: "Exit code: 0\n\nstdout:\n12 passed\n", isError: false });
+    text("测试都过了。");
+    return done();
+  }
+  // It ends once this file is there.
+  const awaited = /until (\S+)/.exec(content)?.[1];
+  if (awaited) {
+    const look = setInterval(() => {
+      if (!fs.existsSync(awaited)) return;
+      clearInterval(look);
+      done();
+    }, 25);
+    return;
+  }
   if (content.includes("shot")) {
     say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });
     say({ type: "tool_result", id: "s1", name: "screenshot", output: seen, isError: false });

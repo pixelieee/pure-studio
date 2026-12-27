@@ -4,15 +4,16 @@ import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
 import { inPage } from "../keys.ts";
 import { readBy } from "../review/second-look.ts";
+import { testedIn } from "../review/tested.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
-import { marks } from "./marks.ts";
+import { marks, markTests } from "./marks.ts";
 import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
 import { turnOver } from "./settings.ts";
-import { change, set, state, taskOf } from "./state.ts";
+import { atHand, change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
 import { load, wanted } from "./view.ts";
 import { onPage } from "./web.ts";
@@ -52,6 +53,12 @@ function onNews(news: TaskNews[]): void {
       };
     });
     goAlong(taskOf(n.task)!);
+    const tests = testedIn(taskOf(n.task)!.thread.items);
+    if (
+      tests &&
+      n.lines.some((l) => l.kind === "event" && l.agent === "agent" && l.event.type === "tool_result" && l.event.id === tests.step)
+    )
+      void markTests(before, tests.step);
     // What was mended before this failure did not help.
     if (before.thread.running && !taskOf(n.task)!.thread.running) change(n.task, (t) => ({ ...t, mended: outdated.has(t.id) }));
     const after = taskOf(n.task)!;
@@ -104,5 +111,7 @@ async function tell(id: string): Promise<void> {
     more: all.more ?? 0,
     thread: end && last.files.length ? changed(t.thread, end.id, last) : t.thread,
   }));
-  if (state.review && state.open === id) await load(task, wanted);
+  // The files are the same for every task of the project.
+  const front = atHand(state);
+  if (state.review && front?.project === task.project) await load(front, wanted);
 }

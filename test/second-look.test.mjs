@@ -89,6 +89,7 @@ test("what it finds are comments, which go out to the task or are ignored", asyn
 });
 
 test("beside the changes stands how the tests of the task went, and that files changed after them", async () => {
+  put("first\nfifth\n");
   await app.key("n", 2);
   await app.see(".where");
   await app.type("fix it");

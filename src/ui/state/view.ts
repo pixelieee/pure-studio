@@ -3,7 +3,7 @@ import { busy as atWork, received, sending } from "../crew/swarm.ts";
 import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
-import { firstMark, marks } from "./marks.ts";
+import { checkTests, firstMark, marks } from "./marks.ts";
 import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
 import { save } from "./settings.ts";
@@ -96,7 +96,7 @@ export async function load(task: Task, of = ofTask(task)): Promise<void> {
   if (!state.review && of === "task" && task.files && here()) set({ review: { of, files: task.files } });
   const since = of === "task" ? await marks.get(id)?.first : undefined;
   try {
-    const seen = await window.studio.changes(project, since);
+    const [seen] = await Promise.all([window.studio.changes(project, since), checkTests(taskOf(id) ?? task)]);
     if (mine === loads && here()) set({ review: { of, ...seen } });
   } catch (e) {
     if (mine === loads && here()) set({ review: { of, files: [], trouble: reason(e) } });

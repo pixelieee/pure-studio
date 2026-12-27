@@ -10,6 +10,7 @@ import type { Talks } from "../crew/talks.ts";
 import type { Tabs } from "../pane/tabs.ts";
 import { type Tree, UNOPENED } from "../pane/tree.ts";
 import type { Note } from "../review/notes.ts";
+import type { Stood } from "../review/tested.ts";
 import type { Hint } from "../talk/hints.ts";
 import type { Quote } from "../talk/quotes.ts";
 import { EMPTY, type Thread } from "../talk/thread.ts";
@@ -70,6 +71,8 @@ export interface Task {
   notes?: Note[];
   /** Another agent reads its changes, or has read them. `of`: which they were (review/second-look.ts). */
   look?: Look;
+  /** What its last tests ran with. */
+  stood?: Stood;
   /** What to propose at its end; once in its life. */
   hint?: Hint;
 }
