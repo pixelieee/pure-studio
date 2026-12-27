@@ -157,6 +157,62 @@ test("in a narrow window the pane makes way for a message that goes out", async 
   }
 });
 
+test("the changes and a file are where they were left when the pane opens again", async () => {
+  put("a.txt", "short\n");
+  put("long.txt", Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n"));
+  const list = ".sheet:not([hidden]) .scroll:not(.lines)";
+  // What stands at the top; how many px that is from the beginning depends on what has been drawn above it.
+  const top = `(() => {
+    const list = document.querySelector("${list}");
+    if (!list?.scrollTop) return "the beginning";
+    const { top } = list.getBoundingClientRect();
+    const [text] = [...list.querySelectorAll("tr")].filter(r => r.getBoundingClientRect().bottom > top + 1).map(r => r.textContent);
+    return text ?? String(Math.round(list.scrollTop));
+  })()`;
+  const folded = "document.querySelector('.over[aria-label=\"a.txt\"]').getAttribute('aria-expanded')";
+  // The window hears of it with its next frame.
+  const scroll = (to) =>
+    app.run(`document.querySelector("${list}").scrollTop = ${to}; new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+  await start("which place");
+  await app.see(".end");
+  await app.key("D", 2 + 8);
+  await app.click(".sub button.name"); // the task itself has changed nothing
+  await app.click(".menu .entry", "全部未提交的改动");
+  await app.see(".lines tr", "line 199");
+  await app.click(".over[aria-label='a.txt']");
+  await app.is(folded, "false");
+  await scroll(1200);
+  const line = await app.run(top);
+  assert.match(line, /line \d\d/);
+  // Closed and opened again.
+  await app.click("header .changes[aria-pressed=true]");
+  await app.gone(".review");
+  await app.click("header .changes");
+  await app.is(top, line);
+  assert.equal(await app.run(folded), "false");
+  // Read as a file, with another task in front in between.
+  await app.click(".in-changes .file .link", "long.txt");
+  await app.see(".source", "line 199");
+  await scroll(900);
+  await app.is(top, "900");
+  await app.key("n", 2);
+  await app.gone(".review");
+  await app.click("nav .row", "which place");
+  await app.see(".source", "line 199");
+  await app.is(top, "900");
+  await app.key("D", 2 + 8);
+  await app.is(top, line);
+  // What the user is led to goes before what was left.
+  await scroll(0);
+  await app.click("header .changes[aria-pressed=true]");
+  await app.gone(".review");
+  await app.click("header .changes");
+  await app.see(".lines tr", "line 199");
+  assert.equal(await app.run(top), "the beginning");
+  fs.rmSync(path.join(project, "a.txt"));
+  fs.rmSync(path.join(project, "long.txt"));
+});
+
 test("files go back only after a yes, and can be brought again once", async () => {
   await start("which undo");
   await app.see(".end");

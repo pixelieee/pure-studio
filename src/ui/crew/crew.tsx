@@ -2,6 +2,7 @@
 // workers or of what passed between them. Nothing here moves unless somebody works.
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { useKept } from "../pane/kept.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { wordsOf } from "../review/notes.ts";
 import type { Task } from "../state/state.ts";
@@ -17,7 +18,7 @@ import { at, busy } from "./swarm.ts";
 export function Crew({ task, picked }: { task: Task; picked: string }): ReactNode {
   const { t, lang } = useWords();
   const { swarm } = task;
-  const [list, setList] = useState<"members" | "passed">("members");
+  const [list, setList] = useKept<"members" | "passed">(`list ${task.id}`, "members");
   /** The worker under the pointer. */
   const [near, setNear] = useState("");
   /** The moment looked back at; null is now. */

@@ -3,6 +3,7 @@ import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
 import type { AboutCommit, FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
+import { useKept } from "../pane/kept.ts";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Motion } from "../parts/motion.tsx";
@@ -42,7 +43,7 @@ const File = memo(function File({
 }): ReactNode {
   const { t } = useWords();
   const all = useMemo(() => rows(file.diff), [file.diff]);
-  const [open, setOpen] = useState(file.added + file.removed <= LONG);
+  const [open, setOpen] = useKept(`fold ${task} ${file.path} ${file.is}`, file.added + file.removed <= LONG);
   return (
     <section className="file">
       <div className="head">

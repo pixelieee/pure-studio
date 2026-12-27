@@ -1,5 +1,6 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
 import { busy as atWork, received, sending } from "../crew/swarm.ts";
+import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
 import { firstMark, marks } from "./marks.ts";
@@ -200,6 +201,7 @@ export function showInTree(path: string): void {
   const task = inView();
   if (!task) return;
   change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
+  forgetPlace(`${task.id} files`);
   putTab(task, { kind: "files" });
 }
 

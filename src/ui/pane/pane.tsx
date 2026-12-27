@@ -3,12 +3,12 @@ import { memo, type ReactNode, useEffect, useLayoutEffect, useRef } from "react"
 import { useWords } from "../context.ts";
 import { Crew } from "../crew/crew.tsx";
 import { hintOf } from "../keys.ts";
-
 import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
 import { busy, paneOf, readChanges, toggleWide } from "../state/view.ts";
 import { Files, Read } from "./files.tsx";
+import { usePlace } from "./kept.ts";
 import { OnView, useOnView } from "./on-view.ts";
 import { Openers } from "./openers.tsx";
 import { PaneIcon } from "./pane-icons.tsx";
@@ -53,8 +53,18 @@ function Shows({ tab, state, task }: { tab: Tab; state: State; task: Task }): Re
 const Sheet = memo(
   function Sheet({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; task: Task }): ReactNode {
     const id = idOf(tab);
+    const box = useRef<HTMLDivElement>(null);
+    const moved = usePlace(box, `${task.id} ${id}`, on);
     return (
-      <div id={sheetIdOf(id)} className={`sheet in-${tab.kind}`} role="tabpanel" aria-labelledby={domIdOf(id)} hidden={!on}>
+      <div
+        ref={box}
+        id={sheetIdOf(id)}
+        className={`sheet in-${tab.kind}`}
+        role="tabpanel"
+        aria-labelledby={domIdOf(id)}
+        hidden={!on}
+        onScrollCapture={moved}
+      >
         <OnView value={on}>
           <Shows tab={tab} state={state} task={task} />
         </OnView>
