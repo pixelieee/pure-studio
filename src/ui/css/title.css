@@ -16,6 +16,10 @@ header.mac {
 header button {
   -webkit-app-region: no-drag;
 }
+/* The page hears nothing of a click on what drags the window: while a name is typed, such a click ends that. */
+header:has(input.name) {
+  -webkit-app-region: no-drag;
+}
 /* A menu of the title bar would take "drag" from it, and so would its backdrop, which is as large as the window: no
    click would reach the page any more. While something is open over the page, a click on the title bar closes it. */
 .menu,

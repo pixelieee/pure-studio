@@ -102,6 +102,22 @@ test("a right click on a task names it, pins it and marks it unread", async () =
   await app.see("nav .faint", "再显示 1 个");
 });
 
+test("a click beside the name that is typed ends it, also on what drags the window", async () => {
+  const drags = "getComputedStyle(document.querySelector('header')).getPropertyValue('-webkit-app-region')";
+  await app.is(drags, "drag");
+  await app.click(".pick.title");
+  await app.click(".context .entry", "改名");
+  await app.see("input.name");
+  await app.is(drags, "no-drag");
+  await app.call("Input.insertText", { text: "点旁边就好" });
+  const { x, y } = await app.run("(({ x, y }) => ({ x: x + 5, y: y + 5 }))(document.querySelector('.crumb').getBoundingClientRect())");
+  for (const type of ["mousePressed", "mouseReleased"])
+    await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  await app.gone("input.name");
+  await app.see(".pick.title", "点旁边就好");
+  await app.is(drags, "drag");
+});
+
 test("a running task stands above the projects, and goes home when the pointer has left the list", async () => {
   const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
   const move = (x, y) => own.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
