@@ -19,6 +19,7 @@ import {
 } from "electron";
 import { isLocal, isWeb } from "../shared/address.ts";
 import type { Boot, PageAct, PagePlace, Shown } from "../shared/bridge.ts";
+import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { aboutCommit, commit } from "./commit.ts";
@@ -209,7 +210,7 @@ handle(
   }),
 );
 handle("save", (v) => {
-  // Projects are added by pickProject and dropProject; from here they can only be removed, put back or reordered.
+  // Projects are added by pickProject, dropProject and adoptTask; from here they can only be removed, put back or reordered.
   const next = checkSettings(v);
   const { size, projects } = settings;
   settings = { ...next, projects: next.projects.filter((p) => projects.includes(p) || removed.has(p)) };
@@ -232,6 +233,12 @@ handle("pickProject", async () => {
   return adopt(picked?.filePaths[0]);
 });
 handle("dropProject", (dir) => adopt(fs.statSync(text(dir), { throwIfNoEntry: false })?.isDirectory() ? text(dir) : undefined));
+// Not a folder that the window names: one where the agent itself says that it has worked.
+handle("adoptTask", async (agent, session, days) => {
+  const { tasks: used } = (await running().ask(text(agent), { type: "usage", days: Number(days) })) as unknown as UsageReport;
+  const cwd = used.find((u) => u.id === session)?.cwd;
+  return adopt(cwd && fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory() ? cwd : undefined);
+});
 // Without a folder: only to set a key up, before the first project.
 handle("start", (task, dir, reads) => {
   const at = dir === "" ? app.getPath("userData") : project(dir);

@@ -307,7 +307,8 @@ function usageOf(count) {
   days.push({ model: "fake-1", input: 500000, output: 12000, cacheRead: 0, cacheWrite: 0, turns: 9 });
   const tasks = Array.from({ length: 8 }, (_, i) => ({
     id: `u${i}`,
-    cwd: process.cwd(),
+    // One is from a folder that is no project, and one from a folder that is gone.
+    cwd: i === 1 ? path.dirname(process.cwd()) : i === 2 ? path.join(process.cwd(), "gone") : process.cwd(),
     title: `任务 ${i + 1}`,
     input: 900000 / (i + 1),
     output: 20000,
@@ -500,7 +501,7 @@ input.on("line", (line) => {
       reply(state);
       return answerName?.();
     case "open": {
-      const meta = sessions.find((s) => s.id === m.id);
+      const meta = sessions.find((s) => s.id === m.id) ?? (m.id === "u1" && { id: "u1", title: "任务 2", model: "fake-1" });
       if (!meta) return reply({ type: "error", message: "no such session" });
       Object.assign(state, { session: meta.id, title: meta.title }, !old && { swarm: false });
       return reply({

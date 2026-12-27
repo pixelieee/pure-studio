@@ -1,13 +1,14 @@
 // What was used: how much in the last days, on which of them, with which models, and by which tasks.
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
-import type { UsageReport } from "../../shared/usage.ts";
+import type { TaskUsage, UsageReport } from "../../shared/usage.ts";
 import { cached, short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { nameAmong } from "../parts/path.ts";
 import { Seg } from "../parts/seg.tsx";
+import { Sure } from "../parts/sure.tsx";
 import { usageOf } from "../state/settings.ts";
-import { reason, type State } from "../state/state.ts";
-import { openSaved } from "../state/tasks.ts";
+import { reason, type State, set } from "../state/state.ts";
+import { openElsewhere, openSaved } from "../state/tasks.ts";
 import { showMore } from "../words.ts";
 import { SERVICES } from "./presets.ts";
 import { Group } from "./rows.tsx";
@@ -63,6 +64,8 @@ export function UsagePage({ state }: { state: State }): ReactNode {
   const [trouble, setTrouble] = useState("");
   const [near, setNear] = useState("");
   const [all, setAll] = useState(false);
+  const [asks, setAsks] = useState<TaskUsage | null>(null);
+  const [gone, setGone] = useState<readonly string[]>([]);
   useEffect(() => {
     let current = true;
     usageOf(range).then(
@@ -87,6 +90,13 @@ export function UsagePage({ state }: { state: State }): ReactNode {
   const hit = cached(told);
   const undated = report.days.filter((d) => !d.day).reduce(plus, NOTHING);
   const tasks = all ? report.tasks : report.tasks.slice(0, FIRST);
+  const { projects } = state.boot!.settings;
+  const folder = (task: TaskUsage) => nameAmong(task.cwd, projects);
+  const adopt = (task: TaskUsage) =>
+    openElsewhere(task, range).then(
+      (is) => is || setGone([...gone, task.id]),
+      (e) => set({ trouble: reason(e) }),
+    );
   const savedAs = (id: string) => Object.values(state.saved).flatMap((list) => list.filter((s) => s.id === id))[0];
   return (
     <>
@@ -143,23 +153,22 @@ export function UsagePage({ state }: { state: State }): ReactNode {
         <Group title={t("用得最多的任务")}>
           {tasks.map((task) => {
             const meta = savedAs(task.id);
-            const name = (
-              <>
-                {task.title || "…"}
-                <small>{nameAmong(task.cwd, state.boot!.settings.projects)}</small>
-              </>
-            );
+            const lost = gone.includes(task.id);
             return (
-              <div key={task.id} className="setting">
-                {meta ? (
-                  <button type="button" className="said link" onClick={() => void openSaved(meta, meta.cwd)}>
-                    {name}
-                  </button>
-                ) : (
-                  <span className="said">{name}</span>
-                )}
+              <button
+                type="button"
+                key={task.id}
+                className="setting goes"
+                title={task.cwd}
+                disabled={lost}
+                onClick={() => (meta ? void openSaved(meta, meta.cwd) : setAsks(task))}
+              >
+                <span className="said">
+                  <span className="cut">{task.title || "…"}</span>
+                  <small>{lost ? `${folder(task)} · ${t("文件夹已不存在")}` : folder(task)}</small>
+                </span>
                 <span className="spent-sum">{short(total(task))}</span>
-              </div>
+              </button>
             );
           })}
           {report.tasks.length > FIRST && (
@@ -168,6 +177,15 @@ export function UsagePage({ state }: { state: State }): ReactNode {
             </button>
           )}
         </Group>
+      )}
+      {asks && (
+        <Sure
+          title={lang === "zh" ? `把“${folder(asks)}”加入项目？` : `Add “${folder(asks)}” to your projects?`}
+          text={`${t("这个任务在项目以外的文件夹里，加入后才能打开。")}\n${asks.cwd}`}
+          yes={t("加入并打开")}
+          act={() => void adopt(asks)}
+          close={() => setAsks(null)}
+        />
       )}
     </>
   );

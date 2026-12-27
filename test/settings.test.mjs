@@ -1,5 +1,6 @@
 // The settings in the window.
 import assert from "node:assert/strict";
+import path from "node:path";
 import { test } from "node:test";
 import { app, openShared } from "./shared.mjs";
 
@@ -223,4 +224,27 @@ test("the usage page shows the days, what is pointed at, and the tasks that used
   await app.gone(".setting", "任务 8");
   await app.click(".more-rows", "Show 3 more");
   await app.see(".setting", "任务 8");
+});
+
+test("a task on the usage page opens; one from outside the projects only after a yes, and none from a folder that is gone", async () => {
+  const projects = () => app.settings().projects;
+  const [mine] = projects();
+  await app.click(".goes", "任务 3");
+  await app.click(".sure .main", "Add and open");
+  await app.see(".goes:disabled", "The folder is gone");
+  await app.click(".goes", "任务 2");
+  await app.see(".sure h2", path.basename(path.dirname(mine)));
+  await app.click(".sure .plain", "Cancel");
+  await app.gone(".sure");
+  assert.deepEqual(projects(), [mine]);
+  await app.click(".goes", "任务 2");
+  await app.click(".sure .main", "Add and open");
+  await app.see("main .top, main", "整理好了。");
+  assert.deepEqual(projects(), [path.dirname(mine), mine]);
+});
+
+test("the window can't name a folder: only a conversation that the agent knows", async () => {
+  const adopt = (id) =>
+    app.run(`window.studio.boot().then(() => window.studio.adoptTask("none", ${JSON.stringify(id)}, 7)).catch((e) => "no")`);
+  assert.equal(await adopt("C:\\"), "no");
 });

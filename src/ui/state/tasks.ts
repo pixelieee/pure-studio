@@ -1,6 +1,7 @@
 // The tasks and projects of the sidebar: open, name, pin, put away and bring back.
 import type { Proposal } from "../../shared/bridge.ts";
 import type { AgentEvent, AgentLine, AgentState, SessionMeta } from "../../shared/protocol.ts";
+import type { TaskUsage } from "../../shared/usage.ts";
 import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
 import type { Tab } from "../pane/tabs.ts";
@@ -10,7 +11,7 @@ import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
 import { firstMark, marks } from "./marks.ts";
-import { ask, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
+import { ask, atHand, awake, bringUp, closedHere, list, measure, nextId, recent, settle, spare, warm } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
@@ -100,6 +101,19 @@ export async function addProject(folder?: File): Promise<void> {
   const projects = [...new Set([dir, ...state.boot.settings.projects])];
   set({ boot: { ...state.boot, settings: { ...state.boot.settings, projects } } });
   newTask(dir);
+}
+
+/** Open a conversation from a folder that is no project yet: the folder becomes one. False when it is not there any more. */
+export async function openElsewhere(used: TaskUsage, days: number): Promise<boolean> {
+  const agent = await atHand();
+  const dir = await window.studio.adoptTask(agent, used.id, days);
+  if (!dir || !state.boot) return false;
+  const projects = [...new Set([dir, ...state.boot.settings.projects])];
+  set({ boot: { ...state.boot, settings: { ...state.boot.settings, projects } } });
+  await list(agent, dir, true);
+  const meta = state.saved[dir]?.find((s) => s.id === used.id);
+  await openSaved(meta ?? { id: used.id, cwd: dir, title: used.title, model: "", updated: 0 }, dir);
+  return true;
 }
 
 /** The next window starts where the work is now. */
