@@ -72,7 +72,8 @@ test("the members and the messages each stay where they were scrolled to", async
     await app.gone(".crew");
     await app.click("header .aside");
     await app.is(`${people}.scrollTop`, 80);
-    await app.click(".lists button", "成员");
+    // With the mouse: a press in the pane is no move in the list that is not seen.
+    await app.press(".lists button", "成员");
     await app.is(`${map}.scrollTop`, 30);
   } finally {
     await app.click(".lists button", "成员");

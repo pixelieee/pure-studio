@@ -117,14 +117,20 @@ export function usePlace(box: RefObject<HTMLElement | null>, tab: string, on: bo
     const quit = () => {
       fills.disconnect();
       grows.disconnect();
-      for (const move of MOVES) sheet.removeEventListener(move, end, true);
+      for (const move of MOVES) sheet.removeEventListener(move, taken, true);
     };
     const end = () => {
       back.current = null;
       quit();
     };
+    /** The user goes nowhere in a list that is out of sight: that one still comes back when it is shown. */
+    const taken = () => {
+      const unseen = new Set([...sheet.querySelectorAll(".scroll")].filter((l) => !l.checkVisibility()).map((l) => l.className));
+      for (const name of Object.keys(left)) if (!unseen.has(name)) delete left[name];
+      if (!Object.keys(left).length) end();
+    };
     fills.observe(sheet, { childList: true, subtree: true });
-    for (const move of MOVES) sheet.addEventListener(move, end, true);
+    for (const move of MOVES) sheet.addEventListener(move, taken, true);
     go();
     return quit;
   }, [box, tab, on]);
