@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { after, test } from "node:test";
+import { Asks } from "../src/main/asks.ts";
 import { Lending } from "../src/main/browser/lending.ts";
 import { Once } from "../src/main/browser/once.ts";
-import { PageAsks } from "../src/main/browser/page-asks.ts";
 import { clientOf, refIn } from "./mcp-client.mjs";
 import { app, openShared, start } from "./shared.mjs";
 
@@ -278,7 +278,7 @@ test("while the user writes in a page the agent waits, also when they had begun 
 test("the agent gives up on a page that stays in the user's hand, and on a question that nobody can answer", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const told = [];
-  const asks = new PageAsks((news) => told.push(news.kind) > 0);
+  const asks = new Asks((news) => told.push(news.kind) > 0);
   let lent;
   const pages = {
     of: () => [{ id: "web 1", now: { url: "http://a.test/", title: "A" } }],
@@ -299,9 +299,9 @@ test("the agent gives up on a page that stays in the user's hand, and on a quest
       ),
     );
   const waits = during(asks);
-  asks.answer("ask 1", "no such answer");
+  asks.settle("own 1", { allow: false });
   assert.match((await waits).error, /This tab is the user's/);
-  assert.deepEqual(told, ["ask", "askOver"]);
+  assert.deepEqual([told, lent], [["ask", "settled"], false]);
   lent = true;
   let end;
   const hand = during(asks).then((r) => {
@@ -315,5 +315,6 @@ test("the agent gives up on a page that stays in the user's hand, and on a quest
   await hand;
   assert.match(end.error, /The user is using this tab now/);
   lent = undefined;
-  assert.match((await during(new PageAsks(() => false))).error, /This tab is the user's/);
+  assert.match((await during(new Asks(() => false))).error, /This tab is the user's/);
+  assert.equal(lent, undefined, "that was no answer: they are asked the next time");
 });

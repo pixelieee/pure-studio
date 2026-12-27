@@ -1,7 +1,7 @@
 // A tab of the user is theirs: an agent may look at it, and does anything more only when the user lends it the tab. And
 // nothing is done in a page that the user has in hand just then, whoever opened it.
+import type { Asks } from "../asks.ts";
 import type { Call, Once } from "./once.ts";
-import type { PageAsks } from "./page-asks.ts";
 import { IN_HAND, theirs } from "./why-not.ts";
 
 /** What this has to know of the pages. */
@@ -21,12 +21,12 @@ const LOOKS = 200;
 
 export class Lending {
   private readonly pages: Lent;
-  private readonly asks: PageAsks;
+  private readonly asks: Asks;
   private readonly once: Once;
   /** The pages that are lent for one act just now, until it is over: no other act slips in. */
   private readonly loans = new Map<string, Promise<unknown>>();
 
-  constructor(pages: Lent, asks: PageAsks, once: Once) {
+  constructor(pages: Lent, asks: Asks, once: Once) {
     this.pages = pages;
     this.asks = asks;
     this.once = once;
@@ -63,9 +63,10 @@ export class Lending {
     const { pages } = this;
     const { url = "", title = "" } = pages.of(task).find((p) => p.id === id)?.now ?? {};
     if (pages.mayAct(task, id) === undefined) {
-      const yes = await this.asks.ask(task, { what: "tab", page: id, title, url }, ["yes"], signal);
+      const answer = await this.asks.ask(task, { kind: "tab", page: id, title, url }, signal, id);
       signal.throwIfAborted();
-      pages.lend(task, id, url, !!yes);
+      if (!answer) throw new Error(theirs(url));
+      pages.lend(task, id, url, answer.allow);
     }
     if (!pages.mayAct(task, id)) throw new Error(theirs(url));
     for (const end = Date.now() + PATIENCE; await pages.inHand(task, id); await new Promise((r) => setTimeout(r, LOOKS))) {

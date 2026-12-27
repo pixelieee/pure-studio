@@ -1,4 +1,5 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
+import type { OwnAskNews } from "./own-asks.ts";
 import type { AgentLine, Effort, Mode } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
@@ -227,9 +228,6 @@ export interface PageNow {
   led?: boolean;
 }
 
-/** What the app itself asks before an agent goes on in a page, in every mode. `tab`: whether it may act in this one of the user's. */
-export type PageQuestion = { what: "tab"; page: string; title: string; url: string };
-
 /** What is told of the pages, each by the name that the window gave it. */
 export type PageNews =
   | { kind: "now"; page: string; now: PageNow }
@@ -244,10 +242,7 @@ export type PageNews =
   /** Something was to be downloaded, which does not happen here. */
   | { kind: "download"; address: string }
   /** One of the window's keys was pressed in a page. */
-  | { kind: "key"; key: string }
-  /** The agent of a task waits for the user's answer to this; and it does not any more. */
-  | { kind: "ask"; task: string; id: string; question: PageQuestion }
-  | { kind: "askOver"; task: string; id: string };
+  | { kind: "key"; key: string };
 
 export type PageAct = "back" | "forward" | "reload" | "stop" | "focus" | "close";
 
@@ -329,8 +324,6 @@ export interface Bridge {
   onPage(listener: (news: PageNews) => void): () => void;
   /** The user is about to say yes to what the agent asks (`ask`), in a card that named this page of theirs and its address: for that one act. */
   lendOnce(task: string, ask: string, page: string, url: string): void;
-  /** The user's answer to a question about a page: "yes", or null for no. */
-  answerPage(id: string, answer: string | null): void;
   /** The addresses that were opened last, the last one first. */
   lastPages(): Promise<Visit[]>;
   /** The servers on this computer that may have a page to show. The system is asked each time. */
@@ -351,6 +344,10 @@ export interface Bridge {
   notify(task: string, about: Notice, title: string, body: string): void;
   /** Whether the computer has to stay awake now. */
   keepAwake(on: boolean): void;
+  /** What the app itself asks before an agent goes on. */
+  onAsk(listener: (news: OwnAskNews) => void): () => void;
+  /** Yes or no to that. `why` tells the agent why not. */
+  answerAsk(id: string, allow: boolean, why?: string): void;
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;

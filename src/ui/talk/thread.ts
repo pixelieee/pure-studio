@@ -1,7 +1,8 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
 
-import type { Changes, FileChange, PageQuestion } from "../../shared/bridge.ts";
+import type { Changes, FileChange } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
+import type { OwnAsk } from "../../shared/own-asks.ts";
 import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
@@ -101,7 +102,7 @@ export type Ask =
     }
   | { kind: "question"; id: string; agent: string; questions: Question[] }
   /** Asked by the app itself, and answered to it. */
-  | { kind: "page"; id: string; agent: string; question: PageQuestion };
+  | { kind: "own"; id: string; agent: string; about: OwnAsk };
 
 export interface Thread {
   items: Item[];
@@ -399,6 +400,9 @@ export function unsent(t: Thread, note = t.items.at(-1)): (Waiting & { rest: Thr
     rest: { ...t, items: t.items.toSpliced(from, end - from + 1) },
   };
 }
+
+/** The app has something to ask. */
+export const waits = (t: Thread, about: OwnAsk): Thread => ({ ...t, asks: [...t.asks, { kind: "own", id: about.id, agent: LEAD, about }] });
 
 /** An answer goes out: its card leaves at once. */
 export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });

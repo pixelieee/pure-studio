@@ -5,7 +5,6 @@ import { pressInPage } from "../keys.ts";
 import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
 import { langOf, translator } from "../words.ts";
 import { addPictures } from "./messages.ts";
-import { onPageAsk } from "./page-asks.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
 
@@ -72,8 +71,7 @@ export function onPage(news: PageNews): void {
   } else if (news.kind === "open") opened(news);
   else if (news.kind === "closed") closed(news);
   else if (news.kind === "download") say(`${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}`);
-  else if (news.kind === "key") pressInPage(news.key, state);
-  else onPageAsk(news);
+  else pressInPage(news.key, state);
 }
 
 /** Take away the tab of a page that closed itself. The one that opened it comes to the front in its place. */

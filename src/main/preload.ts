@@ -47,7 +47,6 @@ const bridge: Bridge = {
     ipcRenderer.on("pageNews", on);
     return () => ipcRenderer.off("pageNews", on);
   },
-  answerPage: (id, answer) => ipcRenderer.send("answerPage", id, answer),
   lendOnce: (task, ask, page, url) => ipcRenderer.send("lendOnce", task, ask, page, url),
   lastPages: () => ipcRenderer.invoke("lastPages"),
   localServers: () => ipcRenderer.invoke("localServers"),
@@ -59,6 +58,12 @@ const bridge: Bridge = {
   openOutside: (address) => ipcRenderer.invoke("openOutside", address),
   notify: (task, about, title, body) => ipcRenderer.send("notify", task, about, title, body),
   keepAwake: (on) => ipcRenderer.send("keepAwake", on),
+  onAsk: (listener) => {
+    const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
+    ipcRenderer.on("ownAsks", on);
+    return () => ipcRenderer.off("ownAsks", on);
+  },
+  answerAsk: (id, allow, why) => ipcRenderer.send("answerAsk", id, allow, why),
   onCalled: (listener) => {
     const on = (_: unknown, task: string) => listener(task);
     ipcRenderer.on("called", on);

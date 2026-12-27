@@ -11,6 +11,7 @@ import { draftOf, keepDrafts } from "./drafts.ts";
 import { marks, markTests } from "./marks.ts";
 import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
+import { onAsk } from "./own-asks.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
 import { turnOver } from "./settings.ts";
 import { atHand, change, set, state, taskOf } from "./state.ts";
@@ -21,6 +22,7 @@ import { onPage } from "./web.ts";
 export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
   window.studio.onPage(onPage);
+  window.studio.onAsk(onAsk);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;

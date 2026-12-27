@@ -22,12 +22,12 @@ import { isLocal, isWeb } from "../shared/address.ts";
 import type { Boot, PageAct, PagePlace, Shown, TaskNews } from "../shared/bridge.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
+import { Asks } from "./asks.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
 import { Access } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
 import { Lending } from "./browser/lending.ts";
 import { Once } from "./browser/once.ts";
-import { PageAsks } from "./browser/page-asks.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
@@ -81,12 +81,12 @@ const pages = new Pages({
   unseen: Number(process.env.PURE_STUDIO_UNSEEN),
 });
 const asked = new Asked();
-const pageAsks = new PageAsks((news) => {
-  window?.webContents.send("pageNews", news);
+const asks = new Asks((news) => {
+  window?.webContents.send("ownAsks", news);
   return !!window;
 });
 const once = new Once();
-const lending = new Lending(pages, pageAsks, once);
+const lending = new Lending(pages, asks, once);
 const server = new ToolServer(TOOLS);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
@@ -101,6 +101,7 @@ const tell = (news: TaskNews[]): void => {
       once.hear(task, line);
     }
     if (ended === undefined && !lines.some(isOver)) continue;
+    asks.drop(task);
     asked.over(task, ended !== undefined);
     once.over(task);
     pages.over(task);
@@ -401,7 +402,9 @@ ipcMain.on("actPage", (e, page, what) => {
   const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "close"];
   if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
 });
-ipcMain.on("answerPage", (e, id, answer) => e.senderFrame === window?.webContents.mainFrame && pageAsks.answer(text(id), answer));
+ipcMain.on("answerAsk", (e, id, allow, why) => {
+  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: allow === true, ...(why && { reason: text(why) }) });
+});
 ipcMain.on("lendOnce", (e, task, ask, page, url) => {
   if (e.senderFrame === window?.webContents.mainFrame) once.yes(text(task), text(ask), text(page), text(url));
 });
