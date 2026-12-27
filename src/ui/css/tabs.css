@@ -292,7 +292,7 @@
 }
 /* As high as the rows whose place it takes, so that the field stays where it is. */
 .begins .found {
-  flex-basis: 144px;
+  flex-basis: 180px;
   padding: 0 0 20px;
 }
 .begins .hit {

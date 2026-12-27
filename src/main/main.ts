@@ -25,6 +25,7 @@ import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
+import { Boards } from "./boards.ts";
 import { branchesOf, switchBranch } from "./branches.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
@@ -437,6 +438,9 @@ handle("picturePage", async (page) => {
 handle("pickOnPage", (page) => logins.load().then(() => pages.pick(text(page))));
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
+const boards = new Boards(path.join(app.getPath("userData"), "boards"));
+handle("readBoard", (session) => boards.read(text(session)));
+handle("keepBoard", (session, board) => boards.keep(text(session), board));
 handle("lastPages", () => visits.list());
 handle("localServers", localServers);
 handle("clearPages", () => {

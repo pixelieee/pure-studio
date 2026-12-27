@@ -42,7 +42,7 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   await app.click("header .aside[aria-pressed=false]");
   await app.is(
     "[...document.querySelectorAll('.begins .opener')].map(b => b.textContent).join()",
-    "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`,浏览器Ctrl+T",
+    "改动Ctrl+Shift+D,文件Ctrl+P,终端Ctrl+`,浏览器Ctrl+T,白板",
   );
   await app.see(".begins input:focus");
   // In the smallest window too all of them are there, and the field stays where it is while one types.
@@ -51,7 +51,7 @@ test("the pane is closed at first, opens without a tab, and is as it was left wh
   const field = "document.querySelector('.begins input').getBoundingClientRect().top";
   await app.is(
     "(() => { const end = document.querySelector('.review').getBoundingClientRect().bottom; return [...document.querySelectorAll('.begins .opener')].filter(o => o.getBoundingClientRect().bottom <= end).length; })()",
-    4,
+    5,
   );
   await app.is("(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)(document.querySelector('.ways'))", 0);
   const top = await app.run(field);

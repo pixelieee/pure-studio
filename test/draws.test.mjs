@@ -1,0 +1,132 @@
+// The board in the window: drawn with the pointer and the keyboard, put into a message, and there again later.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { app, openShared, start } from "./shared.mjs";
+
+openShared();
+
+const mouse = (type, x, y, more = {}) =>
+  app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...more });
+/** From one place of the board to another, in px from its corner. */
+async function drag(from, to, more) {
+  const [x, y] = await app.run("(({ x, y }) => [x, y])(document.querySelector('.board').getBoundingClientRect())");
+  await mouse("mousePressed", x + from[0], y + from[1], more);
+  if (to)
+    for (const by of [0.5, 1]) await mouse("mouseMoved", x + from[0] + (to[0] - from[0]) * by, y + from[1] + (to[1] - from[1]) * by, more);
+  const end = to ?? from;
+  await mouse("mouseReleased", x + end[0], y + end[1], more);
+}
+const text = (words) => app.call("Input.insertText", { text: words });
+const count = (selector) =>
+  `document.querySelectorAll('.board > svg ${selector === ".chosen" ? selector : `> g > :first-child ${selector}`}').length`;
+/** The pane comes in from the side. */
+const settled = () =>
+  app.run(`new Promise((done) => {
+    let was;
+    const look = () => {
+      const is = document.querySelector('.board').getBoundingClientRect();
+      if (was && was.x === is.x && was.width === is.width) return done(true);
+      was = is;
+      setTimeout(look, 60);
+    };
+    look();
+  })`);
+const tool = (name) => app.click(`.board-tools [aria-label="${name}"]`);
+
+test("boxes with words, an arrow that holds on to them, and back again", async () => {
+  await start("which one");
+  await app.see(".end");
+  await app.click("header .aside");
+  await app.click(".opener", "白板");
+  await app.see(".board");
+  await settled();
+  await app.key("r");
+  await drag([40, 60], [200, 130]);
+  await app.is("document.activeElement.className", "writes in-box");
+  await text("登录页");
+  await app.key("Enter");
+  await app.see(".board .a-box", "登录页");
+  await app.key("r");
+  await drag([260, 260]);
+  await text("首页");
+  await app.key("Enter");
+  await app.is(count(".a-box"), 2);
+  await app.key("a");
+  await drag([120, 100], [260, 260]);
+  await app.is(count(".an-arrow"), 1);
+  assert.deepEqual(
+    await app.run("['x','y','width','height'].map((n) => +document.querySelector('.a-box rect').getAttribute(n))"),
+    [0, 20, 160, 70],
+  );
+  const way = "document.querySelector('.an-arrow path').getAttribute('d')";
+  const was = await app.run(way);
+  await drag([260, 260], [120, 300]);
+  assert.notEqual(await app.run(way), was, "the arrow goes with the box");
+  await app.key("z", 2);
+  await app.is(way, was);
+  await app.key("y", 2);
+});
+
+test("in the message it is words and a picture, and the agent gets both", async () => {
+  await app.click(".board-tools .give");
+  await app.see(".quotes .quoted", "白板");
+  await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
+  await app.type("which one");
+  await app.key("Enter");
+  await app.is("document.querySelectorAll('.quotes').length", 0);
+  await app.until("the end", () => app.run("document.querySelectorAll('.end').length === 2"));
+  assert.equal(await app.run("document.querySelectorAll('.talk .thumb').length"), 1);
+  const said = await app.run("document.querySelector('.talk').innerText");
+  assert.match(said, /白板/);
+  assert.doesNotMatch(said, /box1/, "the words for the agent are not shown");
+});
+
+test("lines by hand, a frame around several, and what is taken away takes its arrows along", async () => {
+  await tool("画笔");
+  await drag([40, 420], [120, 470]);
+  await app.is(count(".a-pen"), 1);
+  await tool("选择图形");
+  await drag([20, 400], [330, 480]);
+  await app.is(count(".chosen"), 1);
+  await app.key("Delete");
+  await app.is(count(".a-pen"), 0);
+  await app.key("a", 2);
+  await app.is(count(".chosen"), 3);
+  await app.key("Escape");
+  await drag([60, 80]);
+  await app.is(count(".chosen"), 1);
+  await app.key("Delete");
+  await app.is(`[${count(".a-box")}, ${count(".an-arrow")}].join()`, "1,0");
+  await app.key("z", 2);
+  await app.is(`[${count(".a-box")}, ${count(".an-arrow")}].join()`, "2,1");
+});
+
+test("an empty text leaves nothing, and the board is kept with its conversation", async () => {
+  await tool("文字");
+  await drag([60, 500]);
+  await app.is("document.activeElement.className", "writes in-text");
+  await app.key("Escape");
+  await app.is(count(".a-text"), 0);
+  const kept = path.join(app.data, "boards");
+  await app.until(
+    "the file",
+    () => fs.existsSync(kept) && fs.readdirSync(kept).some((f) => JSON.parse(fs.readFileSync(path.join(kept, f), "utf8")).length === 3),
+  );
+});
+
+test("the board of a conversation that is opened again is there, all of it in sight", async () => {
+  const far = [{ id: "box1", kind: "box", x: 4000, y: 4000, w: 200, h: 100, text: "从前" }];
+  fs.writeFileSync(path.join(app.data, "boards", "s1.json"), JSON.stringify(far));
+  await app.click("nav .row", "整理导入顺序");
+  if (!(await app.run("!!document.querySelector('.begins .opener')"))) await app.click("header .aside");
+  await app.click(".opener", "白板");
+  await app.see(".board .a-box", "从前");
+  await settled();
+  const out = `(() => {
+    const [a, b] = [".board .a-box", ".board"].map((s) => document.querySelector(s).getBoundingClientRect());
+    return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+  })()`;
+  await app.is(out, true);
+});

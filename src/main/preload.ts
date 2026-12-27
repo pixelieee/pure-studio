@@ -54,6 +54,8 @@ const bridge: Bridge = {
   },
   lendOnce: (task, ask, page, url) => ipcRenderer.send("lendOnce", task, ask, page, url),
   pickOnPage: (page) => ipcRenderer.invoke("pickOnPage", page),
+  readBoard: (session) => ipcRenderer.invoke("readBoard", session),
+  keepBoard: (session, board) => ipcRenderer.invoke("keepBoard", session, board),
   lastPages: () => ipcRenderer.invoke("lastPages"),
   localServers: () => ipcRenderer.invoke("localServers"),
   clearPages: () => ipcRenderer.invoke("clearPages"),

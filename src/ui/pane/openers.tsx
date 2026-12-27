@@ -15,6 +15,7 @@ export const NAMES: Record<Exclude<Kind, "file">, Word> = {
   terminal: "终端",
   web: "浏览器",
   crew: "Swarm",
+  board: "白板",
 };
 
 /** The sign of what a tab shows. */
@@ -32,6 +33,8 @@ export function KindIcon({ kind, size = 16 }: { kind: Tab["kind"]; size?: number
       return <Icon name="crew" size={size} />;
     case "changes":
       return <PaneIcon name="changes" size={size} />;
+    case "board":
+      return <PaneIcon name="board" size={size} />;
   }
 }
 
@@ -45,6 +48,7 @@ export function Openers({ task, close }: { task: Task; close?: () => void }): Re
     ["files", "查找文件"],
     ["terminal", another ? "新终端" : "打开或收起终端"],
     ["web", "新网页"],
+    ["board", null],
     ...(task.swarm.workers.length ? [["crew", null] as [Kind & "crew", null]] : []),
   ];
   return rows.map(([kind, shortcut]) => (

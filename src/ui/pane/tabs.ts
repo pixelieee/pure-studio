@@ -3,7 +3,7 @@ import type { PageNow } from "../../shared/bridge.ts";
 
 /** What a tab shows. All but terminals, web pages and files are there once in a task. */
 export type Tab =
-  | { kind: "changes" | "files" | "crew" }
+  | { kind: "changes" | "files" | "crew" | "board" }
   /** `id` names its shell. `runs`: what the shell says is running in it; "" for nothing. */
   | { kind: "terminal"; id: string; shell: string; runs: string; since: number }
   /** A page of the web; `id` names it. */

@@ -1,5 +1,6 @@
 // The pane beside a task: the row of its tabs, and what the one in front shows.
 import { memo, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { Board } from "../board/board.tsx";
 import { useWords } from "../context.ts";
 import { Crew } from "../crew/crew.tsx";
 import { hintOf } from "../keys.ts";
@@ -49,6 +50,8 @@ function Shows({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; 
       return <Terminal id={tab.id} shell={tab.shell} project={task.project} seek={seek} />;
     case "web":
       return <Web id={tab.id} now={tab.now} />;
+    case "board":
+      return <Board task={task} on={on} />;
     case "crew":
       return <Crew task={task} picked={state.worker} place={placeIn(task, tab)} />;
     case "file":

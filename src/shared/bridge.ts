@@ -1,4 +1,6 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
+
+import type { Board } from "./board.ts";
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OtherAgent, Standing } from "./guests.ts";
 import type { OwnAskNews, TypedLogin } from "./own-asks.ts";
@@ -378,6 +380,9 @@ export interface Bridge {
   lendOnce(task: string, ask: string, page: string, url: string): void;
   /** Let the user point at something in a page that is seen; null when they don't. `actPage` with "unpick" ends that. */
   pickOnPage(page: string): Promise<Picked | null>;
+  /** What is on the board of a conversation, by its name. */
+  readBoard(session: string): Promise<Board>;
+  keepBoard(session: string, board: Board): Promise<void>;
   /** The addresses that were opened last, the last one first. */
   lastPages(): Promise<Visit[]>;
   /** The servers on this computer that may have a page to show. The system is asked each time. */

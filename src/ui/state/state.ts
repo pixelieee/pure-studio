@@ -17,6 +17,7 @@ import type { Hint } from "../talk/hints.ts";
 import type { Quote } from "../talk/quotes.ts";
 import { EMPTY, type Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
+import type { Drawn } from "./board.ts";
 import type { Chosen } from "./chosen.ts";
 import type { Other } from "./guests.ts";
 import { follow as followed, type Trail } from "./trail.ts";
@@ -37,6 +38,7 @@ export interface Past {
 
 export interface Task {
   past?: Past;
+  board?: Drawn;
   id: string;
   project: string;
   /** The agent of another maker does it; absent for pure. */
