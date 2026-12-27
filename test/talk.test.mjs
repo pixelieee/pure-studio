@@ -200,8 +200,8 @@ test("who comes back to a conversation finds the place where they left it, and i
   await app.run(frames);
   const left = await app.run(top);
   await app.key(",", 2);
-  await app.see("nav .row", "返回");
-  await app.click("nav .row", "返回");
+  await app.see(".prefs h1", "通用");
+  await app.click(".prefs > div > .round");
   await app.is(top, left);
   await app.see(".newest");
   await app.key("n", 2);
@@ -213,7 +213,7 @@ test("who comes back to a conversation finds the place where they left it, and i
   await app.is(end, true);
   await app.gone(".newest");
   await app.key(",", 2);
-  await app.click("nav .row", "返回");
+  await app.click(".prefs > div > .round");
   await app.is(end, true);
 });
 

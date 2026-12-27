@@ -108,7 +108,7 @@ export async function load(task: Task, of = ofTask(task)): Promise<void> {
   wanted = of;
   reading = id;
   const mine = ++loads;
-  const here = () => atHand(state)?.id === id && !state.settings;
+  const here = () => atHand(state)?.id === id;
   // What the last turn told is there at once, until git has answered.
   if (!state.review && of === "task" && task.files && here()) set({ review: { of, files: task.files } });
   const since = of === "task" ? await marks.get(id)?.first : undefined;
@@ -131,12 +131,12 @@ export const setPane = (id: string, f: (tabs: Tabs) => Tabs): void => change(id,
 export const putTab = (task: Task, tab: Tab): void => setPane(task.id, (p) => put(p, tab));
 
 /** What the pane is beside, while it can be seen. */
-export const inView = (): Task | undefined => (state.settings ? undefined : atHand(state));
+export const inView = (): Task | undefined => atHand(state);
 
 /** What the user looks at in the pane; none while the pane is closed or empty. */
 export function tabInFront(s: State): Tab | undefined {
   const pane = atHand(s)?.pane;
-  return pane?.open && !s.settings ? frontTab(pane) : undefined;
+  return pane?.open ? frontTab(pane) : undefined;
 }
 
 let terminals = 0;
@@ -362,9 +362,8 @@ export async function stopWorker(task: string, name: string): Promise<void> {
 
 export const toggleSide = (): void => save({ sideOpen: !state.boot?.settings.sideOpen });
 
-const there = ({ open, worker, project, settings }: Place): boolean =>
-  !!settings ||
-  (open ? !!taskOf(open) && (!worker || !!taskOf(open)!.talks?.[worker]) : !!project && !!state.boot?.settings.projects.includes(project));
+const there = ({ open, worker, project }: Place): boolean =>
+  open ? !!taskOf(open) && (!worker || !!taskOf(open)!.talks?.[worker]) : !!project && !!state.boot?.settings.projects.includes(project);
 
 /** Whether there is a step to take that way. */
 export const canGo = (s: State, way: "back" | "forward"): boolean => !!step(s.trail, way, there);
@@ -373,14 +372,14 @@ export const canGo = (s: State, way: "back" | "forward"): boolean => !!step(s.tr
 export function go(way: "back" | "forward"): void {
   const trail = step(state.trail, way, there);
   if (!trail) return;
-  const { open, worker, project, settings } = trail.here;
-  set({ ...trail.here, trail, ...CLEARED });
-  if (open && !settings) show(open, worker);
-  else if (!settings) newTask(project);
+  const { open, worker, project } = trail.here;
+  set({ ...trail.here, settings: null, trail, ...CLEARED });
+  if (open) show(open, worker);
+  else newTask(project);
 }
 
 /** `row`: the one to lead to. */
-export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row, opening: "", ...CLEARED });
+export const openSettings = (page: Page = "general", row = ""): void => set({ settings: page, sought: row });
 
 /** The row that was searched for is on screen. */
 export const sought = (): void => set({ sought: "" });

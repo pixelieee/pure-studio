@@ -4,7 +4,7 @@ import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { GoneNote } from "../side/gone.tsx";
 import type { Page, State } from "../state/state.ts";
-import { leaveSettings, openSettings } from "../state/view.ts";
+import { openSettings } from "../state/view.ts";
 import { pagesFor, searched } from "./pages.ts";
 
 export function SettingsNav({ page, state }: { page: Page; state: State }): ReactNode {
@@ -17,11 +17,7 @@ export function SettingsNav({ page, state }: { page: Page; state: State }): Reac
   const [text, setText] = useState("");
   const hits = text.trim() ? searched(text, config, t) : null;
   return (
-    <nav className="rise" aria-label={t("设置")}>
-      <button type="button" className="row strong" onClick={leaveSettings}>
-        <Icon name="back" />
-        {t("返回")}
-      </button>
+    <nav aria-label={t("设置")}>
       <label className="seek">
         <Icon name="find" size={14} />
         <input

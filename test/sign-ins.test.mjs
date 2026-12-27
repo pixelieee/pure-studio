@@ -157,7 +157,7 @@ test("the sites that are chosen are signed in to, and no other; the window never
     await choose("localhost");
     await choose("shop.test");
     await app.click("dialog .main", "导入 2 个网站");
-    await app.gone("dialog[open]");
+    await app.gone("dialog[open]:not(.prefs)");
     await app.see(".setting", "已导入 2 个网站");
     assert.deepEqual(JSON.parse(await jar()), [".shop.test a=1", "localhost sid=fox-1", "pay.shop.test b=2"]);
 
@@ -177,7 +177,7 @@ test("the sites that are chosen are signed in to, and no other; the window never
     );
     await app.is(names, "localhost,x.test");
     await app.click("dialog .plain", "取消");
-    await app.gone("dialog");
+    await app.gone("dialog:not(.prefs)");
     const later = await app.run("window.studio.bringSignIns(['x.test']).then((r) => r.sites)");
     assert.equal(later, 0);
 

@@ -116,15 +116,15 @@ test("a line that is taken out can be put back as it was, where it was", async (
   await app.gone(".remembered", "no semicolons");
   await remove("by hand");
   await app.is(rows(), ["# Notes", "port 4000", "use tabs"]);
-  await app.see("nav .gone", "已移除 · by hand");
-  await app.click("nav .gone button", "撤销");
+  await app.see(".prefs nav .gone", "已移除 · by hand");
+  await app.click(".prefs nav .gone button", "撤销");
   await app.is(rows(), ["# Notes", "port 4000", "by hand", "use tabs"]);
   assert.equal(kept().project, PROJECT);
   // A pure that can't do that writes it down again.
   fs.writeFileSync(file, JSON.stringify({ ...kept(), plain: true }));
   await remove("port 4000");
   await app.is(rows(), ["# Notes", "by hand", "use tabs"]);
-  await app.click("nav .gone button", "撤销");
+  await app.click(".prefs nav .gone button", "撤销");
   await app.is(rows(), ["# Notes", "by hand", "use tabs", "port 4000"]);
 });
 

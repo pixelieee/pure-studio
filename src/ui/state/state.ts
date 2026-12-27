@@ -237,7 +237,7 @@ export let state: State = {
   within: "",
   wanted: "",
   spot: null,
-  trail: { past: [], here: { open: null, worker: "", project: null, settings: null }, next: [] },
+  trail: { past: [], here: { open: null, worker: "", project: null }, next: [] },
   gone: null,
   skills: null,
   memory: {},
@@ -254,8 +254,8 @@ const listeners = new Set<() => void>();
 export const set = (change: Partial<State>): void => {
   // Whatever else comes to the front, a worker leaves it.
   state = { ...state, ...("open" in change && { worker: "" }), ...change };
-  const { open, worker, project, settings } = state;
-  state.trail = followed(state.trail, { open, worker, project, settings });
+  const { open, worker, project } = state;
+  state.trail = followed(state.trail, { open, worker, project });
   for (const l of listeners) l();
 };
 

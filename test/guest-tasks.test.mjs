@@ -210,7 +210,7 @@ test("without a sign-in the message stays, and goes out after it", async () => {
   await app.click(".failure button", "登录");
   await app.click('[aria-label="Three 登录"]');
   await app.see(".other", "Three1.2.3已登录");
-  await app.click("nav button", "返回");
+  await app.click(".prefs > div > .round");
   await app.click(".failure button", "重试");
   await app.see(".prose", "You said: hello three");
 });

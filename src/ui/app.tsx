@@ -28,8 +28,7 @@ import { Fence } from "./parts/fence.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { Count, total } from "./review/count.tsx";
-import { SettingsNav } from "./settings/nav.tsx";
-import { Settings } from "./settings/settings.tsx";
+import { SettingsBox } from "./settings/box.tsx";
 import { Welcome } from "./settings/welcome.tsx";
 import { GoneNote } from "./side/gone.tsx";
 import { ProjectName } from "./side/project-name.tsx";
@@ -84,13 +83,13 @@ function Title({ task, naming }: { task: Task; naming: boolean }): ReactNode {
 /** Opens and closes the sidebar. While it is closed a dot says that another task waits for the user, or has news. */
 function SideButton({ state, open }: { state: State; open: boolean }): ReactNode {
   const { t, lang } = useWords();
-  const others = open || state.settings ? [] : state.tasks.filter((k) => k.id !== state.open);
+  const others = open ? [] : state.tasks.filter((k) => k.id !== state.open);
   const waits = others.some((k) => k.thread.asks.length);
   const calls = waits ? t("有任务待确认") : others.some((k) => k.unread) ? t("有任务已结束") : "";
   const name = hintOf(t("侧栏"), "收起或展开侧栏", lang);
   return (
     <span className="calls">
-      <IconButton name="side" label={calls ? `${name}\n${calls}` : name} off={!!state.settings} onClick={toggleSide} />
+      <IconButton name="side" label={calls ? `${name}\n${calls}` : name} onClick={toggleSide} />
       {calls && <span className={waits ? "dot due" : "dot"} />}
     </span>
   );
@@ -104,20 +103,19 @@ function Header({ state }: { state: State }): ReactNode {
   const tools = furnished(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
-      <div className={open || state.settings ? "corner reaching" : "corner"}>
+      <div className={open ? "corner reaching" : "corner"}>
         {tools && (
           <>
             <SideButton state={state} open={open} />
             <IconButton name="left" label={hintOf(t("后退"), "后退", lang)} off={!canGo(state, "back")} onClick={() => go("back")} />
             <IconButton name="forth" label={hintOf(t("前进"), "前进", lang)} off={!canGo(state, "forward")} onClick={() => go("forward")} />
             <span className="fill" />
-            {!open && !state.settings && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
+            {!open && <IconButton name="plus" label={t("新任务")} onClick={() => newTask()} />}
             <IconButton name="find" label={hintOf(t("搜索"), "搜索", lang)} onClick={find} />
           </>
         )}
       </div>
-      {state.settings && <span>{t("设置")}</span>}
-      {task && !state.settings && (
+      {task && (
         <>
           <div className="heading">
             <span className="crumb">
@@ -150,7 +148,7 @@ function Header({ state }: { state: State }): ReactNode {
           )}
         </>
       )}
-      {beside && !state.settings && (
+      {beside && (
         <>
           {!task && <span className="fill" />}
           <button
@@ -193,12 +191,6 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
         <h1>{t("无法启动")}</h1>
         <p>{state.boot.problem}</p>
       </div>
-    );
-  if (state.settings)
-    return (
-      <Fence key={state.settings}>
-        <Settings state={state} page={state.settings} />
-      </Fence>
     );
   if (state.opening)
     return (
@@ -298,7 +290,7 @@ function App(): ReactNode {
     };
   }, []);
   // What was in the pane had the keyboard, and is gone.
-  const pane = !!atHand(state)?.pane?.open && !state.settings;
+  const pane = !!atHand(state)?.pane?.open;
   useLayoutEffect(() => {
     const at = document.activeElement;
     if (!pane && at?.closest(".review")) document.getElementById("message")?.focus();
@@ -319,14 +311,14 @@ function App(): ReactNode {
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;
   const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers" : "";
-  const side = !!state.settings || (state.boot.settings.sideOpen && furnished(state));
+  const side = state.boot.settings.sideOpen && furnished(state);
   return (
     <WordsContext value={words}>
       <ContextMenu />
       <Header state={state} />
       <div className="body">
         <Motion on={side} kind="slide">
-          {state.settings ? <SettingsNav page={state.settings} state={state} /> : <Sidebar state={state} />}
+          <Sidebar state={state} />
         </Motion>
         {side && (
           <Edge
@@ -345,6 +337,7 @@ function App(): ReactNode {
           {!side && <GoneNote gone={state.gone} kind="float" />}
         </main>
       </div>
+      <SettingsBox state={state} />
       {state.finding && <Find state={state} />}
     </WordsContext>
   );

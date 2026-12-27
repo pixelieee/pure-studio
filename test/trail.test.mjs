@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { follow, step } from "../src/ui/state/trail.ts";
 
-const task = (open) => ({ open, project: "p", settings: null });
-const fresh = (project = "p") => ({ open: null, project, settings: null });
-const settings = (page) => ({ open: null, project: "p", settings: page });
+const task = (open) => ({ open, project: "p" });
+const fresh = (project = "p") => ({ open: null, project });
 const walk = (...places) => places.reduce(follow, { past: [], here: fresh(null), next: [] });
 const all = () => true;
 
@@ -20,11 +19,10 @@ test("back and forward go the way the user came, and a new way forgets the old o
   assert.equal(step(t, "forward", all), null);
 });
 
-test("the pages of the settings are one stop, and so is the new-task page of any project", () => {
-  let t = walk(task("a"), settings("general"), settings("keys"), fresh("q"), fresh("r"));
+test("the new-task page is one stop, of whatever project", () => {
+  let t = walk(task("a"), fresh("q"), fresh("r"));
   t = step(t, "back", all);
-  assert.equal(t.here.settings, "keys");
-  assert.equal(step(t, "back", all).here.open, "a");
+  assert.equal(t.here.open, "a");
   assert.equal(step(t, "forward", all).here.project, "r");
 });
 

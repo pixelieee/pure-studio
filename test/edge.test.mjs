@@ -25,11 +25,7 @@ test("the edge follows the pointer up to its limits, and the width is kept", asy
   await mouse("mouseReleased", x + 62);
   await wide(324);
   await app.until("the width in the file", () => app.settings().sideWidth === 324);
-  // The settings are as wide, and a sidebar that comes back is too.
-  await app.key(",", 2);
-  await app.see("nav h6");
-  await wide(324);
-  await app.key(",", 2);
+  // A sidebar that comes back is as wide.
   await app.key("b", 2);
   await app.gone("nav");
   assert.equal(await app.run("!!document.querySelector('.edge')"), false);

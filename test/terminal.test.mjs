@@ -79,8 +79,9 @@ test("what is typed goes to the message, not to a terminal that only came along;
   await app.click("nav .row", "which one");
   await typed(", too", "for the agent, too");
   await app.key(",", 2);
-  await app.gone(".shell");
+  await app.see(".prefs[open]");
   await app.key("Escape");
+  await app.gone(".prefs");
   await typed("!", "for the agent, too!");
 
   // It is in front already, and a click on its tab still is meant for it.

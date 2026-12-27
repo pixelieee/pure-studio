@@ -252,7 +252,7 @@ test("with another key a refused task goes on, and one that ran meanwhile gets t
     await app.call("Input.insertText", { text: "another" });
     await app.click(".form .main");
     await app.gone(".form");
-    await app.click("nav .row", "返回");
+    await app.click(".prefs > div > .round");
     await app.is("[...document.querySelectorAll('.remedies > button')].map(e => e.innerText.trim())", ["继续", "更换密钥", "换用其他模型"]);
     await app.click(".remedies button", "继续");
     await app.see(".ask .what", "npm test");

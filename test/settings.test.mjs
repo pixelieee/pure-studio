@@ -92,7 +92,7 @@ test("the message box sends with the key of the user's choice, and a message may
   await app.click(".switch[aria-label='Fold the work when it is done']");
   await app.click("nav .row", "Shortcuts");
   await app.see(".setting", "SendCtrlEnter");
-  await app.click("nav .row", "Back");
+  await app.click(".prefs > div > .round");
   await app.click("nav .row", "New task");
   await app.type("wait");
   await app.key("Enter");
@@ -115,7 +115,7 @@ test("the message box sends with the key of the user's choice, and a message may
 test("archived tasks have a page, with the way back", async () => {
   await app.click("nav .row", "Archived");
   await app.see(".none", "No archived tasks");
-  await app.click("nav .row", "Back");
+  await app.click(".prefs > div > .round");
   await app.click("[aria-label=Archive]");
   const name = await app.run("document.querySelector('.gone .cut').textContent.split(' · ')[1]");
   await app.key(",", 2);
@@ -134,7 +134,7 @@ test("what a new task may do is chosen once, and full auto is asked about first"
   await app.is("document.querySelector('.setting .pick').textContent", "Ask first");
   await app.click(".setting .pick", "Ask first");
   await app.click(".menu .entry", "Plan");
-  await app.click("nav .row", "Back");
+  await app.click(".prefs > div > .round");
   await app.click("nav .row", "New task");
   await app.see(".bar .pick", "Plan");
   await app.type("which one");
@@ -200,13 +200,30 @@ test("the agent's own settings are changed through it, and it says when it refus
   await app.see(".setting .pick", "fake-1 · High");
 });
 
-test("the settings have their own sidebar, and the way back leads to what was in front", async () => {
-  await app.see("nav .row", "Shortcuts");
-  await app.is("[...document.querySelectorAll('nav .row')].some(e => e.textContent.includes('New task'))", false);
-  await app.click("nav .row", "Shortcuts");
+test("the settings lie over what was in front; Escape, their button and a click beside them close them, a click in them does not", async () => {
+  const box = "document.querySelector('.prefs > div').getBoundingClientRect()";
+  const press = async (x, y) => {
+    for (const type of ["mousePressed", "mouseReleased"]) await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  };
+  const closed = () => app.gone(".prefs");
+  await app.click(".prefs nav .row", "Shortcuts");
   await app.see(".setting", "Show or hide the sidebar");
-  await app.click("nav .row", "Back");
-  await app.see("nav .row", "New task");
+  const [left, top] = await app.run(`[${box}.left, ${box}.top]`);
+  await press(left + 250, top + 8);
+  await app.see(".prefs h1", "Shortcuts");
+  await app.is("document.querySelector('header .heading') !== null", await app.run("document.querySelector('.front .talk') !== null"));
+  await press(left / 2, top / 2);
+  await closed();
+  await app.key(",", 2);
+  await app.see(".prefs[open]");
+  // What is behind hears no key.
+  await app.key("n", 2);
+  await app.key("Escape");
+  await closed();
+  await app.key(",", 2);
+  await app.see(".prefs[open]");
+  await app.key(",", 2);
+  await closed();
 });
 
 test("the usage page shows the days, what is pointed at, and the tasks that used the most", async () => {

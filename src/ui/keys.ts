@@ -59,7 +59,7 @@ const writing = (): boolean => {
 };
 
 /** The conversation in front, once the agent has given it an id. */
-const session = (s: State): string | null => (s.settings ? null : (front(s)?.state?.session ?? null));
+const session = (s: State): string | null => front(s)?.state?.session ?? null;
 
 const GENERAL: Shortcut[] = [
   { id: "new-task", name: "新任务", keys: "Ctrl+N", run: () => newTask() },
@@ -76,7 +76,7 @@ const AROUND: Shortcut[] = [
   { id: "task-before", name: "上一个任务", keys: "Alt+↑", mac: "Ctrl+Alt+↑", run: () => stepTask(-1) },
   { id: "task-after", name: "下一个任务", keys: "Alt+↓", mac: "Ctrl+Alt+↓", run: () => stepTask(1) },
   { id: "nth-task", name: "第 1–9 个任务", keys: `Ctrl+${NTH}`, fixed: true, run: (_, e) => openAt(Number(e.key) - 1) },
-  { id: "sidebar", name: "收起或展开侧栏", keys: "Ctrl+B", run: (s) => !s.settings && toggleSide() },
+  { id: "sidebar", name: "收起或展开侧栏", keys: "Ctrl+B", run: () => toggleSide() },
 ];
 
 /** What its menu offers too (side/side-actions.ts). */
@@ -114,7 +114,6 @@ const IN_TASK: Shortcut[] = [
     id: "attach",
     name: "图片或文件",
     keys: "Ctrl+U",
-    when: (s) => !s.settings,
     run: () => document.getElementById("files")?.click(),
   },
   {
@@ -126,7 +125,7 @@ const IN_TASK: Shortcut[] = [
     when: () => !!document.getElementById("voice"),
   },
   { id: "message", name: "回到输入框", keys: "Ctrl+L", run: () => document.getElementById("message")?.focus() },
-  { id: "find", name: "在对话或文件中查找", keys: "Ctrl+F", when: (s) => !s.settings && !!front(s), run: () => findWithin() },
+  { id: "find", name: "在对话或文件中查找", keys: "Ctrl+F", when: (s) => !!front(s), run: () => findWithin() },
   { id: "allow", name: "允许一次", keys: "Ctrl+Enter", fixed: true },
   {
     id: "stop",
@@ -205,6 +204,8 @@ export const GROUPS: { title: Word; list: Shortcut[] }[] = [
   { title: "浏览器", list: IN_BROWSER },
 ];
 const ALL = GROUPS.flatMap((g) => g.list);
+/** Those that work while the settings lie over the window: what is behind them hears nothing. */
+const OVER = [...GENERAL, ...AROUND, ...IN_TASK.filter((k) => k.id === "stop")];
 
 /** The chord a shortcut has before the user gives it another one. Which key sends is a choice of its own. */
 export function usualOf(k: Shortcut): string {
@@ -255,12 +256,12 @@ export function press(e: KeyboardEvent, s: State): void {
   // A card that is only a hint holds no key but the one that closes it, and that of a row not even this one.
   const holds =
     e.key === "Escape"
-      ? ":popover-open:not(.offers, .peek), dialog[open]"
-      : ":popover-open:not([popover=hint], .offers, .peek), dialog[open]";
+      ? ":popover-open:not(.offers, .peek), dialog[open]:not(.prefs)"
+      : ":popover-open:not([popover=hint], .offers, .peek), dialog[open]:not(.prefs)";
   if (e.defaultPrevented || e.isComposing || e.repeat || document.querySelector(holds)) return;
   const chord = chordIn(e);
   if (!chord) return;
-  const all = ALL.filter((k) => k.run && answers(keysFor(k), chord) && (k.when?.(s) ?? true));
+  const all = (s.settings ? OVER : ALL).filter((k) => k.run && answers(keysFor(k), chord) && (k.when?.(s) ?? true));
   // The one that is for a certain place goes before the one that is for everywhere.
   const hit = all.find((k) => k.when) ?? all[0];
   if (!hit) return;

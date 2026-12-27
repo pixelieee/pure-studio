@@ -116,7 +116,7 @@ test("a service that could not be saved says so, and shows as the one in use", a
   await fill("key", "unsaved");
   await app.click(".form .main");
   await app.see(".form .trouble", "in use, but not saved");
-  await app.click("nav .row", "返回");
+  await app.click(".prefs > div > .round");
   await app.see(".pick", "half-way");
 });
 
@@ -146,7 +146,7 @@ test("a chosen service that can't be used is no first run: the window stays, say
     await own.call("Input.insertText", { text: "good" });
     await own.click(".form .main");
     await own.gone(".form");
-    await own.click("nav .row", "返回");
+    await own.click(".prefs > div > .round");
     await own.click(".view .remedies button", "继续");
     await own.see(".view .prose");
     await own.gone(".view .failure");

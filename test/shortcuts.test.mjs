@@ -70,7 +70,7 @@ test("a shortcut gets other keys by pressing them, and they work at once, also a
     await change("改名");
     await app.key("k", 2);
     await app.see(".setting [role=alert]", "Ctrl+K 已用于搜索");
-    await app.gone("dialog[open]");
+    await app.gone("dialog[open]:not(.prefs)");
     await app.click(".setting .plain", "改用在这里");
     await app.is(caps("改名"), "Ctrl+K");
     await app.see(".setting", "搜索没有快捷键");
@@ -89,7 +89,7 @@ test("a shortcut gets other keys by pressing them, and they work at once, also a
     await app.key("Escape");
     await app.gone("h1", "快捷键");
     await app.key("k", 2);
-    await app.see("dialog[open] input");
+    await app.see("dialog[open]:not(.prefs) input");
     await app.key("Escape");
     await goThere(app);
     await app.click(".over-list .plain", "全部恢复默认");
@@ -127,5 +127,5 @@ test("a Mac sees its own signs, and its own keys work", () =>
     await app.key("Escape");
     await app.key("k", 2);
     await app.key("k", 4);
-    await app.see("dialog[open] input");
+    await app.see("dialog[open]:not(.prefs) input");
   }));

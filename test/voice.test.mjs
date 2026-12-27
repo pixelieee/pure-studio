@@ -42,7 +42,7 @@ const model = async (name) => {
   await app.run("document.querySelector('input[name=model]').select()");
   await app.call("Input.insertText", { text: name });
   await app.click(".form .main");
-  await app.click("nav .row", "返回");
+  await app.click(".prefs > div > .round");
 };
 
 test("there is no microphone before a service and its speech model are chosen", async () => {
@@ -63,7 +63,7 @@ test("there is no microphone before a service and its speech model are chosen", 
   await app.run("document.querySelector('input[name=model]').form.requestSubmit()");
   await app.see(".service", "OpenAI · gpt-transcribe");
   assert.equal(app.settings().voice, "openai/gpt-transcribe");
-  await app.click("nav .row", "返回");
+  await app.click(".prefs > div > .round");
   await app.see("#voice");
 });
 
