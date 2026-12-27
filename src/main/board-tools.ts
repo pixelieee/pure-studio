@@ -27,7 +27,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
   tool(
     "board_edit",
     "Draw on the board",
-    "Draw on that board when a drawing says more than words, such as a flow or a layout. The user sees it at once and can change it. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board.",
+    "Draw on that board when a drawing says more than words, such as a flow or a layout. The user sees it at once and can change it. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer.",
     {
       shapes: {
         type: "array",

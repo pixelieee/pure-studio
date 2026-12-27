@@ -179,3 +179,26 @@ test("what was drawn before the first message is there for the agent, and a conv
   await app.see(".board .a-box", "成图");
   await app.is(count(".a-box"), 1);
 });
+
+test("what the agent draws out of sight is brought into it, but who then looks elsewhere is left there", async () => {
+  const draws = (id, x) => start(`browse! [["board_edit",{"shapes":[{"id":"${id}","kind":"box","x":${x},"y":0,"text":"${id}"}]}]]`);
+  await draws("one", 0);
+  await app.see(".board .a-box", "one");
+  await app.see(".end");
+  const inside = `(() => {
+    const b = document.querySelector(".board").getBoundingClientRect();
+    return [...document.querySelectorAll(".board .a-box")].map((a) => a.getBoundingClientRect()).every((a) => a.left >= b.left && a.right <= b.right);
+  })()`;
+  await app.is(inside, true);
+  await app.type('browse! [["board_edit",{"shapes":[{"id":"two","kind":"box","x":1500,"y":0,"text":"two"}]}]]');
+  await app.key("Enter");
+  await app.see(".board .a-box", "two");
+  await app.is(inside, true);
+  const [x, y] = await app.run(
+    "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.board').getBoundingClientRect())",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 2000, deltaY: 0 });
+  await app.is(inside, false);
+  await app.click(".tab, [role=tab]", "白板");
+  await app.is(inside, false);
+});

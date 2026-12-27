@@ -18,6 +18,19 @@ export function zoomed(v: View, by: number, at: Point): View {
   return { x: p.x - at.x / scale, y: p.y - at.y / scale, scale };
 }
 
+/** Whether all of the room is in sight. */
+export function inSight(v: View, room: Box, w: number, h: number, foot = 72): boolean {
+  const [a, b] = [inWindow(v, room), inWindow(v, { x: room.x + room.w, y: room.y + room.h })];
+  return a.x >= 0 && a.y >= 0 && b.x <= w && b.y <= h - foot;
+}
+
+/** On the way from one view to another: `t` goes from 0 to 1. */
+export const between = (a: View, b: View, t: number): View => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+  scale: a.scale + (b.scale - a.scale) * t,
+});
+
 /** All of the room in sight, in the middle, and not larger than it is. `foot`: what the tools below take. */
 export function fitted(room: Box, w: number, h: number, foot = 72, edge = 32): View {
   const scale = Math.max(LEAST, Math.min(1, (w - 2 * edge) / Math.max(1, room.w), (h - foot - 2 * edge) / Math.max(1, room.h)));

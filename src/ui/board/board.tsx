@@ -35,6 +35,7 @@ import { state as now, type Task } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { pictureOf } from "./picture.ts";
 import { measure, ShapeView } from "./shapes.tsx";
+import { useShown } from "./shown.ts";
 import { FIRST, fitted, inWindow, onBoard, type View, zoomed } from "./view.ts";
 import { Writes } from "./writes.tsx";
 
@@ -76,7 +77,7 @@ const framed = (a: Point, b: Point) => ({
 export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const { t } = useWords();
   const { id } = task;
-  const { now: board, past, next } = drawnOf(task);
+  const { now: board, past, next, drew } = drawnOf(task);
   const box = useRef<HTMLDivElement>(null);
   const drawing = useRef<SVGGElement>(null);
   const [view, setView] = useKept<View | null>(`board ${id}`, null);
@@ -109,6 +110,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useLayoutEffect(() => {
     if (on && !view && board.length) fit();
   }, [on, !!board.length]);
+  useShown({ on, drew, board, box, view, setView, busy: () => !!doing.current || !!writes });
   useEffect(() => {
     if (on) box.current?.focus();
   }, [on]);

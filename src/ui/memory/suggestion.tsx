@@ -1,12 +1,13 @@
 // Something the agent would remember: its words, whom it is for, and yes or no. Only the click on yes writes it down.
 import { type ReactNode, useState } from "react";
+import { BOARD_SERVER } from "../../shared/board-tools.ts";
 import type { Level, Suggestion } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
 import { exactLine } from "../parts/exact.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import type { Changed } from "../state/memory.ts";
-import type { Word } from "../words.ts";
+import type { T, Word } from "../words.ts";
 
 const LEVELS: [Level, Word][] = [
   ["project", "这个项目"],
@@ -14,7 +15,11 @@ const LEVELS: [Level, Word][] = [
 ];
 
 /** "mcp:docs" is a server that the user knows as "docs"; after ten of them pure says "and more". */
-const source = (s: string): string => (s === "and more" ? "…" : exactLine(s.replace(/^mcp:/, "")));
+const source = (s: string, t: T): string => {
+  const name = s.replace(/^mcp:/, "");
+  if (name === BOARD_SERVER) return t("白板");
+  return s === "and more" ? "…" : exactLine(name);
+};
 
 export function Suggested({
   one: { id, level, text, outside },
@@ -44,7 +49,7 @@ export function Suggested({
         {exactLine(text)}
         {outside.length > 0 && (
           <small>
-            {t("这次对话读过外部内容")} · {outside.map((s) => source(s)).join(" · ")}
+            {t("这次对话读过外部内容")} · {outside.map((s) => source(s, t)).join(" · ")}
           </small>
         )}
         {refused && (
