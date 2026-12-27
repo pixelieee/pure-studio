@@ -348,12 +348,12 @@
 .message .table :is(th, td) {
   padding-block: 4px;
 }
-.message .who b {
-  flex: none;
-  max-width: 60%;
-}
-.message .who span.cut {
+/* A long name gives way, never "主 agent" or "你". */
+.message .who .cut {
   flex: 0 1 auto;
+}
+.message .who .leads {
+  flex: none;
 }
 .message .bad .prose {
   color: inherit;

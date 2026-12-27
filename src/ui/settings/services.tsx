@@ -36,7 +36,7 @@ function Standing({ check, configured, models }: { check: ProviderCheck | null; 
 const STAYS: Record<Kept["reason"], Word> = {
   environment: "环境变量里还有它的密钥，要在那里删：",
   shared: "还有别的服务在用，没有删：",
-  unused: "名字和它的密钥相近，但没有服务在用，没有删：",
+  unused: "还留着一个名字相近、没有服务在用的密钥：",
 };
 
 /** A service that was removed, and what is still there of it. */

@@ -39,15 +39,15 @@ export const Said = memo(function Said({
   }, [open, short, width]);
   const label = t(open ? "收起" : "展开");
   const lead = t(m.mine ? "你" : "主 agent");
-  const [one, other] = m.way === "to" ? [lead, m.worker] : [m.worker, lead];
+  const to = m.way === "to";
   return (
     <li className={near ? "is-near" : ""} onPointerEnter={() => over(m.worker)} onPointerLeave={() => over("")}>
       <div className={fresh ? "grow" : ""}>
         <div className="message">
           <Mark of={from} size={22} />
           <div className="who">
-            <b className="cut">{one}</b>
-            <span className="cut">→ {other}</span>
+            <b className={to ? "leads" : "cut"}>{to ? lead : m.worker}</b>
+            <span className={to ? "cut" : "leads"}>→ {to ? m.worker : lead}</span>
             <time title={new Date(m.time).toLocaleTimeString()}>{clock(m.time, Date.now(), lang)}</time>
             {open || long || short !== m.text ? (
               <button type="button" className="more" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>

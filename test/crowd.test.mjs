@@ -15,6 +15,16 @@ test("with many workers the sidebar shows those that wait, failed or work, and t
   await app.is(`${names}.split(',').length`, 6);
 });
 
+test("beside a long name of a worker the main agent is still named in full", async () => {
+  await app.click("header .changes");
+  await app.click(".lists button", "消息");
+  await app.see(".message", "a-very-long-worker-name");
+  await app.is("[...document.querySelectorAll('.message .leads')].every(e => e.scrollWidth <= e.clientWidth && e.offsetWidth > 10)", true);
+  await app.click(".lists button", "成员");
+  await app.click("header .changes");
+  await app.gone(".review");
+});
+
 test("in the conversation many workers fold while the pane shows them", async () => {
   await app.see(".team .all .far", "已完成 5/12");
   await app.is("document.querySelectorAll('.team b').length", 12);

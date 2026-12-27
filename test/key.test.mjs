@@ -107,7 +107,7 @@ test("a service is tested, and forgotten with its key after a question", async (
   // What is still there is said also when the service itself is not in the list any more.
   await app.see("[role=status]", "已移除 mine。");
   await app.see("[role=status]", "环境变量里还有它的密钥，要在那里删：FAKE_KEY");
-  await app.see("[role=status]", "没有服务在用，没有删：FAKE_3_KEY");
+  await app.see("[role=status]", "没有服务在用的密钥：FAKE_3_KEY");
 });
 
 test("a service that could not be saved says so, and shows as the one in use", async () => {
