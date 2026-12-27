@@ -61,19 +61,21 @@ test("the list is one stop for Tab, and the arrow keys walk in it", async () => 
   assert.equal(await at(), "second"); // the task in front
   await goes("ArrowUp", "first");
   await goes("ArrowUp", path.basename(one));
-  await goes("ArrowUp", "添加项目");
+  await goes("ArrowUp", "整理侧栏");
+  await goes("ArrowRight", "添加项目");
+  await goes("ArrowLeft", "整理侧栏");
   await goes("ArrowUp", "third");
   await goes("ArrowUp", "third");
   await goes("ArrowRight", "归档");
   await goes("ArrowRight", "更多");
-  await goes("ArrowDown", "添加项目");
+  await goes("ArrowDown", "整理侧栏");
   await goes("End", "别处的任务");
   await goes("Home", "third");
   await app.is("document.querySelectorAll('.projects button[tabindex=\"0\"]').length", 1);
 });
 
 test("← folds a project and → opens it", async () => {
-  await goes("ArrowDown", "添加项目");
+  await goes("ArrowDown", "整理侧栏");
   await goes("ArrowDown", path.basename(one));
   await goes("ArrowLeft", path.basename(one));
   await app.gone("nav .row", "first");

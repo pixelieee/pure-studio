@@ -105,7 +105,7 @@ for (const theme of ["light", "dark"])
       await app.see(".ask");
       await look("a question");
       await point("nav .row", "整理导入顺序", ["nav .row", "write"]);
-      await point("nav .row", "新任务", ["nav .row", "write"]);
+      await point("nav .row", "新任务"); // A button, not a row that can be the open one.
       await app.click(".ask .no");
       await app.see(".ask input:focus");
       await look("no, and what to do instead");

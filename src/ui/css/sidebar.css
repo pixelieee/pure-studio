@@ -36,7 +36,12 @@ nav .grow {
   overflow-clip-margin: 3px;
 }
 nav section {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  transition: margin var(--side) var(--ease);
+}
+/* Folded projects stand as close as the rows of a list. */
+nav section:has(> .project .folder[aria-expanded="false"]) {
+  margin-bottom: 2px;
 }
 .project {
   height: 32px;
@@ -46,7 +51,6 @@ nav section {
   gap: 8px;
   border-radius: 8px;
   color: var(--ink);
-  font-weight: var(--mid);
 }
 .project:hover {
   background: var(--pass);
@@ -60,7 +64,6 @@ nav section {
   align-items: center;
   gap: 8px;
   text-align: left;
-  font-weight: inherit;
 }
 .folder:active {
   transform: none;
@@ -104,7 +107,6 @@ nav section {
   padding: 0 0 0 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   font-size: 13px;
   color: var(--ink3);
 }
@@ -125,7 +127,7 @@ nav section {
 }
 .line .small {
   position: absolute;
-  top: 5px;
+  top: 4px;
   right: 6px;
   width: 24px;
   height: 24px;
@@ -189,7 +191,7 @@ main > .float:has(> .gone) {
 }
 .row {
   width: 100%;
-  height: 34px;
+  height: 32px;
   margin-bottom: 2px;
   padding: 0 10px 0 33px;
   display: flex;
@@ -207,11 +209,14 @@ main > .float:has(> .gone) {
   background: var(--pass);
 }
 .row[aria-current="true"] {
-  background: var(--raise);
+  background: var(--here);
   color: var(--ink);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--lift);
+}
+.flat .row {
+  padding-left: 10px;
+}
+.flat .mates .row {
+  padding-left: 24px;
 }
 .row.strong {
   flex: none;
@@ -219,6 +224,21 @@ main > .float:has(> .gone) {
   padding-left: 10px;
   gap: 10px;
   color: var(--ink);
+}
+/* A new task is a button, whatever page one is on. */
+.row.makes,
+.row.makes:hover {
+  height: 34px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--soft),
+    var(--lift);
+}
+.row.makes:hover {
+  background: var(--raisehov);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
 }
 .row.icons {
   padding-left: 10px;
@@ -237,14 +257,17 @@ nav h6 {
   font-weight: var(--weight);
   color: var(--ink3);
 }
-.row.faint,
-.age {
+.row.faint {
   color: var(--ink3);
   font-size: 13px;
 }
+.age {
+  color: var(--ink3);
+  font-size: 12px;
+}
 /* The project of the rows below it, where their titles begin. */
 .home {
-  padding: 5px 10px 3px 33px;
+  padding: 5px 10px 3px;
   color: var(--ink3);
   font-size: 12px;
 }

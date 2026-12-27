@@ -5,8 +5,8 @@ import type { IconName } from "./icons.tsx";
 import { Entry, move } from "./menu.tsx";
 import { pressed } from "./press.ts";
 
-/** An entry, or null for a line between groups. `off`: why it can't be done now. While the menu is open its keys act on what it is for. */
-export type Action = { name: string; icon?: IconName; keys?: string; off?: string | false; pick: () => void } | null;
+/** An entry, or null for a line between groups. `on`: it is one of several choices, and whether it is the chosen one. `off`: why it can't be done now. While the menu is open its keys act on what it is for. */
+export type Action = { name: string; icon?: IconName; keys?: string; on?: boolean; off?: string | false; pick: () => void } | null;
 
 interface Opened {
   x: number;
@@ -101,6 +101,7 @@ export function ContextMenu(): ReactNode {
             name={a.name}
             {...(a.icon && { icon: a.icon })}
             also={a.keys}
+            on={a.on}
             off={a.off || false}
             pick={() => take(a.pick)}
           />

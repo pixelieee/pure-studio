@@ -20,6 +20,8 @@ export interface Settings {
   lang: Lang;
   /** Projects whose tasks are folded away in the sidebar. */
   folded: string[];
+  /** How the sidebar arranges the tasks: under their projects, or all in one list, the latest first. */
+  sideBy: "project" | "time";
   /** Sessions put out of sight; the agent's files stay as they are. */
   archived: string[];
   /** Sessions that stand above the projects, the latest pinned first. */

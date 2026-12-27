@@ -7,6 +7,7 @@ import { Sign } from "../crew/worker.tsx";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { save } from "../state/settings.ts";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, fold, newTask, openSaved, show } from "../state/tasks.ts";
 import { openSettings, openWorker } from "../state/view.ts";
@@ -16,7 +17,7 @@ import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
 import { ProjectName, useProjectName } from "./project-name.tsx";
 import { projectActions, taskActions } from "./side-actions.ts";
-import { arrange, foremost, pinnedOf, type Row, type Spot } from "./side-order.ts";
+import { ALL, arrange, foremost, pinnedOf, type Row, type Spot } from "./side-order.ts";
 import { useOneStop, walk } from "./walk.ts";
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
@@ -150,7 +151,7 @@ function Pinned({ state, now }: { state: State; now: number }): ReactNode {
       ),
     );
   return pinned.length ? (
-    <section>
+    <section className="flat">
       <div className="group">{t("已置顶")}</div>
       <ByProject rows={pinned} draw={draw} />
     </section>
@@ -219,10 +220,25 @@ function Rows({
   ));
 }
 
-function Project({ state, path, rows, now }: { state: State; path: string; rows: readonly Row[]; now: number }): ReactNode {
+/** The tasks of a project, or of all of them, with the older ones behind a button. */
+function List({ state, path, rows, now }: { state: State; path: string; rows: readonly Row[]; now: number }): ReactNode {
   const { t, lang } = useWords();
   const [all, setAll] = useState(false);
   const old = rows.filter((r) => r.old).length;
+  return (
+    <>
+      <Rows rows={rows} state={state} now={now} all={all} />
+      {old > 0 && (
+        <button type="button" className="row faint" aria-expanded={all} data-glide={`${path}/old`} onClick={() => setAll(!all)}>
+          {all ? t("收起") : showMore(old, lang)}
+        </button>
+      )}
+    </>
+  );
+}
+
+function Project({ state, path, rows, now }: { state: State; path: string; rows: readonly Row[]; now: number }): ReactNode {
+  const { t } = useWords();
   const folded = state.boot!.settings.folded.includes(path);
   const more = (e: MouseEvent<HTMLElement>) => openMenu(e, () => projectActions(t, path));
   return (
@@ -230,7 +246,7 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a title with a menu; its buttons are inside */}
       <div className="project" title={path} data-glide={path} onContextMenu={more}>
         <button type="button" className="folder" aria-expanded={!folded} onClick={() => fold(path)}>
-          <Icon name="folder" size={16} />
+          <Icon name={folded ? "folder" : "folderOpen"} size={16} />
           <Icon name="down" size={16} />
           <ProjectName path={path} />
         </button>
@@ -238,12 +254,7 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
         <IconButton name="plus" size={15} label={t("新任务")} className="small" onClick={() => newTask(path)} />
       </div>
       <Motion on={!folded} kind="grow">
-        <Rows rows={rows} state={state} now={now} all={all} />
-        {old > 0 && (
-          <button type="button" className="row faint" aria-expanded={all} data-glide={`${path}/old`} onClick={() => setAll(!all)}>
-            {all ? t("收起") : showMore(old, lang)}
-          </button>
-        )}
+        <List state={state} path={path} rows={rows} now={now} />
       </Motion>
     </section>
   );
@@ -252,16 +263,23 @@ function Project({ state, path, rows, now }: { state: State; path: string; rows:
 export function Sidebar({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const now = Date.now();
+  const { sideBy, projects: paths } = state.boot!.settings;
   const [held, setHeld] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { active, projects } = arrange(state, held);
   const places = [active, ...Object.values(projects)].map((rows) => rows.flatMap((r) => (r.old ? [] : [r.key, r.crew])).join());
   useGlide(box, places.join("|"));
   useOneStop(box);
+  const arranging = (): Action[] => [
+    { name: t("按项目分组"), on: sideBy === "project", pick: () => save({ sideBy: "project" }) },
+    { name: t("按时间排列"), on: sideBy === "time", pick: () => save({ sideBy: "time" }) },
+    null,
+    { name: t("已归档"), icon: "archive", pick: () => openSettings("archived") },
+  ];
   return (
     <nav aria-label={t("任务")}>
       <div>
-        <button type="button" className="row strong" aria-current={!state.open && !state.opening} onClick={() => newTask()}>
+        <button type="button" className="row strong makes" aria-current={!state.open && !state.opening} onClick={() => newTask()}>
           <Icon name="plus" />
           <span className="cut">{t("新任务")}</span>
           <kbd>Ctrl N</kbd>
@@ -277,18 +295,24 @@ export function Sidebar({ state }: { state: State }): ReactNode {
       >
         <Pinned state={state} now={now} />
         {active.length > 0 && (
-          <section>
+          <section className="flat">
             <div className="group">{t("进行中")}</div>
             <ByProject rows={active} draw={(rows) => <Rows rows={rows} state={state} now={now} all up />} />
           </section>
         )}
         <div className="group" data-glide="projects">
-          {t("项目")}
-          <IconButton name="plus" size={15} label={t("添加项目")} onClick={() => void addProject()} />
+          {t(sideBy === "time" ? "最近" : "项目")}
+          <span className="fill" />
+          <IconButton name="sliders" size={15} label={t("整理侧栏")} onClick={(e) => openMenu(e, arranging)} />
+          <IconButton name="folderPlus" size={15} label={t("添加项目")} onClick={() => void addProject()} />
         </div>
-        {state.boot!.settings.projects.map((p) => (
-          <Project key={p} state={state} path={p} rows={projects[p]!} now={now} />
-        ))}
+        {sideBy === "time" ? (
+          <section className="flat">
+            <List state={state} path={ALL} rows={projects[ALL]!} now={now} />
+          </section>
+        ) : (
+          paths.map((p) => <Project key={p} state={state} path={p} rows={projects[p]!} now={now} />)
+        )}
       </div>
       <div>
         <GoneNote gone={state.gone} kind="grow" />

@@ -7,8 +7,11 @@ import type { Worker } from "../crew/swarm.ts";
 import type { State, Task } from "../state/state.ts";
 import { usedAt } from "../state/used.ts";
 
-/** Tasks shown under a project before the older ones are asked for. */
+/** Tasks shown under a project, or in the list of all, before the older ones are asked for. */
 export const RECENT = 5;
+const LATEST = 15;
+/** Stands for all projects, where their tasks are in one list. */
+export const ALL = "";
 
 export interface Row {
   /** The session, or before there is one the task. */
@@ -48,6 +51,7 @@ export type Spot = Pick<Row, "project" | "task" | "meta">;
 
 export interface Order {
   active: Row[];
+  /** By project, or all under `ALL`. */
   projects: Record<string, Row[]>;
   /** The task in front. */
   front: string | null;
@@ -84,7 +88,7 @@ export function pinnedOf(state: Pick<State, "boot" | "tasks" | "saved">): Spot[]
 
 /** `before` is the order on screen, and `held` whether the pointer is on it. */
 export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, before: Order | null, held: boolean): Order {
-  const { projects, pinned, archived } = state.boot!.settings;
+  const { projects, pinned, archived, sideBy } = state.boot!.settings;
   const front = state.open;
   const isFront = (r: Row) => !!front && r.task?.id === front;
   // A task has another key once it is saved.
@@ -117,34 +121,40 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
 
   const up: Row[] = [];
   const under: Order["projects"] = {};
-  for (const project of projects) {
+  const rowsOf = (project: string): Row[] => {
     const listed = state.saved[project] ?? [];
     const mine = state.tasks.filter((k) => k.project === project);
     const here = new Set(mine.map((k) => k.state?.session));
-    const rows = [
+    return [
       ...mine.toReversed().map((task) => row({ project, task, meta: listed.find((s) => s.id === task.state?.session) })),
       ...listed.filter((s) => !here.has(s.id) && !archived.includes(s.id)).map((meta) => row({ project, meta })),
     ].filter((r) => !pinned.includes(r.key));
+  };
+  for (const list of sideBy === "time" ? [ALL] : projects) {
+    const rows = list === ALL ? projects.flatMap(rowsOf) : rowsOf(list);
+    const prior = before?.projects[list];
+    // Where the list was not on screen, there is no place to keep.
+    const stays = (r: Row) => !!prior && fixed(r);
     up.push(...rows.filter(isUp));
     // Nothing says when: it was just used.
     const used = (r: Row) => usedAt(r.task?.thread, r.meta) ?? Number.MAX_VALUE;
     const byTime = rows.filter((r) => !isUp(r)).sort((a, b) => used(b) - used(a));
-    const back = held ? byTime.filter((r) => !was(r)) : [];
+    const back = held && prior ? byTime.filter((r) => !was(r)) : [];
     const rest = settle(
       byTime.filter((r) => !back.includes(r)),
-      before?.projects[project] ?? [],
+      prior ?? [],
       was,
-      fixed,
+      stays,
     );
-    const seen = new Set(held ? rest.filter((r) => was(r)?.old === false) : []);
+    const seen = new Set(held && prior ? rest.filter((r) => was(r)?.old === false) : []);
     // What the user takes back from the archive comes to its old place, not to the end.
     for (const r of back.toReversed()) {
       const next = rest.findIndex((x) => used(x) <= used(r));
       if (next >= 0 && rest.slice(next).some((x) => seen.has(x))) seen.add(r);
       rest.splice(next < 0 ? rest.length : next, 0, r);
     }
-    for (const r of rest) if (seen.size < RECENT) seen.add(r);
-    under[project] = rest.map((r) => ({ ...r, old: !seen.has(r) && !isFront(r) }));
+    for (const r of rest) if (seen.size < (list === ALL ? LATEST : RECENT)) seen.add(r);
+    under[list] = rest.map((r) => ({ ...r, old: !seen.has(r) && !isFront(r) }));
   }
   // The latest started first, across the projects.
   const at = (r: Row) => state.tasks.indexOf(r.task!);

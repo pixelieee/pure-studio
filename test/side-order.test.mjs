@@ -23,6 +23,22 @@ const keys = (rows) => rows.map((r) => r.key.replace("s-", "")).join(" ");
 const see = (o) => [keys(o.active), keys(o.projects.a.filter((r) => !r.old))];
 const crew = (n, over = false) => ({ ...ALONE, over, workers: Array.from({ length: n }, (_, i) => ({ name: `w${i}` })) });
 
+test("by time the tasks of all projects are in one list, and changing to it loses none", () => {
+  const saved = {
+    a: [meta("a1", 900), meta("a2", 300)],
+    b: [meta("b1", 500), ...Array.from({ length: 14 }, (_, i) => meta(`old${i}`, 100 - i))],
+  };
+  const by = order(state([task("run", "running")], { saved }), null, false);
+  const o = order(state([task("run", "running")], { saved, sideBy: "time" }), by, true);
+  assert.equal(keys(o.active), "run");
+  assert.deepEqual(Object.keys(o.projects), [""]);
+  assert.equal(o.projects[""].length, 17);
+  assert.equal(keys(o.projects[""].slice(0, 4)), "a1 b1 a2 old0");
+  assert.equal(o.projects[""].filter((r) => !r.old).length, 15);
+  const back = order(state([task("run", "running")], { saved }), o, true);
+  assert.deepEqual([keys(back.projects.a), back.projects.b.length], ["a1 a2", 15]);
+});
+
 test("what waits stands first, then what runs or has news, the latest first; the rest is under its project", () => {
   const tasks = [
     task("run", "running"),

@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type RefObject, useLayoutEffect } from "react";
 
 const buttons = (box: ParentNode): HTMLButtonElement[] => [...box.querySelectorAll<HTMLButtonElement>("button")];
-const ROW = ".row, .folder, .group .round";
+const ROW = ".row, .folder, .group .round:first-of-type";
 
 /** Rows come and go with every message, so the stop is found anew whenever the list changes. */
 export function useOneStop(ref: RefObject<HTMLElement | null>): void {
@@ -36,7 +36,7 @@ export function walk(e: KeyboardEvent<HTMLElement>): void {
   const at = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   const rows = buttons(e.currentTarget).filter((b) => b.matches(ROW));
   if (!at) return;
-  const line = at.closest(".line, .project");
+  const line = at.closest(".line, .project, .group");
   const own = line ? buttons(line) : [at];
   const row = rows.indexOf(own.find((b) => rows.includes(b))!);
   const sideways = (): HTMLButtonElement | undefined => {

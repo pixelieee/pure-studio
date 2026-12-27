@@ -30,6 +30,7 @@ test("the language and the look change at once and are kept", async () => {
       projects: [],
       last: "",
       folded: [],
+      sideBy: "project",
       theme: "light",
       lang: "en",
       archived: [],

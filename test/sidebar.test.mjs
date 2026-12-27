@@ -1,5 +1,8 @@
 // The sidebar and the search.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import { agent, app, openShared, project, start } from "./shared.mjs";
 import { openApp } from "./window.mjs";
@@ -116,6 +119,28 @@ test("a click beside the name that is typed ends it, also on what drags the wind
   await app.gone("input.name");
   await app.see(".pick.title", "点旁边就好");
   await app.is(drags, "drag");
+});
+
+test("the tasks stand under their projects, or all in one list by their time", async () => {
+  const other = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "side-")), "other");
+  fs.mkdirSync(other);
+  const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh" } });
+  try {
+    await own.see("nav .project", "other");
+    await own.click("nav .group [aria-label=整理侧栏]");
+    await own.click(".context .entry", "按时间排列");
+    await own.gone("nav .project");
+    await own.see("nav .group", "最近");
+    await own.see("nav .flat .row", "整理导入顺序");
+    assert.equal(own.settings().sideBy, "time");
+    await own.click("nav .group [aria-label=整理侧栏]");
+    await own.see(".context [aria-checked=true]", "按时间排列");
+    await own.click(".context .entry", "按项目分组");
+    await own.see("nav .project", "other");
+  } finally {
+    await own.close();
+    fs.rmSync(path.dirname(other), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });
 
 test("a running task stands above the projects, and goes home when the pointer has left the list", async () => {

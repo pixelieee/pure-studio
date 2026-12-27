@@ -20,6 +20,8 @@
   --bg: #fff;
   --up: #f7f7f8;
   --raise: #fff;
+  /* The same under the pointer. */
+  --raisehov: #fbfbfc;
   --hov: rgba(0, 0, 0, 0.045);
   --here: rgba(0, 0, 0, 0.065);
   --pass: rgba(0, 0, 0, 0.035);
@@ -102,6 +104,8 @@
     --bg: #131315;
     --up: #1f1f22;
     --raise: #29292d;
+    /* The same under the pointer. */
+    --raisehov: #323236;
     --hov: rgba(255, 255, 255, 0.085);
     --here: rgba(255, 255, 255, 0.11);
     --pass: rgba(255, 255, 255, 0.055);

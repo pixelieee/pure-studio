@@ -110,6 +110,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       projects: [here],
       last: "",
       folded: [],
+      sideBy: "project",
       theme: "system",
       lang: "en",
       archived: ["a"],
