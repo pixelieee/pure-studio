@@ -27,7 +27,7 @@ test("a window whose screen is gone comes to the middle of the main one, and non
   for (const box of [{ y: -300 }, { y: 1035 }, { x: 1850 }, { x: -950 }])
     assert.deepEqual(placeOn([main], old(box)), { x: 460, y: 170, width: 1000, height: 700 });
   assert.deepEqual(placeOn([main], old({ x: 0, y: 0, width: 5000, height: 3000 })), main);
-  assert.deepEqual(placeOn([{ ...main, width: 640, height: 400 }], null), { x: 0, y: 0, width: 720, height: 480 });
+  assert.deepEqual(placeOn([{ ...main, width: 640, height: 400 }], null), { x: 0, y: 0, width: 640, height: 480 });
 });
 
 test("a damaged file about the place counts as none", (t) => {

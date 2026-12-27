@@ -78,3 +78,29 @@
   top: 14px;
   right: 14px;
 }
+/* In a narrow window the pages are told by their icons, and the page has the room. */
+@media (max-width: 719px) {
+  .prefs > div {
+    width: calc(100vw - 24px);
+    height: calc(100vh - 56px);
+  }
+  .prefs nav {
+    width: 52px;
+  }
+  .prefs nav :is(.seek, h6, .cut, .fill) {
+    display: none;
+  }
+  .prefs nav .row {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+  .prefs nav .wait {
+    position: absolute;
+    top: 2px;
+    right: 0;
+  }
+  .prefs .page {
+    padding: 22px 18px 40px;
+  }
+}

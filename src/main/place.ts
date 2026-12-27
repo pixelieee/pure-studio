@@ -12,7 +12,8 @@ export interface Place extends Box {
   full: boolean;
 }
 
-export const LEAST = { width: 720, height: 480 };
+/** The conversation alone fits in it (see `fitSide` in ui/state/view.ts). */
+export const LEAST = { width: 480, height: 480 };
 const USUAL = { width: 1280, height: 820 };
 /** So much of the title bar has to be on a screen, or nobody could take the window there. */
 const HOLD = { width: 120, height: 24 };

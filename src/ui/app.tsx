@@ -38,9 +38,9 @@ import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
 import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
-import { atHand, front, needsKey, now, type State, type Task, useStore } from "./state/state.ts";
+import { atHand, front, needsKey, now, type State, set, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
-import { canGo, find, go, isNarrow, openWorker, tabInFront, toggleChanges, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, find, fitSide, go, isNarrow, openWorker, tabInFront, toggleChanges, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Behind } from "./talk/behind.tsx";
@@ -100,11 +100,11 @@ function Header({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
   const task = front(state);
   const beside = atHand(state);
-  const open = !!state.boot?.settings.sideOpen;
+  const open = sideShown(state);
   const tools = furnished(state);
   return (
     <header className={state.boot?.platform === "darwin" ? "mac" : ""}>
-      <div className={open ? "corner reaching" : "corner"}>
+      <div className={open && !state.slim ? "corner reaching" : "corner"}>
         {tools && (
           <>
             <SideButton state={state} open={open} />
@@ -173,6 +173,9 @@ function Header({ state }: { state: State }): ReactNode {
 
 /** Has its sidebar and tools: with a folder at once; without one when it is known whether a key comes first. */
 const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || s.asked) && !needsKey(s);
+
+/** Whether the sidebar is to be seen: beside the conversation, or over it where there is no room for both. */
+const sideShown = (s: State): boolean => (s.slim ? s.aside : !!s.boot?.settings.sideOpen);
 
 /** Whether the page is too narrow for the pane beside the conversation. */
 function useNarrow(): [boolean, (page: HTMLElement) => () => void] {
@@ -322,22 +325,28 @@ function App(): ReactNode {
     return () => removeEventListener("focus", countWaiting);
   }, [ready, state.project]);
   const [narrow, watch] = useNarrow();
+  useLayoutEffect(() => {
+    fitSide();
+    addEventListener("resize", fitSide);
+    return () => removeEventListener("resize", fitSide);
+  }, []);
   const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;
   const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers" : "";
-  const side = state.boot.settings.sideOpen && furnished(state);
+  const side = sideShown(state) && furnished(state);
+  const { slim } = state;
   return (
     <WordsContext value={words}>
       <ContextMenu />
       <Header state={state} />
-      <div className="body">
+      <div className={slim ? "body slim" : "body"}>
         <Motion on={side} kind="slide">
           <Sidebar state={state} />
         </Motion>
-        {side && (
+        {side && !slim && (
           <Edge
             parts=".corner, .body > .slide"
             name={t("侧栏宽度")}
@@ -349,7 +358,11 @@ function App(): ReactNode {
             done={(sideWidth) => save({ sideWidth })}
           />
         )}
-        <main ref={watch} className={[side ? "" : "full", lies].join(" ").trim()}>
+        <main
+          ref={watch}
+          className={[side && !slim ? "" : "full", lies].join(" ").trim()}
+          onPointerDownCapture={() => state.aside && set({ aside: false })}
+        >
           <Stage state={state} over={over} />
           <CopiedNote />
           {!side && <GoneNote gone={state.gone} kind="float" />}

@@ -121,9 +121,23 @@ header .cut {
   padding: 0 8px;
 }
 .body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
+}
+/* No room for both: the sidebar lies over the conversation, as a card. */
+.slim > .slide {
+  --wide: 264px;
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto 8px 8px;
+  border-radius: 14px;
+  background: var(--shell);
+  box-shadow: var(--shade);
+}
+.slim > .slide > nav {
+  padding-top: 8px;
 }
 /* That something was copied, under the title bar for a moment. */
 .copied {
@@ -146,4 +160,13 @@ header .cut {
   box-shadow: var(--shade);
   font-size: 13px;
   line-height: 20px;
+}
+/* The title goes before the ways back and forward, which have their keys. */
+@media (max-width: 599px) {
+  .corner {
+    width: 126px;
+  }
+  .corner > .round:nth-of-type(-n + 2) {
+    display: none;
+  }
 }

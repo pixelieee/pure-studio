@@ -360,7 +360,20 @@ export async function stopWorker(task: string, name: string): Promise<void> {
   });
 }
 
-export const toggleSide = (): void => save({ sideOpen: !state.boot?.settings.sideOpen });
+/** Where there is no room beside the conversation, the sidebar comes over it, and what the user has chosen stays as it is. */
+export function toggleSide(): void {
+  if (state.slim) set({ aside: !state.aside });
+  else save({ sideOpen: !state.boot?.settings.sideOpen });
+}
+
+/** A window narrower than this, in px, has room for the conversation only. */
+const SLIM = 720;
+
+/** The window has another width. */
+export function fitSide(): void {
+  const slim = innerWidth < SLIM;
+  if (slim !== state.slim) set({ slim, aside: false });
+}
 
 const there = ({ open, worker, project }: Place): boolean =>
   open ? !!taskOf(open) && (!worker || !!taskOf(open)!.talks?.[worker]) : !!project && !!state.boot?.settings.projects.includes(project);

@@ -133,7 +133,7 @@ const IN_TASK: Shortcut[] = [
     keys: "Esc",
     fixed: true,
     // What lies over the conversation goes first.
-    run: (s) => (s.settings ? leaveSettings() : isWithin() ? closeWithin() : paneOver() ? closePane() : halt()),
+    run: (s) => (s.settings ? leaveSettings() : s.aside ? toggleSide() : isWithin() ? closeWithin() : paneOver() ? closePane() : halt()),
   },
 ];
 

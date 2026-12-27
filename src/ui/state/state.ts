@@ -186,6 +186,9 @@ export interface State {
   /** The overview is wanted, for where it is a column beside the conversation; and whether there is room for that. */
   glance: boolean;
   roomy: boolean;
+  /** The window has no room for the sidebar beside the conversation; and whether it lies over it for the moment. */
+  slim: boolean;
+  aside: boolean;
   /** The search box is open. */
   finding: boolean;
   /** Where words are looked for: a conversation, by the task and its worker, or a file in the pane, by its tab; "" for nowhere. */
@@ -235,6 +238,8 @@ export let state: State = {
   settings: null,
   glance: false,
   roomy: false,
+  slim: false,
+  aside: false,
   sought: "",
   review: null,
   seek: false,
@@ -251,8 +256,8 @@ export let state: State = {
   after: null,
 };
 
-/** Nothing left of what the pane read for the task that was in front. */
-export const CLEARED = { review: null, seek: false } as const;
+/** Nothing left of what the pane read for the task that was in front, and nothing lies over the one that comes. */
+export const CLEARED = { review: null, seek: false, aside: false } as const;
 
 const listeners = new Set<() => void>();
 

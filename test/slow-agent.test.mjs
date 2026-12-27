@@ -16,7 +16,7 @@ fs.writeFileSync(memory, "{}");
 const settings = { projects: [project], lang: "zh", theme: "light" };
 /** Where each page stands in the list, by its name. */
 const TOP =
-  "Object.fromEntries([...document.querySelectorAll('nav .row.icons')].map((r) => [[...r.childNodes].find((n) => n.nodeType === 3).data, r.getBoundingClientRect().top]))";
+  "Object.fromEntries([...document.querySelectorAll('nav .row.icons')].map((r) => [r.querySelector('.cut').textContent, r.getBoundingClientRect().top]))";
 
 /** The agent answers nothing before this file is there. */
 const holding = async (env, use) => {

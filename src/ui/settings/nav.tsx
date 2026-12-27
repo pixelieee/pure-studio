@@ -52,9 +52,16 @@ export function SettingsNav({ page, state }: { page: Page; state: State }): Reac
             <section key={group}>
               <h6>{t(group)}</h6>
               {pages.map(({ id, name, icon }) => (
-                <button key={id} type="button" className="row icons" aria-current={id === page} onClick={() => openSettings(id)}>
+                <button
+                  key={id}
+                  type="button"
+                  className="row icons"
+                  aria-current={id === page}
+                  title={t(name)}
+                  onClick={() => openSettings(id)}
+                >
                   <Icon name={icon} />
-                  {t(name)}
+                  <span className="cut">{t(name)}</span>
                   <span className="fill" />
                   {count(id) > 0 && (
                     <span className={id === "memory" ? "wait calm" : "wait"} title={t(id === "memory" ? "待确认" : "待批准")}>
