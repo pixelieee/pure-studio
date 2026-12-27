@@ -1,7 +1,7 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OtherAgent, Standing } from "./guests.ts";
-import type { OwnAskNews } from "./own-asks.ts";
+import type { OwnAskNews, TypedLogin } from "./own-asks.ts";
 import type { AgentLine, Effort, Mode, SessionMeta } from "./protocol.ts";
 
 export type Theme = "system" | "light" | "dark";
@@ -383,6 +383,10 @@ export interface Bridge {
   onAsk(listener: (news: OwnAskNews) => void): () => void;
   /** Yes or no to that. `why` tells the agent why not; `chosen`: which of several things the yes is for. */
   answerAsk(id: string, allow: boolean, why?: string, chosen?: string): void;
+  /** Yes to filling in a login, with what the user typed. It goes to the page, and to no agent. */
+  typeLogin(id: string, typed: TypedLogin): void;
+  /** The user signs in on the page by hand. */
+  signInAlone(id: string): void;
   /** The user clicked what was told about a task. */
   onCalled(listener: (task: string) => void): () => void;
   onNews(listener: (news: TaskNews[]) => void): () => void;

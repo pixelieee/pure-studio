@@ -11,13 +11,27 @@ export interface TabQuestion {
   url: string;
 }
 
-/** Whether the app may fill in a login on this page, one of those that are saved for its site. The yes says which name. */
+/** A part of a login that a page has a field for: a code is one that is good once. */
+export type LoginPart = "name" | "password" | "code";
+
+/**
+ * What the app may fill in on this page to sign in: a login that is saved for its site, one of these names, or what the
+ * user types now. The yes says which name, or `typeLogin` brings what was typed.
+ */
 export interface LoginQuestion {
   kind: "login";
   page: string;
   site: string;
   names: string[];
+  wants: LoginPart[];
+  /** Whom the password is for, when the page had asked for the name before. */
+  as?: string;
+  /** Whether what is typed can be saved. */
+  keeps: boolean;
 }
+
+/** What the user typed, by the parts that were wanted. */
+export type TypedLogin = Partial<Record<LoginPart, string>> & { keep: boolean };
 
 export type OwnQuestion = TabQuestion | LoginQuestion | ProgramQuestion;
 export type OwnAsk = { id: string } & OwnQuestion;

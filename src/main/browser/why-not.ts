@@ -2,11 +2,12 @@
 
 export const NOT_NOW = "The page is gone or has changed. Read it again.";
 /** A field that only the user fills in. */
-export const SECRET =
-  "This is for a password or a code, which you may not type. browser_login fills in a password that is saved for this site; else only the user may do it. Stop here: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
-/** Of a login that was to be filled in. */
-export const NONE_SAVED =
-  "No login is saved for this site. Only the user can sign in: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
+export const SECRET = "This is for a password or a code, which you may not type. Use browser_login: the app asks the user for it.";
+/** The app fills in nothing there. */
+export const NOT_THERE =
+  "The app fills in no login here: the connection is not protected, or the form is in a frame of another site. Only the user can sign in: tell them in the conversation what to do in this tab, and to say when it is done. It stays open for them.";
+/** Not a refusal. */
+export const ALONE = "The user signs in by hand in this tab. Stop here, and go on when they say that it is done. It stays open for them.";
 export const REFUSED = "The user refused to have it filled in. Ask them in the conversation how to go on.";
 export const FILE = "Only the user can choose a file: tell them in the conversation to do that in this tab, and to say when it is done.";
 /** Doing it again could order a thing twice. */

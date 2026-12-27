@@ -35,7 +35,7 @@ export interface OutlineOptions {
 }
 
 /** Stands behind a field for a password, and behind one that a part of a saved login was put into. */
-export const ONLY_USER = "[password: browser_login fills in a saved one, else only the user]";
+export const ONLY_USER = "[password: browser_login has the user fill it in]";
 const FILLED = "[filled in by the app]";
 /** What can be used, and gets a ref. */
 const USED = new Set(

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import { loginSiteOf } from "../shared/address.ts";
 import type { SavedLogin } from "../shared/bridge.ts";
+import type { TypedLogin } from "../shared/own-asks.ts";
 import { type Given, isFindable, type TakesOut, takesOut } from "./browser/taken-out.ts";
 
 /** Encrypts for this user of this computer. */
@@ -20,6 +21,13 @@ interface Login extends SavedLogin {
 }
 
 const LONGEST = 1000;
+
+/** From anything that the window may send. */
+export function typedLogin(v: unknown): TypedLogin {
+  const said: Partial<Record<keyof TypedLogin, unknown>> = { ...(v as object | null) };
+  const part = (one: unknown) => (typeof one === "string" ? one.slice(0, LONGEST) : "");
+  return { name: part(said.name).trim(), password: part(said.password), code: part(said.code).trim(), keep: said.keep === true };
+}
 
 /** From anything that a file may hold. */
 function checkLogins(v: unknown): Login[] {
@@ -101,12 +109,17 @@ export class Logins {
     return { name, password: one.password };
   }
 
+  /** One that the user typed for a page, to be filled in now. It is not saved, and hidden as the others while the app runs. */
+  gives({ name, password }: Given): void {
+    this.learn([{ name, password }]);
+  }
+
   /** What takes the passwords that were filled in out of a text. */
   get hides(): TakesOut {
     return this.takes;
   }
 
-  private learn(logins: readonly Login[]): void {
+  private learn(logins: readonly Given[]): void {
     for (const { name, password } of logins) this.given.set(`${name}\n${password}`, { name, password });
     this.takes = takesOut([...this.given.values()]);
   }

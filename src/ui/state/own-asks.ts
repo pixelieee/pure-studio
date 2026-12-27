@@ -1,6 +1,6 @@
 // What the app itself asks before an agent goes on. It waits among the other questions of the task.
 import { shortOf } from "../../shared/address.ts";
-import type { OwnAsk, OwnAskNews } from "../../shared/own-asks.ts";
+import type { OwnAsk, OwnAskNews, TypedLogin } from "../../shared/own-asks.ts";
 import { nameIn } from "../talk/program-name.ts";
 import { answered, called, denied, waits } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
@@ -35,4 +35,11 @@ function aboutOf(ask: OwnAsk, t: ReturnType<typeof translator>): string {
 export function answerOwn(task: string, ask: OwnAsk, allow: boolean, why?: string, chosen?: string): void {
   window.studio.answerAsk(ask.id, allow, why, chosen);
   change(task, (t) => ({ ...t, thread: allow ? answered(t.thread, ask.id) : denied(t.thread, ask) }));
+}
+
+/** What the user typed goes to the page; without it they sign in there by hand. The window keeps none of it. */
+export function signIn(task: string, ask: OwnAsk, typed?: TypedLogin): void {
+  if (typed) window.studio.typeLogin(ask.id, typed);
+  else window.studio.signInAlone(ask.id);
+  change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id) }));
 }

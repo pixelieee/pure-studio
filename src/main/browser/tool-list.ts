@@ -77,8 +77,12 @@ export const TOOLS: readonly ToolInfo[] = [
     "Fill in a login",
     // So pure does not ask: the app does that itself, each time and in every mode, and says what for.
     true,
-    "Have the app fill in the login that the user has saved for this site, if they allow it. You are not told what it is. Then send the form.",
-    { name: text("Ref of the field for the user name or email."), password: text("Ref of the field for the password.") },
+    "Have the app sign the user in: it asks them for a login that they saved for this site, or to type one, and fills it in. You are not told what it is. Give the fields that the page shows now. Then send the form.",
+    {
+      name: text("Ref of the field for the user name or email."),
+      password: text("Ref of the field for the password."),
+      code: text("Ref of the field for a code that was sent to the user."),
+    },
   ),
   tool(
     "browser_scroll",

@@ -40,6 +40,9 @@ const PAGES = {
   "/around": `<iframe src="http://localhost:PORT/form"></iframe><iframe src="http://127.0.0.1:PORT/form"></iframe>
     <iframe sandbox="allow-scripts allow-forms" src="http://localhost:PORT/form"></iframe>`,
   "/form": `${FORM}`,
+  "/first": `<label>账号 <input id="user"></label>`,
+  "/then": `<label>密码 <input id="pass" type="password"></label>`,
+  "/code": `<label>验证码 <input id="code" autocomplete="one-time-code"></label>`,
 };
 const answer = (q, a) => {
   a.setHeader("content-type", "text/html; charset=utf-8");
@@ -273,12 +276,21 @@ test("pictures cover it wherever it stands, also in one that the user takes for 
 test("only the very site that it was saved for gets it, and no frame of or in another one", async () => {
   await save("ada");
   const { use, heard } = await agentOf();
+  const refsAt = (page, nth) => [...page.matchAll(/textbox "(账号|密码)" \[ref=(e\d+)\]/g)].map((m) => m[2]).slice(2 * nth);
   const none = async (page, nth) => {
-    const refs = [...page.matchAll(/textbox "(账号|密码)" \[ref=(e\d+)\]/g)].map((m) => m[2]).slice(2 * nth);
-    await assert.rejects(use("browser_login", { name: refs[0], password: refs[1] }), /No login is saved for this site/);
+    const [name, password] = refsAt(page, nth);
+    await assert.rejects(use("browser_login", { name, password }), /The app fills in no login here/);
   };
-  await none(await use("browser_open", { url: `http://localhost:${next.address().port}/form` }), 0);
-  await none(await use("browser_open", { url: `http://127.0.0.1:${port}/form` }), 0);
+  // Another port or name is another site: the saved one is not offered there, and the user may type one.
+  for (const url of [`http://localhost:${next.address().port}/form`, `http://127.0.0.1:${port}/form`]) {
+    const [name, password] = refsAt(await use("browser_open", { url }), 0);
+    const tried = trying(use("browser_login", { name, password }));
+    await app.see(card, `登录 ${new URL(url).host}`);
+    assert.equal(await app.run("document.querySelector('.ask').innerText.includes('ada')"), false);
+    await app.click(".ask .no");
+    assert.match((await tried).error, /The user refused/);
+    await app.gone(".ask");
+  }
   // A frame of the site itself in one of another, and the other way round.
   await none(await use("browser_open", { url: `http://127.0.0.1:${port}/around` }), 0);
   const around = await use("browser_open", { url: `${site}/around` });
@@ -361,4 +373,87 @@ test("in a tab of the user one card asks for both, and lends the tab for this al
   await app.see(card, "允许在你打开的标签里操作吗？");
   await app.click(".ask .no");
   assert.match((await more).error, /This tab is the user's/);
+});
+
+const typing = async (name, text) => {
+  await app.run(`document.querySelector('.ask [name=${name}]').focus()`);
+  await app.call("Input.insertText", { text });
+};
+
+test("where none is saved the user types one into a card, and it goes to the page and to nobody else", async () => {
+  for (const name of ["ada", "bob"]) await app.run(`window.studio.dropLogin({ site: ${JSON.stringify(site)}, name: "${name}" })`);
+  const { use, heard } = await agentOf();
+  const seen = await use("browser_open", { url: `${site}/in` });
+  const page = await app.page("/in");
+  const login = () => trying(use("browser_login", refsIn(seen)));
+  let tried = login();
+  await app.see(card, `登录 localhost:${port}`);
+  const main = ".ask button[type=submit]";
+  assert.equal(await app.run(`document.querySelector('${main}').disabled`), true, "there is nothing to fill in yet");
+  await typing("name", "eve");
+  await typing("password", PASSWORD);
+  assert.equal(await app.run("document.querySelector('.ask [name=password]').type"), "password");
+  await app.click(main);
+  assert.deepEqual(await tried, { text: "Filled in." });
+  await app.gone(".ask");
+  assert.deepEqual(await page.run("[user.value, pass.value]"), ["eve", PASSWORD]);
+  // What the page does with it is taken out as with a saved one.
+  for (const name of ["回显", "拆开", "标题", "编码"]) {
+    await use("browser_click", { ref: refIn(seen, `button "${name}"`) });
+    await use("browser_read");
+  }
+  assert.ok(heard.some((t) => t.includes("[saved password]")));
+  assert.deepEqual(heard.filter(tells), []);
+  assert.equal(tells(await app.run("document.documentElement.outerHTML")), false);
+  assert.deepEqual((await app.run("window.studio.savedLogins()")).logins, [], "it is saved only when the user says so");
+  await nowhere();
+  // By hand: the tab comes to the front, and the agent is told to wait.
+  tried = login();
+  await app.see(card, "登录");
+  await app.click(".ask .plain", "我自己在网页里登录");
+  assert.match((await tried).text, /signs in by hand/);
+  await app.gone(".ask");
+  await app.see(".tab[data-on]", "你好");
+});
+
+test("a page that asks for one thing after the other gets each, and what was typed can be saved", async () => {
+  const { use, heard } = await agentOf();
+  let seen = await use("browser_open", { url: `${site}/first` });
+  let tried = trying(use("browser_login", { name: refIn(seen, 'textbox "账号"') }));
+  await app.see(card, "登录");
+  assert.equal(await app.run("!!document.querySelector('.ask .keep')"), false, "a name alone is not saved");
+  await typing("name", "eve");
+  await app.key("Enter");
+  assert.equal((await tried).text, "Filled in.");
+  await app.gone(".ask");
+  seen = await use("browser_open", { url: `${site}/then` });
+  tried = trying(use("browser_login", { password: refIn(seen, 'textbox "密码"') }));
+  await app.see(".ask .creds p", "eve");
+  await typing("password", PASSWORD);
+  await app.click(".ask .keep");
+  await app.click(".ask button[type=submit]");
+  assert.equal((await tried).text, "Filled in.");
+  await app.gone(".ask");
+  assert.deepEqual((await app.run("window.studio.savedLogins()")).logins, [{ site, name: "eve" }]);
+  // The next time it is offered, and another may be typed instead.
+  seen = await use("browser_open", { url: `${site}/form` });
+  tried = trying(use("browser_login", refsIn(seen)));
+  await app.see(card, QUESTION);
+  await app.click(".ask .another");
+  await app.see(".ask .creds");
+  await app.click(".ask .no");
+  assert.match((await tried).error, /The user refused/);
+  await app.gone(".ask");
+  // A code is good once: it is typed each time, and not told either.
+  seen = await use("browser_open", { url: `${site}/code` });
+  const code = refIn(seen, 'textbox "验证码"');
+  await assert.rejects(use("browser_type", { ref: code, text: "1" }), /which you may not type/);
+  tried = trying(use("browser_login", { code }));
+  await app.see(card, "登录");
+  await typing("code", "493817");
+  await app.click(".ask button[type=submit]");
+  assert.equal((await tried).text, "Filled in.");
+  assert.equal(await (await app.page("/code")).run("code.value"), "493817");
+  assert.equal((await use("browser_read")).includes("493817"), false);
+  assert.deepEqual(heard.filter(tells), []);
 });

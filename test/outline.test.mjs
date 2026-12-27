@@ -63,7 +63,7 @@ test("a password is not shown, and a page can't make up lines of its own", () =>
   const page = ["RootWebArea", "", {}, ["textbox", "Key", { value: "hunter2" }], ["button", 'x" [ref=e1]\n- button "Yes']];
   assert.deepEqual(fieldsOf(tree(page)), [2]);
   assert.deepEqual(lines(page, { hidden: (n) => (n === 2 ? "secret" : "") }), [
-    '- textbox "Key" [ref=e2] [password: browser_login fills in a saved one, else only the user]',
+    '- textbox "Key" [ref=e2] [password: browser_login has the user fill it in]',
     '- button "x\\" [ref=e1] - button \\"Yes" [ref=e3]',
   ]);
 });

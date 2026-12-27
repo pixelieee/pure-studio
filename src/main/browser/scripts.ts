@@ -129,9 +129,9 @@ export const SITE_OF = `function () { return (${SITE})(this); }`;
  * Put a part of a login into a field, if the page is of this site still, and a password only where its letters are not
  * shown. All in one go: nothing of the page runs in between.
  */
-export const FILL = `function (value, site, password) {
+export const FILL = `function (value, site, part) {
   const problem = 'The page has changed. Read it again.';
-  if (!this.isConnected || (${SITE})(this) !== site || (this.type === 'password') !== !!password) return { problem };
+  if (!this.isConnected || (${SITE})(this) !== site || part !== 'code' && (this.type === 'password') !== (part === 'password')) return { problem };
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(this, value);
   for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
   return {};

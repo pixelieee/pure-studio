@@ -2,6 +2,7 @@
 // Chromium's debugging protocol. This works in a page out of sight too, and takes the keyboard from nobody. One thing at a
 // time; each waits until the page has come to rest, but not for ever.
 import type { Debugger, NativeImage, WebContents } from "electron";
+import type { LoginPart } from "../../shared/own-asks.ts";
 import { Camera } from "./camera.ts";
 import { type Answer, type Box, onDialog } from "./dialogs.ts";
 import { Finder } from "./finder.ts";
@@ -57,10 +58,10 @@ interface Place {
   x: number;
   y: number;
 }
-/** A field of a login: for its password, or for the name. */
+/** A field of a login, and for which part of it. */
 export interface Field {
   thing: Thing;
-  secret: boolean;
+  part: LoginPart;
 }
 /** What was read of a page. `doc` names the document: another one has another name. */
 export interface Seen {
@@ -319,14 +320,15 @@ export class Hand {
     return this.world.on<string>(thing, DIFFERS, text).catch(() => ""); // the page went on by itself
   }
 
-  /** The site that a login for these fields has to be saved for; "" when there is none, as in a frame of another site. */
+  /** The site of these fields; "" when there is none, as in a frame of another site. */
   async loginSite(fields: readonly Field[]): Promise<string> {
     let site = "";
-    for (const { thing, secret } of fields) {
+    for (const { thing, part } of fields) {
       await this.same(thing);
-      const { kind, dots, shut } = await this.world.on<Kind>(thing, KIND);
+      const { kind, dots, secret, shut } = await this.world.on<Kind>(thing, KIND);
       if (shut) throw new Error(shut === "disabled" ? "It is disabled." : "It can only be read.");
-      if (kind !== "text" || dots !== secret) throw new Error(`This is no field for a ${secret ? "password" : "name"}.`);
+      if (kind !== "text" || (part === "code" ? !secret : dots !== (part === "password")))
+        throw new Error(`This is no field for a ${part}.`);
       site = await this.world.on<string>(thing, SITE_OF);
     }
     return site;
@@ -334,12 +336,12 @@ export class Hand {
 
   /** Put a login of this site into its fields, in a step. What is in them is not told from now on. */
   async fill(fields: readonly (Field & { value: string })[], site: string): Promise<void> {
-    for (const { thing, secret, value } of fields) {
+    for (const { thing, part, value } of fields) {
       await this.same(thing);
       this.mayGoOn();
-      this.secrets.writes(thing.frame, thing.node, { secret, filled: true });
+      this.secrets.writes(thing.frame, thing.node, { secret: part !== "name", filled: true });
       this.went = true;
-      await this.world.on(thing, FILL, value, site, secret ? 1 : 0);
+      await this.world.on(thing, FILL, value, site, part);
     }
   }
 

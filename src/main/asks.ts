@@ -1,5 +1,5 @@
 // The questions of the app itself that wait for the user, those of all tasks.
-import type { OwnAskNews, OwnQuestion } from "../shared/own-asks.ts";
+import type { OwnAskNews, OwnQuestion, TypedLogin } from "../shared/own-asks.ts";
 
 /** What the user said; `reason` is why not, in their words. */
 export interface Answer {
@@ -7,6 +7,10 @@ export interface Answer {
   reason?: string;
   /** Which of several things the yes is for. */
   chosen?: string;
+  /** What the user typed for a page: for nothing but its fields. */
+  typed?: TypedLogin;
+  /** Not the app: the user does it by hand. */
+  alone?: boolean;
 }
 
 interface Open {

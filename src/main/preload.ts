@@ -79,6 +79,8 @@ const bridge: Bridge = {
     return () => ipcRenderer.off("ownAsks", on);
   },
   answerAsk: (id, allow, why, chosen) => ipcRenderer.send("answerAsk", id, allow, why, chosen),
+  typeLogin: (id, typed) => ipcRenderer.send("typeLogin", id, typed),
+  signInAlone: (id) => ipcRenderer.send("signInAlone", id),
   onCalled: (listener) => {
     const on = (_: unknown, task: string) => listener(task);
     ipcRenderer.on("called", on);

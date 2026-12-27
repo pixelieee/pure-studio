@@ -2,9 +2,10 @@
 // result says where the page is and what a step changed there, so that it need not be read again. What a page wrote stands
 // between marks that it cannot know, as it may be made to look like words of ours or of the user's.
 import { randomBytes, randomInt } from "node:crypto";
-import { addressOf, hostOf, shortOf } from "../../shared/address.ts";
+import { addressOf, hostOf, loginSiteOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure } from "../../shared/bridge.ts";
 import { AT, FRAME, KEYS, type PageTool } from "../../shared/browser.ts";
+import type { LoginPart } from "../../shared/own-asks.ts";
 import type { Asks } from "../asks.ts";
 import type { Logins } from "../logins.ts";
 import type { Pages } from "../pages.ts";
@@ -15,7 +16,7 @@ import type { Call } from "./once.ts";
 import { changesIn, clip, ONLY_USER, oneLine, within } from "./outline.ts";
 import type { Content, Runs } from "./server.ts";
 import type { Shot } from "./shot.ts";
-import { NONE_SAVED, OTHER_PICTURE, REFUSED, STIRRED, UNKNOWN } from "./why-not.ts";
+import { ALONE, NOT_THERE, OTHER_PICTURE, REFUSED, STIRRED, UNKNOWN } from "./why-not.ts";
 
 /** The most of a page, and of what a step changed there, that a result holds, in characters. */
 const WHOLE = 14_000;
@@ -77,6 +78,8 @@ class Browser {
   private shot: (Shot & { page: string; stirs: number }) | undefined;
   private last: string | undefined;
   private mine: string | undefined;
+  /** The name that the user typed last, and for which site: some ask for the password on the next page. */
+  private typed: { site: string; name: string } | undefined;
   /** Where the last click or text went. */
   private at: string | undefined;
 
@@ -183,16 +186,16 @@ class Browser {
     return this.lending.during(this.task, id, signal, call, () => soon(signal, go));
   }
 
-  /** Put a saved login into the fields of a page, if the user allows it now. Its values are in no answer and no error. */
+  /** Put a login into the fields of a page, one that is saved or that the user types now. Its values are in no answer and no error. */
   private async login(input: Input, signal: AbortSignal): Promise<Content[]> {
-    const fields = (["name", "password"] as const).flatMap((which) => {
-      const ref = given(input, which);
-      return ref === undefined ? [] : [{ thing: this.thing(ref), secret: which === "password" }];
+    const fields = (["name", "password", "code"] as const).flatMap((part) => {
+      const ref = given(input, part);
+      return ref === undefined ? [] : [{ thing: this.thing(ref), part }];
     });
     const [first] = fields;
-    if (!first) throw new Error('Give the ref of the field as "password", that of the user name as "name", or both.');
+    if (!first) throw new Error('Give the refs of the fields as "name", "password" and "code", those that there are.');
     const { page, frame } = first.thing;
-    if (fields.some((f) => f.thing.page !== page || f.thing.frame !== frame)) throw new Error("The two fields are not in the same form.");
+    if (fields.some((f) => f.thing.page !== page || f.thing.frame !== frame)) throw new Error("The fields are not in the same form.");
     const inPage = <T>(work: (hand: Hand) => Promise<T>): Promise<T> =>
       soon(signal, async (signal) => {
         const hand = await this.pages.hand(this.task, page, signal);
@@ -202,18 +205,33 @@ class Browser {
         });
       });
     const site = await inPage((hand) => hand.loginSite(fields));
-    const names = await this.logins.namesAt(site);
-    if (!names.length) throw new Error(NONE_SAVED);
+    if (loginSiteOf(site) !== site) throw new Error(NOT_THERE);
+    const wants = fields.map((f) => f.part);
+    const names = wants.includes("code") ? [] : await this.logins.namesAt(site);
+    const as = !wants.includes("name") && this.typed?.site === site ? this.typed.name : undefined;
+    const keeps = wants.includes("password") && (wants.includes("name") || !!as) && (await this.logins.list()).can;
     const { url = "" } = this.pages.of(this.task).find((t) => t.id === page)?.now ?? {};
-    const said = await this.asks.ask(this.task, { kind: "login", page, site, names }, signal);
+    const said = await this.asks.ask(this.task, { kind: "login", page, site, names, wants, ...(as && { as }), keeps }, signal);
     signal.throwIfAborted();
+    if (said?.alone) return [{ type: "text", text: ALONE }];
     if (!said?.allow) throw new Error(REFUSED);
-    const login = await this.logins.take(site, said.chosen ?? "");
-    if (!login) throw new Error(NONE_SAVED);
-    const values = fields.map((f) => ({ ...f, value: f.secret ? login.password : login.name }));
+    let trouble = "";
+    if (said.typed) {
+      const { password = "", keep } = said.typed;
+      const name = said.typed.name || (as ?? "");
+      this.typed = { site, name };
+      if (password) this.logins.gives({ name, password });
+      if (keep && keeps)
+        await this.logins.save(site, name, password).catch(() => {
+          trouble = " It could not be saved for the next time.";
+        });
+    }
+    const login: Partial<Record<LoginPart, string>> | null = said.typed ?? (await this.logins.take(site, said.chosen ?? ""));
+    if (!login) throw new Error(REFUSED);
+    const values = fields.map((f) => ({ ...f, value: login[f.part] ?? "" }));
     await this.lending.allowed(this.task, page, url, signal, () => inPage((hand) => hand.fill(values, site)));
     this.at = page;
-    return [{ type: "text", text: "Filled in." }];
+    return [{ type: "text", text: `Filled in.${trouble}` }];
   }
 
   private async picture(id: string, signal: AbortSignal): Promise<Content[]> {

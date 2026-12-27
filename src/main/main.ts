@@ -45,7 +45,7 @@ import { Finder } from "./find-files.ts";
 import { cookiesOf } from "./firefox.ts";
 import { Kept } from "./guests/kept.ts";
 import { identity } from "./identity.ts";
-import { Logins } from "./logins.ts";
+import { Logins, typedLogin } from "./logins.ts";
 import { here } from "./makers/find.ts";
 import { Makers } from "./makers/makers.ts";
 import { MAKERS } from "./makers/records.ts";
@@ -486,6 +486,12 @@ ipcMain.on("actPage", (e, page, what) => {
 ipcMain.on("answerAsk", (e, id, allow, why, chosen) => {
   if (e.senderFrame !== window?.webContents.mainFrame) return;
   asks.settle(text(id), { allow: allow === true, ...(why && { reason: text(why) }), ...(chosen && { chosen: text(chosen) }) });
+});
+ipcMain.on("typeLogin", (e, id, typed) => {
+  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: true, typed: typedLogin(typed) });
+});
+ipcMain.on("signInAlone", (e, id) => {
+  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: false, alone: true });
 });
 ipcMain.on("lendOnce", (e, task, ask, page, url) => {
   if (e.senderFrame === window?.webContents.mainFrame) once.yes(text(task), text(ask), text(page), text(url));

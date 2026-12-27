@@ -124,14 +124,14 @@ test("a password is neither read nor typed, and no file is chosen", async () => 
   const { use } = await agentOf();
   const page = await use("browser_open", { url: at("/form") });
   assert.doesNotMatch(page, /hunter2|•/);
-  const secret = /textbox "密码" \[ref=(e\d+)\].*only the user/.exec(page)[1];
-  await assert.rejects(use("browser_type", { ref: secret, text: "x" }), /only the user|Only the user/);
+  const secret = /textbox "密码" \[ref=(e\d+)\].*\[password: browser_login/.exec(page)[1];
+  await assert.rejects(use("browser_type", { ref: secret, text: "x" }), /you may not type/);
   await assert.rejects(use("browser_click", { ref: refIn(page, 'file "头像"') }), /choose a file/);
   const keys = await use("browser_open", { url: at("/keys") });
   await use("browser_click", { ref: refIn(keys, 'textbox "格"') });
   assert.match(await use("browser_press", { key: "a" }), /value="a"[\s\S]*text "a"/);
   await use("browser_press", { key: "Tab" });
-  await assert.rejects(use("browser_press", { key: "b" }), /only the user|Only the user/);
+  await assert.rejects(use("browser_press", { key: "b" }), /you may not type|only the user/i);
   assert.match(await use("browser_press", { key: "Escape" }), /Escape/);
   await assert.rejects(use("browser_press", { key: "Control+v" }), /./);
 });
@@ -208,9 +208,9 @@ test("a frame of another site is read and used, and told as one of that site", a
   assert.match(typed, /textbox "卡号" .*value="4111"/);
   assert.match(typed, new RegExp(`^keyboard in a frame of ${pay}$`, "m"));
   assert.match(await use("browser_press", { key: "5" }), /value="41115"/);
-  await assert.rejects(use("browser_type", { ref: ref('textbox "安全码"'), text: "1" }), /only the user/);
+  await assert.rejects(use("browser_type", { ref: ref('textbox "安全码"'), text: "1" }), /you may not type|only the user/i);
   await use("browser_press", { key: "Tab" });
-  await assert.rejects(use("browser_press", { key: "7" }), /only the user/);
+  await assert.rejects(use("browser_press", { key: "7" }), /you may not type|only the user/i);
   // Out of sight in the frame, and the frame in the page.
   assert.match(await use("browser_click", { ref: ref('button "付款"') }), /付了41115/);
   const [inner, neighbour] = page
