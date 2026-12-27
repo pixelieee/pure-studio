@@ -190,9 +190,14 @@ test("the changes and a file are where they were left when the pane opens again"
   await app.click("header .aside");
   await app.is(top, line);
   assert.equal(await app.run(folded), "false");
-  // As long as the pane is closed a file comes that stands above.
-  await app.click("header .aside[aria-pressed=true]");
-  await app.gone(".review");
+  // As long as the pane is closed a file comes that stands above. It is closed while the changes are still being read.
+  await app.run(`(async () => {
+    const press = () => document.querySelector("header .aside").click();
+    press();
+    press();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    press();
+  })()`);
   put("Early.txt", "new\n");
   await app.click("header .aside");
   await app.see(".in-changes .file .base", "Early.txt");

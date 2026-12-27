@@ -163,6 +163,7 @@ export function runs(id: string, what: string): void {
 
 export function closePane(): void {
   const task = inView();
+  reading = ""; // what is under way may be out of date when it opens again
   if (task) setPane(task.id, (p) => ({ ...p, open: false }));
 }
 
