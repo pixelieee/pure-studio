@@ -24,12 +24,33 @@ nav {
   padding: 3px 8px 8px; /* room for the edge of the first row */
   gap: 14px;
 }
+@property --bar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
 .projects {
   position: relative;
   flex: 1;
   min-height: 0;
   margin: -1px -8px;
-  padding: 1px 8px;
+  padding: 1px 0 1px 8px;
+  /* The bar has its place beside the rows, whether there is one or not, and shows while the pointer is on the list. */
+  scrollbar-gutter: stable;
+  transition: --bar var(--open) var(--state);
+}
+.projects:hover {
+  --bar: var(--line);
+}
+.projects::-webkit-scrollbar {
+  width: 8px;
+}
+.projects::-webkit-scrollbar-thumb {
+  border-width: 2px;
+  background-color: var(--bar);
+}
+.projects::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink3);
 }
 /* The row one is in keeps its edge while it is inside of something that grows. */
 nav .grow {

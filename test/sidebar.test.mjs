@@ -144,6 +144,18 @@ test("the tasks stand under their projects, or all in one list by their time", a
   }
 });
 
+test("a list that is longer than the window has its bar beside the rows: none of them gets narrower", async () => {
+  const ends = "['nav .strong', 'nav .project', 'nav .line .row'].map(s => document.querySelector(s).getBoundingClientRect().right)";
+  const over = "(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight)(document.querySelector('.projects'))";
+  await app.is(over, false);
+  const [edge, ...rows] = await app.run(ends);
+  assert.deepEqual(rows, [edge, edge]);
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 240, deviceScaleFactor: 1, mobile: false });
+  await app.is(over, true);
+  assert.deepEqual(await app.run(ends), [edge, edge, edge]);
+  await app.call("Emulation.clearDeviceMetricsOverride");
+});
+
 test("a running task stands above the projects, and goes home when the pointer has left the list", async () => {
   const own = await openApp({ agent, settings: { projects: [project], lang: "zh", theme: "dark" } });
   const move = (x, y) => own.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
