@@ -1,19 +1,17 @@
-// The workers a message was shared among, in the conversation: one row each, which opens the worker's own conversation.
+// The workers a message was shared among, in the conversation: how far they are, with the way to the drawing of them all,
+// and one row each, which opens the worker's own conversation.
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { front, useStore } from "../state/state.ts";
-import { openWorker, tabInFront } from "../state/view.ts";
+import { openTab, openWorker, tabInFront } from "../state/view.ts";
 import type { Mate } from "../talk/thread.ts";
 import { duration } from "../words.ts";
 import { Far } from "./far.tsx";
 import { useNow } from "./now.ts";
 import { doing, Sign } from "./worker.tsx";
-
-/** More than these have a line above them that says how far they are, and that folds them; so do few beside the pane. */
-const FEW = 6;
 
 /** `mates` is what the conversation keeps of them; the swarm knows more while it is still the one at work. */
 export function Team({ mates }: { mates: Mate[] }): ReactNode {
@@ -24,23 +22,28 @@ export function Team({ mates }: { mates: Mate[] }): ReactNode {
   /** What the user chose; until then they are not listed twice, here and in the pane. */
   const [wish, setWish] = useState<boolean | null>(null);
   if (!task) return null;
-  const many = mates.length > FEW;
   const beside = tabInFront(state)?.kind === "crew";
-  const line = many || beside;
-  const open = !line || (wish ?? !beside);
+  const open = wish ?? !beside;
   const all = mates.map((m) => {
     const w = task.swarm.workers.find((x) => x.name === m.name && x.began === m.began);
     return { ...m, w, state: w?.state ?? m.state };
   });
+  // The pane draws the swarm at work now, or the last one: not those of before.
+  const drawn = all.some((m) => m.w);
   return (
     <section className="team" aria-label={t("Swarm")}>
-      {line && (
-        <button type="button" className="all" aria-expanded={open} onClick={() => setWish(!open)}>
+      <div className="all">
+        <button type="button" aria-expanded={open} onClick={() => setWish(!open)}>
           <Icon name="crew" size={16} />
           <Far workers={all} />
           <Icon name="next" size={14} />
         </button>
-      )}
+        {drawn && !beside && (
+          <button type="button" className="plain" onClick={() => openTab("crew")}>
+            {t("查看 Swarm")}
+          </button>
+        )}
+      </div>
       <Motion on={open} kind="grow">
         {all.map((m, i) => (
           <button

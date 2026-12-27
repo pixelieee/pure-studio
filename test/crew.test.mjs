@@ -13,7 +13,8 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
   // The same in the conversation, where a row opens the worker beside it.
   await app.is('[...document.querySelectorAll(".team b")].map(e => e.textContent).join()', "parser,docs,test-fixes,review");
   await app.see(".team .is-waiting", "等待你确认");
-  await app.click("header .changes");
+  await app.see(".team .all .far", "已完成 1/4");
+  await app.click(".team .all .plain", "查看 Swarm");
   await app.see(".node.is-failed", "模型服务繁忙");
   await app.see(".node.is-waiting", "等待你确认");
   await app.see(".node", "review");

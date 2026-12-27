@@ -431,7 +431,23 @@ button.more:hover {
   background: var(--up);
   box-shadow: 0 0 0 1px var(--soft);
 }
-.team button {
+/* How far they are, and the way to the drawing. */
+.team .all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 3px;
+}
+.team .all > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.team .plain {
+  width: auto;
+  height: 32px;
+  padding: 0 14px;
+}
+.team button:not(.plain) {
   width: 100%;
   height: 44px;
   padding: 0 12px;
@@ -440,7 +456,7 @@ button.more:hover {
   gap: 12px;
   border-radius: 10px;
 }
-.team button:not(:disabled):hover {
+.team button:not(:disabled, .plain):hover {
   background: var(--hov);
 }
 .team button:disabled {
@@ -476,11 +492,16 @@ button.more:hover {
 .team button > .icon {
   color: var(--ink3);
 }
-.team .all[aria-expanded="true"] > .icon:last-child {
+.team .all [aria-expanded="true"] > .icon:last-child {
   transform: rotate(90deg);
 }
+.team .all .icon:first-child {
+  transform: none;
+}
 .team .far {
+  flex: 0 1 auto;
   text-align: left;
+  overflow: hidden;
 }
 /* Through what happened once more. */
 .replay {

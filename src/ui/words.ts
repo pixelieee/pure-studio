@@ -163,6 +163,7 @@ const EN = {
   "停止这个 agent": "Stop this agent",
   发送消息: "Send it a message",
   回到对话: "Back to the conversation",
+  "查看 Swarm": "View swarm",
   已发送: "Sent",
   回到任务: "Back to the task",
   "它已经结束，收不到消息了": "It has ended and takes no more messages",
