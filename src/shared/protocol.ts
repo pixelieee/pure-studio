@@ -30,6 +30,8 @@ export interface Guest {
   modes: Mode[];
   /** Whether another model can be chosen. */
   models: boolean;
+  /** What it calls the one it uses. */
+  modelName?: string;
   /** Whether it takes pictures. */
   pictures: boolean;
   /** Whether it opens a conversation again after its process ended. */

@@ -10,6 +10,8 @@ const VERBS: Record<string, Word> = {
   ls: "读取",
   edit: "编辑",
   write: "写入",
+  delete: "删除",
+  move: "移动",
   shell: "运行",
   grep: "查找",
   glob: "查找",

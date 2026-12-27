@@ -223,6 +223,7 @@ export class GuestAgent implements Agent {
     const known = this.#conversation();
     const effort = effortOf(this.#choices);
     const model = about(this.#choices, "model");
+    const modelName = model?.values.find((v) => v.value === model.now)?.name;
     const state: AgentState = {
       provider: this.#who.name,
       model: model?.now ?? null,
@@ -233,6 +234,7 @@ export class GuestAgent implements Agent {
         name: this.#who.name,
         modes: modesOf(this.#choices, this.#who.modes),
         models: !!model?.values.length,
+        ...(modelName && { modelName }),
         pictures: can(fields(this.#has.promptCapabilities).image),
         reopens: can(this.#has.loadSession),
       },
@@ -295,11 +297,12 @@ export class GuestAgent implements Agent {
   /** The title that the agent gave. It may only tell when it is asked for its list. */
   async #name(): Promise<string> {
     const known = this.#conversation();
-    if (known?.named) return known.title;
+    if (known && (known.named || this.#hasTitle)) return known.title;
     if (!can(fields(this.#has.sessionCapabilities).list)) throw new Error("no name");
     const { sessions } = fields(await this.#link.ask("session/list", { cwd: this.#cwd }, QUICK));
     const mine = items(sessions).map(fields);
-    this.#titled(words(mine.find((s) => s.sessionId === this.#session)?.title));
+    // It may have told a later one by itself meanwhile.
+    if (!this.#hasTitle) this.#titled(words(mine.find((s) => s.sessionId === this.#session)?.title));
     const { title, titled } = { title: this.#conversation()?.title ?? "", titled: this.#hasTitle };
     if (!titled) throw new Error("no name");
     return title;

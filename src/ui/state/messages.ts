@@ -246,14 +246,14 @@ export const interrupt = (): void => {
 };
 
 /**
- * Yes or no. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. `site`: from
+ * Yes or no. `way`: not just this once, but as the agent of another maker calls it. `always` also allows what the ask's rule covers from now on; `reason` tells the agent why not. `site`: from
  * now on this task uses the pages of this site unasked. pure knows no sites, so that stays with the window.
  */
 export function approve(
   task: string,
   ask: Ask,
   allow: boolean,
-  { site, ...more }: { always?: true; reason?: string; site?: string } = {},
+  { site, ...more }: { always?: true; reason?: string; site?: string; way?: string } = {},
 ): void {
   window.studio.send(task, { type: "approve", id: ask.id, allow, ...more });
   change(task, (t) => ({ ...t, thread: answered(t.thread, ask.id), ...(site && { sites: [...(t.sites ?? []), site] }) }));

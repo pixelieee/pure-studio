@@ -27,6 +27,8 @@ const ICONS: Record<string, IconName> = {
   glob: "find",
   edit: "pen",
   write: "pen",
+  delete: "pen",
+  move: "pen",
   shell: "term",
   agent: "crew",
   skill: "book",

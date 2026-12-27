@@ -6,7 +6,7 @@ import { useWords } from "../context.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
-import { AllowCard } from "./allow-card.tsx";
+import { AllowCard, type Further } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
 import { from, REASONS } from "./card.ts";
 import { Look } from "./look.tsx";
@@ -84,7 +84,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
         ? `允许 ${server} 使用 ${tool} 吗？`
         : `Let ${server} use ${tool}?`
       : t(ask.tool === "shell" ? "允许运行这条命令吗？" : ask.permission === "write" ? "允许修改这个文件吗？" : "允许使用这个工具吗？");
-  const say = (allow: boolean, more?: { always?: true; reason?: string; site?: string }) => {
+  const say = (allow: boolean, more?: { always?: true; reason?: string; site?: string; way?: string }) => {
     // The card has said whose tab it is: the app does not ask about that again.
     if (allow && own && ask.deed) window.studio.lendOnce(task.id, ask.id, ask.deed.tab, own.url);
     approve(task.id, ask, allow, more);
@@ -96,6 +96,13 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       : ask.always === ask.what && CHAINED.test(ask.what)
         ? { name: t("本任务内始终允许这条命令") }
         : { name: t("本任务内始终允许"), note: site || exactLine(each(ask.always)) };
+  const { ways } = ask;
+  // The ways of another maker's agent are in its words, on one line: they do not decide how they look.
+  const more: Further[] = ways
+    ? ways.more.map(({ id, name }) => ({ name: exactLine(name), pick: () => say(true, { way: id }) }))
+    : (ask.deed ? site : ask.always)
+      ? [{ ...always, pick: () => say(true, site ? { site } : { always: true }) }]
+      : [];
   return (
     <AllowCard
       icon={deed ? "web" : ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"}
@@ -108,7 +115,10 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       }
       rest={deed?.rest ?? ask.rest}
       why={reason ? t(reason) : ask.reason}
-      more={!!(ask.deed ? site : ask.always) && { ...always, pick: () => say(true, site ? { site } : { always: true }) }}
+      once={ways?.once ?? true}
+      more={more}
+      // The agent of another maker takes none.
+      reasons={!ways}
       decide={(allow, reason) => say(allow, reason ? { reason } : {})}
     >
       {spot?.picture ? (

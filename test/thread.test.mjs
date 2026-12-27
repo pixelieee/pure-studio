@@ -426,3 +426,32 @@ test("the workers a message was shared among stay with it: how long each took an
   assert.equal(first.items.length, 1); // the calls that start them stay in one line
   assert.equal(second.user.team, undefined);
 });
+
+test("a step of another maker's agent can turn out to be another one, and keeps its place", () => {
+  const t = run(user("hi"), call("1", "tool", { title: "a.ts" }), call("2", "read", { path: "b.ts" }), {
+    type: "tool_change",
+    id: "1",
+    name: "edit",
+    input: { path: "a.ts", edits: [{ old_text: "one\n", new_text: "two\n" }] },
+  });
+  const [first, second] = t.items.at(-1).steps;
+  assert.deepEqual([first.id, first.tool, first.what, first.state], ["1", "edit", "a.ts", "running"]);
+  assert.equal(first.change.length, 2);
+  assert.equal(second.tool, "read");
+  const less = apply(t, [ev({ type: "tool_change", id: "1", name: "delete", input: { path: "a.ts" } })]);
+  assert.equal(less.items.at(-1).steps[0].change, undefined);
+  // Deleting and moving files changes the project as an edit does.
+  assert.equal(apply(less, [ev({ type: "tool_result", id: "1", name: "delete", output: "", isError: false })]).edited, true);
+});
+
+test("a question of another maker's agent keeps the ways that it offers", () => {
+  const ways = { once: false, more: [{ id: "x", name: "Always" }] };
+  const t = run(user("hi"), { type: "approval_request", id: "1", name: "shell", input: { command: "ls" }, permission: "exec", ways });
+  assert.deepEqual(t.asks[0].ways, ways);
+});
+
+test("a command is known by its words, whatever else it is given", () => {
+  const input = { command: "rm -r b", path: "a" };
+  const t = run(user("hi"), { type: "approval_request", id: "1", name: "shell", input, permission: "exec" });
+  assert.deepEqual([t.asks[0].what, t.asks[0].rest], ["rm -r b", [["path", "a"]]]);
+});

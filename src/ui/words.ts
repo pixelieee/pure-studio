@@ -378,6 +378,8 @@ const EN = {
   深色: "Dark",
   读取: "Read",
   编辑: "Edit",
+  移动: "Move",
+  删除: "Delete",
   写入: "Write",
   运行: "Run",
   查找: "Search",

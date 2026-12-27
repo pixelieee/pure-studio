@@ -4,7 +4,7 @@ import type { Changes, FileChange } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
-import type { AgentEvent, AgentLine, Question } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protocol.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, takenIn, wordsOf } from "./asides.ts";
 import * as onComputer from "./on-computer.ts";
@@ -103,6 +103,8 @@ export type Ask =
       rest: [name: string, value: string][];
       /** What it would do in a web page of the task. */
       deed?: Deed;
+      /** How the agent of another maker may be allowed it. */
+      ways?: Ways;
     }
   | { kind: "question"; id: string; agent: string; questions: Question[] }
   /** Asked by the app itself, and answered to it. */
@@ -153,6 +155,8 @@ const OUTPUT = 8000;
 /** The most of one thought that is kept. */
 const THOUGHT = 40_000;
 const LEAD = "agent";
+/** Tools that change files. */
+const WRITES = ["write", "edit", "delete", "move"];
 
 const textOf = (c: string | { type: string; text?: string }[]): string =>
   typeof c === "string" ? c : c.map((b) => (b.type === "text" ? (b.text ?? "") : "")).join("");
@@ -162,6 +166,8 @@ export function whatOf(input: Record<string, unknown>, tool = ""): string {
   if (tool === "remember" && typeof input.text === "string") return input.text;
   // A search is known by what it looks for, not by where.
   if (["grep", "glob"].includes(tool) && typeof input.pattern === "string" && input.pattern) return input.pattern;
+  // And a command by its words, whatever else it is given.
+  if (tool === "shell" && typeof input.command === "string" && input.command) return input.command;
   for (const k of ["path", "file_path", "command", "pattern", "query", "url", "name", "to", "task", "prompt"])
     if (typeof input[k] === "string" && input[k]) return input[k];
   return "";
@@ -249,6 +255,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
           change: changeOf(e.name, e.input),
           rest: restOf(e.name, e.input),
           ...(deed && { deed }),
+          ...(e.ways && { ways: e.ways }),
         },
       ],
     };
@@ -308,6 +315,15 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       };
       return end?.kind === "steps" ? swapLast(t, { ...end, steps: [...end.steps, s] }) : add(t, { kind: "steps", steps: [s] });
     }
+    case "tool_change": {
+      const rows = changeOf(e.name, e.input);
+      return step(t, e.id, ({ change: _, ...s }) => ({
+        ...s,
+        tool: e.name,
+        what: whatOf(e.input, e.name),
+        ...(rows.length && { change: rows }),
+      }));
+    }
     case "tool_output":
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
@@ -328,7 +344,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       }));
       // A command that failed may still have changed something, but one that was refused has not run.
       const refused = t.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.id === e.id && s.refused));
-      const edited = t.edited || (!refused && (e.name === "shell" || (!e.isError && (e.name === "write" || e.name === "edit"))));
+      const edited = t.edited || (!refused && (e.name === "shell" || (!e.isError && WRITES.includes(e.name))));
       const programs = uses ? onComputer.shown(t.programs, all) : t.programs;
       return { ...done, edited, programs, asks: done.asks.filter((a) => a.id !== e.id) };
     }

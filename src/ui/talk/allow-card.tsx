@@ -9,6 +9,13 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { message } from "./card.ts";
 import { useCardKeys } from "./card-keys.ts";
 
+/** Something else that yes can mean. */
+export interface Further {
+  name: string;
+  note?: string;
+  pick: () => void;
+}
+
 export function AllowCard({
   icon,
   picture,
@@ -19,7 +26,8 @@ export function AllowCard({
   why,
   choice,
   yes = "允许一次",
-  more,
+  once = true,
+  more = [],
   reasons = true,
   decide,
 }: {
@@ -37,8 +45,9 @@ export function AllowCard({
   /** Where the user says which of several things the yes is for. */
   choice?: ReactNode;
   yes?: "允许一次" | "允许";
-  /** What else yes can mean. */
-  more?: { name: string; note?: string; pick: () => void } | false;
+  /** Whether there is a plain yes. Without it there is only what `more` offers: no button and no key for any of that. */
+  once?: boolean;
+  more?: readonly Further[];
   /** Whether a no can be told with a reason; else it is one click. */
   reasons?: boolean;
   decide: (allow: boolean, reason?: string) => void;
@@ -50,7 +59,7 @@ export function AllowCard({
     if (card.current?.contains(document.activeElement)) message()?.focus();
     then();
   };
-  const keys = useCardKeys(card, () => leaving(() => decide(true)));
+  const keys = useCardKeys(card, () => once && leaving(() => decide(true)));
   return (
     <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
       <div className="asking">
@@ -111,22 +120,27 @@ export function AllowCard({
             {t("拒绝")}
           </button>
           <span className="split">
-            <button type="button" className="main once" title={keysOf("允许一次")} onClick={() => leaving(() => decide(true))}>
-              {t(yes)}
-            </button>
-            {more && (
-              <Menu label={t("更多允许方式")} className="main more">
-                {(close) => (
-                  <Entry
-                    name={more.name}
-                    {...(more.note && { note: more.note })}
-                    on={false}
-                    pick={() => {
-                      close();
-                      leaving(more.pick);
-                    }}
-                  />
-                )}
+            {once && (
+              <button type="button" className="main once" title={keysOf("允许一次")} onClick={() => leaving(() => decide(true))}>
+                {t(yes)}
+              </button>
+            )}
+            {more.length > 0 && (
+              <Menu label={t("更多允许方式")} {...(once ? { className: "main more" } : { text: t("更多允许方式"), className: "plain" })}>
+                {(close) =>
+                  more.map(({ name, note, pick }, i) => (
+                    <Entry
+                      key={i}
+                      name={name}
+                      {...(note && { note })}
+                      on={false}
+                      pick={() => {
+                        close();
+                        leaving(pick);
+                      }}
+                    />
+                  ))
+                }
               </Menu>
             )}
           </span>

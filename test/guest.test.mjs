@@ -81,7 +81,15 @@ test("it says what can be chosen, and what of that the window has words for", as
       effort: "high",
       // It would begin with doing everything unasked: every conversation begins with asking.
       mode: "ask",
-      guest: { id: "fake", name: "Fake", modes: ["ask", "plan", "auto"], models: true, pictures: true, reopens: true },
+      guest: {
+        id: "fake",
+        name: "Fake",
+        modes: ["ask", "plan", "auto"],
+        models: true,
+        modelName: "Model 1",
+        pictures: true,
+        reopens: true,
+      },
       session: null,
       title: "",
       contextWindow: null,
@@ -213,7 +221,8 @@ test("a change that is asked about is shown as the change", async () => {
   const g = guest();
   prompt(g, "change");
   const ask = await g.event("approval_request");
-  assert.deepEqual([ask.name, ask.permission], ["edit", "write"]);
+  // Its title is only the name of the file.
+  assert.deepEqual([ask.name, ask.permission, ask.reason], ["edit", "write", ""]);
   assert.deepEqual(ask.input, { path: "src/a.ts", edits: [{ old_text: "one\n", new_text: "two\n" }] });
   g.agent.send({ type: "approve", id: "w1", allow: true });
   await g.event("done");
@@ -324,4 +333,11 @@ test("what it wants from this app it has to do itself", async () => {
 
 test("one that speaks another version of the protocol is not talked to", async () => {
   await assert.rejects(guest("newer").agent.ask({ type: "state" }), /another version of the protocol/);
+});
+
+test("a name that it told by itself is not taken back by its list", async () => {
+  const g = guest();
+  prompt(g, "called");
+  await g.event("done");
+  assert.deepEqual(await g.agent.ask({ type: "name" }), { type: "name", title: "A name of its own" });
 });

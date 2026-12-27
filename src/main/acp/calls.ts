@@ -139,7 +139,8 @@ export function asked(call: Call): Question {
   const writes = ["edit", "delete", "move"].includes(call.kind) || call.diffs.length > 0;
   const permission = command || call.kind === "execute" ? "exec" : writes ? "write" : "other";
   const told = (input: Json): string => {
-    const seen = Object.values(input);
+    // A title that is only the name of the file that is shown says nothing more.
+    const seen = Object.values(input).flatMap((v) => (typeof v === "string" ? [v, v.split(/[\\/]/).at(-1)] : []));
     return call.title && !seen.includes(call.title) && !seen.includes(bare(call.title)) ? call.title : "";
   };
   if (!command && call.diffs.length === 1) {
