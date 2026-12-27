@@ -4,7 +4,7 @@ import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { Count } from "./review.tsx";
+import { Count } from "./count.tsx";
 
 /** Fewer than these are seen at a glance. */
 const MANY = 5;

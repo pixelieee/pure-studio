@@ -25,7 +25,7 @@ import { ContextMenu, openMenu } from "./parts/context-menu.tsx";
 import { Edge } from "./parts/edge.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
-import { Count, total } from "./review/review.tsx";
+import { Count, total } from "./review/count.tsx";
 import { SettingsNav } from "./settings/nav.tsx";
 import { Settings } from "./settings/settings.tsx";
 import { Welcome } from "./settings/welcome.tsx";

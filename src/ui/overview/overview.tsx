@@ -11,7 +11,7 @@ import type { Tab } from "../pane/tabs.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
 import { baseName } from "../parts/path.ts";
-import { Count, total } from "../review/review.tsx";
+import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
 import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";

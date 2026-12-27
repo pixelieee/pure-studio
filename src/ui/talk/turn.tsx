@@ -5,7 +5,7 @@ import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
 import { FileName } from "../pane/file-name.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { Count, total } from "../review/review.tsx";
+import { Count, total } from "../review/count.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { Failure, GoOn } from "./failure.tsx";
