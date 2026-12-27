@@ -174,6 +174,7 @@ const EN = {
   图片: "Pictures",
   图片或文件: "Pictures or files",
   文件夹: "Folder",
+  用途: "Purpose",
   路径: "Path",
   提及文件: "Mention a file",
   未选文件夹: "No folder yet",

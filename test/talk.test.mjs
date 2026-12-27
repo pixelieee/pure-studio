@@ -405,6 +405,8 @@ test("what shows nothing in a command is written out before it is allowed", asyn
   await start("unseen");
   await app.see(".ask .what");
   await app.is("document.querySelector('.ask .what').textContent", "npm test\\u{3164}\\u{202e}; rm x\nls");
+  // What it is for is the model's word, so it stands beside the command, not in its place.
+  await app.is("[...document.querySelectorAll('.ask .rest > *')].map((e) => e.textContent)", ["用途跑测试\\u{202e}"]);
   await app.click(".ask .once");
   await app.gone(".ask");
 });

@@ -43,8 +43,9 @@ function titleOf({ tool, permission }: Extract<Ask, { kind: "approve" }>): Word 
   return tool === "web_fetch" ? "允许打开这个网页吗？" : "允许使用这个工具吗？";
 }
 
-/** The name of a value that a call was given, where all agents mean the same by it. */
-const nameOf = (name: string): Word | null => (FOLDER.test(name) ? "文件夹" : FILE.test(name) ? "路径" : null);
+/** The name of a value that a call was given, where all agents mean the same by it. What a command is for is the model's word. */
+const nameOf = (name: string, tool: string): Word | null =>
+  FOLDER.test(name) ? "文件夹" : FILE.test(name) ? "路径" : tool === "shell" && name === "description" ? "用途" : null;
 
 /** What is asked about a page: the element by its name, on one line, as the page wrote it. */
 function useDeed(
@@ -140,7 +141,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       rest={
         deed?.rest ??
         ask.rest.map(([name, value]) => {
-          const known = server ? null : nameOf(name);
+          const known = server ? null : nameOf(name, ask.tool);
           return [known ? t(known) : name, value];
         })
       }

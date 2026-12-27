@@ -344,7 +344,8 @@ function prompt(content, images = []) {
     return asks("mcp__github__create_issue", input, "mcp", "mcp__github__create_issue");
   }
   // After the test there is a space that shows nothing, and a sign that turns the direction of the text.
-  if (content.includes("unseen")) return asks("shell", { command: "npm test\u3164\u202e; rm x\nls" }, "exec", "");
+  if (content.includes("unseen"))
+    return asks("shell", { command: "npm test\u3164\u202e; rm x\nls", description: "跑测试\u202e" }, "exec", "");
   if (content.includes("chain")) {
     const command = `git diff && echo "--- README ---" && cat README.md && ${"echo a long one && ".repeat(8)}node --version`;
     return asks("shell", { command }, "exec", content.includes("parts") ? `git diff, ${"echo, cat, node --version, ".repeat(8)}` : command);
