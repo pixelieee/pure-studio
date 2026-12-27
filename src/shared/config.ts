@@ -88,8 +88,15 @@ export interface Memory {
   added?: { level: Level; line: string };
   /** The line that was just taken out, and which of the file's it was. */
   removed?: { level: Level; line: string; at: number };
-  /** The last change that the agent made by itself, until it is taken back. Both: one line in the place of another. */
-  saved?: { n: number; added?: { level: Level; line: string }; removed?: { level: Level; line: string } };
+  /** What the agent changed by itself, the oldest first, without what was taken back. */
+  saved?: MadeChange[];
+}
+
+/** One change of the agent. Both `added` and `removed`: one line in the place of another. */
+export interface MadeChange {
+  n: number;
+  added?: { level: Level; line: string };
+  removed?: { level: Level; line: string };
 }
 
 export interface Hook {

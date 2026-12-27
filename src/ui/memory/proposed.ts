@@ -1,5 +1,5 @@
 // What a conversation would remember, and what the agent remembered by itself. Pure.
-import type { Memory, Suggestion } from "../../shared/config.ts";
+import type { MadeChange, Suggestion } from "../../shared/config.ts";
 import type { Item } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
 import { saidIn } from "./lines.ts";
@@ -20,11 +20,19 @@ export function waitingOf(texts: readonly string[], all: readonly Suggestion[]):
   return all.filter((s) => mine.has(oneLine(s.text)));
 }
 
-/** What the agent changed by itself, when the last turn did it: the words, and what became of them. */
-export function changedBy(texts: readonly string[], saved: Memory["saved"]): { n: number; text: string; how: Word } | undefined {
-  const line = saved?.added ?? saved?.removed;
-  if (!saved || !line) return undefined;
-  const { text } = saidIn(line.line);
-  if (!texts.some((t) => oneLine(t).endsWith(oneLine(text)))) return undefined;
-  return { n: saved.n, text, how: !saved.added ? "已忘掉" : saved.removed ? "已改记" : "已记住" };
+/** One change that the agent made by itself: the words, and what became of them. */
+export interface Kept {
+  n: number;
+  text: string;
+  how: Word;
+}
+
+const wordsOf = ({ added, removed }: MadeChange): string => saidIn((added ?? removed)?.line ?? "").text;
+
+/** What the agent changed by itself in the last turn. A text that an earlier turn had too goes for its latest change. */
+export function changedBy(texts: readonly string[], saved: readonly MadeChange[] = []): Kept[] {
+  const mine = new Set(texts.map((t) => saved.findLast((c) => wordsOf(c) && oneLine(t).endsWith(oneLine(wordsOf(c))))));
+  return saved
+    .filter((c) => mine.has(c))
+    .map((c) => ({ n: c.n, text: wordsOf(c), how: !c.added ? "已忘掉" : c.removed ? "已改记" : "已记住" }));
 }

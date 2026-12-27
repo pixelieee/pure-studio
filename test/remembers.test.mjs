@@ -45,12 +45,16 @@ test("only what the last turn suggested is asked about, while it waits", () => {
 
 test("what the agent changed by itself is told only by the turn that did it", () => {
   const line = (text) => ({ level: "project", line: `- 2026-12-28: ${text}` });
-  const how = (texts, saved) => changedBy(texts, saved)?.how;
-  assert.deepEqual(changedBy(["port  5000"], { n: 3, added: line("port 5000") }), { n: 3, text: "port 5000", how: "已记住" });
-  assert.equal(how(["port 5000"], { n: 1, added: line("port 5000"), removed: line("port 4000") }), "已改记");
-  assert.equal(how(["port 4000"], { n: 1, removed: line("port 4000") }), "已忘掉");
-  assert.equal(how(["port 4000"], { n: 1, added: line("port 5000") }), undefined);
-  assert.equal(how(["port 4000"], undefined), undefined);
+  const how = (texts, ...saved) => changedBy(texts, saved).map((c) => `${c.n} ${c.how} ${c.text}`);
+  const port = (n, fresh, old) => ({ n, ...(fresh ? { added: line(fresh) } : {}), ...(old ? { removed: line(old) } : {}) });
+  assert.deepEqual(how(["port  5000"], port(3, "port 5000")), ["3 已记住 port 5000"]);
+  assert.deepEqual(how(["port 5000"], port(1, "port 5000", "port 4000")), ["1 已改记 port 5000"]);
+  assert.deepEqual(how(["port 4000"], port(1, "", "port 4000")), ["1 已忘掉 port 4000"]);
+  assert.deepEqual(how(["port 4000"], port(1, "port 5000")), []);
+  assert.deepEqual(how(["port 4000"]), []);
+  assert.deepEqual(changedBy(["port 4000"], undefined), [], "a pure that tells nothing of it");
+  assert.deepEqual(how(["a", "c"], port(1, "a"), port(2, "b"), port(3, "c")), ["1 已记住 a", "3 已记住 c"], "two in one turn");
+  assert.deepEqual(how(["a"], port(1, "a"), port(4, "", "a")), ["4 已忘掉 a"], "the latest change of that line");
 });
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -206,6 +210,24 @@ test("in a conversation: what the agent remembered by itself stands under the an
   await app.see(".proposed .suggested", "已忘掉port 5000");
   await say("which one");
   await app.gone(".proposed");
+  // Several in one turn: each has its own way back.
+  await say("自己记 one｜two｜three");
+  await app.until(
+    "all three to be told",
+    async () => (await app.run("document.querySelectorAll('.proposed .suggested button').length")) === 3,
+  );
+  await app.click(".suggested:nth-child(2) button", "撤销");
+  await app.until(
+    "the second to be taken back in its place",
+    async () =>
+      (await app.run("document.querySelector('.proposed').innerText")).replace(/\s+/g, "") === "已记住one撤销已撤销two已记住three撤销",
+  );
+  assert.match(kept().project, /: one\n.*: three\n$/);
+  await say("自己记 two");
+  await app.until(
+    "only the new one to be told",
+    async () => (await app.run("document.querySelector('.proposed')?.innerText"))?.replace(/\s+/g, "") === "已记住two撤销",
+  );
 });
 
 test("a pure from before it: no page, no row and no error", async () => {

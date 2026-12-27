@@ -185,13 +185,15 @@ function prompt(content, images = []) {
       return done();
     }
   }
-  // "自己记 a" remembers it at once, "自己记 a；b" in the place of b, and "自己记 ；b" forgets b.
+  // "自己记 a" remembers it at once, "自己记 a；b" in the place of b, and "自己记 ；b" forgets b. "｜" stands between several.
   if (remembers && content.startsWith("自己记")) {
-    const [fresh, replaces] = content.slice(3).trim().split("；");
-    const input = { ...(fresh ? { text: fresh } : {}), ...(replaces ? { replaces } : {}) };
-    say({ type: "tool_call", id: "k", name: "remember", input });
-    keep(input);
-    say({ type: "tool_result", id: "k", name: "remember", output: "Saved.", isError: false });
+    for (const [i, one] of content.slice(3).trim().split("｜").entries()) {
+      const [fresh, replaces] = one.split("；");
+      const input = { ...(fresh ? { text: fresh } : {}), ...(replaces ? { replaces } : {}) };
+      say({ type: "tool_call", id: `k${i}`, name: "remember", input });
+      keep(input);
+      say({ type: "tool_result", id: `k${i}`, name: "remember", output: "Saved.", isError: false });
+    }
     text("好。");
     return done();
   }
