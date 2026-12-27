@@ -132,7 +132,6 @@ test("a chosen service that can't be used is no first run: the window stays, say
     await own.see("nav .group", "项目");
     await own.click(".begin .failure .words", "详情");
     await own.see(".begin .original", why);
-    await own.is("new Set([...document.querySelectorAll('.unready :is(p, button)')].map((e) => getComputedStyle(e).color)).size", 1);
     await own.see(".bar .pick", "选择模型");
     // What is sent all the same comes back as never taken in.
     await own.type("look around");

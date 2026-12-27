@@ -24,8 +24,6 @@ const SPLASH = 0.03;
 const TOP = 120;
 /** How high the water stands in the middle when the walls are suddenly twice as far apart. */
 const SPILL = 60;
-/** The far edge of the surface follows the near one this much later. */
-const LAG = 0.075;
 /** Below this many px nobody sees a wave. */
 const STILL = 0.25;
 
@@ -36,7 +34,7 @@ export class Slosh {
   readonly #high = new Float64Array(WAVES);
   readonly #rise = new Float64Array(WAVES);
   readonly #pace = new Float64Array(WAVES);
-  readonly #seen = new Float32Array(2 * PLACES);
+  readonly #seen = new Float32Array(PLACES);
   readonly #random: () => number;
   /** What the water has yet to feel of the tank's motion, to the right and downwards. */
   #owed: [number, number] = [0, 0];
@@ -100,27 +98,10 @@ export class Slosh {
   }
 
   /**
-   * How far the surface stands above its level, in px, at PLACES places from the left wall to the right one: at the
-   * near edge and at the far edge, in turns. The next call writes over it.
+   * How far the surface stands above its level, in px, at PLACES places from the left wall to the right one. The next call
+   * writes over it.
    */
   surface(): Float32Array {
-    const near = this.#edge(0);
-    const far = this.#edge(LAG);
-    const highest = Math.max(...near.map(Math.abs), ...far.map(Math.abs));
-    const less = TOP / Math.hypot(TOP, highest);
-    for (let i = 0; i < PLACES; i++) {
-      this.#seen[2 * i] = near[i]! * less;
-      this.#seen[2 * i + 1] = far[i]! * less;
-    }
-    return this.#seen;
-  }
-
-  /** The surface as it was `ago` seconds before. */
-  #edge(ago: number): number[] {
-    const was = waves.map((n) => {
-      const pace = this.#pace[n - 1]!;
-      return this.#high[n - 1]! * Math.cos(pace * ago) - (this.#rise[n - 1]! / pace) * Math.sin(pace * ago);
-    });
     // The water also moves sideways, towards the crests: that makes them sharp and the troughs wide. More than 0.8
     // would fold the surface over.
     const side = Math.min(1, 0.8 / Math.max(0.01, this.#steepness()));
@@ -129,8 +110,8 @@ export class Slosh {
       let [x, y] = [i / (PLACES - 1), 0];
       for (const n of waves) {
         const angle = (n * Math.PI * i) / (PLACES - 1);
-        x -= (side * was[n - 1]! * Math.sin(angle)) / this.#width;
-        y += was[n - 1]! * Math.cos(angle);
+        x -= (side * this.#high[n - 1]! * Math.sin(angle)) / this.#width;
+        y += this.#high[n - 1]! * Math.cos(angle);
       }
       at.push([x, y]);
     }
@@ -144,7 +125,10 @@ export class Slosh {
     }
     // What came together at the crests is taken off everywhere: no water is ever lost.
     const mean = heights.reduce((a, b) => a + b, 0) / PLACES;
-    return heights.map((y) => y - mean);
+    const highest = Math.max(...heights.map((y) => Math.abs(y - mean)));
+    const less = TOP / Math.hypot(TOP, highest);
+    for (let i = 0; i < PLACES; i++) this.#seen[i] = (heights[i]! - mean) * less;
+    return this.#seen;
   }
 
   /** Nothing is left to see. */

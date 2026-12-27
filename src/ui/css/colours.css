@@ -53,13 +53,11 @@
   /* Over the page, while a dialog asks. */
   --veil: rgba(30, 32, 36, 0.28);
   --under: drop-shadow(0 7px 8px rgba(20, 22, 26, 0.18)) drop-shadow(0 1px 2px rgba(20, 22, 26, 0.1));
-  /* The word of the logo: above the surface, on it, just below it, and at the bottom. By day the water is in the word. */
+  /* The word of the logo: above the surface, on it, just below it, and at the bottom. */
   --above: #0c101b;
-  --glint: #ffffff;
+  --glint: var(--bg);
   --below: #4f97e6;
   --deep: #a6cffa;
-  --air: var(--bg);
-  --glass: rgba(255, 255, 255, 0.45);
   /* Code: words of the language, strings, numbers and values, names, notes. Readable on added and removed lines too. */
   --code-word: #7a3f9d;
   --code-string: #0b6670;
@@ -131,10 +129,6 @@
     --veil: rgba(5, 6, 7, 0.6);
     --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --above: #f7f8fa;
-    --glint: #0f1a27;
-    --below: #0f1a27;
-    --deep: #0f1a27;
-    --glass: rgba(255, 255, 255, 0.1);
     --code-word: #cfa6ea;
     --code-string: #86cdd6;
     --code-number: #e6bd7f;

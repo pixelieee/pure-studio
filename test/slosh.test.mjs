@@ -10,7 +10,7 @@ const chance = () => {
     return seed / 2147483647;
   };
 };
-const surface = (w) => [...w.surface()].filter((_, i) => i % 2 === 0);
+const surface = (w) => [...w.surface()];
 const [left, right] = [0, PLACES - 1];
 const run = (w, seconds) => {
   for (let t = 0; t < seconds; t += 1 / 60) w.step(1 / 60);

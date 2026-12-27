@@ -3,7 +3,7 @@
   color: var(--ink2);
   font-size: 15px;
 }
-/* The word stands at the surface of the water. By day the page is white and the word itself holds the water. */
+/* The page is empty, and the word holds the water. */
 .begin {
   /* The surface goes up in a low window, so that the box never covers the word. */
   --surface: min(50%, 100% - 310px);
@@ -11,40 +11,10 @@
   justify-content: flex-end;
   gap: 0;
   padding: 28px;
-  background: var(--air);
   overflow: hidden;
 }
 .begin > * {
   z-index: 1;
-}
-/* At night the page is the inside of the logo: half air, half water, the message box in the water. Both pictures come
-   from the logo (scripts/water.mjs), at the size at which the word is drawn. */
-@media (prefers-color-scheme: dark) {
-  .begin::before,
-  .begin::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-  }
-  .begin::before {
-    top: calc(var(--surface) + 12px);
-    bottom: 0;
-    background: url(water.svg) 0 0 / 100% 100%;
-  }
-  /* The glass line: its ends, where the water climbs the wall, keep their shape. */
-  .begin::after {
-    top: calc(var(--surface) - 12.25px);
-    height: 26px;
-    border: 0 solid transparent;
-    border-width: 0 45px;
-    border-image: url(surface.svg) 0 90 fill / 0 45px stretch;
-  }
-}
-/* Under the water that moves nobody sees it, and to draw it anew for each width would cost the frames of a drag. */
-.begin:has(> .sea:not([hidden]))::before,
-.begin:has(> .sea:not([hidden]))::after {
-  display: none;
 }
 .word {
   position: absolute;
@@ -53,12 +23,9 @@
   width: 340px;
   transform: translate(-50%, -50%);
 }
-/* It can be larger than the page (start/sea.ts). */
+/* Just over the word (start/sea.ts). */
 .sea {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  background: var(--air);
 }
 /* The project and the message in one frame: what is asked, and where. */
 .frame {
@@ -66,7 +33,6 @@
   max-width: 750px;
   padding: 5px;
   border-radius: 25px;
-  background: var(--glass);
   box-shadow: 0 0 0 1px var(--soft);
 }
 .where {
@@ -114,14 +80,11 @@
   margin-bottom: 10px;
   white-space: nowrap;
 }
-/* In place of the ideas. Its words lie on the water in the dark, so none of them is faint. */
+/* In place of the ideas. */
 .unready {
   flex: none;
   max-width: 100%;
   margin-bottom: 14px;
-}
-.fresh.begin > .unready :is(p, button) {
-  color: var(--ink);
 }
 .ideas button {
   height: 34px;
