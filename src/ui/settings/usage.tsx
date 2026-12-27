@@ -1,7 +1,7 @@
 // What was used: how much in the last days, on which of them, with which models, and by which tasks.
 
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
-import type { TaskUsage, UsageReport } from "../../shared/usage.ts";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import type { TaskUsage } from "../../shared/usage.ts";
 import { cached, short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { exactLine } from "../parts/exact.ts";
@@ -9,13 +9,13 @@ import { nameAmong } from "../parts/path.ts";
 import { Seg } from "../parts/seg.tsx";
 import { Soon } from "../parts/soon.tsx";
 import { Sure } from "../parts/sure.tsx";
-import { usageOf } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
 import { openElsewhere, openSaved, stillThere } from "../state/tasks.ts";
 import { showMore } from "../words.ts";
 import { SERVICES } from "./presets.ts";
 import { Group } from "./rows.tsx";
 import { byDay, byModel, ceiling, type Day, NOTHING, plus, total } from "./sums.ts";
+import { useReport } from "./use-report.ts";
 
 const RANGES = [7, 30, 90];
 /** Tasks listed before the others are asked for. */
@@ -63,28 +63,17 @@ function Columns({ days, near, over }: { days: readonly Day[]; near: string; ove
 export function UsagePage({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
   const [range, setRange] = useState(30);
-  const [report, setReport] = useState<UsageReport | null>(null);
-  const [trouble, setTrouble] = useState("");
+  const { report, trouble } = useReport(range, state.tasks.filter((x) => x.thread.running).length);
   const [near, setNear] = useState("");
   const [all, setAll] = useState(false);
   const [asks, setAsks] = useState<TaskUsage | null>(null);
   const [gone, setGone] = useState<readonly string[]>([]);
-  useEffect(() => {
-    let current = true;
-    usageOf(range).then(
-      (r) => current && setReport(r),
-      (e) => current && setTrouble(reason(e).startsWith("unknown type") ? t("这个版本的 pure 还不统计用量") : reason(e)),
-    );
-    return () => {
-      current = false;
-    };
-  }, [range, t]);
   const days = useMemo(() => byDay(report?.days ?? [], range, new Date()), [report, range]);
   const models = useMemo(() => byModel(report?.days ?? []), [report]);
   if (trouble)
     return (
       <p className="trouble" role="alert">
-        {trouble}
+        {trouble.startsWith("unknown type") ? t("这个版本的 pure 还不统计用量") : trouble}
       </p>
     );
   if (!report) return <Soon />;

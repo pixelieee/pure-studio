@@ -432,6 +432,8 @@ function usageOf(count) {
     if (back % 3 === 0)
       days.push({ day, provider: "mine", model: "own-1", input: 21000, output: 2000, cacheRead: 0, cacheWrite: 0, turns: 1 });
   }
+  // What a test says was used today since.
+  if (fs.existsSync("used.txt")) days.at(-1).input += Number(fs.readFileSync("used.txt", "utf8"));
   days.push({ model: "fake-1", input: 500000, output: 12000, cacheRead: 0, cacheWrite: 0, turns: 9 });
   const tasks = Array.from({ length: 8 }, (_, i) => ({
     id: `u${i}`,
