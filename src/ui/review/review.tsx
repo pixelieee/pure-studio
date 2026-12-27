@@ -13,6 +13,7 @@ import { Count, total } from "./count.tsx";
 import { File } from "./file.tsx";
 import { FilesMenu } from "./files-menu.tsx";
 import { Foot } from "./foot.tsx";
+import { gitSays } from "./git-says.ts";
 import type { Note } from "./notes.ts";
 import { Steady } from "./steady.tsx";
 import { SureOfUndo } from "./undo.tsx";
@@ -43,7 +44,7 @@ function Unread({ pane, why }: { pane: Pane; why: string }): ReactNode {
     setBusy(false);
   };
   return (
-    <Broken says={t("读不到改动")} detail={why} covered>
+    <Broken says={t("读不到改动")} detail={gitSays(why)} covered>
       <div className="remedies">
         <button type="button" disabled={busy} onClick={() => void again()}>
           {t("重试")}

@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { Middle } from "../parts/middle.tsx";
+import { gitSays } from "../review/git-says.ts";
 import { reason, restful, usePart } from "../state/state.ts";
 import type { Word } from "../words.ts";
 
@@ -70,7 +71,7 @@ function Choices({
   };
   const go = async (name: string, make: boolean) => {
     const is = await window.studio.switchBranch(project, name, make).catch((e): Switched => ({ kind: "failed", why: reason(e) }));
-    if (is.kind !== "done") return setWhy(is.kind === "failed" ? is.why : t(REFUSED[is.kind]));
+    if (is.kind !== "done") return setWhy(is.kind === "failed" ? gitSays(is.why) : t(REFUSED[is.kind]));
     close();
     // The files are others now: everything looks again, as after a change that was made elsewhere.
     dispatchEvent(new Event("focus"));

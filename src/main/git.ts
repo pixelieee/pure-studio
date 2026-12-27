@@ -1,6 +1,7 @@
 // Runs git in a folder, for reading only what it says.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { GIT_UNSTARTED } from "../shared/bridge.ts";
 import { onPath } from "./programs.ts";
 import { turns } from "./turns.ts";
 
@@ -12,6 +13,24 @@ const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 
 /** A project with two hundred new files must not start as many programs at once. */
 const inTurn = turns(6);
+
+/**
+ * What a call ends with when the system could not start the program, so that nothing of it has run: on Windows
+ * STATUS_DLL_INIT_FAILED as its exit code, which a computer with too much open gives, else the error of the start.
+ */
+const UNSTARTED: readonly unknown[] = [0xc0000142, "EAGAIN", "ENOMEM", "EMFILE", "ENFILE"];
+const STARTS = 3;
+
+/** Run a program again when it never began. Another failure is thrown as it is. */
+export async function begun<R>(start: () => Promise<R>): Promise<R> {
+  for (let n = 1; ; n++)
+    try {
+      return await start();
+    } catch (e) {
+      if (!UNSTARTED.includes((e as { code?: unknown }).code)) throw e;
+      if (n === STARTS) throw new Error(GIT_UNSTARTED);
+    }
+}
 
 /** Where git is, once it was found. */
 let program: string | null = null;
@@ -43,12 +62,14 @@ export const gitIn =
     };
     try {
       // The user's own hooks may take minutes, and hold up nobody.
-      return await (hooks ? start() : inTurn(start));
+      return await (hooks ? begun(start) : inTurn(() => begun(start)));
     } catch (e) {
       const { code, signal, stdout, stderr } = e as { code?: number | string; signal?: string; stdout?: string; stderr?: string };
       if (code !== undefined && code === okay) return stdout ?? "";
       // Node's message is the whole command line, which says nothing to the user.
-      if (typeof code !== "string") (e as Error).message = stderr?.trim() || `git ${args[0]} failed (${code ?? signal})`;
+      if (code !== undefined && typeof code !== "string")
+        (e as Error).message =
+          stderr?.trim() || `git ${args.find((a) => /^[a-z-]+$/.test(a) && !a.startsWith("-"))} failed (${code ?? signal})`;
       throw e;
     }
   };

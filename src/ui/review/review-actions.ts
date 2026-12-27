@@ -5,6 +5,7 @@ import { begin, say } from "../state/messages.ts";
 import { type After, atHand, change, now, type Pane, reason, set, type Task } from "../state/state.ts";
 import { busy, makeWay, reread } from "../state/view.ts";
 import type { Word } from "../words.ts";
+import { gitSays } from "./git-says.ts";
 import { inOrder, type Line, messageOf, type Note } from "./notes.ts";
 
 let count = 0;
@@ -78,7 +79,7 @@ function troubleOf(said: Exclude<Undone, { kind: "done" }>, stale: Word): NonNul
     case "failed":
       return said.copies
         ? { word: "部分文件未能恢复，原文件保存在", detail: said.copies }
-        : { word: "操作失败，文件未改动", detail: said.why };
+        : { word: "操作失败，文件未改动", detail: gitSays(said.why) };
   }
 }
 
@@ -101,7 +102,7 @@ function refusalOf(said: Exclude<Committed, { kind: "done" }>): NonNullable<Afte
     case "hook":
       return { word: "提交前检查未通过", output: said.why };
     case "failed":
-      return { word: "提交失败", output: said.why };
+      return { word: "提交失败", output: gitSays(said.why) };
   }
 }
 

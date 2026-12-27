@@ -622,6 +622,7 @@ const EN = {
   提交失败: "Nothing was committed",
   无法在这里提交: "This can't be committed here",
   "合并尚未完成，无法提交": "Finish the merge first, then commit",
+  "电脑太忙，git 没能启动，请稍后再试": "The computer is too busy to start git. Try again in a moment",
   "仓库正被另一个 git 进程使用，请稍后再试": "Another git is using this repository. Try again in a moment",
   "git 尚未设置用户名和邮箱": "Git has no name and email for you yet",
 } as const;

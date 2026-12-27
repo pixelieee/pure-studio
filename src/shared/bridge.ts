@@ -107,6 +107,9 @@ export interface Changes {
   bare?: true;
 }
 
+/** Said in place of git's words when the system could not start it, so that nothing was done. */
+export const GIT_UNSTARTED = "git could not be started";
+
 /** One change the window has shown, for doing something with exactly that. */
 export type Shown = Pick<FileChange, "path" | "id">;
 

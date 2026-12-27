@@ -1,5 +1,5 @@
 // The branches of a repository, and going to another one: what a terminal would do, and never more than that.
-import type { Branches, Switched } from "../shared/bridge.ts";
+import { type Branches, GIT_UNSTARTED, type Switched } from "../shared/bridge.ts";
 import { ALONE, placeOf } from "./commit.ts";
 import { gitIn, wordsOf } from "./git.ts";
 
@@ -26,7 +26,10 @@ export async function switchBranch(cwd: string, name: string, make: boolean): Pr
   const git = gitIn(cwd);
   const good = await git(["check-ref-format", "--branch", name]).then(
     (said) => said.trim() === name,
-    () => false,
+    (e) => {
+      if (wordsOf(e) === GIT_UNSTARTED) throw e;
+      return false;
+    },
   );
   if (!good) return { kind: "name" };
   try {
