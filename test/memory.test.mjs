@@ -55,6 +55,8 @@ test("the next window has the size, the project, the sidebar and the drafts of t
   app = await openApp({ agent, settings: { projects: [one, two], lang: "zh" }, env });
   await app.see(".pick", path.basename(one));
   await app.is("document.querySelectorAll('nav').length", 1);
+  // The tasks of both are there: from here on nothing moves away from under the pointer.
+  await app.is("[...document.querySelectorAll('nav .projects section')].map(s => !!s.querySelector('.line'))", [true, true]);
   await app.click(`.project[data-glide=${JSON.stringify(two)}] [aria-label='新任务']`);
   await app.see(".pick", path.basename(two));
   await app.type("which of them");

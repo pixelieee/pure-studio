@@ -83,6 +83,11 @@ test("back leads to the task, at the place it was scrolled to, and forward to th
   await app.key("ArrowRight", 1);
   await app.see(".title", "swarm it");
   await app.gone(".leave");
+  await app.see(".team button", "docs");
+  // In a window this low the button that leads to the end lies on the row: it is scrolled out from under that.
+  await app.run(
+    "[...document.querySelectorAll('.team button')].find(b => b.textContent.includes('docs')).scrollIntoView({ block: 'start' })",
+  );
   await app.click(".team button", "docs");
   await reads("模型服务繁忙");
   await app.see(".known", "已告诉主 agent");

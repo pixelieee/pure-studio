@@ -65,7 +65,7 @@ after(async () => {
 });
 const page = async () => {
   await app.key(",", 2);
-  await app.press("nav .row", "记忆");
+  await app.click("nav .row", "记忆");
 };
 /** What stands in a group of the page, by its title. */
 const rows = (title = "这个项目") =>
@@ -75,7 +75,7 @@ const remove = async (text) => {
   await app.see(".page section:last-of-type .remembered", text);
   const lines = "[...document.querySelectorAll('.page section:last-of-type .remembered')]";
   const nth = await app.run(`${lines}.findIndex((r) => r.textContent.includes(${JSON.stringify(text)})) + 1`);
-  await app.press(`.page section:last-of-type .remembered:nth-child(${nth}) button`);
+  await app.click(`.page section:last-of-type .remembered:nth-child(${nth}) button`);
 };
 
 test("the page: what waits comes first, for whom is the user's choice, and the count goes down", async () => {
@@ -83,13 +83,13 @@ test("the page: what waits comes first, for whom is the user's choice, and the c
   await app.is("document.querySelector('nav [aria-current=true] .wait').textContent", "2");
   await app.is("[...document.querySelectorAll('.page h2')].map((h) => h.firstChild.textContent)", ["建议", "对所有项目", "这个项目"]);
   await app.see(".suggested", "这次对话读过外部内容 · docs.example.com · wiki");
-  await app.press(".suggested .pick", "这个项目");
-  await app.press(".suggested .entry", "所有项目");
-  await app.press(".suggested .yes", "记住");
+  await app.click(".suggested .pick", "这个项目");
+  await app.click(".suggested .entry", "所有项目");
+  await app.click(".suggested .yes", "记住");
   await app.gone(".suggested", "run the tests first");
   await app.is(rows("对所有项目"), ["run the tests first"]);
   assert.match(kept().global, /^- \d{4}-\d\d-\d\d: run the tests first\n$/);
-  await app.press(".suggested button", "不用");
+  await app.click(".suggested button", "不用");
   await app.gone(".suggested");
   await app.gone(".page h2", "建议");
   await app.gone("nav [aria-current=true] .wait");
@@ -98,7 +98,7 @@ test("the page: what waits comes first, for whom is the user's choice, and the c
 
 test("a line is added, and one that is there already is refused in words", async () => {
   await app.is(rows(), ["# Notes", "port 4000", "by hand", "use tabs"]);
-  await app.press(".page section:last-of-type .add-name input");
+  await app.click(".page section:last-of-type .add-name input");
   const write = (text) => app.call("Input.insertText", { text });
   await write("no semicolons");
   await app.key("Enter");
@@ -117,14 +117,14 @@ test("a line that is taken out can be put back as it was, where it was", async (
   await remove("by hand");
   await app.is(rows(), ["# Notes", "port 4000", "use tabs"]);
   await app.see("nav .gone", "已移除 · by hand");
-  await app.press("nav .gone button", "撤销");
+  await app.click("nav .gone button", "撤销");
   await app.is(rows(), ["# Notes", "port 4000", "by hand", "use tabs"]);
   assert.equal(kept().project, PROJECT);
   // A pure that can't do that writes it down again.
   fs.writeFileSync(file, JSON.stringify({ ...kept(), plain: true }));
   await remove("port 4000");
   await app.is(rows(), ["# Notes", "by hand", "use tabs"]);
-  await app.press("nav .gone button", "撤销");
+  await app.click("nav .gone button", "撤销");
   await app.is(rows(), ["# Notes", "by hand", "use tabs", "port 4000"]);
 });
 
@@ -153,10 +153,10 @@ test("in a conversation: a suggestion is asked about under the answer, and only 
   await app.see(".suggested", "网页 port 5000这次对话读过外部内容 · docs.example.com · wiki");
   await app.is("document.querySelectorAll('.step').length", 0);
   assert.equal(kept().project, "");
-  await app.press(".suggested .yes", "记住");
+  await app.click(".suggested .yes", "记住");
   await app.gone(".suggested");
   assert.match(kept().project, /: 网页 port 5000\n$/);
-  await app.press("nav .gone button", "撤销");
+  await app.click("nav .gone button", "撤销");
   await app.until("the line to be out again", () => kept().project === "");
   await app.gone("nav .gone");
 });

@@ -61,8 +61,9 @@ test("the ring says how full the context is: after each step, for the task in fr
     await app.click(".entry", "Fake 2");
     await app.see(".pick", "fake-2");
     await ring("上下文已用 57%");
-    await point(".used .figures");
-
+    // The pointer left it for the menu.
+    await point(".usage");
+    await card("上下文 57% 114k / 200k 输入 114k · 缓存 80% · 输出 950");
     await app.click(".used .entry", "压缩对话");
     await ring("正在压缩对话");
     await app.is("document.querySelector('.used .entry').disabled", true);

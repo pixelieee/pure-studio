@@ -61,7 +61,9 @@ test("comments stay with their lines and go out together, also while the task ru
   await app.click(".menu .entry", "全部未提交的改动");
   await app.see(".file");
   await app.gone(".deal .main", "条评论");
-  await app.is("document.querySelector('.mark-line.seen')", null);
+  // No line is marked before the pointer is on one: the menu lay over them.
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 400, y: 300 });
+  await app.is("document.querySelectorAll('.mark-line.seen').length", 0);
   await point("items.reduce");
   await app.click(".mark-line.seen");
   await app.see(".comment textarea:focus");
@@ -189,7 +191,7 @@ test("the changes and a file are where they were left when the pane opens again"
   await app.click(".over[aria-label='a.txt']");
   await app.is(folded, "false");
   await scroll(1200);
-  const line = await app.run(top);
+  let line = await app.run(top);
   assert.match(line, /line \d\d/);
   // Closed and opened again.
   await app.click("header .aside[aria-pressed=true]");
@@ -212,6 +214,14 @@ test("the changes and a file are where they were left when the pane opens again"
   fs.rmSync(path.join(project, "Early.txt"));
   // Read as a file, with another task in front in between.
   await app.click(".in-changes .file .link", "long.txt");
+  await app.see(".source", "line 199");
+  // The changes were scrolled to reach its name: they are left at another place.
+  await app.key("D", 2 + 8);
+  await app.see(".lines tr", "line 199");
+  await scroll(1200);
+  line = await app.run(top);
+  assert.match(line, /line \d\d/);
+  await app.click(".tab [role=tab]", "long.txt");
   await app.see(".source", "line 199");
   await scroll(900);
   await app.is(top, "900");
@@ -370,7 +380,7 @@ test("among many changed files one finds the one to read by its name", async () 
   await app.click(".menu .entry", "全部未提交的改动");
   await app.see(".sub", "25 个文件");
   await app.is("document.querySelectorAll('.file > .head > [aria-expanded=true]').length", 0);
-  await app.press(".sub .pick:not(.name)", "25 个文件");
+  await app.click(".sub .pick:not(.name)", "25 个文件");
   await app.is("document.activeElement.getAttribute('aria-label')", "搜索文件");
   await app.call("Input.insertText", { text: "many 27" });
   await app.is("document.querySelectorAll('.changed .entry').length", 1);

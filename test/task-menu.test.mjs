@@ -55,7 +55,8 @@ test("what can't be done now is grey and says why", async () => {
   // An open menu follows what goes on.
   await app.click("header .title");
   await app.see(".context .entry:disabled", "归档运行中");
-  await app.click(".send");
+  // By a script: a click with the mouse closes the menu first. It stands for a task that ends by itself.
+  await app.run("document.querySelector('.send').click()");
   await app.gone(".context .entry:disabled");
   await app.see(".context .entry", "归档Ctrl+Shift+A");
   await shut();

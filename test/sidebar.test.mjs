@@ -128,6 +128,8 @@ test("the tasks stand under their projects, or all in one list by their time", a
   const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh" } });
   try {
     await own.see("nav .project", "other");
+    // The tasks of both are there: from here on nothing moves away from under the pointer.
+    await own.is("[...document.querySelectorAll('nav .projects section')].map(s => !!s.querySelector('.line'))", [true, true]);
     for (const place of [1, 2]) {
       await own.click(`nav .projects section:nth-last-of-type(${place}) .project [aria-label=新任务]`);
       await own.type("which twin");
@@ -208,7 +210,8 @@ test("a running task stands above the projects, and goes home when the pointer h
     assert.equal(running.group, "进行中");
     await move(running.x, running.y);
     await own.until("only more on a running task", async () => (await shown("wait here")) === "更多");
-    await own.click(".send");
+    // Stopped by a key: the pointer stays on the row.
+    await own.key("Escape");
     await own.see(".note", "已停止");
     await own.until("both buttons at rest", async () => (await shown("wait here")) === "归档,更多");
     assert.equal((await box("wait here")).title, running.title, "the name keeps its width");
