@@ -1,25 +1,20 @@
-// The card that asks whether the agent may do something: what it is, whole, and yes, yes for good, or no with a reason.
-import { type ReactNode, useRef, useState } from "react";
+// The card for what pure asks: whether the agent may use a tool, what for, whole, and what yes can mean for good.
+import type { ReactNode } from "react";
 import { hostOf, shortOf } from "../../shared/address.ts";
 import type { PageNow } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
-import { keysOf } from "../keys.ts";
 import { tabOf } from "../pane/tabs.ts";
 import { exact, exactLine } from "../parts/exact.ts";
-import { Icon } from "../parts/icons.tsx";
-import { Entry, Menu } from "../parts/menu.tsx";
 import { approve } from "../state/messages.ts";
 import { type Task, usePart } from "../state/state.ts";
+import { AllowCard } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
-import { from, message, REASONS } from "./card.ts";
-import { useCardKeys } from "./card-keys.ts";
+import { from, REASONS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
 import { Spot } from "./spot.tsx";
 import type { Ask } from "./thread.ts";
 import { mcp } from "./verbs.ts";
-
-type Answer = [allow: boolean, more?: { always?: true; reason?: string; site?: string }];
 
 /** A rule for several programs names each of them, some many times over. */
 const each = (rule: string): string => [...new Set(rule.split(", "))].filter(Boolean).join(", ");
@@ -75,8 +70,6 @@ function useDeed(
 
 export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: "approve" }> }): ReactNode {
   const { t, lang } = useWords();
-  const card = useRef<HTMLElement>(null);
-  const [no, setNo] = useState(false);
   const [, server, tool] = mcp(ask.tool)?.map(exactLine) ?? [];
   const own = usePart((s) => {
     const { pane } = s.tasks.find((k) => k.id === task.id) ?? {};
@@ -88,7 +81,6 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
   // While a plan is made nothing is allowed for good.
   const site = task.state?.mode !== "plan" && ask.deed && hostOf(ask.deed.at);
   const reason = REASONS[ask.reason];
-  const rest = deed?.rest ?? ask.rest;
   const title = deed
     ? deed.title
     : server
@@ -96,14 +88,10 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
         ? `允许 ${server} 使用 ${tool} 吗？`
         : `Let ${server} use ${tool}?`
       : t(ask.tool === "shell" ? "允许运行这条命令吗？" : ask.permission === "write" ? "允许修改这个文件吗？" : "允许使用这个工具吗？");
-  const say = (...what: Answer) => {
+  const say = (allow: boolean, more?: { always?: true; reason?: string; site?: string }) => {
     // The card has said whose tab it is: the app does not ask about that again.
-    if (what[0] && own && ask.deed) window.studio.lendOnce(task.id, ask.id, ask.deed.tab, own.url);
-    approve(task.id, ask, ...what);
-  };
-  const done = (...what: Answer) => {
-    if (card.current?.contains(document.activeElement)) message()?.focus();
-    say(...what);
+    if (allow && own && ask.deed) window.studio.lendOnce(task.id, ask.id, ask.deed.tab, own.url);
+    approve(task.id, ask, allow, more);
   };
   // An edit's "always" covers all edits, not a rule one could read.
   const always =
@@ -112,89 +100,28 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       : ask.always === ask.what && CHAINED.test(ask.what)
         ? { name: t("本任务内始终允许这条命令") }
         : { name: t("本任务内始终允许"), note: site || exactLine(each(ask.always)) };
-  const keys = useCardKeys(card, () => say(true));
   return (
-    <section ref={card} className="ask" aria-label={t("待确认")} onKeyDown={keys}>
-      <div className="asking">
-        <span className="badge">
-          <Icon name={deed ? "web" : ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"} />
-        </span>
-        <h2>{title}</h2>
-        {from(ask.agent) && <span className="who">{exactLine(from(ask.agent))}</span>}
-        {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
-      </div>
-      <div className="told scroll">
-        {spot?.picture ? (
-          <Spot picture={spot.picture} x={spot.x} y={spot.y} />
-        ) : ask.change.length ? (
-          <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
-        ) : (
-          (deed ? deed.what : !server) && <pre className="what">{exact(deed ? deed.what : ask.what || ask.tool)}</pre>
-        )}
-        {rest.length > 0 && (
-          <dl className="rest">
-            {rest.map(([name, value]) => (
-              <div key={name}>
-                <dt>{exactLine(name)}</dt>
-                <dd>{exact(value)}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {ask.reason && <p className="why">{reason ? t(reason) : exact(ask.reason)}</p>}
-      </div>
-      {no ? (
-        <form
-          className="buttons"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const reason = String(new FormData(e.currentTarget).get("reason")).trim();
-            done(false, reason ? { reason } : {});
-          }}
-        >
-          <input
-            // biome-ignore lint/a11y/noAutofocus: the user has just asked for it
-            autoFocus
-            name="reason"
-            autoComplete="off"
-            aria-label={t("告诉 agent 应该怎么做（可选）")}
-            placeholder={t("告诉 agent 应该怎么做（可选）")}
-            onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
-              e.stopPropagation();
-              setNo(false);
-            }}
-          />
-          <button type="submit" className="plain">
-            {t("拒绝")}
-          </button>
-        </form>
+    <AllowCard
+      icon={deed ? "web" : ask.tool === "shell" ? "term" : ask.permission === "write" ? "pen" : "ask"}
+      title={title}
+      beside={
+        <>
+          {from(ask.agent) && <span className="who">{exactLine(from(ask.agent))}</span>}
+          {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
+        </>
+      }
+      rest={deed?.rest ?? ask.rest}
+      why={reason ? t(reason) : ask.reason}
+      more={!!(ask.deed ? site : ask.always) && { ...always, pick: () => say(true, site ? { site } : { always: true }) }}
+      decide={(allow, reason) => say(allow, reason ? { reason } : {})}
+    >
+      {spot?.picture ? (
+        <Spot picture={spot.picture} x={spot.x} y={spot.y} />
+      ) : ask.change.length ? (
+        <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
       ) : (
-        <div className="buttons">
-          <button type="button" className="plain no" onClick={() => setNo(true)}>
-            {t("拒绝")}
-          </button>
-          <span className="split">
-            <button type="button" className="main once" title={keysOf("允许一次")} onClick={() => done(true)}>
-              {t("允许一次")}
-            </button>
-            {(ask.deed ? site : ask.always) && (
-              <Menu label={t("更多允许方式")} className="main more">
-                {(close) => (
-                  <Entry
-                    {...always}
-                    on={false}
-                    pick={() => {
-                      close();
-                      done(true, site ? { site } : { always: true });
-                    }}
-                  />
-                )}
-              </Menu>
-            )}
-          </span>
-        </div>
+        (deed ? deed.what : !server) && <pre className="what">{exact(deed ? deed.what : ask.what || ask.tool)}</pre>
       )}
-    </section>
+    </AllowCard>
   );
 }
