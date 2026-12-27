@@ -139,9 +139,6 @@ export const SET = `function (value) {
   return {};
 }`;
 
-/** How far down the page is, in pixels. */
-export const TOP = "(document.scrollingElement || document.documentElement).scrollTop";
-
 /** How many clicks a document has got. Chromium counts them, whatever the page does with them. */
 export const PRESSED = "performance.eventCounts.get('pointerdown') || 0";
 /** Whether it has got more than that, now or in a moment. */
@@ -151,18 +148,22 @@ export const pressedSince = (count: number): string => `new Promise((done) => {
   look();
 })`;
 
-/** Where the page is scrolled to, once it has moved from `top` and stands still, or does not move: in screens, "2 of 5". */
-export const scrolledFrom = (top: number, down: boolean): string => `new Promise((done) => {
-  const el = document.scrollingElement || document.documentElement, began = performance.now();
-  // One that has room to go is given time to begin.
-  const room = ${down} ? ${Number(top)} + innerHeight < el.scrollHeight - 1 : ${Number(top)} > 0;
+/**
+ * Where the page is once the wheel was turned and it stands still: in screens, "2 of 5". The page moves in the next frame
+ * that it draws, and out of sight it draws one or two in a second. So no time is set: it stands still when it says that a
+ * scroll has ended, or, as one that could not move says nothing, when a frame shows the place of the one before.
+ */
+export const SCROLLED = `new Promise((done) => {
+  const el = document.scrollingElement || document.documentElement;
+  const tell = () => done([el.scrollTop / innerHeight + 1, el.scrollHeight / innerHeight].map((n) => Math.round(n * 10) / 10));
+  document.addEventListener("scrollend", tell, { once: true });
   let was = -1;
-  const look = () => {
-    const waits = performance.now() - began < (el.scrollTop === ${Number(top)} && !room ? 400 : 2000);
-    if (waits && (was !== el.scrollTop || was === ${Number(top)})) { was = el.scrollTop; return void setTimeout(look, 50); }
-    done([el.scrollTop / innerHeight + 1, el.scrollHeight / innerHeight].map((n) => Math.round(n * 10) / 10));
+  const frame = () => {
+    if (el.scrollTop === was) return tell();
+    was = el.scrollTop;
+    requestAnimationFrame(frame);
   };
-  look();
+  requestAnimationFrame(frame);
 })`;
 
 /** The page's document has been read to its end. */

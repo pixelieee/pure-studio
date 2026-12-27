@@ -22,10 +22,9 @@ import {
   POINT,
   PRESSED,
   pressedSince,
+  SCROLLED,
   SET,
-  scrolledFrom,
   TAKE,
-  TOP,
 } from "./scripts.ts";
 import { type Shot, sameAround } from "./shot.ts";
 import { FILE, NOT_NOW, SECRET, STIRRED, theirs, UNKNOWN } from "./why-not.ts";
@@ -329,10 +328,12 @@ export class Hand {
     if (thing) await this.same(thing);
     const { x, y } = thing ? await this.pointOf(thing) : { x: view.clientWidth / 2, y: view.clientHeight / 2 };
     await this.show({ x, y });
-    const top = await this.world.evaluate<number>(TOP);
     const deltaY = Math.round(view.clientHeight * 0.85) * (down ? 1 : -1);
     await this.input("Input.dispatchMouseEvent", [{ type: "mouseWheel", x, y, deltaX: 0, deltaY }]);
-    return this.world.evaluate<[number, number]>(scrolledFrom(top, down));
+    // A frame of another site draws by itself, and what is too much for it goes on to the page.
+    const frame = thing && this.frames.get(thing.frame);
+    if (frame?.session) await this.world.evaluate(SCROLLED, frame, FRAME).catch(() => {});
+    return this.world.evaluate<[number, number]>(SCROLLED);
   }
 
   /** A click at a place of a picture, in its pixels, when that part of the page still looks as it did there. */
