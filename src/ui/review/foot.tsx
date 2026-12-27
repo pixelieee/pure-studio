@@ -1,12 +1,13 @@
 // Below the changes: what can be done with all of them, and how the last thing done went.
-import { type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { AboutCommit } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
-import { Spinner } from "../parts/icons.tsx";
+import { Icon, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
-import type { After, Pane, Task } from "../state/state.ts";
+import type { After, Look, Pane, Task } from "../state/state.ts";
 import { CommitForm } from "./commit.tsx";
-import { askCommit, calm, commitFiles, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
+import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
+import { lookOver, nameOf, stopLook } from "./second-look.ts";
 
 /** How the last thing done with the changes went. */
 function Went({ after }: { after: After }): ReactNode {
@@ -50,6 +51,53 @@ function Went({ after }: { after: After }): ReactNode {
   );
 }
 
+/** How the reading of the changes by another agent goes. */
+function Read({ look, task }: { look: Look; task: Task }): ReactNode {
+  const { t, lang } = useWords();
+  if (look.went === "reading")
+    return (
+      <span className="doing" role="status">
+        <Spinner />
+        {t("正在审查")}
+        <button type="button" onClick={() => stopLook(task)}>
+          {t("停止")}
+        </button>
+      </span>
+    );
+  if (look.went === "clean")
+    return (
+      <span className="doing cut" role="status">
+        {t("审查没有发现问题")}
+      </span>
+    );
+  const { word, detail } = look.why!;
+  const text = [t(word), detail].filter(Boolean).join(lang === "zh" ? "：" : ": ");
+  return (
+    <span className="trouble cut" role="alert" title={text}>
+      {text}
+    </span>
+  );
+}
+
+/** How much the reading found; each click leads to the next of it. */
+function Found({ count }: { count: number }): ReactNode {
+  const { t, lang } = useWords();
+  const at = useRef(-1);
+  const next = (e: MouseEvent) => {
+    const all = [...e.currentTarget.closest(".review")!.querySelectorAll<HTMLElement>(".comment.reviewed")];
+    at.current = (at.current + 1) % all.length;
+    const one = all[at.current];
+    one?.scrollIntoView({ block: "center" });
+    one?.querySelector<HTMLElement>(".words")?.focus({ preventScroll: true });
+  };
+  return (
+    <button type="button" className="found-count" title={t("下一处")} onClick={next}>
+      {lang === "zh" ? `发现 ${count} 处问题` : `${count} ${count === 1 ? "problem" : "problems"} found`}
+      <Icon name="down" size={14} />
+    </button>
+  );
+}
+
 /**
  * What can be done with all of it, below; there only while there is something to do. `open`: the changes that are not
  * committed yet, or null while they are not to be touched.
@@ -59,8 +107,11 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
   const [form, setForm] = useState<{ about: AboutCommit; task: string; of: Pane["of"] } | null>(null);
   const [words, setWords] = useState("");
   const ready = task.notes?.filter((n) => !n.open).length ?? 0;
+  const found = task.notes?.filter((n) => n.found).length ?? 0;
   const went = after?.project === task.project && (after.trouble || after.undone || after.working || after.committed) ? after : null;
   const committing = went?.working === "正在提交";
+  // What was read counts for as long as nothing has changed since.
+  const look = task.look?.went === "reading" || (open && task.look?.of === nameOf(open.files)) ? task.look : undefined;
   const writing = form?.task === task.id && (committing || form.of === open?.of) ? form : null;
   const begin = async () => {
     const about = open && (await askCommit(task, open));
@@ -77,7 +128,7 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
     if (open && words.trim() && (await commitFiles(open, words))) setForm(null);
   };
   return (
-    <Motion on={ready > 0 || !!open || !!went} kind="grow">
+    <Motion on={ready > 0 || !!open || !!went || !!look} kind="grow">
       <Motion on={!!writing} kind="grow">
         {writing && (
           <CommitForm
@@ -96,8 +147,16 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
         )}
       </Motion>
       <div className="deal">
-        {went && !(writing && went.trouble) && <Went after={went} />}
-        {(writing || !went?.trouble) && <span className="fill" />}
+        {look?.went === "reading" ? (
+          <Read look={look} task={task} />
+        ) : went ? (
+          !(writing && went.trouble) && <Went after={went} />
+        ) : found > 0 && !writing ? (
+          <Found count={found} />
+        ) : (
+          look && !writing && <Read look={look} task={task} />
+        )}
+        {(writing || !(went?.trouble || look?.went === "failed")) && <span className="fill" />}
         {open && writing && (
           <>
             <button type="button" className="plain" onClick={close}>
@@ -108,7 +167,17 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
             </button>
           </>
         )}
-        {open && !writing && (
+        {open && !writing && !ready && look?.went !== "reading" && look?.went !== "clean" && (
+          <button type="button" className="plain" title={t("让另一个 agent 检查这些改动，它只读文件")} onClick={() => void lookOver(open)}>
+            {t("审查")}
+          </button>
+        )}
+        {found > 0 && !writing && (
+          <button type="button" className="plain" onClick={() => ignoreFound(task.id)}>
+            {t("忽略")}
+          </button>
+        )}
+        {open && !writing && !found && (
           <button type="button" className="plain" onClick={undo}>
             {t("全部撤销")}
           </button>

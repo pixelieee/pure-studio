@@ -1,5 +1,6 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
 
+import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withQuotes } from "../talk/quotes.ts";
@@ -104,13 +105,14 @@ export async function begin(
   if (!project) return;
   makeWay();
   const desk = atHand(state);
+  if (desk) stopLook(desk); // the task is about to change what is being read
   // The task is there at once, also when its process still has to start.
   const { id, started, first } = take();
   mark({ id, project }, first);
   nameless.set(id, 2);
   const { fresh } = state;
   const title = text.replace(/\s+/g, " ").slice(0, 80) || "…";
-  const task: Task = { ...(desk ?? blank("", project)), ...left, id, title, state: fresh, live: true };
+  const task: Task = { ...(desk ?? blank("", project)), ...left, look: undefined, id, title, state: fresh, live: true };
   set({
     ...taken,
     desks: state.desks.filter((d) => d.project !== project),

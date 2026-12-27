@@ -1,6 +1,7 @@
 // The running tasks: one process each, their lines handed on in batches so a fast reply costs one message per frame.
 import type { TaskNews } from "../shared/bridge.ts";
 import type { AgentLine } from "../shared/protocol.ts";
+import { readerOf } from "./agent-launch.ts";
 import { AgentProcess, type Launch } from "./agent-process.ts";
 
 const FRAME = 16;
@@ -19,10 +20,11 @@ export class Tasks {
     this.publish = publish;
   }
 
-  start(task: string, cwd: string): void {
+  /** `reads`: it can only read. */
+  start(task: string, cwd: string, reads: boolean): void {
     if (this.running.has(task)) return;
     const p = new AgentProcess(
-      this.launch,
+      reads ? readerOf(this.launch) : this.launch,
       cwd,
       (line) => this.add(task, line),
       (why) => {

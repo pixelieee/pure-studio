@@ -20,3 +20,10 @@ export function agentLaunch(resources: string, env: Record<string, string | unde
     env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
   };
 }
+
+/** The same agent with one tool, which reads files: it can change nothing, ask nobody and start no servers. It saves nothing. */
+export const readerOf = ({ command, args: [main], env }: Launch): Launch => ({
+  command,
+  args: [main!, "--rpc", "--preset", "core", "--tools", "read"],
+  env,
+});

@@ -22,6 +22,16 @@ export function openNote(line: Line): void {
   change(task.id, (t) => ({ ...t, notes: [...others, note] }));
 }
 
+/** Comments of an agent that read the changes. The user may change or delete them as their own. */
+export const addNotes = (task: string, found: (Line & { words: string })[]): void =>
+  change(task, (t) => ({
+    ...t,
+    notes: [...(t.notes ?? []), ...found.map((f) => ({ ...f, id: ++count, open: false, found: true as const }))],
+  }));
+
+/** Leave aside all that it found. */
+export const ignoreFound = (task: string): void => change(task, (t) => ({ ...t, notes: t.notes?.filter((n) => !n.found) }));
+
 const setNote = (task: string, id: number, patch: Partial<Note>): void =>
   change(task, (t) => ({ ...t, notes: (t.notes ?? []).map((n) => (n.id === id ? { ...n, ...patch } : n)) }));
 

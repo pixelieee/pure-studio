@@ -5,6 +5,7 @@ import { fullness } from "../compose/tokens.ts";
 import { ALONE } from "../crew/swarm.ts";
 import type { Tab } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
+import { stopLook } from "../review/second-look.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
@@ -150,6 +151,7 @@ export function endTab(tab: Tab): void {
 /** End what a task of this window has going, before it leaves the window. */
 function end(task: Task): void {
   if (task.live) void window.studio.stop(task.id);
+  stopLook(task);
   for (const tab of task.pane?.row ?? []) endTab(tab);
   marks.delete(task.id);
 }

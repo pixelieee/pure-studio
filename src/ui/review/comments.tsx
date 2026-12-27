@@ -63,7 +63,7 @@ function Comment({ note, task }: { note: Note; task: string }): ReactNode {
           </button>
         </div>
       ) : (
-        <div className="comment">
+        <div className={note.found ? "comment reviewed" : "comment"}>
           <button type="button" className="words" onClick={() => reopenNote(task, id)}>
             {words}
           </button>

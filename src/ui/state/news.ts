@@ -3,6 +3,7 @@ import type { Changes, TaskNews } from "../../shared/bridge.ts";
 import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
 import { IN_PAGE } from "../keys.ts";
+import { readBy } from "../review/second-look.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
@@ -30,6 +31,7 @@ export async function begin(): Promise<void> {
 
 function onNews(news: TaskNews[]): void {
   for (const n of news) {
+    if (readBy(n)) continue;
     if (n.ended !== undefined) lost(n.task);
     const before = taskOf(n.task);
     if (!before) continue;

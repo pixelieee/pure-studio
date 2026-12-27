@@ -226,8 +226,11 @@ export interface Bridge {
   pickProject(): Promise<string | null>;
   /** Makes a folder that was dropped on the window a project. Null when it is none, or did not come from a drop. */
   dropProject(folder: File): Promise<string | null>;
-  /** Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. */
-  start(task: string, project: string): Promise<void>;
+  /**
+   * Start a process in a project, or with "" in the app's own folder. Its lines arrive through onNews. `reads`: one that
+   * can read files and nothing else, and whose conversation is not saved.
+   */
+  start(task: string, project: string, reads?: true): Promise<void>;
   /** Send a message that has no reply (prompt, steer, approve, answer, interrupt). */
   send(task: string, message: Record<string, unknown>): void;
   /** Send a request and wait for its reply; rejects with the agent's error message. */

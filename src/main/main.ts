@@ -233,10 +233,10 @@ handle("pickProject", async () => {
 });
 handle("dropProject", (dir) => adopt(fs.statSync(text(dir), { throwIfNoEntry: false })?.isDirectory() ? text(dir) : undefined));
 // Without a folder: only to set a key up, before the first project.
-handle("start", (task, dir) => {
+handle("start", (task, dir, reads) => {
   const at = dir === "" ? app.getPath("userData") : project(dir);
   if (!fs.existsSync(at)) throw new Error(`no such folder: ${at}`);
-  running().start(text(task), at);
+  running().start(text(task), at, reads === true);
 });
 handle("ask", (task, m) => running().ask(text(task), message(m)));
 handle("stop", (task) => running().stop(text(task)));

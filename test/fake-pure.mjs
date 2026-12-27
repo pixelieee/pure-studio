@@ -98,7 +98,24 @@ function save() {
   fs.renameSync(draft, place);
 }
 
+/** An agent that can only read is given changes: it finds a problem in each line that says BUG, by what follows there. */
+function look(content) {
+  running = true;
+  say({ type: "user", content });
+  if (content.includes("HOLD")) return;
+  let path = "";
+  const found = [];
+  for (const line of content.split("\n")) {
+    path = /^### (\S+)/.exec(line)?.[1] ?? path;
+    const [, at, comment] = /^(\d+)\t[+ ] .*BUG (.+)$/.exec(line) ?? [];
+    if (at) found.push({ path, line: Number(at), comment });
+  }
+  text(content.includes("GARBLE") ? "看起来不错。" : `看完了：\n\`\`\`json\n${JSON.stringify(found, null, 1)}\n\`\`\``);
+  done();
+}
+
 function prompt(content, images = []) {
+  if (process.argv.includes("--tools")) return look(content);
   // It is gone before it took the message in, once: with a store it can tell.
   if (content.includes("too soon") && store && !fs.existsSync(path.join(store, "gone"))) {
     fs.writeFileSync(path.join(store, "gone"), "");

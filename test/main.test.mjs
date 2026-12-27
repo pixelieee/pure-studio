@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { agentLaunch } from "../src/main/agent-launch.ts";
+import { agentLaunch, readerOf } from "../src/main/agent-launch.ts";
 import { AgentProcess } from "../src/main/agent-process.ts";
 import { changesOf, readChanges, Snapshots } from "../src/main/changes.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
@@ -31,6 +31,11 @@ test("the agent is told what the window can draw", () => {
   const { args } = agentLaunch("", { PURE_STUDIO_AGENT: fake });
   assert.match(args[args.indexOf("--append-system-prompt") + 1], /mermaid/);
   assert.ok("problem" in agentLaunch("", {}));
+});
+
+test("an agent that reads the changes has no other tool, and saves nothing", () => {
+  const { args } = readerOf(agentLaunch("", { PURE_STUDIO_AGENT: fake }));
+  assert.deepEqual(args, [fake, "--rpc", "--preset", "core", "--tools", "read"]);
 });
 
 test("lines that are not ours are left out", () => {

@@ -135,3 +135,31 @@
   margin-left: 10px;
   font: 400 12.5px / 20px var(--mono);
 }
+/* What another agent found has its mark, until it is sent as the user's own. */
+.comment.reviewed::before {
+  content: "";
+  flex: none;
+  align-self: flex-start;
+  width: 6px;
+  height: 6px;
+  margin: 17px 0 0 -1px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.deal .doing button,
+.found-count {
+  flex: none;
+  padding: 5px 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.found-count {
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.deal .doing button:hover,
+.found-count:hover {
+  background: var(--hov);
+}

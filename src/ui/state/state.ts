@@ -61,8 +61,18 @@ export interface Task {
   mended?: boolean;
   /** Comments on lines of its changes, until they are sent. */
   notes?: Note[];
+  /** Another agent reads its changes, or has read them. `of`: which they were (review/second-look.ts). */
+  look?: Look;
   /** What to propose at its end; once in its life. */
   hint?: Hint;
+}
+
+/** How the reading of changes by another agent goes. What it found is among the notes. */
+export interface Look {
+  id: string;
+  of: string;
+  went: "reading" | "clean" | "failed";
+  why?: { word: Word; detail: string };
 }
 
 /** The changes in the pane: what this task changed, or everything that is not committed. */

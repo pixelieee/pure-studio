@@ -1,5 +1,5 @@
 // One changed file: its head, and its lines below it, which fold.
-import { memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { FileName } from "../pane/file-name.tsx";
@@ -35,6 +35,12 @@ export const File = memo(function File({
   const all = useMemo(() => rows(file.diff), [file.diff]);
   const [open, setOpen] = useKept(`fold ${task} ${file.path} ${file.is}`, !folded);
   const box = useRef<HTMLElement>(null);
+  const found = notes.some((n) => n.found);
+  // What another agent found in a folded file would not be seen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when it is found; the user may fold it again
+  useEffect(() => {
+    if (found) setOpen(true);
+  }, [found]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the user is led here
   useLayoutEffect(() => {
     if (!led) return;

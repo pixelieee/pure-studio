@@ -15,6 +15,8 @@ export interface Note extends Line {
   words: string;
   /** It is being written, and does not go out yet. */
   open: boolean;
+  /** An agent that read the changes wrote it. */
+  found?: true;
   /** It was left empty, and is on its way out. */
   leaving?: true;
 }
