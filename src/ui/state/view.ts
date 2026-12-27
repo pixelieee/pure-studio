@@ -181,8 +181,11 @@ export function togglePane(): void {
   else if (!task.pane && task.swarm.workers.length) openTab("crew");
   else if (!task.pane && task.files?.length) openTab("changes");
   else {
+    const tab = frontTab(paneOf(task));
     setPane(task.id, (p) => ({ ...p, open: true }));
-    set({ seek: !frontTab(paneOf(task)) });
+    set({ seek: !tab });
+    // It may still be on its way out, and is then not drawn anew.
+    if (tab?.kind === "changes") void load(task);
   }
 }
 

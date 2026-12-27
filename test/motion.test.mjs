@@ -1,5 +1,6 @@
 // What comes and goes, with the animations on: nothing stays behind, and a change of mind half-way is fine.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -126,4 +127,18 @@ test("on the way to the whole width no card of a worker lies over another", asyn
   assert.equal(touching, 0);
   await app.is("document.querySelector('.crew').matches('.roomy')", true);
   await app.call("Emulation.clearDeviceMetricsOverride");
+});
+
+test("a pane that is closed and opened at once reads the changes again", async () => {
+  execFileSync("git", ["init", "-q"], { cwd: project });
+  fs.writeFileSync(path.join(project, "first.txt"), "new\n");
+  await app.key("d", 10);
+  await app.see(".review [data-path='first.txt']");
+  fs.writeFileSync(path.join(project, "later.txt"), "new\n");
+  await app.run(`(() => {
+    const button = document.querySelector("header .aside");
+    button.click();
+    requestAnimationFrame(() => requestAnimationFrame(() => button.click()));
+  })()`);
+  await app.see(".review [data-path='later.txt']");
 });
