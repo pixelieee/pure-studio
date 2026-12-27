@@ -199,7 +199,8 @@ test("in a conversation: what the agent remembered by itself stands under the an
   await say("自己记 port 5001；port 5000");
   await app.see(".proposed .suggested", "已改记port 5001");
   await app.click(".suggested button", "撤销");
-  await app.gone(".proposed");
+  await app.see(".proposed .suggested", "已撤销");
+  await app.gone(".proposed button");
   await app.until("the old line to be back", () => /: port 5000\n$/.test(kept().project));
   await say("自己记 ；port 5000");
   await app.see(".proposed .suggested", "已忘掉port 5000");
