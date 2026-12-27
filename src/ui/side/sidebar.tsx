@@ -11,6 +11,7 @@ import { Motion } from "../parts/motion.tsx";
 import { save } from "../state/settings.ts";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, fold, newTask, openSaved, show } from "../state/tasks.ts";
+import { usedAt } from "../state/used.ts";
 import { openSettings, openWorker } from "../state/view.ts";
 import { age, showMore } from "../words.ts";
 import { useGlide } from "./glide.ts";
@@ -18,7 +19,7 @@ import { GoneNote } from "./gone.tsx";
 import { usePeek } from "./peek.tsx";
 import { ProjectName, useProjectName } from "./project-name.tsx";
 import { projectActions, taskActions } from "./side-actions.ts";
-import { ALL, arrange, foremost, pinnedOf, type Row, type Spot } from "./side-order.ts";
+import { ALL, arrange, foremost, pinnedOf, type Row, type Spot, twinsIn } from "./side-order.ts";
 import { useOneStop, walk } from "./walk.ts";
 
 /** A task's row. While the pointer is there its buttons take the place of its age or sign. */
@@ -77,11 +78,29 @@ const ending = (task: Task): "失败" | "已停止" | "完成" | null => {
   return note?.kind !== "note" ? "完成" : note.tone === "bad" ? "失败" : note.note === "interrupted" ? "已停止" : "完成";
 };
 
-/** `up`: it stands with those that run. */
-function Open({ task, on, when: used, up = false }: { task: Task; on: boolean; when: string; up?: boolean }): ReactNode {
-  const { t } = useWords();
+/** The project of a task, where another one has the same title. */
+const Whose = ({ project }: { project: string }): ReactNode => <span className="whose cut">{useProjectName(project)}</span>;
+
+/** `up`: it stands with those that run. `twin`: a task of another project in the list has its title. */
+function Open({
+  task,
+  meta,
+  now,
+  on,
+  up = false,
+  twin = false,
+}: {
+  task: Task;
+  meta: SessionMeta | undefined;
+  now: number;
+  on: boolean;
+  up?: boolean;
+  twin?: boolean;
+}): ReactNode {
+  const { t, lang } = useWords();
   const ended = up && ending(task);
-  const when = ended ? t(ended) : used;
+  const used = usedAt(task.thread, meta);
+  const when = ended ? t(ended) : used ? age(used, now, lang) : "";
   const stands = task.thread.asks.length ? t("待确认") : task.thread.running ? t("运行中") : when;
   return (
     <Line
@@ -93,6 +112,7 @@ function Open({ task, on, when: used, up = false }: { task: Task; on: boolean; w
     >
       <button type="button" className="row" aria-current={on} onClick={() => show(task.id)}>
         <span className="cut">{task.title}</span>
+        {twin && <Whose project={task.project} />}
         <span className="tail">
           {task.thread.asks.length ? (
             <span className="wait">{t("待确认")}</span>
@@ -100,7 +120,7 @@ function Open({ task, on, when: used, up = false }: { task: Task; on: boolean; w
             <Spinner label={t("运行中")} />
           ) : (
             <>
-              {when && <span className="age">{when}</span>}
+              {when && <span className={ended === "失败" ? "age bad" : "age"}>{when}</span>}
               {task.unread && <span className="dot" />}
             </>
           )}
@@ -115,12 +135,14 @@ function Saved({
   project,
   now,
   on,
+  twin = false,
 }: {
   meta: SessionMeta;
   project: string;
   now: number;
   /** It is on its way to the front. */
   on: boolean;
+  twin?: boolean;
 }): ReactNode {
   const { t, lang } = useWords();
   return (
@@ -133,6 +155,7 @@ function Saved({
     >
       <button type="button" className="row" aria-current={on} onClick={() => void openSaved(meta, project)}>
         <span className="cut">{meta.title}</span>
+        {twin && <Whose project={project} />}
         <span className="tail age">{age(meta.updated, now, lang)}</span>
       </button>
     </Line>
@@ -141,12 +164,12 @@ function Saved({
 
 /** Tasks of any project that the user wants at hand. */
 function Pinned({ state, now }: { state: State; now: number }): ReactNode {
-  const { t, lang } = useWords();
+  const { t } = useWords();
   const pinned = pinnedOf(state);
   const draw = (rows: readonly Spot[]) =>
     rows.map(({ project, task, meta }) =>
       task ? (
-        <Open key={task.state!.session} task={task} on={state.open === task.id} when={meta ? age(meta.updated, now, lang) : ""} />
+        <Open key={task.state!.session} task={task} meta={meta} now={now} on={state.open === task.id} />
       ) : (
         <Saved key={meta!.id} meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
       ),
@@ -194,26 +217,22 @@ function Rows({
   now,
   all,
   up = false,
+  twins,
 }: {
   rows: readonly Row[];
   state: State;
   now: number;
   all: boolean;
   up?: boolean;
+  twins?: ReadonlySet<string>;
 }): ReactNode {
-  const { lang } = useWords();
   return rows.map(({ key, project, task, meta, crew, old }) => (
     <div key={key} data-glide={key}>
       <Motion on={all || !old} kind="grow">
         {task ? (
-          <Open
-            task={task}
-            on={state.open === task.id && !(state.worker && crew)}
-            when={meta ? age(meta.updated, now, lang) : ""}
-            up={up}
-          />
+          <Open task={task} meta={meta} now={now} on={state.open === task.id && !(state.worker && crew)} up={up} twin={twins?.has(key)} />
         ) : (
-          <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} />
+          <Saved meta={meta!} project={project} now={now} on={state.opening === meta!.id} twin={twins?.has(key)} />
         )}
         {task && crew > 0 && <Crewmates task={task} count={crew} picked={state.open === task.id ? state.worker : ""} />}
       </Motion>
@@ -228,7 +247,7 @@ function List({ state, path, rows, now }: { state: State; path: string; rows: re
   const old = rows.filter((r) => r.old).length;
   return (
     <>
-      <Rows rows={rows} state={state} now={now} all={all} />
+      <Rows rows={rows} state={state} now={now} all={all} twins={twinsIn(rows)} />
       {old > 0 && (
         <button type="button" className="row faint" aria-expanded={all} data-glide={`${path}/old`} onClick={() => setAll(!all)}>
           {all ? t("收起") : showMore(old, lang)}
@@ -275,7 +294,7 @@ export function Sidebar({ state }: { state: State }): ReactNode {
     { name: t("按项目分组"), on: sideBy === "project", pick: () => save({ sideBy: "project" }) },
     { name: t("按时间排列"), on: sideBy === "time", pick: () => save({ sideBy: "time" }) },
     null,
-    { name: t("已归档"), icon: "archive", pick: () => openSettings("archived") },
+    { name: t("已归档"), pick: () => openSettings("archived") },
   ];
   return (
     <nav aria-label={t("任务")}>

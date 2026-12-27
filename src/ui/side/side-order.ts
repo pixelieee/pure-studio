@@ -46,6 +46,14 @@ export function foremost(workers: readonly Pick<Worker, "name" | "state">[], pic
   );
 }
 
+/** The keys of the rows that have their title in common with a task of another project. */
+export function twinsIn(rows: readonly Row[]): ReadonlySet<string> {
+  const titleOf = (r: Row) => r.task?.title ?? r.meta?.title;
+  const homes = new Map<string | undefined, Set<string>>();
+  for (const r of rows) homes.set(titleOf(r), (homes.get(titleOf(r)) ?? new Set()).add(r.project));
+  return new Set(rows.filter((r) => homes.get(titleOf(r))!.size > 1).map((r) => r.key));
+}
+
 /** What a row stands for, and where it is. */
 export type Spot = Pick<Row, "project" | "task" | "meta">;
 

@@ -282,9 +282,18 @@ nav h6 {
   color: var(--ink3);
   font-size: 13px;
 }
+.row .whose {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--ink3);
+  font-size: 13px;
+}
 .age {
   color: var(--ink3);
   font-size: 12px;
+}
+.age.bad {
+  color: var(--bad);
 }
 /* The project of the rows below it, where their titles begin. */
 .home {

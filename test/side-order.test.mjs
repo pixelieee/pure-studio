@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALONE } from "../src/ui/crew/swarm.ts";
-import { foremost, order } from "../src/ui/side/side-order.ts";
+import { foremost, order, twinsIn } from "../src/ui/side/side-order.ts";
 import { EMPTY } from "../src/ui/talk/thread.ts";
 
 const settings = { projects: ["a", "b"], pinned: [], archived: [] };
@@ -150,6 +150,12 @@ test("workers stand under a task that runs, and their number holds still under t
   assert.deepEqual(count(order(clicked, done, false)), [2]);
   assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2) })]), done, false)), [0], "left");
   assert.deepEqual(count(order(state([task("x", "idle", { swarm: crew(2, true) })], { open: "x" }), null, false)), [0]);
+});
+
+test("titles that tasks of two projects have in common are told", () => {
+  const row = (key, project, title) => ({ key, project, meta: { title } });
+  const rows = [row("1", "a", "Tests"), row("2", "b", "Tests"), row("3", "a", "Login"), row("4", "a", "Login"), row("5", "b", "Other")];
+  assert.deepEqual([...twinsIn(rows)], ["1", "2"]);
 });
 
 test("of many workers those stand under the task that wait, failed or work, always as many", () => {

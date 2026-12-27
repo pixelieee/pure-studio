@@ -128,11 +128,23 @@ test("the tasks stand under their projects, or all in one list by their time", a
   const own = await openApp({ agent, settings: { projects: [project, other], lang: "zh" } });
   try {
     await own.see("nav .project", "other");
+    for (const place of [1, 2]) {
+      await own.click(`nav .projects section:nth-last-of-type(${place}) .project [aria-label=新任务]`);
+      await own.type("which twin");
+      await own.key("Enter");
+      await own.see(".end");
+    }
+    await own.click("nav .makes");
     await own.click("nav .group [aria-label=整理侧栏]");
     await own.click(".context .entry", "按时间排列");
     await own.gone("nav .project");
     await own.see("nav .group", "最近");
     await own.see("nav .flat .row", "整理导入顺序");
+    // Tasks of one title say whose they are.
+    await own.is(
+      "[...document.querySelectorAll('nav .line')].filter(e => e.textContent.includes('which twin')).map(e => e.querySelector('.whose')?.textContent).sort().join()",
+      [path.basename(project), "other"].sort().join(),
+    );
     assert.equal(own.settings().sideBy, "time");
     await own.click("nav .group [aria-label=整理侧栏]");
     await own.see(".context [aria-checked=true]", "按时间排列");
@@ -142,6 +154,20 @@ test("the tasks stand under their projects, or all in one list by their time", a
     await own.close();
     clean(path.dirname(other));
   }
+});
+
+test("a task that failed says so in red, and one that was just used says when", async () => {
+  await start("fail: no route");
+  await app.see("header .title", "fail");
+  await start("which is over");
+  await app.see(".end");
+  const age = (title) => `[...document.querySelectorAll("nav .line")].find(e => e.textContent.includes("${title}"))?.querySelector(".age")`;
+  await app.is(`${age("fail")}?.textContent`, "失败");
+  await app.is(`getComputedStyle(${age("fail")}).color === getComputedStyle(${age("which is over")}).color`, false);
+  // Left by the user and by the pointer, it goes home under its project.
+  await app.click("nav .makes");
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 900, y: 300 });
+  await app.is(`${age("which is over")}?.textContent`, "刚刚");
 });
 
 test("a list that is longer than the window has its bar beside the rows: none of them gets narrower", async () => {
