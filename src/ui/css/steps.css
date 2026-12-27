@@ -135,7 +135,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.output pre > span {
+.output .no-output {
   color: var(--ink3);
 }
 /* The command, and a line between it and what it printed. */

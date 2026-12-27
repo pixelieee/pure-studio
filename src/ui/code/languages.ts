@@ -97,6 +97,8 @@ const SHELL = language(
     ["string", raw`"(?:[^"\\]|\\[\s\S])*(?:"|${END})|'[^']*(?:'|${END})`],
     ESCAPE,
     ["name", raw`\$(?:\w+|\{[^}\n]{0,200}\}|[@*#?!$-])`],
+    // What a command is told to do otherwise, in the colour of values.
+    ["number", raw`--?[A-Za-z][\w-]*`],
     ["id", raw`[\w./~:@%+=\x80-\uffff-]+`],
   ],
   "case do done elif else esac exit export fi for function if in local return set then unset until while",
@@ -113,7 +115,7 @@ const POWERSHELL: Language = {
       ["number", raw`\$(?:true|false|null)\b`],
       ["name", raw`\$(?:[\w:]+|\{[^}\n]{0,200}\}|[?^$])`],
       ["name", raw`[a-z]+-[a-z]\w*`],
-      ["", raw`-[a-z]\w*`],
+      ["number", raw`-[a-z]\w*`],
       ["number", NUMBER],
       ["id", raw`[\w\x80-\uffff]+`],
     ],

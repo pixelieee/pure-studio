@@ -70,7 +70,7 @@ const Line = memo(function Line({ pieces }: { pieces: Piece[] }): ReactNode {
 });
 
 /** A block of code. `lang`: a language or a file name. While it is being written the lines before the last are drawn once. */
-export function Code({ text, lang }: { text: string; lang: string }): ReactNode {
+export function Code({ text, lang, className }: { text: string; lang: string; className?: string }): ReactNode {
   const box = useRef<HTMLPreElement>(null);
   const block = useRef<Block>(null);
   const near = useNear(box, !!lang && text.length <= LONG);
@@ -78,7 +78,7 @@ export function Code({ text, lang }: { text: string; lang: string }): ReactNode 
   if (lexing && !(block.current?.name === lang && block.current.grow(text))) block.current = new lexing.Block(text, lang);
   const lines = lexing && block.current?.lines;
   return (
-    <pre ref={box}>
+    <pre ref={box} className={className}>
       {lines
         ? lines.map((pieces, i) => (
             <span key={i}>

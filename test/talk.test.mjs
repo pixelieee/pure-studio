@@ -272,6 +272,11 @@ test("steps on two files of one name say where each lies", async () => {
     '[...document.querySelectorAll(".run .hang .link")].map((e) => e.textContent).join()',
     "src/index.ts,test/index.ts,config.ts",
   );
+  // What was read is the file with its numbers, in colour.
+  await app.click(".run .hang [aria-expanded=false]");
+  await app.is("[...document.querySelectorAll('.run .change td')].map((e) => e.textContent).join()", "9,,const a = 1;");
+  await app.see(".run .change .c-word", "const");
+  await app.see(".run .change p", "后面还有 3 行");
 });
 
 test("of a file that can't be compared the card says that it is covered, and names one outside the project first", async () => {
@@ -316,6 +321,7 @@ test("the card shows what an edit would change, and a long command stays in it",
     await start(text);
     await app.click(".ask .more");
     await app.see(".menu:popover-open .entry", always);
+    await app.see(".ask .what .c-number", "--version");
     assert.deepEqual(
       await app.run(
         "[...document.querySelectorAll('.ask .what, .menu:popover-open .entry, .ask .buttons')].map(e => e.getBoundingClientRect()).map(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth)",

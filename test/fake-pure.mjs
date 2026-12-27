@@ -327,7 +327,7 @@ function prompt(content, images = []) {
   if (content.includes("twins")) {
     for (const path of ["src/index.ts", "test/index.ts", "src/config.ts"]) {
       say({ type: "tool_call", id: path, name: "read", input: { path } });
-      say({ type: "tool_result", id: path, name: "read", output: "1" });
+      say({ type: "tool_result", id: path, name: "read", output: "9\tconst a = 1;\n... (3 more lines; use offset to continue)" });
     }
     text("看完了。");
     return done();

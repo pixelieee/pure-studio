@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
+import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
@@ -11,6 +12,7 @@ import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { duration, tally } from "../words.ts";
 import { Fold } from "./fold.tsx";
+import { langOf, linesRead, shellOf } from "./output.ts";
 import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
@@ -94,7 +96,7 @@ const has = (step: Step, words: string): boolean =>
 
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const output = step.output.trim();
   if (step.change && step.state === "done")
     return (
@@ -104,12 +106,24 @@ function Result({ step }: { step: Step }): ReactNode {
         </div>
       </div>
     );
+  const read = step.tool === "read" && step.state === "done" && linesRead(step.output);
+  if (read)
+    return (
+      <div className="change">
+        <div className="lines scroll">
+          <Lines rows={read.rows} path={step.what} />
+          {read.more > 0 && <p>{lang === "zh" ? `后面还有 ${read.more} 行` : `${read.more} more lines`}</p>}
+        </div>
+      </div>
+    );
   return (
     <>
       {(output || !step.pictures) && (
         <div className="output">
-          {step.tool === "shell" && <pre className={step.what.length > SHORT ? "typed long" : "typed"}>{step.what}</pre>}
-          <pre>{output || <span>{t("没有输出")}</span>}</pre>
+          {step.tool === "shell" && (
+            <Code className={step.what.length > SHORT ? "typed long" : "typed"} text={step.what} lang={shellOf(step.what)} />
+          )}
+          {output ? <Code text={output} lang={langOf(output)} /> : <pre className="no-output">{t("没有输出")}</pre>}
           {step.tool === "shell" && <How step={step} />}
           {output && <CopyButton text={output} />}
         </div>

@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { hostOf, shortOf } from "../../shared/address.ts";
 import type { PageNow } from "../../shared/bridge.ts";
+import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
@@ -12,6 +13,7 @@ import { AskedChange } from "./asked-change.tsx";
 import { from, REASONS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
+import { shellOf } from "./output.ts";
 import { useOwnTab } from "./own-tab.ts";
 import { Spot } from "./spot.tsx";
 import type { Ask } from "./thread.ts";
@@ -154,7 +156,13 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       ) : ask.change.length ? (
         <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
       ) : (
-        (deed ? deed.what : !server) && <pre className="what">{exact(deed ? deed.what : ask.what || ask.tool)}</pre>
+        (deed ? deed.what : !server) && (
+          <Code
+            className="what"
+            text={exact(deed ? deed.what : ask.what || ask.tool)}
+            lang={ask.tool === "shell" ? shellOf(ask.what) : ""}
+          />
+        )
       )}
     </AllowCard>
   );

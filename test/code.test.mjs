@@ -26,10 +26,13 @@ test("every language: words, strings, values, names and notes", () => {
       'def f():\n  """a\n  b"""\n  return None # c',
       ["word def", "name f", 'string """a\n  b"""', "word return", "number None", "note # c"],
     ],
-    sh: ["if [ $# -gt 0 ]; then echo 'a' --for a#b; fi # c", ["word if", "name $#", "word then", "string 'a'", "word fi", "note # c"]],
+    sh: [
+      "if [ $# -gt 0 ]; then echo 'a' --for a#b; fi # c",
+      ["word if", "name $#", "number -gt", "word then", "string 'a'", "number --for", "word fi", "note # c"],
+    ],
     ps1: [
       'If ($a -eq $null) { Write-Host "x`"y" } <# b #>',
-      ["word If", "name $a", "number $null", "name Write-Host", 'string "x`"y"', "note <# b #>"],
+      ["word If", "name $a", "number -eq", "number $null", "name Write-Host", 'string "x`"y"', "note <# b #>"],
     ],
     css: ["a:hover { color: #fff; margin: 1px !important }", ["name color", "number #fff", "name margin", "number 1px", "word !important"]],
     html: [
