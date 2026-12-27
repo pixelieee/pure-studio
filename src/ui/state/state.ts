@@ -299,8 +299,10 @@ export const change = (id: string, f: (t: Task) => Task) => {
 
 export const front = (s: State): Task | undefined => s.tasks.find((t) => t.id === s.open);
 
-/** Nothing can be asked before there is a service to ask. One that was chosen and is not there now is no first run. */
-export const needsKey = (s: State): boolean => !s.chosen && !!s.fresh && !s.fresh.provider && !s.fresh.problem;
+/** Pure has no service to ask yet. One that was chosen and is not there now is no first run. */
+export const keyless = (s: State): boolean => !!s.fresh && !s.fresh.provider && !s.fresh.problem;
+/** Whether the agent of another maker works in its place is only known once it is known which there are. */
+export const needsKey = (s: State): boolean => keyless(s) && !s.chosen && (!!s.others || !s.boot?.settings.guest);
 
 /** How the agent stands that the message box writes to: the one of the task in front, or of the next one. */
 export const agentAt = (s: State): AgentState | null => (s.open ? (front(s)?.state ?? null) : s.chosen ? s.chosen.state : s.fresh);

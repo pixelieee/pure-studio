@@ -51,6 +51,7 @@ test("the language and the look change at once and are kept", async () => {
       awake: false,
       pane: 0,
       shell: "",
+      guest: "",
       voice: "",
       hints: { tidy: true, long: true },
       waved: { tidy: 0, long: 0 },

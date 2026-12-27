@@ -141,6 +141,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       awake: false,
       pane: 0,
       shell: "",
+      guest: "",
       voice: "",
       hints: { tidy: true, long: true },
       waved: { tidy: 0, long: 0 },

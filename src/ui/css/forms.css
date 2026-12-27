@@ -96,6 +96,24 @@
   display: flex;
   gap: 2px;
 }
+/* The other way in, below the button and quieter than it. */
+.instead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 4px;
+  margin-top: -8px;
+  line-height: 28px;
+  color: var(--ink3);
+}
+.instead button {
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.instead button:hover {
+  background: var(--hover);
+}
 .tune .menu {
   position-area: bottom span-left;
 }

@@ -9,7 +9,7 @@ import { testedIn } from "../review/tested.ts";
 import { toldPlainly } from "../talk/failures.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
-import { lostChosen } from "./chosen.ts";
+import { lostChosen, stay } from "./chosen.ts";
 import { onComputer } from "./computer.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
 import { loadOthers } from "./guests.ts";
@@ -36,8 +36,9 @@ export async function begin(): Promise<void> {
   set({ boot, project, draft: draftOf() });
   window.studio.keepKeys(inPage());
   keepDrafts();
-  void loadOthers();
+  void loadOthers().then(stay);
   if (!boot.problem) await warm(project ?? "");
+  stay();
 }
 
 function onNews(news: TaskNews[]): void {

@@ -4,7 +4,7 @@ import type { AboutCommit } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
-import type { After, Look, Pane, Task } from "../state/state.ts";
+import { type After, keyless, type Look, type Pane, type Task, usePart } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { CommitForm } from "./commit.tsx";
 import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
@@ -134,6 +134,8 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
   // What was read counts for as long as nothing has changed since.
   const look = task.look?.went === "reading" || (open && task.look?.of === nameOf(open.files)) ? task.look : undefined;
   const tested = open && stillTrue(testedIn(task.thread.items), task.stood);
+  // It is pure that reads, whoever does the task.
+  const reader = !usePart(keyless);
   const writing = form?.task === task.id && (committing || form.of === open?.of) ? form : null;
   const begin = async () => {
     const about = open && (await askCommit(task, open));
@@ -191,7 +193,7 @@ export function Foot({ task, after, open, undo }: { task: Task; after: After | n
             </button>
           </>
         )}
-        {open && !writing && !ready && look?.went !== "reading" && look?.went !== "clean" && (
+        {open && reader && !writing && !ready && look?.went !== "reading" && look?.went !== "clean" && (
           <button type="button" className="plain" title={t("让另一个 agent 检查这些改动，它只读文件")} onClick={() => void lookOver(open)}>
             {t("审查")}
           </button>

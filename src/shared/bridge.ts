@@ -56,6 +56,8 @@ export interface Settings {
   pane: number;
   /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
   shell: string;
+  /** The agent of another maker that does the tasks while pure has no service to ask, by its id; "" for none. */
+  guest: string;
   /** The model that writes down what the user says, as <service>/<model>; "" for no speaking. */
   voice: string;
   /** What may be proposed at the end of a task. */

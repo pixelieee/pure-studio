@@ -1,8 +1,8 @@
 // The agent of another maker that was chosen for the next task, and its process, which is ready for the first message.
-// Only for that task: the one after it begins with pure again.
+// Only for that task: the one after it begins with pure again, where pure has a service to ask.
 import type { AgentState } from "../../shared/protocol.ts";
 import { nextId, type Ready, stateOf } from "./processes.ts";
-import { reason, set, state } from "./state.ts";
+import { keyless, reason, set, state } from "./state.ts";
 
 export interface Chosen {
   id: string;
@@ -21,6 +21,13 @@ export function choose(who: { id: string; name: string } | null): void {
   dropReady();
   set({ trouble: "", chosen: who && { id: who.id, name: who.name, state: null } });
   if (who) bring();
+}
+
+/** While pure has no service to ask, the one that was taken in its place on the first page does every task. */
+export function stay(): void {
+  const guest = state.boot?.settings.guest;
+  const one = keyless(state) && !state.chosen && guest && state.others?.find((o) => o.id === guest && o.found);
+  if (one) choose(one);
 }
 
 /** Start its process where the next task will work, unless it is there. */

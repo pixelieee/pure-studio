@@ -506,6 +506,7 @@ const EN = {
   项目: "Projects",
   "欢迎使用 Pure Studio": "Welcome to Pure Studio",
   "填入一家模型服务的 API 密钥就能开始。": "Add the API key of a model service to start.",
+  或使用这台电脑上的: "Or use, from this computer,",
   "只保存在这台电脑上，只发给你选的这一家。": "It stays on this computer and goes only to the service you choose.",
   "密钥只保存在这台电脑上，只发给对应的服务。": "Keys stay on this computer. Each goes only to its own service.",
   开始使用: "Start",

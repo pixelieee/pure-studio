@@ -1,8 +1,10 @@
-// The first page: which model service, and its key. Nothing else is asked before work can start.
+// The first page: which model service, and its key; or an agent of another maker, which needs none. Nothing else is asked before work can start.
 import { type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { choose } from "../state/chosen.ts";
+import type { Other } from "../state/guests.ts";
 import { save } from "../state/settings.ts";
 import type { State } from "../state/state.ts";
 import { KeyForm } from "./key-form.tsx";
@@ -43,7 +45,31 @@ export function Welcome({ state }: { state: State }): ReactNode {
             </div>
           )}
         </KeyForm>
+        <Instead others={(state.others ?? []).filter((o) => o.found)} />
       </div>
+    </div>
+  );
+}
+
+/** The other way in: an agent of another maker that is on this computer already, with a sign-in of its own. */
+function Instead({ others }: { others: readonly Other[] }): ReactNode {
+  const { t } = useWords();
+  if (!others.length) return null;
+  return (
+    <div className="instead">
+      <span>{t("或使用这台电脑上的")}</span>
+      {others.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => {
+            save({ guest: o.id });
+            choose(o);
+          }}
+        >
+          {o.name}
+        </button>
+      ))}
     </div>
   );
 }

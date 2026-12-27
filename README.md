@@ -117,7 +117,7 @@ version 1 (`src/main/acp`); Codex speaks the protocol of its own `codex app-serv
 `src/main/guests` presents either by the same lines as pure, so that the window does not know which it is: only what it
 can do (`Guest` in `src/shared/protocol.ts`), and what it can't do is not offered. A maker is one record in
 `src/main/makers/records.ts`: the program, what it speaks, how it says its version and whether somebody is signed in,
-its own sign-in, and what its modes mean here.
+its own sign-in, and what its modes mean here. Whoever has no key for pure can begin with one of them on the first page.
 
 - The app never asks for, reads, stores or passes on a token, a key or a file with one. The sign-in is the maker's
   program's: it opens the user's browser and keeps what comes of it. The app sees a yes or a no.

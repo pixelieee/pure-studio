@@ -10,6 +10,7 @@ import { cleanEnv, findProgram, here } from "../src/main/makers/find.ts";
 import { Makers } from "../src/main/makers/makers.ts";
 import { MAKERS } from "../src/main/makers/records.ts";
 import { inWindow } from "../src/main/makers/sign-in.ts";
+import { Tasks } from "../src/main/tasks.ts";
 import { clean } from "./clean.mjs";
 import { maker } from "./other-makers.mjs";
 
@@ -178,4 +179,26 @@ test("one that is not there can't be started, nor one that nobody knows", async 
       ),
     /no such agent/,
   );
+});
+
+test("the tools of the app, and so the saved logins, are lent to pure alone", () => {
+  const lent = [];
+  const begun = [];
+  const give = (task) => {
+    lent.push(task);
+    throw new Error("no process in this test");
+  };
+  const tasks = new Tasks(
+    { command: "none", args: [], env: {} },
+    () => {},
+    give,
+    (id) => {
+      begun.push(id);
+      return {};
+    },
+  );
+  tasks.start("theirs", home, false, "opencode");
+  assert.deepEqual([begun, lent], [["opencode"], []]);
+  assert.throws(() => tasks.start("own", home, false), /no process/);
+  assert.deepEqual(lent, ["own"]);
 });
