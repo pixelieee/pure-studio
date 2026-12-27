@@ -203,7 +203,8 @@ test("the agent's own settings are changed through it, and it says when it refus
 test("the settings lie over what was in front; Escape, their button and a click beside them close them, a click in them does not", async () => {
   const box = "document.querySelector('.prefs > div').getBoundingClientRect()";
   const press = async (x, y) => {
-    for (const type of ["mousePressed", "mouseReleased"]) await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    for (const type of ["mousePressed", "mouseReleased"])
+      await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
   };
   const closed = () => app.gone(".prefs");
   await app.click(".prefs nav .row", "Shortcuts");
