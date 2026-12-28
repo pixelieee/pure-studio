@@ -108,10 +108,6 @@
 .boxed .thought.unfolded {
   padding: 0 0 4px 23px;
 }
-/* The end of what goes on, below the words of its line. */
-.lately {
-  padding: 2px 0 4px 23px;
-}
 /* A row that opens, with a link of its own in it: the button's reach is the whole row, the link lies on top. */
 .step,
 .head {
@@ -346,22 +342,6 @@
   100% {
     mask-position: 270% 0;
   }
-}
-/* The last lines of a thought or of an output. */
-.glimpse {
-  max-height: 138px;
-  overflow: hidden;
-}
-.glimpse pre {
-  color: var(--ink3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.glimpse:has(pre) {
-  max-height: 100px;
-}
-.glimpse.faded {
-  mask-image: linear-gradient(transparent, #000 28px);
 }
 /* Four dots, lit one after the other. */
 .beat {

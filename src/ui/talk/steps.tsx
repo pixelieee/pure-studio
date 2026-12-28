@@ -185,16 +185,19 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
 /** Its first words, without the marks of Markdown. */
 const beginning = (text: string): string => (text.trim().split("\n", 1)[0] ?? "").replace(/^#+\s*|\*\*|`/g, "");
 
-/** What the agent thought between its steps: a row that opens, as they are. `alone`: it was opened by the line above it. */
-function Thought({ text, took, alone }: { text: string; took: number; alone: boolean }): ReactNode {
+/**
+ * What the agent thought between its steps: a row that opens, as they are. `alone`: the line above it opened it, and it
+ * stays open when steps follow. `live`: it goes on.
+ */
+function Thought({ text, took, alone, live }: { text: string; took: number; alone: boolean; live: boolean }): ReactNode {
   const { t, lang } = useWords();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alone);
   const words = useContext(Wanted);
   if (alone)
     return (
       <div className="thought">
         <Icon name="idea" size={15} />
-        <Prose text={text} />
+        <Prose text={text} live={live} />
       </div>
     );
   return (
@@ -209,7 +212,7 @@ function Thought({ text, took, alone }: { text: string; took: number; alone: boo
       </button>
       <Fold open={open} has={(words) => text.toLowerCase().includes(words)}>
         <div className="thought unfolded">
-          <Prose text={text} />
+          <Prose text={text} live={live} />
         </div>
       </Fold>
     </div>
@@ -238,7 +241,7 @@ export function Rows({ items, running = false }: { items: (Quiet | Words)[]; run
   const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
   return items.map((i) =>
     i.kind === "thought" ? (
-      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} />
+      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} live={running && !i.took} />
     ) : i.kind === "text" ? (
       <Remark key={i.id} text={i.text} />
     ) : (

@@ -349,6 +349,28 @@ test("the line of a running task opens to the steps since the agent's last words
   await app.see(".item:last-child .note", "已停止");
 });
 
+test("what the agent thinks at this moment is one line, which opens and closes from the first word on", async () => {
+  await start("think in code");
+  await app.see(".now:enabled", "思考中");
+  await app.gone(".going .thought");
+  await app.is("document.querySelector('.going').getBoundingClientRect().height < 40", true);
+  await app.click(".now");
+  // All of it stands on the page: nothing is cut off, and nothing scrolls in it.
+  await app.see(".sofar .thought", "配置坏了就启动不了");
+  await app.see(".sofar .thought", "缺字段的情况也要管");
+  await app.is("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.sofar .thought'))", true);
+  // Code in it is a part of the thought: nothing in a colour of its own.
+  await app.see(".sofar .thought pre", "搜索任务");
+  await app.is(
+    "new Set([...document.querySelectorAll('.sofar .thought pre, .sofar .thought pre *')].map((e) => getComputedStyle(e).color)).size",
+    1,
+  );
+  await app.click(".now");
+  await app.gone(".sofar");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+});
+
 test("commands go by what they are for, and the steps of what is done on the list go above it", async () => {
   await start("silent");
   await app.see(".now", "跑解析器的测试");

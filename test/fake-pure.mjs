@@ -249,6 +249,9 @@ function prompt(content, images = []) {
       "`load` 里直接 `JSON.parse`，没有保护，坏文件会抛错。\n\n",
       "两种办法：调用的地方各自接住，或者在 `load` 里统一处理。调用的地方有四处，统一处理更省事，也不会漏。\n\n",
       "缺字段的情况也要管：把默认值铺在下面，再盖上读到的值。",
+      ...(content.includes("code")
+        ? ['\n\n```html\n<div class="layer open">\n  <input placeholder="搜索任务或输入命令…">\n</div>\n```']
+        : []),
     ])
       say({ type: "thinking", delta: part });
     return;

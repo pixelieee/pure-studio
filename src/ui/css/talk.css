@@ -177,8 +177,7 @@
 .thought > .prose {
   min-width: 0;
 }
-.thought .prose,
-.glimpse .prose {
+.thought .prose {
   font-size: 13.5px;
   line-height: 22px;
   gap: 6px;
@@ -187,8 +186,21 @@
 .thought.passing .prose {
   color: var(--ink);
 }
-:is(.thought, .glimpse) .chip {
+.thought .chip {
   background: var(--soft);
+  color: inherit;
+}
+/* Code in a thought is a part of it: no ground and no colours of its own. */
+.thought .slab {
+  background: none;
+}
+.thought pre {
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.thought pre,
+.thought pre * {
   color: inherit;
 }
 .rail button:focus-visible {
