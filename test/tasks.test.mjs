@@ -42,7 +42,7 @@ test("a fold names its file and how the last command went; in it a thought is to
     })()`,
     [true, true, false, true],
   );
-  await app.see(".thought:not(:has(> .icon))", "先看一下现在怎么读配置");
+  await app.see(".thought.passing", "先看一下现在怎么读配置");
 });
 
 test("mode and model are chosen in the message box, for this task and for the next one", async () => {

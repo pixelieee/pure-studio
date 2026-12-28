@@ -364,7 +364,11 @@ test("what the agent thinks at this moment is one line, which opens and closes f
   await app.gone(".going .thought");
   await app.is("document.querySelector('.going').getBoundingClientRect().height < 40", true);
   await app.click(".now");
-  // All of it stands on the page: nothing is cut off, and nothing scrolls in it.
+  // A thought is a row of its own, with its first words, also when it is the only one.
+  await app.see(".sofar .step", "思考");
+  assert.equal(await app.run("!!document.querySelector('.sofar .thought')"), false);
+  await app.click(".sofar .step", "思考");
+  // Then all of it stands on the page: nothing is cut off, and nothing scrolls in it.
   await app.see(".sofar .thought", "配置坏了就启动不了");
   await app.see(".sofar .thought", "缺字段的情况也要管");
   await app.is("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.sofar .thought'))", true);

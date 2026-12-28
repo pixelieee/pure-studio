@@ -169,11 +169,6 @@
   display: flex;
   gap: 8px;
 }
-.thought > .icon {
-  flex: none;
-  margin-top: 3px;
-  color: var(--ink3);
-}
 .thought > .prose {
   min-width: 0;
 }
