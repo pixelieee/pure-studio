@@ -152,9 +152,6 @@ test("pages stand in rows, and over the whole width the board has the height of 
   await app.click(".widen");
   await app.until("the pages drawn larger", async () => (await at("p0"))[2] > a[2] * 1.2);
   await app.is("document.getElementById('message').offsetHeight", 0);
-  // What goes into the message is seen there.
-  await app.click(".board-tools .give");
-  await app.see(".say .thumb");
+  await app.key("l", 2);
   await app.is("document.activeElement.id", "message");
-  await app.click(".say .thumbs .round");
 });

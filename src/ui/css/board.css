@@ -293,22 +293,6 @@ rect.chosen {
 .board-tools .scale:hover {
   background: var(--hov);
 }
-.board-tools .give {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: var(--solid);
-  color: var(--on);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.board-tools .give:disabled {
-  background: var(--hov);
-  color: var(--ink3);
-}
 /* In a narrow pane what has a key as well makes room. */
 @container board (width < 460px) {
   .board-tools .scale {

@@ -8,6 +8,8 @@ import type { Turn } from "./thread.ts";
 /** Fewer than this need no rail. */
 const FEW = 3;
 const MOST = 200;
+/** Pictures in a row, as many as the card is wide. */
+const SHOWN = 4;
 
 /** Markdown as one plain line. */
 const plain = (text: string) =>
@@ -31,7 +33,7 @@ export const Rail = memo(
     return (
       <nav className="rail" aria-label={t("你说过的话")}>
         {turns.map((turn, i) => (
-          <button key={turn.id} type="button" aria-current={i === here} aria-label={said(turn)} onClick={() => go(i)}>
+          <button key={turn.id} type="button" aria-current={i === here} aria-label={said(turn) || t("图片")} onClick={() => go(i)}>
             <Card turn={turn} />
           </button>
         ))}
@@ -44,9 +46,18 @@ export const Rail = memo(
 const Card = memo(
   function Card({ turn }: { turn: Turn }): ReactNode {
     const answer = useMemo(() => plain(turn.items.findLast((i) => i.kind === "text")?.text ?? ""), [turn]);
+    const words = said(turn);
     return (
       <span>
-        <b>{said(turn)}</b>
+        {!!turn.user?.pictures?.length && (
+          <i>
+            {turn.user.pictures.slice(0, SHOWN).map((src, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: they never change places
+              <img key={i} src={src} alt="" />
+            ))}
+          </i>
+        )}
+        {words && <b>{words}</b>}
         {answer && <small>{answer}</small>}
       </span>
     );

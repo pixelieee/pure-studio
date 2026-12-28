@@ -69,17 +69,16 @@ test("boxes with words, an arrow that holds on to them, and back again", async (
   await app.key("y", 2);
 });
 
-test("in the message it is one picture, and the agent gets words with it", async () => {
-  await app.click(".board-tools .give");
+test("a sketch goes into the message by itself, as one picture, and the agent gets words with it", async () => {
   await app.see(".say .thumb");
-  // Given again it takes the place of the first, and taken out nothing of it is left.
-  await app.click(".board-tools .give");
-  await app.run("new Promise((done) => setTimeout(done, 300))");
   await app.is("document.querySelectorAll('.quotes, .say .thumb').length", 1);
+  // Taken out nothing of it is left, until more is drawn.
   await app.click(".say .thumbs .round");
   await app.gone(".say .thumbs");
   await app.is("document.querySelector('.send').disabled", true);
-  await app.click(".board-tools .give");
+  await app.run("document.querySelector('.board').focus()");
+  await app.key("z", 2);
+  await app.key("y", 2);
   await app.see(".say .thumb");
   await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
   await app.type("which one");
@@ -228,6 +227,7 @@ test("a page of the agent's is a real one that runs nothing on the board: it tak
   const [x, y] = await app.run(
     "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.a-page rect').getBoundingClientRect())",
   );
+  const box0 = await app.run("(({ x, y }) => [x, y])(document.querySelector('.board').getBoundingClientRect())");
   // It moves like any shape, and its corner makes it larger.
   await mouse("mousePressed", x, y);
   await mouse("mouseMoved", x + 20, y + 30);
@@ -240,8 +240,10 @@ test("a page of the agent's is a real one that runs nothing on the board: it tak
   await app.see(".one-page .leads-back", "首页");
   await app.key("Escape");
   await app.gone(".one-page");
-  await app.click(".board-tools .give");
-  // Its colour is in the picture that goes with the message.
+  // What the agent made it can read itself; once the user draws on it, its colour is in the picture that goes with the message.
+  await app.is("document.querySelectorAll('.say .thumb').length", 0);
+  await tool("画笔");
+  await drag([x - box0[0], y - box0[1] + 40], [x - box0[0] + 40, y - box0[1] + 50]);
   await app.see("form .thumb img, .foot .thumb img");
   await app.is(
     `(async () => {

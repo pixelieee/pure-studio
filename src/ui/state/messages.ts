@@ -30,6 +30,9 @@ export async function quoteBoard(task: string | null, text: string, drawn: File 
   setQuotes(task, (all) => [...all.filter((q) => !isBoard(q.text)), { text, words: "", ...(picture && { picture }) }]);
 }
 
+/** Nothing is on the board any more that has to be shown. */
+export const unquoteBoard = (task: string | null): void => setQuotes(task, (all) => all.filter((q) => !isBoard(q.text)));
+
 /** Write another comment on the words quoted at this place. */
 export const requote = (i: number, words: string): void =>
   setQuotes(state.open, (all) => all.map((q, at) => (at === i ? { ...q, words } : q)));

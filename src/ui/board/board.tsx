@@ -30,10 +30,9 @@ import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
-import { quoteBoard } from "../state/messages.ts";
+import { again, back, draw, drawnOf, keep, loadBoard, takeSketch } from "../state/board.ts";
+import { quoteBoard, unquoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
-import { toMessage } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { OnePage } from "./one-page.tsx";
 import { PageBar } from "./page-bar.tsx";
@@ -374,12 +373,20 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setPart(next);
     box.current?.focus();
   };
-  const give = async () => {
+  // What the user sketched goes along with the next message, where it can be taken out.
+  const { mine } = drawnOf(task);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after a sketch, as the board is then
+  useEffect(() => {
+    if (!mine) return;
     const { open } = now;
-    const picture = await pictureOf(board, drawing.current!).catch(() => null);
-    await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
-    toMessage();
-  };
+    const timer = setTimeout(async () => {
+      if (!takeSketch(id)) return;
+      if (board.every((s) => s.kind === "page")) return unquoteBoard(open);
+      const picture = await pictureOf(board, drawing.current!).catch(() => null);
+      await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [mine]);
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;
   const text = board.find((s) => s.id === writes);
   const pages = board.filter((s) => s.kind === "page");
@@ -523,7 +530,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         <button type="button" className="scale" title={t("看到全部")} onClick={fit}>
           {Math.round(v.scale * 100)}%
         </button>
-        <span className="split" />
+        {pages.length > 1 && <span className="split" />}
         {pages.length > 1 && (
           <Menu label={t("挑一页来试")} icon="play" bare>
             {(close) =>
@@ -540,9 +547,6 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
             }
           </Menu>
         )}
-        <button type="button" className="give" disabled={!board.length} onClick={() => void give()}>
-          {t("放进消息")}
-        </button>
       </div>
       {page && (
         <OnePage

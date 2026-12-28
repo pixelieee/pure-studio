@@ -124,6 +124,21 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+/* What was sent as a picture is told by it. */
+.rail i {
+  display: flex;
+  gap: 6px;
+}
+.rail i:not(:last-child) {
+  margin-bottom: 7px;
+}
+.rail img {
+  width: 63px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
 .rail b {
   font-size: 13.5px;
   line-height: 20px;
