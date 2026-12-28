@@ -7,7 +7,7 @@ import { picturesOf } from "../talk/pictures.ts";
 import { langOf, translator, type Word } from "../words.ts";
 import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
-import { inView, paneOf, putTab, setPane, tabInFront, toggleWide } from "./view.ts";
+import { inView, paneOf, putTab, setPane, tabInFront, toMessage } from "./view.ts";
 
 let pages = 0;
 
@@ -126,8 +126,7 @@ export async function sendPicture(id: string): Promise<void> {
   if (!png) return say(translator(langOf(state.boot))("无法截取这个页面"));
   await addPictures([new File([png as BlobPart], "page.png", { type: "image/png" })]);
   // It is to be seen there.
-  if (inView()?.pane?.wide) toggleWide();
-  document.getElementById("message")?.focus();
+  toMessage();
 }
 
 /** Have the user point at something in a page, for the next message; or not any more, while they do. */
@@ -164,8 +163,7 @@ export function remarked(words: string | null): void {
   if (task && !taskOf(task)) return;
   quote(task, { ...one, words });
   if (state.open !== task) return;
-  if (inView()?.pane?.wide) toggleWide();
-  document.getElementById("message")?.focus();
+  toMessage();
 }
 
 /** The same for the page in front. */

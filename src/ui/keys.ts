@@ -24,6 +24,7 @@ import {
   togglePane,
   toggleSide,
   toggleWide,
+  toMessage,
 } from "./state/view.ts";
 import { pickInFront, reloadPage, writeAddress } from "./state/web.ts";
 import type { Word } from "./words.ts";
@@ -124,7 +125,7 @@ const IN_TASK: Shortcut[] = [
     run: () => document.getElementById("voice")?.click(),
     when: () => !!document.getElementById("voice"),
   },
-  { id: "message", name: "回到输入框", keys: "Ctrl+L", run: () => document.getElementById("message")?.focus() },
+  { id: "message", name: "回到输入框", keys: "Ctrl+L", run: toMessage },
   { id: "find", name: "在对话或文件中查找", keys: "Ctrl+F", when: (s) => !!front(s), run: () => findWithin() },
   { id: "allow", name: "允许一次", keys: "Ctrl+Enter", fixed: true },
   {

@@ -33,6 +33,7 @@ import { Entry, Menu } from "../parts/menu.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
 import { quoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
+import { toMessage } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { OnePage } from "./one-page.tsx";
 import { PageBar } from "./page-bar.tsx";
@@ -42,7 +43,7 @@ import { pictureOf } from "./picture.ts";
 import { useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
-import { FIRST, fitted, inWindow, onBoard, type View, zoomed } from "./view.ts";
+import { byWheel, FIRST, fitted, inWindow, onBoard, type View, zoomed } from "./view.ts";
 import { Writes } from "./writes.tsx";
 
 type Tool = "select" | "box" | "text" | "arrow" | "pen" | "note";
@@ -140,7 +141,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       e.preventDefault();
       const was = seen.current;
       const { left, top } = el.getBoundingClientRect();
-      if (e.ctrlKey) return setView(zoomed(was, Math.exp(-e.deltaY / 300), { x: e.clientX - left, y: e.clientY - top }));
+      if (e.ctrlKey) return setView(zoomed(was, byWheel(e.deltaY), { x: e.clientX - left, y: e.clientY - top }));
       const [dx, dy] = e.shiftKey ? [e.deltaY, e.deltaX] : [e.deltaX, e.deltaY];
       setView({ ...was, x: was.x + dx / was.scale, y: was.y + dy / was.scale });
     };
@@ -377,7 +378,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const { open } = now;
     const picture = await pictureOf(board, drawing.current!).catch(() => null);
     await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
-    document.getElementById("message")?.focus();
+    toMessage();
   };
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;
   const text = board.find((s) => s.id === writes);

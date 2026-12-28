@@ -42,7 +42,7 @@ test("what the task made comes first, five of it, and opens as a tab; its change
   for (const n of [1, 2, 3, 4, 5]) put(`new${n}.txt`, `${n}\n`);
   await app.type("which more");
   await app.key("Enter");
-  await app.see("header .changes .ok");
+  await app.see(".end");
   await app.click("header .glance");
   await app.see(`${card} .fact`, "main");
   await app.is(parts, "环境,产出,改动");
@@ -68,7 +68,7 @@ test("a picture that the task made is its own sign", async () => {
   put("beside.txt", "x\n");
   await app.type("which more");
   await app.key("Enter");
-  await app.see("header .changes .ok");
+  await app.see(".end");
   await app.click("header .glance");
   await app.see(`${card} .fact:has(.tiny)`, "dot.png");
   await app.key("Escape");

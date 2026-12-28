@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { useWords } from "../context.ts";
 import { quote } from "../state/messages.ts";
 import { state as now } from "../state/state.ts";
+import { toMessage } from "../state/view.ts";
 import { REMARK, Remark } from "../talk/remark.tsx";
 import { changedPart, elementOf, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";
 import { pieceOf } from "./picture.ts";
@@ -56,7 +57,7 @@ export function ThePart({
     const picture = await pieceOf(page, { x, y, w: width, h: height }).catch(() => "");
     quote(open, { text: quoteOf(page, e), words: what, ...(picture && { picture }) });
     leave();
-    document.getElementById("message")?.focus();
+    toMessage();
   };
   const write = (key: KeyboardEvent<HTMLTextAreaElement>) => {
     if (key.nativeEvent.isComposing) return;

@@ -20,11 +20,11 @@ export function useShown(p: {
   setView: (v: View) => void;
   busy: () => boolean;
 }): void {
-  const { on, drew } = p;
+  const { on, drew, box } = p;
   const now = useRef(p);
   now.current = p;
   useEffect(() => {
-    const { board, box, view, setView, busy } = now.current;
+    const { board, view, setView, busy } = now.current;
     if (!on || !drew || shown.has(drew) || busy()) return;
     shown.add(drew);
     const { clientWidth: w, clientHeight: h } = box.current!;
@@ -45,5 +45,20 @@ export function useShown(p: {
       if (t < 1) next = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(next);
-  }, [on, drew]);
+  }, [on, drew, box]);
+  // More room, or less: who saw the whole board goes on seeing it whole. A part that was looked at stays.
+  useEffect(() => {
+    const el = box.current!;
+    let was = { w: el.clientWidth, h: el.clientHeight };
+    const watch = new ResizeObserver(() => {
+      const { board, view, setView } = now.current;
+      const is = { w: el.clientWidth, h: el.clientHeight };
+      const all = roomOfAll(board, measure);
+      if (!is.w || (is.w === was.w && is.h === was.h)) return;
+      if (all && view && was.w && inSight(view, all, was.w, was.h)) setView(fitted(all, is.w, is.h));
+      was = is;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [box]);
 }

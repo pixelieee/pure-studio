@@ -52,7 +52,7 @@ test("in the window: who waits says for whom, and starts by itself", async () =>
   );
   // Beside the lists it is made to fit.
   await app.click(".widen");
-  await app.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 750, deviceScaleFactor: 1, mobile: false });
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 620, deviceScaleFactor: 1, mobile: false });
   try {
     await app.is(
       "(() => { const m = document.querySelector('.map'); return [m.scrollHeight <= m.clientHeight, +getComputedStyle(m.querySelector('.graph')).scale < 1].join(); })()",

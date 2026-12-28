@@ -117,7 +117,7 @@ test("a page is opened, read, filled in and sent, and the user sees it when they
   assert.equal(content[1].mimeType, "image/jpeg");
   assert.ok(content[1].data.length > 5000);
   // It is there for who opens the pane.
-  await app.run("document.querySelector('header .changes, [aria-label=右侧栏]')?.click()");
+  await app.run("document.querySelector('[aria-label=右侧栏]')?.click()");
 });
 
 test("a password is neither read nor typed, and no file is chosen", async () => {

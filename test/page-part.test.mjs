@@ -139,3 +139,22 @@ test("what a page is saved as: the menu is under its button, and the web page is
   await app.is("saved[1]?.[0]", "Page home.png");
   await app.is("(async () => { const i = new Image(); i.src = saved[1][1]; await i.decode(); return i.naturalWidth; })()", 1000);
 });
+
+test("pages stand in rows, and over the whole width the board has the height of the window and is drawn larger", async () => {
+  const some = Array.from({ length: 4 }, (_, i) => ({ ...page(`p${i}`, 0), w: 1280, h: 800 }));
+  await start(`browse! ${JSON.stringify(some.map((s) => ["board_edit", { shapes: [s] }]))}`);
+  await app.see(".end");
+  await app.until("the pages to be there", () => app.run(`!!${frame("p3")}?.contentDocument?.querySelector('b')`));
+  const at = async (id) => app.run(`(({ x, y, width }) => [x, y, width])(${frame(id)}.getBoundingClientRect())`);
+  const [a, b, d] = [await at("p0"), await at("p1"), await at("p3")];
+  assert.ok(b[0] > a[0] + a[2] && Math.abs(b[1] - a[1]) < 1, "beside it");
+  assert.ok(d[1] > a[1] + a[2] / 2 && Math.abs(d[0] - a[0]) < 1, "the fourth is in the next row");
+  await app.click(".widen");
+  await app.until("the pages drawn larger", async () => (await at("p0"))[2] > a[2] * 1.2);
+  await app.is("document.getElementById('message').offsetHeight", 0);
+  // What goes into the message is seen there.
+  await app.click(".board-tools .give");
+  await app.see(".say .thumb");
+  await app.is("document.activeElement.id", "message");
+  await app.click(".say .thumbs .round");
+});

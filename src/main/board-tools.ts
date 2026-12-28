@@ -37,8 +37,15 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
           properties: {
             id: text("A short name, such as login."),
             kind: { enum: ["page", "box", "text", "note", "arrow"], description: "A note is a remark on a slip of paper, 180 wide." },
-            x: { type: "number", description: "Leave out x and y of a page: it is put beside what is there." },
+            x: {
+              type: "number",
+              description: "Not of a new page: say beside or below.",
+            },
             y: number,
+            beside: text("Of a new page: the id of the page it goes to the right of, such as the next step of a flow."),
+            below: text(
+              "Of a new page: the id of the page it goes under, such as the same screen in dark, or the first of another group. Without either, pages follow each other in rows. The distances are ours.",
+            ),
             w: { type: "number", description: "Of a box 160, of a page 1280 if left out. A phone is 390." },
             h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),

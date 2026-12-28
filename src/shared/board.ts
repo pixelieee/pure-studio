@@ -104,23 +104,38 @@ export function roomOfAll(board: Board, measure: Measure = guess): Box | null {
   return rooms.length ? around(rooms.flatMap((r) => [r, { x: r.x + r.w, y: r.y + r.h }])) : null;
 }
 
-/** Where a new page goes: beside or below what is there, over nothing, and so that all of it stays about as high as wide. */
-export function placeFor(board: Board, w: number, h: number): Point {
-  const rooms = board.flatMap((s) => (s.kind === "arrow" ? [] : (roomOf(board, s) ?? [])));
+/** As wide as a row of pages gets: three of a computer's screens, or eight of a phone's. */
+const ROW = 4200;
+/** Between two rows. The name of a page keeps its size on the screen, so it takes more of the board the smaller that is drawn. */
+const ROWS = 320;
+
+/** Which page a new one belongs to, and on which side of it. */
+export interface Next {
+  to: string;
+  side: "beside" | "below";
+}
+
+/** Where a new page goes, over nothing. Without a neighbour of its own: beside the last one, as words follow each other, or in
+ *  a new row below everything. */
+export function placeFor(board: Board, w: number, h: number, next?: Next): Point {
   const all = roomOfAll(board);
-  if (!all || !rooms.length) return { x: 0, y: 0 };
-  const free = ({ x, y }: Point) =>
-    rooms.every((r) => x >= r.x + r.w + APART || r.x >= x + w + APART || y >= r.y + r.h + APART || r.y >= y + h + APART);
-  const large = ({ x, y }: Point) =>
-    Math.max(Math.max(all.x + all.w, x + w) - Math.min(all.x, x), Math.max(all.y + all.h, y + h) - Math.min(all.y, y));
-  return rooms
-    .flatMap((r) => [
-      { x: r.x + r.w + APART, y: r.y },
-      { x: r.x, y: r.y + r.h + APART },
-    ])
-    .concat({ x: all.x + all.w + APART, y: all.y })
-    .filter(free)
-    .reduce((a, b) => (large(b) < large(a) ? b : a));
+  if (!all) return { x: 0, y: 0 };
+  const rooms = board.flatMap((s) => (s.kind === "arrow" ? [] : (roomOf(board, s) ?? [])));
+  const inTheWay = ({ x, y }: Point) => rooms.find((r) => x < r.x + r.w && r.x < x + w && y < r.y + r.h && r.y < y + h);
+  const pages = board.filter((s) => s.kind === "page");
+  const to = pages.find((p) => p.id === next?.to);
+  if (to) {
+    // Past what stands there already, on that side.
+    const at = next!.side === "beside" ? { x: to.x + to.w + APART, y: to.y } : { x: to.x, y: to.y + to.h + ROWS };
+    for (let r = inTheWay(at); r; r = inTheWay(at))
+      if (next!.side === "beside") at.x = r.x + r.w + APART;
+      else at.y = r.y + r.h + ROWS;
+    return at;
+  }
+  const last = pages.at(-1);
+  const left = pages.length ? Math.min(...pages.map((p) => p.x)) : all.x;
+  const at = last && { x: last.x + last.w + APART, y: last.y };
+  return at && !inTheWay(at) && at.x + w - left <= ROW ? at : { x: left, y: all.y + all.h + ROWS };
 }
 
 const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -308,7 +323,15 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
       if (typeof all.html === "string" && all.html.length > MOST.html)
         throw new Error(`A page holds ${MOST.html} characters of HTML at most.`);
       const [w, h] = [Number(all.w), Number(all.h)];
-      if (all.x === undefined && all.y === undefined) Object.assign(all, placeFor(changed(board, { put, remove }), w, h));
+      // An agent says well what belongs together, and reckons distances badly.
+      if (!there) {
+        const is = changed(board, { put, remove });
+        const side = said.below !== undefined ? "below" : said.beside !== undefined ? "beside" : undefined;
+        const to = side && said[side];
+        if (side && !is.some((s) => s.id === to && s.kind === "page"))
+          throw new Error(`"${side}" has to be the id of a page on the board.`);
+        Object.assign(all, placeFor(is, w, h, side && { to: String(to), side }));
+      }
     }
     const shape = shapeFrom(all);
     if (!shape || (there && there.kind !== shape.kind)) throw new Error(`This is no shape: ${JSON.stringify(v).slice(0, 200)}`);
