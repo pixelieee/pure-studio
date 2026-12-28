@@ -1,9 +1,10 @@
 // A diagram a model wrote, as Mermaid or as SVG. It is shown as an image: nothing in it runs, loads or becomes part
 // of the page. What can't be drawn stays the code it was.
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { IconButton } from "../parts/icons.tsx";
+import { Enlarge } from "./enlarge.tsx";
 import { CopyButton } from "./prose.tsx";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
@@ -43,7 +44,6 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
   const kind = lang === "mermaid" ? "mermaid" : "svg";
   const [src, setSrc] = useState("");
   const [code, setCode] = useState(false);
-  const whole = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let current = true;
     picture(kind, text, inDark)
@@ -57,9 +57,9 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
   return (
     <div className={`code slab ${src && !code ? `drawing ${kind}` : ""}`}>
       {src && !code ? (
-        <button type="button" className="picture" title={t("放大")} onClick={() => whole.current?.showModal()}>
+        <Enlarge src={src} className="picture">
           <img src={src} alt={t("图")} onError={failed} />
-        </button>
+        </Enlarge>
       ) : (
         <Code text={text} lang={kind} />
       )}
@@ -67,11 +67,6 @@ export function Diagram({ lang, text }: { lang: string; text: string }): ReactNo
         {src && <IconButton name={code ? "eye" : "code"} label={t(code ? "预览" : "源码")} size={15} onClick={() => setCode(!code)} />}
         <CopyButton text={text} />
       </div>
-      <dialog ref={whole} className={`whole ${kind}`} aria-label={t("图")}>
-        <button type="button" title={t("关闭")} onClick={() => whole.current?.close()}>
-          {src && <img src={src} alt={t("图")} />}
-        </button>
-      </dialog>
     </div>
   );
 }

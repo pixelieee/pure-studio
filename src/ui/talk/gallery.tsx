@@ -9,10 +9,16 @@ const MOST = 8;
 /** A click may move so far, in px. */
 const STILL = 4;
 
+/** One of the pictures. `onWhite`: it is made for a white ground. */
+export interface Seen {
+  src: string;
+  onWhite: boolean;
+}
+
 /** How it is seen: px of the window for one of the picture, and how far its middle is from the middle. Null: all of it. */
 type Look = { scale: number; x: number; y: number } | null;
 
-export function Gallery({ all, first, close }: { all: readonly string[]; first: number; close: () => void }): ReactNode {
+export function Gallery({ all, first, close }: { all: readonly Seen[]; first: number; close: () => void }): ReactNode {
   const { t } = useWords();
   const [at, setAt] = useState(first);
   const [look, setLook] = useState<Look>(null);
@@ -25,7 +31,10 @@ export function Gallery({ all, first, close }: { all: readonly string[]; first: 
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);
-  const fit = size.w ? Math.min(1, room.w / size.w, room.h / size.h) : 1;
+  const shown = all[at]!;
+  // A drawing is as sharp when it is large.
+  const most = shown.src.startsWith("data:image/svg") ? MOST / 2 : 1;
+  const fit = size.w ? Math.min(most, room.w / size.w, room.h / size.h) : 1;
   const seen = look ?? { scale: fit, x: 0, y: 0 };
   /** Never so far that it is out of sight; what fits stands in the middle. */
   const kept = ({ scale, x, y }: NonNullable<Look>): Look => {
@@ -53,7 +62,7 @@ export function Gallery({ all, first, close }: { all: readonly string[]; first: 
     return { x: e.clientX - left - width / 2, y: e.clientY - top - height / 2 };
   };
   /** All of it, or as large as it is; one that is no larger than that, twice as large. */
-  const other = (p?: { x: number; y: number }) => (look ? setLook(null) : zoom((fit < 1 ? 1 : 2) / fit, p));
+  const other = (p?: { x: number; y: number }) => (look ? setLook(null) : zoom(fit < 1 ? 1 / fit : 2, p));
   const does = useRef({ zoom, turn, other, middle });
   does.current = { zoom, turn, other, middle };
   useEffect(() => {
@@ -116,7 +125,8 @@ export function Gallery({ all, first, close }: { all: readonly string[]; first: 
       >
         <img
           key={at}
-          src={all[at]}
+          src={shown.src}
+          className={shown.onWhite ? "on-white" : undefined}
           alt={t("图")}
           draggable={false}
           onLoad={({ currentTarget: i }) => setSize({ w: i.naturalWidth, h: i.naturalHeight })}

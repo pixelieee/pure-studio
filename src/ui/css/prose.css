@@ -102,7 +102,7 @@
 }
 /* A drawing or a page of someone's own is made for a white ground more often than not. */
 .svg .picture,
-.whole.svg img,
+.beheld .on-white,
 .code iframe {
   background: #fff;
 }

@@ -492,6 +492,8 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   assert.equal(await app.run("typeof window.hurt"), "undefined");
   await app.click(".picture");
   await app.see(".whole[open] img");
+  // Small as it is written, it is as large as the window lets it be: it stays sharp.
+  await app.is("(i => i.getBoundingClientRect().width > i.naturalWidth * 1.5)(document.querySelector('.whole[open] img'))", true);
   // Esc closes the picture; it is not the Esc that stops a task.
   await app.is("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))", true);
   await app.click(".whole[open] [aria-label^='关闭']");
