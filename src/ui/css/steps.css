@@ -66,6 +66,24 @@
 .step:not(:hover):not(:has([aria-expanded="true"])) > .count > * {
   color: var(--ink3);
 }
+.step:has(> .tinies) {
+  width: 100%;
+}
+.tinies {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.tinies > img {
+  width: 34px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
 /* The arrow is there for who points at the row. */
 .step > .over,
 .step > .icon:last-child {
@@ -92,7 +110,8 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.boxed > div + div {
+.boxed > div + div,
+.boxed > .recent > div + div {
   border-top: 1px solid var(--soft);
 }
 .boxed .step {

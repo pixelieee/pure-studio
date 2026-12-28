@@ -72,5 +72,8 @@ export function openBoard(pages: readonly string[] = []): void {
   openTab("board");
   const task = inView();
   const drew = task?.board?.now.flatMap((s) => (s.kind === "page" && pages.includes(s.text) ? [s.id] : []));
-  if (task && drew?.length) change(task.id, (t) => (t.board ? { ...t, board: { ...t.board, drew } } : t));
+  if (task && drew?.length) show(task.id, drew);
 }
+
+/** These shapes come into sight. */
+export const show = (id: string, drew: readonly string[]): void => change(id, (t) => (t.board ? { ...t, board: { ...t.board, drew } } : t));

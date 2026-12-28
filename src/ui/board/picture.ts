@@ -1,5 +1,5 @@
 // The board as a picture for a message: the drawing itself, with the colours that the window gives it.
-import { type Board, roomOfAll, type Shape } from "../../shared/board.ts";
+import { type Board, type Box, roomOfAll, type Shape } from "../../shared/board.ts";
 import { measure, PAGE } from "./shapes.tsx";
 
 const LOOKS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "font-family", "font-size", "font-weight"];
@@ -27,7 +27,7 @@ const GROUND =
   ":where(html){display:block;min-height:100vh;background:#fff;color:#000}:where(body){min-height:100vh;box-sizing:border-box}";
 
 /** A page by itself, drawn in a picture of its own: its styles reach nothing else, and `vh` is its own height. */
-async function pageImage({ w, h, html }: Extract<Shape, { kind: "page" }>): Promise<string> {
+export async function pageImage({ w, h, html }: Extract<Shape, { kind: "page" }>, scale = 1): Promise<string> {
   const page = new DOMParser().parseFromString(html, "text/html");
   for (const e of page.querySelectorAll("script, link, meta, base")) e.remove();
   for (const s of page.querySelectorAll("style")) s.textContent = s.textContent.replace(/:root\b/g, "html");
@@ -38,8 +38,21 @@ async function pageImage({ w, h, html }: Extract<Shape, { kind: "page" }>): Prom
   const image = await loaded(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`,
   );
-  const on = canvasOf(w, h);
-  on.drawImage(image, 0, 0);
+  const on = canvasOf(w * scale, h * scale);
+  on.drawImage(image, 0, 0, w * scale, h * scale);
+  return on.canvas.toDataURL("image/png");
+}
+
+/** A part of a page as a picture, with a little of what is around it. */
+export async function pieceOf(page: Extract<Shape, { kind: "page" }>, part: Box): Promise<string> {
+  const whole = new Image();
+  whole.src = await pageImage(page, 2);
+  await whole.decode();
+  const [l, t] = [Math.max(0, part.x - 8), Math.max(0, part.y - 8)];
+  const [w, h] = [Math.min(page.w, part.x + part.w + 8) - l, Math.min(page.h, part.y + part.h + 8) - t];
+  if (w < 1 || h < 1) return "";
+  const on = canvasOf(w * 2, h * 2);
+  on.drawImage(whole, -l * 2, -t * 2);
   return on.canvas.toDataURL("image/png");
 }
 

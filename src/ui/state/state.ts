@@ -203,9 +203,6 @@ export interface State {
   review: Pane | null;
   /** What the user has just opened in the pane is to take the keyboard: the search, or a terminal. */
   seek: boolean;
-  /** The overview is wanted, for where it is a column beside the conversation; and whether there is room for that. */
-  glance: boolean;
-  roomy: boolean;
   /** The window has no room for the sidebar beside the conversation; and whether it lies over it for the moment. */
   slim: boolean;
   aside: boolean;
@@ -260,8 +257,6 @@ export let state: State = {
   configFile: "",
   trouble: "",
   settings: null,
-  glance: false,
-  roomy: false,
   slim: false,
   aside: false,
   sought: "",

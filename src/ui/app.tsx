@@ -141,7 +141,7 @@ function Header({ state }: { state: State }): ReactNode {
                 <Title key={task.id} task={task} naming={state.naming === task.id} />
               )}
             </div>
-            <OverviewButton state={state} />
+            <OverviewButton />
           </div>
           <span className="fill" />
           {!!task.files?.length && (
@@ -220,7 +220,7 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
   return (
     <>
       {task ? (
-        <Desk state={state} task={task}>
+        <Desk task={task}>
           <Front state={state} task={task} behind={open && over} />
         </Desk>
       ) : (
@@ -345,7 +345,7 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   useOver(state.slim && state.aside);
   const listed = sideShown(state) && !state.slim;
-  useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide, state.glance].join(), state.open);
+  useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide].join(), state.open);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;

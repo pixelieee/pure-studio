@@ -52,6 +52,8 @@
   vector-effect: non-scaling-stroke;
 }
 .page-name {
+  position: absolute;
+  container-type: inline-size;
   height: 20px;
   display: flex;
   align-items: center;
@@ -60,17 +62,39 @@
   color: var(--ink3);
   font-size: 12.5px;
 }
-.page-name button {
+.page-name .cut {
+  flex: 1;
+}
+.page-name > button {
   flex: none;
+  width: 22px;
   height: 20px;
-  padding: 0 7px 0 5px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  margin: 0 -3px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border-radius: 6px;
   color: var(--ink2);
 }
-.page-name button:hover {
+/* It runs, and this ends it. */
+.page-name > button > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2.5px;
+  background: var(--acc);
+}
+/* A small page has its name first. */
+@container (width < 150px) {
+  .page-name > .spare {
+    display: none;
+  }
+}
+@container (width < 80px) {
+  .page-name > button {
+    display: none;
+  }
+}
+.page-name > button:hover {
   background: var(--hov);
   color: var(--ink);
 }
@@ -113,6 +137,53 @@
 .leads-back:hover {
   background: var(--hov);
   color: var(--ink);
+}
+/* It is used where it is. */
+.a-page iframe.works {
+  pointer-events: auto;
+}
+.near-part,
+.the-part > i {
+  position: absolute;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent);
+  pointer-events: none;
+}
+.the-part > i {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.part-acts {
+  position: absolute;
+  height: 32px;
+  padding: 2px;
+  display: flex;
+  border-radius: 9px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  cursor: default;
+}
+.part-acts button {
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.part-acts button:hover {
+  background: var(--hov);
+}
+.part-words {
+  position: absolute;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  outline: none;
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  line-height: 20px;
+  resize: none;
+  box-shadow: var(--shade);
 }
 .a-page iframe {
   display: block;

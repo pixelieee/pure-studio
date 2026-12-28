@@ -30,7 +30,7 @@ test("an opened page works: what is clicked answers, and a link leads to another
     ["detail", `${TOP}<form style="top:0" onsubmit="parent.postMessage('sent', '*')"><button>Save</button></form>`],
   ]);
   await app.see(".end");
-  await app.click(".page-name button[aria-label$='home']");
+  await app.click(".page-name [aria-label='单独看 home']");
   await app.see(".one-page iframe");
   // It may take a moment to be there.
   await app.is(
@@ -79,7 +79,7 @@ test("neither a page on the board nor an opened one reaches anything outside", a
       setTimeout(() => { location = "${out}/self"; setTimeout(() => note("still", "here"), 1500); }, 500);`;
     await draw([["leaks", `${loads}<script>${tries}</script>`]]);
     await app.see(".end");
-    await app.click(".page-name button[aria-label$='leaks']");
+    await app.click(".page-name [aria-label='单独看 leaks']");
     await app.is("heard.includes('still:here')", true);
     const heard = await app.run("heard.filter((h) => typeof h === 'string')");
     assert.deepEqual(

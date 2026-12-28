@@ -12,12 +12,11 @@ import { PaneIcon } from "../pane/pane-icons.tsx";
 import type { Tab } from "../pane/tabs.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
-import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
 import { drawnOf, loadBoard, openBoard } from "../state/board.ts";
-import { type State, set, type Task } from "../state/state.ts";
+import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration, pagesOf } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
@@ -245,18 +244,14 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
 const CARD = "overview";
 
 /** The button, at the end of what the title bar has over the conversation. */
-export function OverviewButton({ state }: { state: State }): ReactNode {
+export function OverviewButton(): ReactNode {
   const { t, lang } = useWords();
-  // The browser closes a card on a click outside or Escape, as it does a menu; the column is there until it is not wanted.
-  const how = state.roomy ? { "aria-pressed": state.glance, onClick: () => set({ glance: !state.glance }) } : { popoverTarget: CARD };
   return (
-    <button type="button" className="round glance" aria-label={t("概览")} title={hintOf(t("概览"), "概览", lang)} {...how}>
+    <button type="button" className="round glance" aria-label={t("概览")} title={hintOf(t("概览"), "概览", lang)} popoverTarget={CARD}>
       <PaneIcon name="overview" />
     </button>
   );
 }
-
-const stay = (): void => {};
 
 function OverCorner({ task }: { task: Task }): ReactNode {
   const { t } = useWords();
@@ -275,19 +270,14 @@ function OverCorner({ task }: { task: Task }): ReactNode {
   );
 }
 
-/** The text of a conversation at its widest, and the column beside it, in px. */
-const ROOM = 740 + 300;
-
 /** The conversation with its overview. What the title bar says about it ends where it ends, before the pane. */
-export function Desk({ state, task, children }: { state: State; task: Task; children: ReactNode }): ReactNode {
-  const { t } = useWords();
+export function Desk({ task, children }: { task: Task; children: ReactNode }): ReactNode {
   const watch = useCallback((desk: HTMLDivElement | null) => {
     if (!desk) return;
     const look = new ResizeObserver(() => {
-      const { width, right } = desk.getBoundingClientRect();
+      const { right } = desk.getBoundingClientRect();
       const titled = document.querySelector<HTMLElement>("header .titled");
       if (titled) titled.style.flexBasis = `${right - titled.getBoundingClientRect().left - 8}px`;
-      set({ roomy: width >= ROOM });
     });
     look.observe(desk);
     return () => look.disconnect();
@@ -295,15 +285,7 @@ export function Desk({ state, task, children }: { state: State; task: Task; chil
   return (
     <div className="desk" ref={watch}>
       {children}
-      {state.roomy ? (
-        <Motion on={state.glance} kind="slide">
-          <aside className="overview facts scroll" aria-label={t("概览")}>
-            <Card key={task.id} task={task} close={stay} />
-          </aside>
-        </Motion>
-      ) : (
-        <OverCorner task={task} />
-      )}
+      <OverCorner task={task} />
     </div>
   );
 }

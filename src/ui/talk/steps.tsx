@@ -1,6 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
@@ -13,7 +13,7 @@ import { openBoard } from "../state/board.ts";
 import { duration, tally } from "../words.ts";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
-import type { Quiet, Words } from "./parts.ts";
+import { beginning, type Quiet, type Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -137,6 +137,22 @@ function Result({ step }: { step: Step }): ReactNode {
   );
 }
 
+/** So many pictures fit at the end of a line. */
+const FEW = 3;
+
+/** The pictures of steps in small, at the end of their line; whoever opens it sees them whole. */
+function Tinies({ pictures }: { pictures: readonly string[] }): ReactNode {
+  if (!pictures.length) return null;
+  return (
+    <span className="tinies" aria-hidden="true">
+      {pictures.slice(0, FEW).map((p, i) => (
+        <img key={i} src={p} alt="" />
+      ))}
+      {pictures.length > FEW && `+${pictures.length - FEW}`}
+    </span>
+  );
+}
+
 /** `among`: the files of the steps around it. One of the same name as another says where it lies. */
 export function StepRow({ step, among = [] }: { step: Step; among?: readonly string[] }): ReactNode {
   const { t } = useWords();
@@ -168,6 +184,7 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
             <Icon name="next" size={14} />
           </button>
         )}
+        {!open && <Tinies pictures={step.pictures ?? []} />}
       </div>
       {opens && (
         <Fold open={open} has={(words) => has(step, words)}>
@@ -177,9 +194,6 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
     </div>
   );
 }
-
-/** Its first words, without the marks of Markdown. */
-const beginning = (text: string): string => (text.trim().split("\n", 1)[0] ?? "").replace(/^#+\s*|\*\*|`/g, "");
 
 /**
  * What the agent thought: a row that opens, as the steps are, also where nothing else stands beside it: it can be long.
@@ -225,10 +239,10 @@ const sign = (steps: Step[]): IconName => {
 const past = (steps: Step[]): Step[] => steps.filter((s) => s.state !== "running" && s.tool !== "remember");
 
 /** A series, one row each. `running`: also what is under way. */
-export function Rows({ items, running = false }: { items: (Quiet | Words)[]; running?: boolean }): ReactNode {
+function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
   const those = (steps: Step[]) => (running ? steps.filter((s) => s.tool !== "remember") : past(steps));
   const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
-  return items.map((i) =>
+  return items.flatMap((i) =>
     i.kind === "thought" ? (
       <Thought key={i.id} text={i.text} took={i.took} live={running && !i.took} />
     ) : i.kind === "text" ? (
@@ -236,6 +250,38 @@ export function Rows({ items, running = false }: { items: (Quiet | Words)[]; run
     ) : (
       those(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
     ),
+  );
+}
+
+/** So many rows of what runs are shown; those before are one line. */
+const RECENT = 6;
+
+/** The latest of a series that goes on. What the user has open stays where it is until they close it. */
+export function Latest({ items }: { items: (Quiet | Words)[] }): ReactNode {
+  const { lang } = useWords();
+  const box = useRef<HTMLDivElement>(null);
+  const [all, setAll] = useState(false);
+  const rows = rowsOf(items, true);
+  // One alone needs no line that stands for it.
+  const over = rows.length > RECENT + 1 ? rows.length - RECENT : 0;
+  const [from, setFrom] = useState(over);
+  useEffect(() => {
+    if (!box.current?.querySelector('.recent [aria-expanded="true"]')) setFrom(over);
+  }, [over]);
+  return (
+    <div className="sofar boxed" ref={box}>
+      {from > 0 && (
+        <div>
+          <button type="button" className="step" onClick={() => setAll(!all)} aria-expanded={all}>
+            <Icon name="more" size={15} />
+            <span>{lang === "zh" ? `前面 ${from} 步` : `${from} earlier steps`}</span>
+            <Icon name="next" size={14} />
+          </button>
+        </div>
+      )}
+      {all && rows.slice(0, from)}
+      <div className="recent">{rows.slice(from)}</div>
+    </div>
   );
 }
 
@@ -279,9 +325,10 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
           <span className={last?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
         )}
         <Icon name="next" size={14} />
+        {!open && <Tinies pictures={over.flatMap((s) => s.pictures ?? [])} />}
       </button>
       <Fold open={open} boxed>
-        <Rows items={items} />
+        {rowsOf(items)}
       </Fold>
     </div>
   );

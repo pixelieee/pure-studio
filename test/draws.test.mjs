@@ -212,7 +212,7 @@ test("what the agent draws out of sight is brought into it, but who then looks e
   await app.is(inside, false);
 });
 
-test("a page of the agent's is a real one without rights on the board: it takes no pointer, runs nothing, and is in the picture", async () => {
+test("a page of the agent's is a real one that runs nothing on the board: it takes no pointer, and is in the picture", async () => {
   const html =
     "<style>:root{--c:rgb(200,30,90)}body{margin:0;background:var(--c);height:100vh}</style><script>parent.document.title='x'</script><h1>Board</h1>";
   await start(
@@ -222,8 +222,8 @@ test("a page of the agent's is a real one without rights on the board: it takes 
   await app.see(".end");
   await settled();
   await app.is(
-    "(f => [f.sandbox.length, f.contentDocument, document.title === 'x'].join())(document.querySelector('.a-page iframe'))",
-    "0,,false",
+    "(f => [f.sandbox.value, f.contentDocument.scripts.length, document.title === 'x'].join())(document.querySelector('.a-page iframe'))",
+    "allow-same-origin,1,false",
   );
   const [x, y] = await app.run(
     "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.a-page rect').getBoundingClientRect())",
@@ -236,7 +236,7 @@ test("a page of the agent's is a real one without rights on the board: it takes 
   await app.is(`${at} !== "0,0,400,300"`, true);
   await app.is("document.querySelectorAll('.board .corner-of').length", 4);
   // By itself it fills the board, and Escape leads back.
-  await app.click(".page-name button");
+  await app.click(".page-name [aria-label='单独看 首页']");
   await app.see(".one-page .leads-back", "首页");
   await app.key("Escape");
   await app.gone(".one-page");

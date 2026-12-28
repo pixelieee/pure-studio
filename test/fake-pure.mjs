@@ -97,6 +97,7 @@ const MANY = [
 const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
+let late = false; // it does not hear the first time that it is to stop
 let after; // what an answer goes on to
 let rest = null; // tells the end of an answer that was begun
 let turn; // names the one that uses programs
@@ -403,6 +404,12 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("half")) return text("写到一半的句子");
+  late = content.includes("wait for it");
+  const many = Number(/wait after (\d+)/.exec(content)?.[1] ?? 0);
+  for (let i = 1; i <= many; i++) {
+    say({ type: "tool_call", id: `m${i}`, name: "read", input: { path: `src/part${i}.ts` } });
+    say({ type: "tool_result", id: `m${i}`, name: "read", output: `text ${i}`, isError: false });
+  }
   if (content.includes("wait"))
     return say({
       type: "tool_call",
@@ -517,7 +524,10 @@ input.on("line", (line) => {
     case "approve":
       return after?.(m.allow, m);
     case "interrupt":
-      return done("interrupted");
+      // One that is in the middle of something hears it late: at the second time.
+      if (!late) return done("interrupted");
+      late = false;
+      return;
     case "state":
       return reply(state);
     case "set":

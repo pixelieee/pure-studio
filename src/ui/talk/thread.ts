@@ -141,8 +141,13 @@ export interface Thread {
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
+  /** The user has stopped the task that began then. */
+  halted?: number;
   next: number;
 }
+
+/** Whether the user has stopped what still runs. */
+export const halting = (t: Thread): boolean => t.running && t.halted === t.began;
 
 /** A message on its way to the agent. */
 export interface Waiting {

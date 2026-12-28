@@ -1,0 +1,141 @@
+// A page right on the board: a part of it is clicked on, spoken of and changed, and it runs where it is.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { app, openShared, start } from "./shared.mjs";
+
+openShared();
+
+const CSS =
+  "<style>body{margin:0;padding:20px;background:#fff}.card{padding:16px;margin:0 0 20px}b,span{display:block;height:24px}button{width:200px;height:60px}</style>";
+const page = (id, x, more = "") => ({
+  id,
+  kind: "page",
+  x,
+  y: 0,
+  w: 500,
+  h: 400,
+  text: `Page ${id}`,
+  html: `${CSS}<div class="card"><b>Sort ${id}</b><span>today</span></div><button onclick="this.textContent = 'did it'">Add</button>${more}`,
+});
+const mouse = (type, x, y, more = {}) =>
+  app.call("Input.dispatchMouseEvent", {
+    type,
+    x,
+    y,
+    button: type === "mouseMoved" ? "none" : "left",
+    buttons: type === "mousePressed" ? 1 : 0,
+    clickCount: 1,
+    ...more,
+  });
+const click = async ([x, y]) => {
+  await mouse("mouseMoved", x, y);
+  await mouse("mousePressed", x, y);
+  await mouse("mouseReleased", x, y);
+};
+const frame = (id) => `document.querySelector('.a-page iframe[title="Page ${id}"]')`;
+/** The middle of a part of a page, in the window. */
+const middle = (id, part) =>
+  app.run(`(() => {
+    const [f, k] = [${frame(id)}, ${frame(id)}.getBoundingClientRect().width / 500];
+    const [on, e] = [f.getBoundingClientRect(), f.contentDocument.querySelector('${part}').getBoundingClientRect()];
+    return [on.x + (e.x + e.width / 2) * k, on.y + (e.y + e.height / 2) * k];
+  })()`);
+const box = (of) =>
+  app.run(
+    `(({ x, y, width, height }) => ({ x, y, width, height }))(document.querySelector(${JSON.stringify(of)}).getBoundingClientRect())`,
+  );
+const write = (words) => app.call("Input.insertText", { text: words });
+const said = "document.querySelector('.the-part > i') === null";
+
+test("a part of a page is clicked on: what is said about it goes with the message, and its words are changed", async () => {
+  await start(`browse! ${JSON.stringify([["board_edit", { shapes: [page("one", 0), page("two", 560)] }]])}`);
+  await app.see(".end");
+  await app.until("the page to be there", () => app.run(`!!${frame("one")}?.contentDocument?.querySelector('b')`));
+  // Pointing at it shows what a click would take.
+  await mouse("mouseMoved", ...(await middle("one", "b")));
+  await app.see(".near-part");
+  await click(await middle("one", "b"));
+  await app.see(".the-part > i");
+  const [line, words] = [await box(".the-part > i"), await middle("one", "b")];
+  assert.ok(Math.abs(line.x + line.width / 2 - words[0]) < 1 && Math.abs(line.y + line.height / 2 - words[1]) < 1, "around it");
+  await app.click(".part-acts button", "选外层");
+  await app.until("what it is in", async () => (await box(".the-part > i")).height > line.height * 1.5);
+  await app.click(".part-acts button", "写评论");
+  await app.is("document.activeElement.closest('.remark') !== null", true);
+  await write("taller");
+  await app.key("Enter");
+  await app.see(".quotes", "Page one · Sort one today");
+  await app.see(".quotes", "taller");
+  await app.see(".quotes img");
+  await app.is(said, true);
+  await app.is("document.activeElement.id", "message");
+  // Its words are written over right there, as one step that can be taken back.
+  await click(await middle("one", "b"));
+  await app.click(".part-acts button", "改文字");
+  await app.is("document.activeElement.className", "part-words");
+  await write("Renamed");
+  await app.key("Enter");
+  const title = `${frame("one")}?.contentDocument?.querySelector('b')?.textContent`;
+  await app.is(title, "Renamed");
+  await app.see(".the-part > i");
+  await app.click(".board-tools [aria-label='撤销']");
+  await app.is(title, "Sort one");
+  await click(await middle("one", "b"));
+  await app.click(".part-acts button", "删除");
+  await app.is(`${frame("one")}?.contentDocument?.querySelector('b') === null`, true);
+  await app.is("document.querySelectorAll('.a-page').length", 2);
+  // What is said is of the part, for the agent as well.
+  await app.type("which");
+  await app.key("Enter");
+  await app.see(".mine, .item", "taller");
+});
+
+test("a page runs where it is, begins again and ends; a link in it leads to the other one, which runs then", async () => {
+  await start(
+    `browse! ${JSON.stringify([["board_edit", { shapes: [page("home", 0, '<a href="#more" style="position:absolute;left:0;top:300px;width:300px;height:80px">more</a>'), page("more", 560)] }]])}`,
+  );
+  await app.see(".end");
+  const at = async (id, x, y) => {
+    const f = await app.run(`(({ x, y, width }) => [x, y, width / 500])(${frame(id)}.getBoundingClientRect())`);
+    return [f[0] + x * f[2], f[1] + y * f[2]];
+  };
+  await app.click(".page-name [aria-label='试用 Page home']");
+  await app.see("iframe.works[title='Page home']");
+  await app.is("document.querySelectorAll('.one-page').length", 0);
+  // It is out of the window's reach now, and has the pointer.
+  await app.is(`${frame("home")}.contentDocument`, null);
+  const address = `${frame("home")}?.getAttribute('src')`;
+  const first = await app.run(address);
+  await app.click(".page-name [aria-label='重来 Page home']");
+  await app.until("another start", async () => ![first, undefined, null].includes(await app.run(address)));
+  await app.until("the link to lead there", async () => {
+    await click(await at("home", 100, 340));
+    return app.run("!!document.querySelector('iframe.works[title=\"Page more\"]')");
+  });
+  for (const id of ["home", "more"]) await app.click(`.page-name [aria-label='停止 Page ${id}']`);
+  await app.gone("iframe.works");
+  // One is picked from the list, and seen by itself.
+  await app.click(".board-tools [aria-label='挑一页来试']");
+  await app.click(".board-tools .menu .entry", "Page more");
+  await app.see(".one-page .leads-back", "Page more");
+  await app.click(".leads-back");
+  await app.gone(".one-page");
+});
+
+test("what a page is saved as: the menu is under its button, and the web page is the HTML as it is", async () => {
+  await app.click(".page-name [aria-label='保存 Page home']");
+  await app.see(".page-name .menu:popover-open");
+  const [menu, button] = [await box(".page-name .menu:popover-open"), await box(".page-name [aria-label='保存 Page home']")];
+  assert.ok(
+    Math.abs(menu.y + menu.height - button.y) < 12 && menu.x < button.x + button.width && menu.x + menu.width > button.x,
+    `it is beside it: ${JSON.stringify([menu, button])}`,
+  );
+  await app.run(`window.saved = []; HTMLAnchorElement.prototype.click = function () { saved.push([this.download, this.href]); }`);
+  await app.click(".page-name .menu:popover-open .entry", "存为网页");
+  await app.is("saved[0]?.[0]", "Page home.html");
+  assert.match(decodeURIComponent(await app.run("saved[0][1]")), /^data:text\/html;charset=utf-8,<style>.*<b>Sort home<\/b>/);
+  await app.click(".page-name [aria-label='保存 Page home']");
+  await app.click(".page-name .menu:popover-open .entry", "存为图片");
+  await app.is("saved[1]?.[0]", "Page home.png");
+  await app.is("(async () => { const i = new Image(); i.src = saved[1][1]; await i.decode(); return i.naturalWidth; })()", 1000);
+});

@@ -9,6 +9,7 @@ import { agentAt, front, type State } from "../state/state.ts";
 import { seekTaken } from "../state/view.ts";
 import { toldPlainly } from "../talk/failures.ts";
 import { Quotes } from "../talk/quote.tsx";
+import { halting } from "../talk/thread.ts";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { Adds, addFiles } from "./adds.tsx";
 import { commandsFor } from "./commands.ts";
@@ -39,6 +40,8 @@ export function Composer({ state }: { state: State }): ReactNode {
   const drawn = quotes.flatMap((q, i) => (isBoard(q.text) && q.picture ? i : []));
   const empty = !draft.trim() && !quotes.length && !pictures.length;
   const stop = running && empty;
+  const stopping = stop && halting(task!.thread);
+  const does = t(stopping ? "正在停止" : stop ? "停止" : "发送");
   const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
   const offers = useOffers(box, place, commandsFor(state, t), () => void submit());
   const voice = useVoice(box, state);
@@ -46,6 +49,12 @@ export function Composer({ state }: { state: State }): ReactNode {
     // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop files on; the button does the same
     <div
       className="say"
+      onMouseDown={(e) => {
+        // Between its buttons too one means to write.
+        if (!(e.target as Element).matches(".say, .bar, .fill")) return;
+        e.preventDefault();
+        box.current?.focus();
+      }}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
@@ -119,9 +128,9 @@ export function Composer({ state }: { state: State }): ReactNode {
         {voice.button}
         <button
           type="button"
-          className="send"
-          aria-label={t(stop ? "停止" : "发送")}
-          title={t(stop ? "停止" : "发送")}
+          className={stopping ? "send stopping" : "send"}
+          aria-label={does}
+          title={does}
           disabled={!stop && empty}
           onClick={() => {
             if (stop) return interrupt();

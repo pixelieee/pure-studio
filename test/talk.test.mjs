@@ -132,7 +132,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.is("document.querySelector('.item > .thumbs img').naturalWidth", 2000);
   await app.click(".item .thumb");
   await app.see("dialog.whole[open] img");
-  await app.click("dialog.whole[open] button");
+  await app.click("dialog.whole[open] [aria-label^='关闭']");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .step .over");
   await app.see(".opened .thumb");
@@ -494,7 +494,7 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   await app.see(".whole[open] img");
   // Esc closes the picture; it is not the Esc that stops a task.
   await app.is("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))", true);
-  await app.click(".whole[open] button");
+  await app.click(".whole[open] [aria-label^='关闭']");
   await app.gone(".whole[open]");
 });
 

@@ -1,6 +1,7 @@
-// A picture that shows whole over the window on a click, and goes with the next one.
-import { type ReactNode, useRef } from "react";
+// A picture that shows whole over the window on a click, among the others of the conversation.
+import { type ReactNode, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { Gallery } from "./gallery.tsx";
 
 /** `turned`: it is shown whole now, or no more. */
 export function Enlarge({
@@ -16,23 +17,37 @@ export function Enlarge({
 }): ReactNode {
   const { t } = useWords();
   const whole = useRef<HTMLDialogElement>(null);
+  /** The pictures around it as they were on the click, and which one it is. */
+  const [among, setAmong] = useState<{ all: readonly string[]; own: number } | null>(null);
   return (
     <>
       <button
         type="button"
         className={className}
         title={t("放大")}
-        onClick={() => {
+        data-enlarges
+        onClick={({ currentTarget }) => {
+          const all = [...(currentTarget.closest(".talk, .say")?.querySelectorAll("[data-enlarges]") ?? [currentTarget])];
+          setAmong({ all: all.map((b) => b.querySelector("img")?.src ?? ""), own: all.indexOf(currentTarget) });
           whole.current?.showModal();
           turned?.(true);
         }}
       >
         {children}
       </button>
-      <dialog ref={whole} className="whole" aria-label={t("图")} onClose={() => turned?.(false)}>
-        <button type="button" title={t("关闭")} onClick={() => whole.current?.close()}>
-          <img src={src} alt={t("图")} />
-        </button>
+      <dialog
+        ref={whole}
+        className="whole"
+        aria-label={t("图")}
+        onClose={() => {
+          setAmong(null);
+          turned?.(false);
+        }}
+      >
+        {among && (
+          // The one that was clicked on may be another by now: a program's window goes on.
+          <Gallery all={among.all.with(among.own, src)} first={among.own} close={() => whole.current?.close()} />
+        )}
       </dialog>
     </>
   );

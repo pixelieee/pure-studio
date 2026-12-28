@@ -1,5 +1,5 @@
 // The line at the end while a task runs: what the agent does at this moment, and how long the task has been going. A click
-// opens the steps since its last words, with what it thinks now; those before have lines of their own.
+// opens the latest steps since its last words, with what it thinks now; those before have lines of their own.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
@@ -8,8 +8,8 @@ import { duration } from "../words.ts";
 import { Aloud } from "./aloud.tsx";
 import { Look } from "./look.tsx";
 import { type Part, parts } from "./parts.ts";
-import { Rows } from "./steps.tsx";
-import type { Item, Step, Thread } from "./thread.ts";
+import { Latest } from "./steps.tsx";
+import { halting, type Item, type Step, type Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
 
 /** A thought that still goes on is told by the line at the end, not by one that sums up what is over. */
@@ -81,7 +81,7 @@ export function Now({
   opened: number;
   setOpened: (id: number) => void;
 }): ReactNode {
-  const { lang } = useWords();
+  const { t, lang } = useWords();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -95,7 +95,8 @@ export function Now({
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
   const open = run.length > 0 && opened === series!.id;
-  const [label, what] = useDoing(thread, workers);
+  const doing = useDoing(thread, workers);
+  const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
   return (
     <div className="going">
       <div className="now-and">
@@ -118,9 +119,7 @@ export function Now({
         {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
       </Motion>
       <Motion on={open} kind="grow">
-        <div className="sofar boxed">
-          <Rows items={run} running />
-        </div>
+        <Latest items={run} />
       </Motion>
     </div>
   );
