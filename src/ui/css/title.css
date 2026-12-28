@@ -115,11 +115,6 @@ header .cut {
   opacity: 0.6;
 }
 
-/* How much was changed, and the way there. */
-.changes {
-  width: auto;
-  padding: 0 8px;
-}
 .body {
   position: relative;
   flex: 1;

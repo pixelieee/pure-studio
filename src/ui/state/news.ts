@@ -23,6 +23,7 @@ import { stoppedFor } from "./send-now.ts";
 import { turnOver } from "./settings.ts";
 import { atHand, change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
+import { keepTimes } from "./times.ts";
 import { load, wanted } from "./view.ts";
 import { onPage } from "./web.ts";
 
@@ -39,6 +40,7 @@ export async function begin(): Promise<void> {
   set({ boot, project, draft: draftOf() });
   window.studio.keepKeys(inPage());
   keepDrafts();
+  keepTimes();
   void loadOthers().then(stay);
   if (!boot.problem) await warm(project ?? "");
   stay();

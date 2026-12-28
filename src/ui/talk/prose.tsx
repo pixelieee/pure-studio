@@ -8,6 +8,7 @@ import { copyText } from "../parts/copy.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { Ink } from "./ink.tsx";
+import { Drawing, LivePicture } from "./live-picture.tsx";
 import { type Block, blocks, type Inline } from "./markdown.ts";
 import { useSteady } from "./steady.ts";
 
@@ -67,12 +68,14 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
       return block.ordered ? <ol start={block.start}>{items}</ol> : <ul>{items}</ul>;
     }
     case "code":
+      if (block.lang === "live" && !block.open) return <LivePicture text={block.text} />;
+      if (block.lang === "live" && live) return <Drawing />;
       // While it is still being written it is text.
       if (!live && drawable(block.lang, block.text)) return <Diagram lang={block.lang} text={block.text} />;
       if (!live && isPage(block.lang, block.text)) return <Page text={block.text} />;
       return (
         <div className="code slab">
-          <Code text={block.text} lang={block.lang} />
+          <Code text={block.text} lang={block.lang === "live" ? "html" : block.lang} />
           <div className="tools">
             <CopyButton text={block.text} />
           </div>

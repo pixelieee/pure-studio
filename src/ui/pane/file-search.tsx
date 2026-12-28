@@ -5,7 +5,7 @@ import { addressOf, isSurely, shortOf } from "../../shared/address.ts";
 import { useWords } from "../context.ts";
 import { openMenu } from "../parts/context-menu.tsx";
 import { Icon } from "../parts/icons.tsx";
-import { openFile, seekTaken } from "../state/view.ts";
+import { openFile, seekTaken, toMessage } from "../state/view.ts";
 import { openWeb } from "../state/web.ts";
 import { FileName, fileActions } from "./file-name.tsx";
 
@@ -75,7 +75,7 @@ export function FileSearch({
     else if (e.key === "Enter" && found?.[at]) take(found[at]);
     else if (e.key === "Escape" && text) void search("");
     // Over the conversation the pane itself closes.
-    else if (e.key === "Escape" && !e.currentTarget.closest(".narrow")) document.getElementById("message")?.focus();
+    else if (e.key === "Escape" && !e.currentTarget.closest(".narrow")) toMessage();
     else return;
     e.preventDefault();
   };

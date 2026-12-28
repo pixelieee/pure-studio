@@ -8,6 +8,7 @@ import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protoco
 import { exact } from "../parts/exact.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
+import { type Drawn, drawnBy, type Named, withNames } from "./on-board.ts";
 import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
@@ -38,6 +39,8 @@ export interface Step {
   refused?: boolean;
   /** What it did in a web page of the task. */
   deed?: Deed;
+  /** What it did on the board. */
+  drawn?: Drawn;
   /** What it did in a desktop program. */
   use?: onComputer.Use;
 }
@@ -133,11 +136,18 @@ export interface Thread {
   pages: Readonly<Record<string, Told>>;
   /** What the agent of the task knows of the windows of desktop programs. */
   programs: onComputer.Shown;
+  /** What the pages on the board are called. */
+  onBoard: Named;
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
+  /** The user has stopped the task that began then. */
+  halted?: number;
   next: number;
 }
+
+/** Whether the user has stopped what still runs. */
+export const halting = (t: Thread): boolean => t.running && t.halted === t.began;
 
 /** A message on its way to the agent. */
 export interface Waiting {
@@ -155,6 +165,7 @@ export const EMPTY: Thread = {
   running: false,
   pages: {},
   programs: onComputer.UNSHOWN,
+  onBoard: {},
   began: 0,
   edited: false,
   next: 1,
@@ -352,6 +363,11 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         : add(t, { kind: "thought", text: e.delta, began: time, took: 0, ...under(t) });
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
+    case "call_written": {
+      // Only the list: it is there to be seen while a long call after it is still being written.
+      const todos = e.name === "checklist" ? todosOf(e.input) : null;
+      return todos ? planned(t, todos) : t;
+    }
     case "tool_call": {
       const todos = e.name === "checklist" ? todosOf(e.input) : null;
       // Not a step of the work; words after it begin a new paragraph.
@@ -359,6 +375,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       const rows = changeOf(e.name, e.input);
       const deed = deedOf(e.name, e.input, known);
       const use = onComputer.workOf(e.name, e.input, t.programs);
+      const onBoard = withNames(t.onBoard, e.name, e.input);
+      const drawn = drawnBy(e.name, e.input, onBoard);
       const title = titleOf(e.name, e.input);
       const s: Step = {
         id: e.id,
@@ -372,11 +390,12 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         ...(rows.length && { change: rows }),
         ...(deed && { deed }),
         ...(use && { use }),
+        ...(drawn && { drawn }),
       };
       const at = under(t);
       return end?.kind === "steps" && end.of === at.of
-        ? swapLast(t, { ...end, steps: [...end.steps, s] })
-        : add(t, { kind: "steps", steps: [s], ...at });
+        ? swapLast({ ...t, onBoard }, { ...end, steps: [...end.steps, s] })
+        : add({ ...t, onBoard }, { kind: "steps", steps: [s], ...at });
     }
     case "tool_change": {
       const rows = changeOf(e.name, e.input);

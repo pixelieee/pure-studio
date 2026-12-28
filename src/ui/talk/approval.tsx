@@ -7,7 +7,7 @@ import { useWords } from "../context.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
-import type { Word } from "../words.ts";
+import { duration, type Word } from "../words.ts";
 import { AllowCard, type Further } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
 import { from, REASONS } from "./card.ts";
@@ -46,6 +46,9 @@ function titleOf({ tool, permission }: Extract<Ask, { kind: "approve" }>): Word 
 /** The name of a value that a call was given, where all agents mean the same by it. What a command is for is the model's word. */
 const nameOf = (name: string, tool: string): Word | null =>
   FOLDER.test(name) ? "文件夹" : FILE.test(name) ? "路径" : tool === "shell" && name === "description" ? "用途" : null;
+
+/** How long a command may take, where the name of the value says in what it is counted. */
+const LIMIT = /^timeout_?(seconds|ms)$/i;
 
 /** What is asked about a page: the element by its name, on one line, as the page wrote it. */
 function useDeed(
@@ -141,6 +144,10 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       rest={
         deed?.rest ??
         ask.rest.map(([name, value]) => {
+          const limit = !server && ask.tool === "shell" && LIMIT.exec(name);
+          if (limit && Number(value) > 0) {
+            return [t("最长运行"), duration(Number(value) * (limit[1]!.toLowerCase() === "ms" ? 1 : 1000), lang)];
+          }
           const known = server ? null : nameOf(name, ask.tool);
           return [known ? t(known) : name, value];
         })

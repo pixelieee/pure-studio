@@ -9,7 +9,7 @@ import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
 import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
-import { closeFind, openSettings, openTab, review } from "./state/view.ts";
+import { closeFind, openSettings, openTab, review, toMessage } from "./state/view.ts";
 import { age, type T, type Word } from "./words.ts";
 
 interface Hit {
@@ -132,7 +132,7 @@ function Marked({ line, marks }: Pick<TalkHit, "line" | "marks">): ReactNode {
 /** Closed without a choice: on with the message. */
 const leave = () => {
   closeFind();
-  document.getElementById("message")?.focus();
+  toMessage();
 };
 
 export function Find({ state }: { state: State }): ReactNode {

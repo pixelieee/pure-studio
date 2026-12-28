@@ -69,17 +69,16 @@ test("boxes with words, an arrow that holds on to them, and back again", async (
   await app.key("y", 2);
 });
 
-test("in the message it is one picture, and the agent gets words with it", async () => {
-  await app.click(".board-tools .give");
+test("a sketch goes into the message by itself, as one picture, and the agent gets words with it", async () => {
   await app.see(".say .thumb");
-  // Given again it takes the place of the first, and taken out nothing of it is left.
-  await app.click(".board-tools .give");
-  await app.run("new Promise((done) => setTimeout(done, 300))");
   await app.is("document.querySelectorAll('.quotes, .say .thumb').length", 1);
+  // Taken out nothing of it is left, until more is drawn.
   await app.click(".say .thumbs .round");
   await app.gone(".say .thumbs");
   await app.is("document.querySelector('.send').disabled", true);
-  await app.click(".board-tools .give");
+  await app.run("document.querySelector('.board').focus()");
+  await app.key("z", 2);
+  await app.key("y", 2);
   await app.see(".say .thumb");
   await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
   await app.type("which one");
@@ -147,7 +146,7 @@ test("the agent draws too: in sight at once, one step to take back, and what the
   await app.see(".board .a-box", "数据库");
   await app.is(`[${count(".a-box")}, ${count(".an-arrow")}].join()`, "2,1");
   await app.see(".end");
-  await app.see(".came", "画白板");
+  await app.see(".came", "画示意图");
   await settled();
   const top = "[...document.querySelectorAll('.board .a-box rect')].map((r) => +r.getAttribute('y')).join()";
   const [x, y] = await app.run(
@@ -212,7 +211,7 @@ test("what the agent draws out of sight is brought into it, but who then looks e
   await app.is(inside, false);
 });
 
-test("a page of the agent's is a real one without rights: it takes no pointer, runs nothing, and is in the picture", async () => {
+test("a page of the agent's is a real one that runs nothing on the board: it takes no pointer, and is in the picture", async () => {
   const html =
     "<style>:root{--c:rgb(200,30,90)}body{margin:0;background:var(--c);height:100vh}</style><script>parent.document.title='x'</script><h1>Board</h1>";
   await start(
@@ -222,12 +221,13 @@ test("a page of the agent's is a real one without rights: it takes no pointer, r
   await app.see(".end");
   await settled();
   await app.is(
-    "(f => [f.sandbox.length, f.contentDocument, document.title === 'x'].join())(document.querySelector('.a-page iframe'))",
-    "0,,false",
+    "(f => [f.sandbox.value, f.contentDocument.scripts.length, document.title === 'x'].join())(document.querySelector('.a-page iframe'))",
+    "allow-same-origin,1,false",
   );
   const [x, y] = await app.run(
     "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.a-page rect').getBoundingClientRect())",
   );
+  const box0 = await app.run("(({ x, y }) => [x, y])(document.querySelector('.board').getBoundingClientRect())");
   // It moves like any shape, and its corner makes it larger.
   await mouse("mousePressed", x, y);
   await mouse("mouseMoved", x + 20, y + 30);
@@ -236,13 +236,14 @@ test("a page of the agent's is a real one without rights: it takes no pointer, r
   await app.is(`${at} !== "0,0,400,300"`, true);
   await app.is("document.querySelectorAll('.board .corner-of').length", 4);
   // By itself it fills the board, and Escape leads back.
-  await app.click(".page-name button");
+  await app.click(".page-name [aria-label='单独看 首页']");
   await app.see(".one-page .leads-back", "首页");
-  await app.is("document.querySelector('.one-page iframe').sandbox.length", 0);
   await app.key("Escape");
   await app.gone(".one-page");
-  await app.click(".board-tools .give");
-  // Its colour is in the picture that goes with the message.
+  // What the agent made it can read itself; once the user draws on it, its colour is in the picture that goes with the message.
+  await app.is("document.querySelectorAll('.say .thumb').length", 0);
+  await tool("画笔");
+  await drag([x - box0[0], y - box0[1] + 40], [x - box0[0] + 40, y - box0[1] + 50]);
   await app.see("form .thumb img, .foot .thumb img");
   await app.is(
     `(async () => {
@@ -256,4 +257,56 @@ test("a page of the agent's is a real one without rights: it takes no pointer, r
     })()`,
     "200,30,90",
   );
+});
+
+test("a page that is changed after it was seen is there again, also beside another one", async () => {
+  const page = (id, x) => ({ id, kind: "page", x, y: 0, w: 300, h: 200, text: id, html: "<style>body{background:rgb(1,2,3)}</style>" });
+  const calls = [
+    ["board_edit", { shapes: [page("left", 3000)] }],
+    ["board_edit", { shapes: [page("right", 3400)] }],
+    ["board_read", { page: "left" }],
+    ["board_edit", { shapes: [{ id: "left", replace: [{ old: "1,2,3", new: "250,120,40" }] }] }],
+  ];
+  await start(`browse! ${JSON.stringify(calls)}`);
+  await app.see(".end");
+  await settled();
+  const clip = await app.run(
+    "(({ x, y }) => ({ x: x + 20, y: y + 20, width: 4, height: 4, scale: 1 }))(document.querySelector('iframe[title=left]').getBoundingClientRect())",
+  );
+  const { data, result } = await app.call("Page.captureScreenshot", { format: "png", clip });
+  const colour = await app.run(`(async () => {
+    const image = new Image();
+    image.src = "data:image/png;base64,${data ?? result.data}";
+    await image.decode();
+    const on = document.createElement("canvas").getContext("2d");
+    on.drawImage(image, 0, 0);
+    return [...on.getImageData(1, 1, 1, 1).data].slice(0, 3).join();
+  })()`);
+  assert.equal(colour, "250,120,40");
+  // What was done on the board is seen there: the rows open only where there is a picture.
+  await app.run("[...document.querySelectorAll('.talk button.step, .talk .step[aria-expanded]')].at(-1)?.click()");
+  await app.is("[...document.querySelectorAll('.talk .output')].some((e) => e.textContent.includes('characters of HTML'))", false);
+});
+
+test("what was drawn is in the conversation as one card, which leads to the board, as its steps and the overview do", async () => {
+  const page = (id, x) => ({ id, kind: "page", x, y: 6000, w: 300, h: 200, text: id, html: "<p>x</p>" });
+  await start(
+    `browse! ${JSON.stringify([
+      ["board_edit", { shapes: [page("one", 0)] }],
+      ["board_edit", { shapes: [page("two", 400)] }],
+    ])}`,
+  );
+  await app.see(".end");
+  const card = "[...document.querySelectorAll('.item')].at(-1).querySelectorAll('.drew')";
+  await app.is(`${card}.length`, 1);
+  await app.is(`[...${card}[0].querySelectorAll('.small-pages .cut')].map((e) => e.textContent).join()`, "one,two");
+  const away = async () => {
+    await app.click("[aria-label='关闭 白板'], .tab[data-on] [aria-label^=关闭]");
+    await app.gone(".board");
+  };
+  for (const way of ["'.drew .plain'", "'.small-pages > button'"]) {
+    await away();
+    await app.run(`[...document.querySelectorAll(${way})].at(-1).click()`);
+    await app.see(".board .page-name", "two");
+  }
 });

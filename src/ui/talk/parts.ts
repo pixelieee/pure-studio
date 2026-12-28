@@ -10,6 +10,10 @@ export type Part = { id: number; item: Item; run?: never } | { id: number; run: 
 /** `away`: it is part of the line above or below it now. */
 export type Placed = Part & { away?: true };
 
+/** The first words of a thought, without the marks of Markdown. A line of nothing but signs, as code has them, says nothing. */
+export const beginning = (text: string): string =>
+  (text.split("\n").find((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s*```/.test(line)) ?? "").trim().replace(/^#+\s*|\*\*|`/g, "");
+
 const quiet = (i: Item): i is Quiet => i.kind === "thought" || i.kind === "steps";
 
 /** What marks words that are meant for the user: a question, something set apart, more than one paragraph. */

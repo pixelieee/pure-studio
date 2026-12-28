@@ -90,47 +90,46 @@ export function Questions({ task, ask }: { task: Task; ask: Extract<Ask, { kind:
       </div>
       <form
         key={at}
-        className="choices scroll"
+        className="choosing"
         onSubmit={(e) => {
           e.preventDefault();
           if (said(reply).length) go(replies);
         }}
       >
-        {q.options.map((o, i) => {
-          const on = reply.picked.includes(o.label);
-          return (
-            <button key={o.label} type="button" className="option" aria-pressed={on} onClick={() => pick(o.label)}>
-              <span className="nth">{on ? <Icon name="ok" /> : i + 1}</span>
-              <span>
-                {o.label}
-                {o.description && <small>{o.description}</small>}
-              </span>
-            </button>
-          );
-        })}
-        <label className="own">
-          <span className="nth">
-            <Icon name="pen" />
-          </span>
+        <div className="choices scroll">
+          {q.options.map((o, i) => {
+            const on = reply.picked.includes(o.label);
+            return (
+              <button key={o.label} type="button" className="option" aria-pressed={on} onClick={() => pick(o.label)}>
+                <span className="nth">{i + 1}</span>
+                <span className="choice">
+                  {o.label}
+                  {o.description && <small>{o.description}</small>}
+                </span>
+                <Icon name={many || on ? "ok" : "next"} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="buttons own">
           <input
-            aria-label={t("其他")}
-            placeholder={t("其他")}
+            aria-label={t("用自己的话回答")}
+            placeholder={t("用自己的话回答")}
             autoComplete="off"
             value={reply.own}
             onChange={(e) => put({ picked: many ? reply.picked : [], own: e.target.value })}
           />
-        </label>
+          {(!many || !said(reply).length) && !reply.own.trim() ? (
+            <button type="button" className="plain" title={t("由 agent 决定")} onClick={() => send(null)}>
+              {t("跳过")}
+            </button>
+          ) : (
+            <button type="submit" className="main">
+              {t(last ? "回答" : "下一题")}
+            </button>
+          )}
+        </div>
       </form>
-      <div className="buttons">
-        <button type="button" className="plain" title={t("由 agent 决定")} onClick={() => send(null)}>
-          {t("跳过")}
-        </button>
-        {(many || reply.own.trim()) && (
-          <button type="button" className="main" disabled={!said(reply).length} onClick={() => go(replies)}>
-            {t(last ? "回答" : "下一题")}
-          </button>
-        )}
-      </div>
     </section>
   );
 }

@@ -45,6 +45,8 @@ export type AgentEvent =
   | { type: "user"; content: string | Block[]; steer?: boolean }
   | { type: "thinking" | "text"; delta: string }
   | { type: "tool_call"; id: string; name: string; input: Record<string, unknown> }
+  /** A call is written, and the rest of the reply still comes: to be seen, not done yet. It follows as `tool_call`. */
+  | { type: "call_written"; name: string; input: Record<string, unknown> }
   /** Of a guest: a call turned out to be another one, or got what it lacked. */
   | { type: "tool_change"; id: string; name: string; input: Record<string, unknown> }
   | { type: "tool_output"; id: string; delta: string }

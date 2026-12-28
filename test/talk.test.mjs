@@ -132,7 +132,7 @@ test("pasted pictures go out with the message and are shown, a tool's too", asyn
   await app.is("document.querySelector('.item > .thumbs img').naturalWidth", 2000);
   await app.click(".item .thumb");
   await app.see("dialog.whole[open] img");
-  await app.click("dialog.whole[open] button");
+  await app.click("dialog.whole[open] [aria-label^='关闭']");
   await app.gone("dialog.whole[open]");
   await app.click(".item:last-child .step .over");
   await app.see(".opened .thumb");
@@ -364,7 +364,11 @@ test("what the agent thinks at this moment is one line, which opens and closes f
   await app.gone(".going .thought");
   await app.is("document.querySelector('.going').getBoundingClientRect().height < 40", true);
   await app.click(".now");
-  // All of it stands on the page: nothing is cut off, and nothing scrolls in it.
+  // A thought is a row of its own, with its first words, also when it is the only one.
+  await app.see(".sofar .step", "思考");
+  assert.equal(await app.run("!!document.querySelector('.sofar .thought')"), false);
+  await app.click(".sofar .step", "思考");
+  // Then all of it stands on the page: nothing is cut off, and nothing scrolls in it.
   await app.see(".sofar .thought", "配置坏了就启动不了");
   await app.see(".sofar .thought", "缺字段的情况也要管");
   await app.is("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.sofar .thought'))", true);
@@ -488,9 +492,11 @@ test("diagrams are drawn as images, nothing in them runs, and what can't be draw
   assert.equal(await app.run("typeof window.hurt"), "undefined");
   await app.click(".picture");
   await app.see(".whole[open] img");
+  // Small as it is written, it is as large as the window lets it be: it stays sharp.
+  await app.is("(i => i.getBoundingClientRect().width > i.naturalWidth * 1.5)(document.querySelector('.whole[open] img'))", true);
   // Esc closes the picture; it is not the Esc that stops a task.
   await app.is("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))", true);
-  await app.click(".whole[open] button");
+  await app.click(".whole[open] [aria-label^='关闭']");
   await app.gone(".whole[open]");
 });
 
@@ -507,13 +513,13 @@ test("one choice is the answer; several questions come one by one, and there is 
   await start("choose two");
   await app.see(".ask h2", "配置坏了怎么办？");
   await app.see(".ask .pages", "1 / 2");
-  // One's own words have a line like the others.
-  await app.is("document.querySelector('.own').offsetHeight === document.querySelector('.option:not(:has(small))').offsetHeight", true);
+  // One's own words and the way past the question share a line, and the answer takes the place of the latter.
+  await app.is("[...document.querySelectorAll('.own button')].map((e) => e.textContent).join()", "跳过");
   await app.run("document.querySelector('.own input').focus()");
   await app.call("Input.insertText", { text: "先问我" });
   await app.key("Enter");
   await app.see(".ask h2", "要补哪些测试？");
-  await app.is("document.querySelector('.ask .main').disabled", true);
+  await app.is("document.querySelectorAll('.ask .main').length", 0);
   await app.click(".ask .option", "单元测试");
   await app.click(".ask .option", "窗口测试");
   await app.click(".ask .main", "回答");
@@ -545,6 +551,20 @@ test("a card stays inside a small window, with its buttons and the message box i
   }
 });
 
+test("what the agent thinks is seen while it thinks, and gives way to the whole of it on a click", async () => {
+  await start("think");
+  await app.see(".aloud", "再盖上读到的值");
+  // The last lines are those in sight.
+  await app.is(
+    "(({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight < 2)(document.querySelector('.aloud'))",
+    true,
+  );
+  await app.is("document.querySelector('.aloud').textContent.includes('`')", false);
+  await app.click(".aloud");
+  await app.gone(".aloud");
+  await app.see(".sofar .step", "思考");
+});
+
 test("a call of an MCP server shows all that it is given", async () => {
   await start("issue");
   await app.see(".ask h2", "允许 github 使用 create_issue 吗？");
@@ -570,4 +590,20 @@ test("a command that is longer than a line does not push the conversation aside"
   await app.click(".now");
   await app.see(".sofar .step", "find");
   assert.deepEqual(await over(), [0, 0]);
+});
+
+test("the user's own message has a button that copies it, there when the pointer is", async () => {
+  await start("which to\ncopy");
+  await app.see(".end");
+  const seen = "getComputedStyle(document.querySelector('.uttered .round')).opacity";
+  await app.run("navigator.clipboard.writeText = async (text) => void (window.copied = text)");
+  await app.is(seen, "0");
+  const [x, y] = await app.run(
+    "(b => [b.left + b.width / 2, b.top + b.height / 2])(document.querySelector('.uttered .mine').getBoundingClientRect())",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.is(seen, "1");
+  await app.click(".uttered .round");
+  await app.is("window.copied", "which to\ncopy");
+  await app.see(".uttered .round[aria-label='已复制']");
 });

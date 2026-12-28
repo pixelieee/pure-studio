@@ -1,5 +1,5 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useEffect, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
 
 let pen: CanvasRenderingContext2D | null | undefined;
@@ -44,8 +44,37 @@ function head([from, to]: readonly [Point, Point]): string {
 /** What the frame of a page is called, before the name of the shape. */
 export const PAGE = "page of ";
 
-/** `writes`: its text is being written, in a field above it. */
-export const ShapeView = memo(function ShapeView({ board, shape: s, writes }: { board: Board; shape: Shape; writes: boolean }): ReactNode {
+/** What a page on the board shows, once it is there; null while it runs, as it is out of reach then. */
+export const drawnIn = (id: string): Document | null => {
+  const page = document.getElementById(PAGE + id)?.querySelector("iframe")?.contentDocument;
+  return page?.body?.childNodes.length ? page : null;
+};
+
+/** A page that runs right on the board: at an address of its own, from which it reaches nothing. */
+function Running({ title, html }: { title: string; html: string }): ReactNode {
+  const [address, setAddress] = useState("");
+  useEffect(() => {
+    let on = true;
+    void window.studio.runPage(html).then((a) => on && setAddress(a));
+    return () => {
+      on = false;
+    };
+  }, [html]);
+  return address && <iframe key={address} className="works" title={title} sandbox="allow-scripts allow-forms" src={address} />;
+}
+
+/** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest. */
+export const ShapeView = memo(function ShapeView({
+  board,
+  shape: s,
+  writes,
+  runs = 0,
+}: {
+  board: Board;
+  shape: Shape;
+  writes: boolean;
+  runs?: number;
+}): ReactNode {
   const room = roomOf(board, s, measure);
   if (!room) return null;
   switch (s.kind) {
@@ -62,9 +91,15 @@ export const ShapeView = memo(function ShapeView({ board, shape: s, writes }: { 
       return (
         <g className="a-page">
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
-          {/* No rights: no scripts, no network, and the pointer stays with the board. */}
+          {/* At rest it has no scripts and no network, and the pointer stays with the board. It is of the window's own origin, so
+              that the window can tell which part of it lies where: never let it have scripts there. Other HTML gets a frame of its
+              own: a loaded one that is given other HTML can stay blank here, beside another page. */}
           <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
-            <iframe title={s.text || s.id} sandbox="" srcDoc={s.html} tabIndex={-1} />
+            {runs ? (
+              <Running key={runs} title={s.text || s.id} html={s.html} />
+            ) : (
+              <iframe key={s.html} title={s.text || s.id} sandbox="allow-same-origin" srcDoc={s.html} tabIndex={-1} />
+            )}
           </foreignObject>
         </g>
       );

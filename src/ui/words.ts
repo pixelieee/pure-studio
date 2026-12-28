@@ -1,11 +1,11 @@
 // Every text of the interface. The Chinese text is the key, so a missing English one is a type error.
 // What people and models write is never translated.
 
-import { boardTool } from "../shared/board-tools.ts";
 import type { Boot } from "../shared/bridge.ts";
 import { pageTool } from "../shared/browser.ts";
 import { computerTool } from "../shared/computer.ts";
 import { nameAmong } from "./parts/path.ts";
+import { type Drawn, drawnInAll } from "./talk/on-board.ts";
 import { calledBy, type Use } from "./talk/on-computer.ts";
 
 const EN = {
@@ -28,6 +28,7 @@ const EN = {
   消息: "Message",
   发送: "Send",
   停止: "Stop",
+  正在停止: "Stopping",
   语音输入: "Dictation",
   语音模型: "Speech model",
   "录音只发给所选的服务，转成文字后就丢弃。": "A recording goes only to the service you choose, and is dropped once it is text.",
@@ -61,7 +62,7 @@ const EN = {
   回答: "Answer",
   跳过: "Skip",
   "由 agent 决定": "The agent decides",
-  其他: "Something else",
+  用自己的话回答: "Answer in your own words",
   上一题: "Previous question",
   下一题: "Next question",
   可多选: "Pick any",
@@ -112,8 +113,14 @@ const EN = {
   白板: "Board",
   文件树: "File tree",
   显示方式: "Shown as",
-  画白板: "Draw on the board",
-  看白板: "Read the board",
+  设计: "Design",
+  修改: "Change",
+  设计页面: "Design a page",
+  修改页面: "Change a page",
+  查看白板: "View the board",
+  画示意图: "Sketch a diagram",
+  贴便签: "Leave a note",
+  整理白板: "Tidy the board",
   白板工具: "Board tools",
   选择图形: "Select",
   方框: "Box",
@@ -200,6 +207,7 @@ const EN = {
   图片或文件: "Pictures or files",
   文件夹: "Folder",
   用途: "Purpose",
+  最长运行: "Time limit",
   路径: "Path",
   提及文件: "Mention a file",
   未选文件夹: "No folder yet",
@@ -214,6 +222,8 @@ const EN = {
   "停止这个 agent": "Stop this agent",
   发送消息: "Send it a message",
   回到白板: "Back to the board",
+  试用: "Try it",
+  问你: "Asked you",
   回到对话: "Back to the conversation",
   "查看 Swarm": "View swarm",
   已发送: "Sent",
@@ -304,7 +314,7 @@ const EN = {
   "还没有。钩子是在固定时机自动运行的命令，写在 ~/.pure/config.json 里。":
     "None yet. A hook is a command that runs at a set moment, written in ~/.pure/config.json.",
   待批准: "Needs your approval",
-  查看: "Details",
+  查看: "View",
   批准: "Approve",
   批准后启动: "Starts only once you approve it",
   已连接: "Connected",
@@ -403,6 +413,9 @@ const EN = {
   预览: "Preview",
   网页: "Page",
   源码: "Source",
+  可交互的图: "Interactive picture",
+  正在画图: "Drawing",
+  重新开始: "Start again",
   复制: "Copy",
   已复制: "Copied",
   "没能复制，请再试一次": "Could not copy. Try again",
@@ -695,6 +708,15 @@ const EN = {
   "由多个 agent 分工完成": "Shares the work among agents",
   评论: "Comment",
   写评论: "Write a comment",
+  改文字: "Change the words",
+  选外层: "What it is in",
+  页面里的这一块: "This part of the page",
+  重来: "Start again",
+  单独看: "By itself",
+  挑一页来试: "Try a page",
+  存为图片: "Save as a picture",
+  存为网页: "Save as a web page",
+  这一页没法画成图片: "This page can't be drawn as a picture",
   删除评论: "Delete comment",
   全部撤销: "Undo all",
   正在撤销: "Undoing",
@@ -747,6 +769,9 @@ const EN = {
   审查失败: "The review failed",
   审查没有给出结果: "The review gave no result",
   下一处: "Next",
+  上一张: "Previous picture",
+  下一张: "Next picture",
+  原大: "As large as it is",
   忽略: "Ignore",
   已提交: "Committed",
   提交前检查未通过: "The checks before the commit did not pass",
@@ -811,7 +836,7 @@ const SHORT = 32;
 
 /** What a fold says: which files were read and changed, and what ran. What the user did not allow has not been done. */
 export function tally(
-  all: readonly { tool: string; what: string; refused?: boolean; use?: Pick<Use, "names"> }[],
+  all: readonly { tool: string; what: string; refused?: boolean; use?: Pick<Use, "names">; drawn?: Drawn }[],
   lang: "zh" | "en",
 ): string {
   const steps = all.filter((s) => !s.refused);
@@ -830,8 +855,8 @@ export function tally(
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
   const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
   const inPrograms = steps.filter((s) => computerTool(s.tool));
-  const onBoard = steps.filter((s) => boardTool(s.tool));
-  const drawn = onBoard.some((s) => boardTool(s.tool) === "board_edit");
+  const onBoard = steps.flatMap((s) => s.drawn ?? []);
+  const drawn = drawnInAll(onBoard, translator(lang));
   const programs = [...new Set(inPrograms.filter((s) => s.what).map((s) => calledBy(s.what, s.use?.names, translator(lang))))];
   const edited = each("edit", "write");
   // Who edits a file has read it.
@@ -864,7 +889,7 @@ export function tally(
       `使用 ${named(programs, "个程序", "program") || "程序"}`,
       `Used ${named(programs, "个程序", "program") || "programs"}`,
     ],
-    [onBoard.length, drawn ? "画白板" : "看白板", drawn ? "Drew on the board" : "Read the board"],
+    [onBoard.length, drawn, drawn],
     [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],
@@ -874,3 +899,5 @@ export function tally(
     .map(([, zh, en]) => (lang === "zh" ? zh : en))
     .join(" · ");
 }
+
+export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);

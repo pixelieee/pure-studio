@@ -1,18 +1,25 @@
-// One page of the board by itself, over all of the board: it scrolls, and answers the pointer as far as its styles do.
+// One page of the board by itself, over all of the board: it runs, so what it shows can be tried.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Shape } from "../../shared/board.ts";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 
-/** A link that leads away would leave an empty frame: nothing is loaded in it. */
-const STAYS = '<style>a[href]:not([href^="#"]){pointer-events:none}</style>';
-
-/** As wide as it was made for, and smaller where there is less room. */
-export function OnePage({ page, back }: { page: Extract<Shape, { kind: "page" }>; back: () => void }): ReactNode {
+/** As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id. */
+export function OnePage({
+  page,
+  back,
+  go,
+}: {
+  page: Extract<Shape, { kind: "page" }>;
+  back: () => void;
+  go: (id: string) => void;
+}): ReactNode {
   const { t } = useWords();
   const room = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [address, setAddress] = useState("");
   useLayoutEffect(() => {
     const look = () => setSize({ w: room.current!.clientWidth, h: room.current!.clientHeight });
     look();
@@ -21,6 +28,25 @@ export function OnePage({ page, back }: { page: Extract<Shape, { kind: "page" }>
     return () => watch.disconnect();
   }, []);
   useEffect(() => button.current?.focus(), []);
+  useEffect(() => {
+    let on = true;
+    void window.studio.runPage(page.html).then((a) => on && setAddress(a));
+    return () => {
+      on = false;
+    };
+  }, [page.html]);
+  const leads = useRef({ back, go });
+  leads.current = { back, go };
+  useEffect(() => {
+    // What the page says may be anything.
+    const hear = (e: MessageEvent<unknown>) => {
+      if (!frame.current || e.source !== frame.current.contentWindow || typeof e.data !== "object" || !e.data) return;
+      if ("page" in e.data && typeof e.data.page === "string") leads.current.go(e.data.page);
+      else if ("back" in e.data) leads.current.back();
+    };
+    window.addEventListener("message", hear);
+    return () => window.removeEventListener("message", hear);
+  }, []);
   const scale = size ? Math.min(1, size.w / page.w) : 1;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape leaves it from wherever the keys are
@@ -37,11 +63,12 @@ export function OnePage({ page, back }: { page: Extract<Shape, { kind: "page" }>
         <span className="cut">{page.text || t("网页")}</span>
       </button>
       <div ref={room}>
-        {size && (
+        {size && address && (
           <iframe
+            ref={frame}
             title={page.text || page.id}
-            sandbox=""
-            srcDoc={page.html + STAYS}
+            sandbox="allow-scripts allow-forms"
+            src={address}
             style={{ width: page.w, height: size.h / scale, transform: `scale(${scale})`, left: (size.w - page.w * scale) / 2 }}
           />
         )}

@@ -382,6 +382,8 @@ export interface Bridge {
   pickOnPage(page: string): Promise<Picked | null>;
   /** What is on the board of a task. `session`: the name of its conversation, once that is saved. */
   readBoard(task: string, session: string | null): Promise<Board>;
+  /** Hold a page of the board, or a picture of an answer, ready to run. Gives the address to show it from. */
+  runPage(html: string): Promise<string>;
   keepBoard(task: string, session: string | null, board: Board): Promise<void>;
   /** The agent of a task has drawn on its board. */
   onBoard(listener: (news: { task: string; change: BoardChange }) => void): () => void;

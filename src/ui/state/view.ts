@@ -308,7 +308,8 @@ export function findWithin(): void {
 export function closeWithin(): void {
   const file = document.getElementById("within")?.closest(".reads")?.querySelector<HTMLElement>(".scroll");
   set({ within: "" });
-  (file ?? document.getElementById("message"))?.focus();
+  if (file) file.focus();
+  else toMessage();
 }
 
 /** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane.css). */
@@ -329,6 +330,16 @@ export function makeWay(): void {
 export function uncover(): void {
   if (paneOver()) closePane();
   else if (inView()?.pane?.wide) toggleWide();
+}
+
+/** The keyboard goes to the message box, out from behind a pane that has the whole width. */
+export function toMessage(): void {
+  const hidden = !!inView()?.pane?.wide && !isNarrow();
+  if (hidden) toggleWide();
+  const focus = () => document.getElementById("message")?.focus();
+  // It can take the keyboard once it is drawn.
+  if (hidden) setTimeout(focus);
+  else focus();
 }
 
 /** Show the conversation of a worker in the place of the task's own, or without a name that one again. */

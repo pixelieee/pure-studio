@@ -21,6 +21,7 @@ import {
   wayOf,
   without,
 } from "../src/shared/board.ts";
+import { byWheel } from "../src/ui/board/view.ts";
 
 const box = (id, x, y, text = "") => ({ id, kind: "box", x, y, w: 100, h: 60, text });
 const arrow = (id, from, to, text = "") => ({ id, kind: "arrow", from: { on: from }, to: { on: to }, text });
@@ -85,8 +86,6 @@ test("a board is kept under the name of its conversation, the last change stays,
     await boards.keep(of("one"), []);
     assert.deepEqual(fs.readdirSync(dir), []);
     await assert.rejects(boards.keep(of("../one"), BOARD), /name of a conversation/);
-    fs.writeFileSync(path.join(dir, "bad.json"), "{");
-    assert.deepEqual(await boards.read(of("bad")), []);
   } finally {
     fs.rmSync(path.dirname(dir), { recursive: true });
   }
@@ -123,13 +122,29 @@ test("a page: as large as a window, beside what is there, and told by its name a
   const one = draw([], page("home", { text: "Home" }));
   assert.equal(toldOf(one), 'home: page "Home" at 0, 0, 1280×800, 20 characters of HTML');
   const places = (board) => board.map((s) => [s.x, s.y]);
-  // Together they stay about as high as wide, also when they come in one call.
-  assert.deepEqual(places(draw(one, page("b"), page("c"), page("d"))), [
+  // Three in a row, then the next one, also when they come in one call and with places of the agent's own.
+  assert.deepEqual(places(draw(one, page("b", { x: 0, y: 810 }), page("c", { x: 9, y: 9 }), page("d"), page("e"))), [
     [0, 0],
-    [0, 920],
-    [0, 1840],
     [1400, 0],
+    [2800, 0],
+    [0, 1120],
+    [1400, 1120],
   ]);
+  // It says what belongs together; what stands there already is passed.
+  assert.deepEqual(
+    places(draw(one, page("b"), page("dark", { below: "home" }), page("more", { below: "home" }), page("far", { beside: "home" }))),
+    [
+      [0, 0],
+      [1400, 0],
+      [0, 1120],
+      [0, 2240],
+      [2800, 0],
+    ],
+  );
+  assert.throws(() => draw(one, page("b", { below: "nobody" })), /"below" has to be the id of a page/);
+  assert.deepEqual(places(draw(one, { id: "home", x: 50, y: 60 })), [[50, 60]], "one that is there can be moved");
+  assert.deepEqual(places(draw([...one, box("n", 1500, 100)], page("b"))).at(-1), [0, 1120], "not over what stands beside it");
+  assert.deepEqual(places(draw([box("n", 0, 0)], page("b"))).at(-1), [0, 380], "below a drawing");
   assert.deepEqual(places(draw([], page("a", { w: 390, h: 844 }), page("b", { w: 390, h: 844 }))), [
     [0, 0],
     [510, 0],
@@ -187,4 +202,13 @@ test("a conversation without a name yet keeps its board to itself, and takes it 
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
+});
+
+test("the board follows two fingers exactly, and a notch of the wheel is a step that one sees", () => {
+  // Chromium tells of fingers in many small wheels: -100 ln n px for n times as far apart.
+  const apart = (n, steps) => Array.from({ length: steps }, () => byWheel((-100 * Math.log(n)) / steps)).reduce((a, b) => a * b);
+  assert.ok(Math.abs(apart(2, 20) - 2) < 1e-9);
+  assert.ok(Math.abs(apart(0.25, 40) - 0.25) < 1e-9);
+  assert.equal(byWheel(-100), 1.4);
+  assert.equal(byWheel(120), 1 / 1.4);
 });

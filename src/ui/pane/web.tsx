@@ -20,7 +20,7 @@ import { hintOf } from "../keys.ts";
 import { Icon } from "../parts/icons.tsx";
 import { ALL_OVER, PART_OVER, useOver } from "../parts/over.ts";
 import { type State, usePart } from "../state/state.ts";
-import { tabInFront } from "../state/view.ts";
+import { tabInFront, toMessage } from "../state/view.ts";
 import { begin, isNew, pick, remarked, sendPicture, unsay, visit } from "../state/web.ts";
 import { REMARK, Remark } from "../talk/remark.tsx";
 import type { Word } from "../words.ts";
@@ -234,7 +234,7 @@ function Address({
       e.preventDefault();
       if (text !== url) return write(null);
       if (url) window.studio.actPage(id, "focus");
-      else document.getElementById("message")?.focus();
+      else toMessage();
     }
   };
   return (

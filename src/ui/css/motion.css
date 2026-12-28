@@ -75,7 +75,8 @@
   transition: none;
 }
 /* A message comes up from where it was written. */
-.rise > .mine {
+.rise > .mine,
+.rise > .uttered > .mine {
   animation: rise 0.26s var(--ease);
 }
 /* What stands at the end of a running task. While the conversation moves to its end it is at its place there already, and

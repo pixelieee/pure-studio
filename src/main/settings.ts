@@ -1,8 +1,8 @@
 // The app's own settings file: read with every field checked, written whole and then swapped in.
-import fs from "node:fs";
 import path from "node:path";
 import { CODE_SIZES, type Settings, SIDE, SIZES } from "../shared/bridge.ts";
 import type { Effort } from "../shared/protocol.ts";
+import { readJson, writeJson } from "./json-file.ts";
 
 const DEFAULTS: Settings = {
   projects: [],
@@ -115,15 +115,7 @@ export function checkSettings(v: unknown): Settings {
 }
 
 export function readSettings(file: string): Settings {
-  try {
-    return checkSettings(JSON.parse(fs.readFileSync(file, "utf8")));
-  } catch {
-    return DEFAULTS; // no file yet, or a damaged one
-  }
+  return checkSettings(readJson(file));
 }
 
-export function writeSettings(file: string, settings: Settings): void {
-  const next = `${file}.new`;
-  fs.writeFileSync(next, JSON.stringify(settings, null, 2));
-  fs.renameSync(next, file);
-}
+export const writeSettings = (file: string, settings: Settings): void => writeJson(file, settings);

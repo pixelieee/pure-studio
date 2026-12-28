@@ -57,6 +57,9 @@
     --side: 0s;
     --glide: 0s;
   }
+  .aloud {
+    scroll-behavior: auto;
+  }
   .rise {
     animation-name: appear;
   }

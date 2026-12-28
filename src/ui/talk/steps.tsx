@@ -1,17 +1,19 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
+import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
 import { baseName, nameAmong } from "../parts/path.ts";
 import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
+import { openBoard } from "../state/board.ts";
 import { duration, tally } from "../words.ts";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
-import type { Quiet, Words } from "./parts.ts";
+import { beginning, type Quiet, type Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -88,6 +90,9 @@ const has = (step: Step, words: string): boolean =>
     s.toLowerCase().includes(words),
   );
 
+/** Done on the board, where it is seen: what the tool gave back is a list for the agent, and only a picture of it is shown. */
+const onBoard = (step: Step): boolean => !!step.drawn && step.state === "done";
+
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
   const { t, lang } = useWords();
@@ -100,6 +105,7 @@ function Result({ step }: { step: Step }): ReactNode {
         </div>
       </div>
     );
+  if (onBoard(step)) return step.pictures && <Thumbs pictures={step.pictures} />;
   const read = step.tool === "read" && step.state === "done" && linesRead(step.output);
   if (read)
     return (
@@ -131,18 +137,35 @@ function Result({ step }: { step: Step }): ReactNode {
   );
 }
 
+/** So many pictures fit at the end of a line. */
+const FEW = 3;
+
+/** The pictures of steps in small, at the end of their line; whoever opens it sees them whole. */
+function Tinies({ pictures }: { pictures: readonly string[] }): ReactNode {
+  if (!pictures.length) return null;
+  return (
+    <span className="tinies" aria-hidden="true">
+      {pictures.slice(0, FEW).map((p, i) => (
+        <img key={i} src={p} alt="" />
+      ))}
+      {pictures.length > FEW && `+${pictures.length - FEW}`}
+    </span>
+  );
+}
+
 /** `among`: the files of the steps around it. One of the same name as another says where it lies. */
 export function StepRow({ step, among = [] }: { step: Step; among?: readonly string[] }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const [verb, what] = told(step, t);
+  const opens = !onBoard(step) || !!step.pictures;
   const count = (kind: "add" | "del") => step.change?.filter((r) => r.kind === kind).length ?? 0;
   return (
     <div>
       <div className="step">
         <Icon name={iconOf(step.tool)} size={15} />
         {step.title ? <span className="cut">{verb}</span> : <span>{verb}</span>}
-        {step.title ? null : onFile(step) ? (
+        {step.title || !what ? null : onFile(step) ? (
           <FileLink path={what} text={nameAmong(what, among)} className="cut" />
         ) : (
           <span className={step.what && !step.deed && !step.use ? "mono cut" : "cut"}>{what}</span>
@@ -151,35 +174,35 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         {step.state === "running" && <Spinner label={t("运行中")} />}
         <Fate step={step} />
         <Exit step={step} />
-        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
-          <Icon name="next" size={14} />
-        </button>
+        {!opens && (
+          <button type="button" className="over" onClick={() => openBoard(step.drawn?.pages)} aria-label={`${verb} ${what}`.trim()}>
+            <PaneIcon name="board" size={14} />
+          </button>
+        )}
+        {opens && (
+          <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
+            <Icon name="next" size={14} />
+          </button>
+        )}
+        {!open && <Tinies pictures={step.pictures ?? []} />}
       </div>
-      <Fold open={open} has={(words) => has(step, words)}>
-        <Result step={step} />
-      </Fold>
+      {opens && (
+        <Fold open={open} has={(words) => has(step, words)}>
+          <Result step={step} />
+        </Fold>
+      )}
     </div>
   );
 }
 
-/** Its first words, without the marks of Markdown. */
-const beginning = (text: string): string => (text.trim().split("\n", 1)[0] ?? "").replace(/^#+\s*|\*\*|`/g, "");
-
 /**
- * What the agent thought between its steps: a row that opens, as they are. `alone`: the line above it opened it, and it
- * stays open when steps follow. `live`: it goes on.
+ * What the agent thought: a row that opens, as the steps are, also where nothing else stands beside it: it can be long.
+ * `live`: it goes on.
  */
-function Thought({ text, took, alone, live }: { text: string; took: number; alone: boolean; live: boolean }): ReactNode {
+function Thought({ text, took, live }: { text: string; took: number; live: boolean }): ReactNode {
   const { t, lang } = useWords();
-  const [open, setOpen] = useState(alone);
+  const [open, setOpen] = useState(false);
   const words = useContext(Wanted);
-  if (alone)
-    return (
-      <div className="thought">
-        <Icon name="idea" size={15} />
-        <Prose text={text} live={live} />
-      </div>
-    );
   return (
     <div>
       <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t("思考")}>
@@ -216,17 +239,49 @@ const sign = (steps: Step[]): IconName => {
 const past = (steps: Step[]): Step[] => steps.filter((s) => s.state !== "running" && s.tool !== "remember");
 
 /** A series, one row each. `running`: also what is under way. */
-export function Rows({ items, running = false }: { items: (Quiet | Words)[]; running?: boolean }): ReactNode {
+function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
   const those = (steps: Step[]) => (running ? steps.filter((s) => s.tool !== "remember") : past(steps));
   const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
-  return items.map((i) =>
+  return items.flatMap((i) =>
     i.kind === "thought" ? (
-      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} live={running && !i.took} />
+      <Thought key={i.id} text={i.text} took={i.took} live={running && !i.took} />
     ) : i.kind === "text" ? (
       <Remark key={i.id} text={i.text} />
     ) : (
       those(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
     ),
+  );
+}
+
+/** So many rows of what runs are shown; those before are one line. */
+const RECENT = 6;
+
+/** The latest of a series that goes on. What the user has open stays where it is until they close it. */
+export function Latest({ items }: { items: (Quiet | Words)[] }): ReactNode {
+  const { lang } = useWords();
+  const box = useRef<HTMLDivElement>(null);
+  const [all, setAll] = useState(false);
+  const rows = rowsOf(items, true);
+  // One alone needs no line that stands for it.
+  const over = rows.length > RECENT + 1 ? rows.length - RECENT : 0;
+  const [from, setFrom] = useState(over);
+  useEffect(() => {
+    if (!box.current?.querySelector('.recent [aria-expanded="true"]')) setFrom(over);
+  }, [over]);
+  return (
+    <div className="sofar boxed" ref={box}>
+      {from > 0 && (
+        <div>
+          <button type="button" className="step" onClick={() => setAll(!all)} aria-expanded={all}>
+            <Icon name="more" size={15} />
+            <span>{lang === "zh" ? `前面 ${from} 步` : `${from} earlier steps`}</span>
+            <Icon name="next" size={14} />
+          </button>
+        </div>
+      )}
+      {all && rows.slice(0, from)}
+      <div className="recent">{rows.slice(from)}</div>
+    </div>
   );
 }
 
@@ -270,9 +325,10 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
           <span className={last?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
         )}
         <Icon name="next" size={14} />
+        {!open && <Tinies pictures={over.flatMap((s) => s.pictures ?? [])} />}
       </button>
       <Fold open={open} boxed>
-        <Rows items={items} />
+        {rowsOf(items)}
       </Fold>
     </div>
   );

@@ -124,6 +124,21 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+/* What was sent as a picture is told by it. */
+.rail i {
+  display: flex;
+  gap: 6px;
+}
+.rail i:not(:last-child) {
+  margin-bottom: 7px;
+}
+.rail img {
+  width: 63px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
 .rail b {
   font-size: 13.5px;
   line-height: 20px;
@@ -168,11 +183,6 @@
   padding: 3px 0;
   display: flex;
   gap: 8px;
-}
-.thought > .icon {
-  flex: none;
-  margin-top: 3px;
-  color: var(--ink3);
 }
 .thought > .prose {
   min-width: 0;
@@ -510,6 +520,21 @@
   line-height: 24px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* What the user said, and beside it the way to copy it, which comes with the pointer. */
+.uttered {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 4px;
+}
+.uttered > .round {
+  margin-bottom: 6px;
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+.uttered:is(:hover, :focus-within) > .round {
+  opacity: 1;
 }
 /* A long message: its beginning, going out, and the way to the rest. */
 .all-of-it {

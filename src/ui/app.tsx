@@ -33,7 +33,6 @@ import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { useOver } from "./parts/over.ts";
 import { useShift } from "./parts/shift.ts";
-import { Count, total } from "./review/count.tsx";
 import { SettingsBox } from "./settings/box.tsx";
 import { Welcome } from "./settings/welcome.tsx";
 import { GoneNote } from "./side/gone.tsx";
@@ -45,7 +44,7 @@ import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
 import { atHand, front, needsKey, now, type State, set, type Task, useStore } from "./state/state.ts";
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
-import { canGo, find, fitSide, go, isNarrow, openWorker, tabInFront, toggleChanges, togglePane, toggleSide } from "./state/view.ts";
+import { canGo, find, fitSide, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
 import { Asks } from "./talk/asks.tsx";
 import { Behind } from "./talk/behind.tsx";
@@ -141,20 +140,9 @@ function Header({ state }: { state: State }): ReactNode {
                 <Title key={task.id} task={task} naming={state.naming === task.id} />
               )}
             </div>
-            <OverviewButton state={state} />
+            <OverviewButton />
           </div>
           <span className="fill" />
-          {!!task.files?.length && (
-            <button
-              type="button"
-              className="round changes"
-              title={hintOf(t("查看改动"), "查看改动", lang)}
-              aria-pressed={tabInFront(state)?.kind === "changes"}
-              onClick={toggleChanges}
-            >
-              <Count {...total(task.files)} />
-            </button>
-          )}
         </>
       )}
       {beside && (
@@ -220,7 +208,7 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
   return (
     <>
       {task ? (
-        <Desk state={state} task={task}>
+        <Desk task={task}>
           <Front state={state} task={task} behind={open && over} />
         </Desk>
       ) : (
@@ -345,11 +333,11 @@ function App(): ReactNode {
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   useOver(state.slim && state.aside);
   const listed = sideShown(state) && !state.slim;
-  useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide, state.glance].join(), state.open);
+  useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide].join(), state.open);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;
-  const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers" : "";
+  const lies = !pane ? "" : narrow ? "covers narrow" : over ? "covers alone" : "";
   const side = sideShown(state) && furnished(state);
   const { slim } = state;
   return (

@@ -97,6 +97,7 @@ const MANY = [
 const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
+let late = false; // it does not hear the first time that it is to stop
 let after; // what an answer goes on to
 let rest = null; // tells the end of an answer that was begun
 let turn; // names the one that uses programs
@@ -279,6 +280,15 @@ function prompt(content, images = []) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
   }
+  // The list is written, and a long file after it in the same reply is not yet.
+  if (content.includes("still writing"))
+    return say({ type: "call_written", name: "checklist", input: { steps: [{ text: "先写页面", status: "active" }] } });
+  if (content.startsWith("alive ")) {
+    text(`看这里：\n\n\`\`\`live\n${content.slice(6)}`);
+    if (content.includes("unfinished")) return;
+    text("\n```\n\n就是这样。");
+    return done();
+  }
   if (content.includes("draw")) {
     for (const part of [
       "配置是这样读的：\n\n```mermaid\nflowchart LR\n  A[读配置] --> B{读得懂吗}\n  B -->|是| C[补默认值]\n  B -->|否| D[用默认值]\n  C --> E[启动]\n  D --> E\n```\n\n",
@@ -394,6 +404,12 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("half")) return text("写到一半的句子");
+  late = content.includes("late stop");
+  const many = Number(/wait after (\d+)/.exec(content)?.[1] ?? 0);
+  for (let i = 1; i <= many; i++) {
+    say({ type: "tool_call", id: `m${i}`, name: "read", input: { path: `src/part${i}.ts` } });
+    say({ type: "tool_result", id: `m${i}`, name: "read", output: `text ${i}`, isError: false });
+  }
   if (content.includes("wait"))
     return say({
       type: "tool_call",
@@ -508,7 +524,10 @@ input.on("line", (line) => {
     case "approve":
       return after?.(m.allow, m);
     case "interrupt":
-      return done("interrupted");
+      // One that is in the middle of something hears it late: at the second time.
+      if (!late) return done("interrupted");
+      late = false;
+      return;
     case "state":
       return reply(state);
     case "set":

@@ -20,6 +20,12 @@ export function zoomed(v: View, by: number, at: Point): View {
   return { x: p.x - at.x / scale, y: p.y - at.y / scale, scale };
 }
 
+/** One notch of a wheel. */
+const NOTCH = 1.4;
+/** How much a turn of the wheel with Ctrl, or two fingers, make larger. Chromium tells fingers that move apart to `n` times as
+ *  a wheel of -100 ln n px, and the board follows them exactly; a wheel's own notch is many more px at once. */
+export const byWheel = (px: number): number => Math.min(NOTCH, Math.max(1 / NOTCH, Math.exp(-px / 100)));
+
 /** Whether all of the room is in sight. */
 export function inSight(v: View, room: Box, w: number, h: number, foot = 72): boolean {
   const [a, b] = [inWindow(v, room), inWindow(v, { x: room.x + room.w, y: room.y + room.h })];

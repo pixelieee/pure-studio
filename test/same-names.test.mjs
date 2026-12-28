@@ -112,6 +112,8 @@ test("in a narrow window the title bar has room for the task", async () => {
     }
     // The room counts, not the window: without the sidebar there is enough, and nothing else names the project.
     await app.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 480, deviceScaleFactor: 1, mobile: false });
+    // It was put away at 576, and the key does the other thing until it is back.
+    await app.see("nav");
     await app.key("b", 2);
     await app.gone("nav");
     await app.is(`document.querySelector('header .crumb').getClientRects().length > 0 && ${width} >= 72`, true);

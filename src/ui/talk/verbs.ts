@@ -1,8 +1,8 @@
 // What a tool does, in a word or two.
 import { shortOf } from "../../shared/address.ts";
-import { boardTool } from "../../shared/board-tools.ts";
 import { pageTool } from "../../shared/browser.ts";
 import type { T, Word } from "../words.ts";
+import { type Drawn, drawnAs } from "./on-board.ts";
 import { type Use, usedAs } from "./on-computer.ts";
 import { type Deed, toldOf, verbIn } from "./on-page.ts";
 
@@ -30,14 +30,17 @@ export const verbOf = (tool: string): Word => VERBS[tool] ?? "使用";
 export const mcp = (tool: string): RegExpExecArray | null => /^mcp__(.+?)__(.+)$/.exec(tool);
 
 /** What a step does, and to what: "读取 config.ts", "github create_issue". What the agent calls a command says both. */
-export function told(step: { tool: string; what: string; title?: string; deed?: Deed; use?: Use }, t: T): [verb: string, what: string] {
+export function told(
+  step: { tool: string; what: string; title?: string; deed?: Deed; use?: Use; drawn?: Drawn },
+  t: T,
+): [verb: string, what: string] {
   if (step.title) return [step.title, ""];
+  if (step.tool === "ask_user") return [t("问你"), ""];
   if (step.use) return usedAs(step.use, t);
   if (step.deed) return toldOf(step.deed, t);
   const own = pageTool(step.tool);
   if (own) return [t(verbIn(own)), shortOf(step.what)];
-  const onBoard = boardTool(step.tool);
-  if (onBoard) return [t(onBoard === "board_read" ? "看白板" : "画白板"), ""];
+  if (step.drawn) return drawnAs(step.drawn, t);
   const [, server, tool] = mcp(step.tool) ?? [];
   return server ? [server, [tool, step.what].filter(Boolean).join(" · ")] : [t(verbOf(step.tool)), step.what || step.tool];
 }

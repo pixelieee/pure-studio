@@ -9,6 +9,15 @@ import type { Todo } from "./todos.ts";
 
 const STATUS: Record<Todo["status"], Word> = { pending: "待办", active: "进行中", done: "已完成" };
 
+/** How far a step is: a circle that waits, one that turns, or a full one with a tick. Its style draws all three, so that one goes over into the next. */
+const Tick = ({ label }: { label: string }): ReactNode => (
+  <svg className="tick" viewBox="0 0 16 16" role="img" aria-label={label}>
+    <circle className="rim" cx="8" cy="8" />
+    <circle className="arc" cx="8" cy="8" r="6.3" pathLength="100" />
+    <path d="M5.3 8.3l1.9 1.9 3.6-4.2" pathLength="100" />
+  </svg>
+);
+
 /** `last`: it is for the last message. Once all is done, or another message came, and the task has ended, only the line is left. */
 export function Plan({ todos, running = false, last }: { todos: readonly Todo[]; running?: boolean; last: boolean }): ReactNode {
   const { t } = useWords();
@@ -33,9 +42,7 @@ export function Plan({ todos, running = false, last }: { todos: readonly Todo[];
             const status = s.status === "active" && !running ? "pending" : s.status;
             return (
               <li key={i} className={status}>
-                <span className="tick" role="img" aria-label={t(STATUS[status])}>
-                  {status === "done" && <Icon name="ok" size={14} />}
-                </span>
+                <Tick label={t(STATUS[status])} />
                 {s.text}
               </li>
             );

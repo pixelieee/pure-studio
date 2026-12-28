@@ -56,6 +56,20 @@ main > .slide {
 .covers .fresh ~ .slide:has(> .review) {
   bottom: calc(anchor(--foot top) + 6px);
 }
+/* By choice: what is looked at has all of the room. What is written meanwhile stays in the box. */
+.alone .say {
+  display: none;
+}
+/* The page of a new task has nothing to tell meanwhile. */
+.alone .fresh ~ .slide:has(> .review) {
+  bottom: 0;
+}
+.alone .foot {
+  padding-bottom: 0;
+}
+.alone .foot:not(:has(.ask, .behind)) {
+  padding-top: 0;
+}
 .covers .review {
   width: 100cqw;
   border-left: 0;

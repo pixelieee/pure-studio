@@ -370,15 +370,13 @@ test("changes that git can't read are not told as none: its words are there, and
   await app.see(".review .file, .review .none");
 });
 
-test("the count in the title bar leads to the changes whatever the pane shows, and closes them", async () => {
+test("a key leads to the changes whatever the pane shows, and closes them", async () => {
   await app.tab("文件");
-  await app.is("document.querySelector('header .changes').getAttribute('aria-pressed')", "false");
-  await app.click("header .changes");
+  await app.key("D", 2 + 8);
   await app.see(".sub button.name");
-  await app.is("document.querySelector('header .changes').getAttribute('aria-pressed')", "true");
-  await app.click("header .changes");
+  await app.key("D", 2 + 8);
   await app.gone(".review");
-  await app.click("header .changes");
+  await app.key("D", 2 + 8);
   await app.see(".sub button.name");
 });
 

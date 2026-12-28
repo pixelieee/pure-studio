@@ -94,7 +94,7 @@ export function BringSkills({ write, done, close }: { write: () => void; done: (
     // biome-ignore lint/a11y/useKeyWithClickEvents: a click beside the box closes it; the key for that is Esc
     <dialog
       ref={box}
-      className={found ? "sure bring roomy" : "sure bring"}
+      className={found ? "sure bring is-wide" : "sure bring"}
       aria-label={t("添加技能")}
       onClose={close}
       onClick={(e) => e.target === box.current && close()}

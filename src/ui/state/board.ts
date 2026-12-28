@@ -2,7 +2,7 @@
 import { type Board, type BoardChange, changed } from "../../shared/board.ts";
 import { put as inFront, putAside, tabOf } from "../pane/tabs.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
-import { paneOf, setPane } from "./view.ts";
+import { inView, openTab, paneOf, setPane } from "./view.ts";
 
 export interface Drawn {
   now: Board;
@@ -10,6 +10,8 @@ export interface Drawn {
   next: readonly Board[];
   /** What the agent drew last, by the ids; another array each time. */
   drew?: readonly string[];
+  /** How often the user has sketched something: the agent is to see that. A page it can read itself. */
+  mine?: number;
 }
 const EMPTY: Drawn = { now: [], past: [], next: [] };
 /** Steps back. */
@@ -22,7 +24,11 @@ export const drawnOf = (task: Task): Drawn => task.board ?? EMPTY;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function put(id: string, f: (d: Drawn) => Drawn): void {
-  change(id, (t) => ({ ...t, board: f(drawnOf(t)) }));
+  change(id, (t) => {
+    const was = drawnOf(t);
+    const is = f(was);
+    return { ...t, board: sketched(is.now, was.now) ? { ...is, mine: (was.mine ?? 0) + 1 } : is };
+  });
   clearTimeout(timers.get(id));
   timers.set(id, setTimeout(keep, REST, id));
 }
@@ -34,6 +40,11 @@ export function keep(id: string): void {
   if (task?.board && task.thread.items.length)
     window.studio.keepBoard(id, task.state?.session ?? null, task.board.now).catch((e) => set({ trouble: reason(e) }));
 }
+
+const sketched = (a: Board, b: Board): boolean => {
+  const [is, was] = [a, b].map((all) => all.filter((s) => s.kind !== "page"));
+  return is!.length !== was!.length || is!.some((s, i) => s !== was![i]);
+};
 
 /** Another board. `goes`: it goes on with the step before, as a shape does that is still dragged. */
 export const draw = (id: string, f: (board: Board) => Board, goes = false): void =>
@@ -54,15 +65,38 @@ export function onBoard({ task: id, change: news }: { task: string; change: Boar
   const task = taskOf(id);
   if (!task) return;
   if (task.board) draw(id, (board) => changed(board, news));
-  change(id, (t) => (t.board ? { ...t, board: { ...t.board, drew: news.put.map((s) => s.id) } } : t));
+  const { mine } = drawnOf(task);
+  change(id, (t) => (t.board ? { ...t, board: { ...t.board, mine, drew: news.put.map((s) => s.id) } } : t));
   const pane = paneOf(task);
   if (tabOf(pane, "board")) return;
   setPane(id, (p) => (p.open && p.row.length ? putAside(p, { kind: "board" }) : inFront(p, { kind: "board" })));
 }
 
+const taken = new Map<string, number>();
+
+/** Whether the user has sketched since this was asked last. */
+export function takeSketch(id: string): boolean {
+  const { mine = 0 } = drawnOf(withPanes(state).find((t) => t.id === id)!);
+  const news = mine !== (taken.get(id) ?? 0);
+  taken.set(id, mine);
+  return news;
+}
+
 /** What was drawn before the window was closed. */
 export async function loadBoard(task: Task): Promise<void> {
   if (task.board || !task.thread.items.length) return;
-  const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch(() => []);
+  const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch((e) => void set({ trouble: reason(e) }));
+  if (!now) return;
   change(task.id, (t) => (t.board ? t : { ...t, board: { ...EMPTY, now } }));
 }
+
+/** The board of the task in view comes to the front, and with the names of pages those into sight. */
+export function openBoard(pages: readonly string[] = []): void {
+  openTab("board");
+  const task = inView();
+  const drew = task?.board?.now.flatMap((s) => (s.kind === "page" && pages.includes(s.text) ? [s.id] : []));
+  if (task && drew?.length) show(task.id, drew);
+}
+
+/** These shapes come into sight. */
+export const show = (id: string, drew: readonly string[]): void => change(id, (t) => (t.board ? { ...t, board: { ...t.board, drew } } : t));

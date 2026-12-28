@@ -271,15 +271,23 @@ test("without room beside the conversation it lies over it, above the message bo
   await app.gone("main.narrow");
 });
 
-test("over the whole width one can write to the task, sees what it does and what it said, and comes back to that", async () => {
+test("over the whole width nothing is below it but a question and what the task does, and one comes back to what it said", async () => {
   const covered = "document.querySelector('.review').offsetWidth === document.querySelector('main').offsetWidth";
   await app.click(".widen");
   await app.is(covered, true);
   await app.is("getComputedStyle(document.querySelector('.view')).interactivity", "inert");
   await app.gone(".behind"); // nothing was said since
-  await app.run("document.getElementById('message').focus()");
+  const low = "Math.round(document.querySelector('.review').getBoundingClientRect().bottom)";
+  await app.is(`${low} === Math.round(document.querySelector('main').getBoundingClientRect().bottom)`, true);
+  await app.is("document.getElementById('message').offsetHeight", 0);
+  // To write is to come back. In a terminal the keys are its own.
+  await app.run("document.activeElement.blur()");
+  await app.key("l", 2);
+  await app.is(covered, false);
+  await app.is("document.activeElement.id", "message");
   await app.type("读一下");
   await app.key("Enter");
+  await app.click(".widen");
   await app.see(".ask");
   await app.is("document.querySelector('.ask').getBoundingClientRect().bottom <= innerHeight", true);
   await app.is(
@@ -298,21 +306,26 @@ test("over the whole width one can write to the task, sees what it does and what
   await app.is("getComputedStyle(document.querySelector('.view')).interactivity", "auto");
 });
 
-test("over the whole width one sees that a message went out during the task, and what came back at once", async () => {
+test("over the whole width one sees what the task does, and what came back at once", async () => {
   await start("wait here");
   await app.see(".mates, .now");
   await app.key("B", 2 + 8);
   await app.see(".review");
-  if (!(await app.run("document.querySelector('.review').offsetWidth === document.querySelector('main').offsetWidth")))
-    await app.click(".widen");
+  const covered = "document.querySelector('.review').offsetWidth === document.querySelector('main').offsetWidth";
+  if (!(await app.run(covered))) await app.click(".widen");
   await app.see(".behind", "npm test");
-  await app.run("document.getElementById('message').focus()");
-  await app.type("mute 顺手改 README");
-  await app.key("Enter");
-  await app.see(".behind", "已发送：mute 顺手改 README");
-  await app.type("还要多久");
-  await app.key("Enter");
-  await app.see(".behind", "还在跑测试");
+  const write = async (words) => {
+    await app.run("document.activeElement.blur()");
+    await app.key("l", 2);
+    await app.is("document.activeElement.id", "message");
+    await app.type(words);
+    await app.key("Enter");
+    await app.is("document.getElementById('message').value", "");
+    await app.click(".widen");
+    await app.is(covered, true);
+  };
+  await write("还要多久");
+  await app.see(".behind");
   await app.click(".behind");
   await app.gone(".behind");
   // Also while the task waits for an answer, which the conversation says itself.
@@ -321,10 +334,7 @@ test("over the whole width one sees that a message went out during the task, and
   await app.key("B", 2 + 8);
   await app.click(".widen");
   await app.gone(".behind");
-  await app.run("document.getElementById('message').focus()");
-  await app.type("mute 先等等");
-  await app.key("Enter");
-  await app.see(".behind", "已发送：mute 先等等");
+  await app.see(".ask");
 });
 
 test("each terminal has a shell of its own, which ends with its tab", async () => {

@@ -30,6 +30,9 @@ export async function quoteBoard(task: string | null, text: string, drawn: File 
   setQuotes(task, (all) => [...all.filter((q) => !isBoard(q.text)), { text, words: "", ...(picture && { picture }) }]);
 }
 
+/** Nothing is on the board any more that has to be shown. */
+export const unquoteBoard = (task: string | null): void => setQuotes(task, (all) => all.filter((q) => !isBoard(q.text)));
+
 /** Write another comment on the words quoted at this place. */
 export const requote = (i: number, words: string): void =>
   setQuotes(state.open, (all) => all.map((q, at) => (at === i ? { ...q, words } : q)));
@@ -267,6 +270,7 @@ async function askBeside(task: Task): Promise<void> {
   }
 }
 
+/** Stop what runs in front. It is shown at once: until the agent has stopped, one sees that it is about to. */
 export const interrupt = (): void => {
   const id = state.open;
   const way = id && ways.get(id);
@@ -274,7 +278,11 @@ export const interrupt = (): void => {
     way.stopped = true;
     ways.delete(id);
     change(id, (t) => ({ ...t, thread: takenBack(t.thread) }));
-  } else if (id) void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
+  } else if (id) {
+    // Not before the message that may still be on its way.
+    void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
+    change(id, (t) => ({ ...t, thread: { ...t.thread, halted: t.thread.began } }));
+  }
 };
 
 /**
