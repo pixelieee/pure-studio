@@ -502,12 +502,6 @@ button.more:hover {
 .team button > .icon {
   color: var(--ink3);
 }
-.team .all [aria-expanded="true"] > .icon:last-child {
-  transform: rotate(90deg);
-}
-.team .all .icon:first-child {
-  transform: none;
-}
 .team .far {
   flex: 0 1 auto;
   text-align: left;

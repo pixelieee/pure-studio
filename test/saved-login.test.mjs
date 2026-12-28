@@ -316,7 +316,7 @@ test("the user is asked each time, for whom among several, and a no or a page th
   let tried = login();
   await app.see(card, QUESTION);
   await app.see(".ask dd", `localhost:${port}`);
-  assert.equal(await app.run("!!document.querySelector('.ask .more')"), false, "there is no yes for good");
+  assert.equal(await app.run("!!document.querySelector('.ask .other-yes')"), false, "there is no yes for good");
   assert.equal(tells(await app.run("document.body.innerText")), false);
   await app.click(".ask .no");
   assert.match((await tried).error, /The user refused/);

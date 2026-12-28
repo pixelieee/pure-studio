@@ -102,9 +102,6 @@ nav section:has(> .project .folder[aria-expanded="false"]) {
 .folder:focus-visible .icon:nth-child(2) {
   display: block;
 }
-.project .folder > .icon {
-  transform: none;
-}
 .project .folder[aria-expanded="false"] > .icon:nth-child(2) {
   transform: rotate(-90deg);
 }

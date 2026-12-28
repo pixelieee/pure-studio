@@ -141,8 +141,8 @@ test("a question is answered with its buttons and their keys: for good, or no wi
   await app.see(".ask .once:focus", "允许一次");
   await app.is("document.querySelector('.ask .no').textContent", "拒绝");
   await app.key("ArrowRight");
-  await app.see(".ask .more:focus");
-  await app.click(".ask .more");
+  await app.see(".ask .other-yes:focus");
+  await app.click(".ask .other-yes");
   await app.see(".menu:popover-open small", "npm test");
   await app.click(".menu .entry", "本任务内始终允许");
   await app.see(".prose", "以后不再问");
@@ -309,7 +309,7 @@ test("the card shows what an edit would change, and a long command stays in it",
   assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
   await app.see(".ask .add", "items.reduce");
   await app.is("document.querySelectorAll('.ask .same').length", 2);
-  await app.click(".ask .more");
+  await app.click(".ask .other-yes");
   await app.see(".menu:popover-open .entry", "本任务内始终允许修改文件");
   await app.key("Escape");
   await app.click(".ask .once");
@@ -319,7 +319,7 @@ test("the card shows what an edit would change, and a long command stays in it",
     ["chain, in parts", "git diff, echo, cat"],
   ]) {
     await start(text);
-    await app.click(".ask .more");
+    await app.click(".ask .other-yes");
     await app.see(".menu:popover-open .entry", always);
     await app.see(".ask .what .c-number", "--version");
     assert.deepEqual(

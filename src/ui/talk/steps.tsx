@@ -208,7 +208,7 @@ function Thought({ text, took, alone }: { text: string; took: number; alone: boo
         <Icon name="next" size={14} />
       </button>
       <Fold open={open} has={(words) => text.toLowerCase().includes(words)}>
-        <div className="thought whole">
+        <div className="thought unfolded">
           <Prose text={text} />
         </div>
       </Fold>

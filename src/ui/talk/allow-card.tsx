@@ -126,7 +126,10 @@ export function AllowCard({
               </button>
             )}
             {more.length > 0 && (
-              <Menu label={t("更多允许方式")} {...(once ? { className: "main more" } : { text: t("更多允许方式"), className: "plain" })}>
+              <Menu
+                label={t("更多允许方式")}
+                {...(once ? { className: "main other-yes" } : { text: t("更多允许方式"), className: "plain" })}
+              >
                 {(close) =>
                   more.map(({ name, note, pick }, i) => (
                     <Entry

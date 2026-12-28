@@ -14,7 +14,8 @@
     transform var(--shut) var(--state),
     opacity var(--shut) var(--state);
 }
-[aria-expanded="true"] > .icon {
+/* Only the arrow turns: what else stands in the line says what it is about. */
+[aria-expanded="true"] > [data-icon="next"] {
   transform: rotate(90deg);
 }
 .step:hover {
@@ -104,7 +105,7 @@
   padding: 6px 0;
 }
 /* Below its line, under the words. */
-.boxed .thought.whole {
+.boxed .thought.unfolded {
   padding: 0 0 4px 23px;
 }
 /* The end of what goes on, below the words of its line. */

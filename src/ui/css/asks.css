@@ -227,16 +227,16 @@
   border-radius: 8px 0 0 8px;
 }
 /* As solid as the button it belongs to, also under the pointer and while its menu is open. */
-.split .pick.more:not(:disabled) {
+.split .pick.other-yes:not(:disabled) {
   background: var(--solid);
 }
-.split .pick.more {
+.split .pick.other-yes {
   width: 28px;
   padding: 0;
   justify-content: center;
   border-radius: 0 8px 8px 0;
 }
-.split .pick.more .icon {
+.split .pick.other-yes .icon {
   color: var(--on);
 }
 /* The rule is shown whole, on more lines if need be: it says what will not be asked again. */

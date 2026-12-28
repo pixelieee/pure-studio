@@ -107,7 +107,7 @@ test("a command waits for the user; its own ways come in the second place, in it
   await app.is(`[...document.querySelectorAll(".ask .rest > div")].map((d) => d.innerText.split("\\n").filter(Boolean))`, [
     ["文件夹", "/elsewhere"],
   ]);
-  await app.click(".ask .more");
+  await app.click(".ask .other-yes");
   await app.is(entries, ["Allow npm for this session"]);
   await app.click(".ask .menu .entry", "Allow npm");
   await app.see(".prose", "Chosen: session");
