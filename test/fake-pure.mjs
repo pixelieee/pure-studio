@@ -32,6 +32,8 @@ if (process.env.FAKE_DEAD && fs.existsSync(process.env.FAKE_DEAD)) {
 }
 // With FAKE_HOLD it reads nothing before this file is there.
 while (process.env.FAKE_HOLD && !fs.existsSync(process.env.FAKE_HOLD)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+// With FAKE_THERE, a file, it writes down where it was started.
+if (process.env.FAKE_THERE) fs.appendFileSync(process.env.FAKE_THERE, `${process.cwd()}\n`);
 // With FAKE_SLOW it takes so many ms until it reads its first line.
 if (process.env.FAKE_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_SLOW));
 

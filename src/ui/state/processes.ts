@@ -226,6 +226,11 @@ export function take(): Ready {
   return mine;
 }
 
+/** The user points at a saved conversation of `project`: the process waits there. The page of a new task keeps the one it has. */
+export function expect(project: string): void {
+  if (state.open && spare?.project !== project) void warm(project);
+}
+
 /** The waiting process for a saved conversation of `project`, which then need not start one; null when none waits there. */
 export async function takeFor(project: string): Promise<string | null> {
   if (spare?.project !== project) return null;
