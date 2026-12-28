@@ -455,6 +455,7 @@ const EN = {
   "允许在画面上点击吗？": "Click at a spot on the page?",
   要点击的位置: "Where it clicks",
   计划模式下每次都会询问: "In plan mode it asks each time",
+  "分出去的 agent 每次使用都会询问": "A worker asks each time it uses this",
   位置: "Place",
   "允许打开这个网页吗？": "Open this page?",
   "允许在你打开的标签里打开这个网页吗？": "Open this page in a tab you opened?",
