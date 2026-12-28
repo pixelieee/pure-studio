@@ -69,17 +69,26 @@ test("boxes with words, an arrow that holds on to them, and back again", async (
   await app.key("y", 2);
 });
 
-test("in the message it is words and a picture, and the agent gets both", async () => {
+test("in the message it is one picture, and the agent gets words with it", async () => {
   await app.click(".board-tools .give");
-  await app.see(".quotes .quoted", "白板");
+  await app.see(".say .thumb");
+  // Given again it takes the place of the first, and taken out nothing of it is left.
+  await app.click(".board-tools .give");
+  await app.run("new Promise((done) => setTimeout(done, 300))");
+  await app.is("document.querySelectorAll('.quotes, .say .thumb').length", 1);
+  await app.click(".say .thumbs .round");
+  await app.gone(".say .thumbs");
+  await app.is("document.querySelector('.send').disabled", true);
+  await app.click(".board-tools .give");
+  await app.see(".say .thumb");
   await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
   await app.type("which one");
   await app.key("Enter");
-  await app.is("document.querySelectorAll('.quotes').length", 0);
+  await app.gone(".say .thumbs");
+  await app.is("[...document.querySelectorAll('.mine')].at(-1).innerText", "which one");
   await app.until("the end", () => app.run("document.querySelectorAll('.end').length === 2"));
   assert.equal(await app.run("document.querySelectorAll('.talk .thumb').length"), 1);
   const said = await app.run("document.querySelector('.talk').innerText");
-  assert.match(said, /白板/);
   assert.doesNotMatch(said, /box1/, "the words for the agent are not shown");
 });
 
@@ -233,7 +242,6 @@ test("a page of the agent's is a real one without rights: it takes no pointer, r
   await app.key("Escape");
   await app.gone(".one-page");
   await app.click(".board-tools .give");
-  await app.see(".quotes .quoted", "白板");
   // Its colour is in the picture that goes with the message.
   await app.see("form .thumb img, .foot .thumb img");
   await app.is(

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { boardText } from "../src/shared/picked.ts";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
-import { partsOf, unquoted, withQuotes } from "../src/ui/talk/quotes.ts";
+import { besidePictures, partsOf, unquoted, withPictures, withQuotes } from "../src/ui/talk/quotes.ts";
 import { answered, apply, EMPTY, ended, sent, turns, unsent } from "../src/ui/talk/thread.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
@@ -499,4 +500,15 @@ test("a conversation that was compacted says so where it was; one that failed to
     [["a", 90000, "b"], [96000]],
     "after the end it stands below the turn",
   );
+});
+
+test("where its picture stands, the board needs no words", () => {
+  const board = { text: boardText("白板", '- box a "Start"'), words: "", picture: "data:b" };
+  const quote = { text: "said", words: "why?" };
+  const message = withQuotes([quote, board], "and?");
+  assert.equal(besidePictures(message, ["data:b"]), "> said\n\nwhy?\n\nand?");
+  assert.equal(besidePictures(message, undefined), message);
+  assert.equal(besidePictures(withQuotes([board], ""), ["data:b"]), "");
+  assert.equal(besidePictures("> mine\n\nand", ["data:a"]), "> mine\n\nand");
+  assert.deepEqual(withPictures([quote, board], ["data:a"]), ["data:b", "data:a"]);
 });

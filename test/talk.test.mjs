@@ -34,6 +34,15 @@ test("selected words go out with the comment written beside them", async () => {
   await app.key("Enter");
   await app.see(".quotes .words", "is this right? really?");
   await app.is("document.activeElement.id", "message");
+  // Escape leaves the words as they were, and to go on elsewhere takes them.
+  await app.click(".quotes .words");
+  await app.type(" no");
+  await app.key("Escape");
+  await app.is("document.querySelector('.quotes .words').innerText", "is this right? really?");
+  await app.click(".quotes .words");
+  await app.type(" yes");
+  await app.run("document.getElementById('message').focus()");
+  await app.see(".quotes button.words", "is this right? really? yes");
   await app.type("which again");
   await app.key("Enter");
   await app.gone(".quotes");

@@ -30,7 +30,7 @@ import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
-import { addPictures, quote } from "../state/messages.ts";
+import { quoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { OnePage } from "./one-page.tsx";
@@ -336,9 +336,9 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (other) does(() => setTool(other[0]));
   };
   const give = async () => {
+    const { open } = now;
     const picture = await pictureOf(board, drawing.current!).catch(() => null);
-    quote(now.open, { text: boardText(t("白板"), toldOf(board)), words: "" });
-    if (picture) await addPictures([picture]);
+    await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
     document.getElementById("message")?.focus();
   };
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;

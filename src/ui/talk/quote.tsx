@@ -26,36 +26,56 @@ export function Said({ message }: { message: string }): ReactNode {
 
 const toMessage = () => document.getElementById("message")?.focus();
 
-/** The field of a comment. `done` gets its words, "" for none; `leave` ends it without a change. */
-function Words({ was, done, leave }: { was: Quote; done: (words: string) => void; leave: () => void }): ReactNode {
+interface Field {
+  was: Quote;
+  /** Gets its words, "" for none. */
+  done: (words: string) => void;
+  /** Ends it without a change. */
+  leave: () => void;
+  /** In the message box: it is written where it will stand, and taken when one goes on elsewhere. */
+  inPlace?: boolean;
+}
+
+/** The field of a comment. */
+function Words({ was, done, leave, inPlace }: Field): ReactNode {
   const { t } = useWords();
   const [words, setWords] = useState(was.words);
+  /** A key has ended it: that it is left then says nothing new. */
+  const over = useRef(false);
   const key = (e: KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
+    if (e.key !== "Escape" && (e.key !== "Enter" || e.shiftKey)) return;
+    over.current = true;
     if (e.key === "Escape") leave();
-    else if (e.key === "Enter" && !e.shiftKey) done(words.trim());
-    else return;
+    else done(words.trim());
+    if (inPlace) toMessage();
     e.preventDefault();
     e.stopPropagation();
   };
+  const field = (
+    <textarea
+      className={inPlace ? "words" : undefined}
+      onBlur={() => inPlace && !over.current && done(words.trim())}
+      ref={(box) => {
+        if (!box || box.dataset.on) return;
+        box.dataset.on = "1";
+        box.focus({ preventScroll: true });
+        box.setSelectionRange(box.value.length, box.value.length);
+      }}
+      rows={1}
+      aria-label={t("评论")}
+      value={words}
+      onChange={(e) => {
+        setWords(e.target.value);
+        was.words = e.target.value;
+      }}
+      onKeyDown={key}
+    />
+  );
+  if (inPlace) return field;
   return (
     <div className="comment writing">
-      <textarea
-        ref={(box) => {
-          if (!box || box.dataset.on) return;
-          box.dataset.on = "1";
-          box.focus({ preventScroll: true });
-          box.setSelectionRange(box.value.length, box.value.length);
-        }}
-        rows={1}
-        aria-label={t("评论")}
-        value={words}
-        onChange={(e) => {
-          setWords(e.target.value);
-          was.words = e.target.value;
-        }}
-        onKeyDown={key}
-      />
+      {field}
       <button type="button" className="main" onClick={() => done(words.trim())}>
         {t("添加")}
       </button>
@@ -67,43 +87,42 @@ function Words({ was, done, leave }: { was: Quote; done: (words: string) => void
 export function Quotes({ quotes }: { quotes: readonly Quote[] }): ReactNode {
   const { t } = useWords();
   const [open, setOpen] = useState(-1);
-  if (!quotes.length) return null;
-  const end = () => {
-    setOpen(-1);
-    toMessage();
-  };
+  if (quotes.every((q) => q.picture)) return null;
   return (
     <div className="quotes">
-      {quotes.map((q, i) => (
-        <div key={i}>
-          <span className="quoted" title={q.text}>
-            {shownOf(q.text)}
-          </span>
-          {open === i ? (
-            <Words
-              was={{ ...q }}
-              done={(words) => {
-                requote(i, words);
-                end();
+      {quotes.map((q, i) =>
+        q.picture ? null : (
+          <div key={i}>
+            <span className="quoted" title={q.text}>
+              {shownOf(q.text)}
+            </span>
+            {open === i ? (
+              <Words
+                was={{ ...q }}
+                inPlace
+                done={(words) => {
+                  requote(i, words);
+                  setOpen(-1);
+                }}
+                leave={() => setOpen(-1)}
+              />
+            ) : (
+              <button type="button" className={q.words ? "words" : "words none"} onClick={() => setOpen(i)}>
+                {q.words || t("写评论")}
+              </button>
+            )}
+            <IconButton
+              name="x"
+              size={13}
+              label={t("去掉引用")}
+              onClick={() => {
+                setOpen(-1);
+                unquote(i);
               }}
-              leave={end}
             />
-          ) : (
-            <button type="button" className={q.words ? "words" : "words none"} onClick={() => setOpen(i)}>
-              {q.words || t("写评论")}
-            </button>
-          )}
-          <IconButton
-            name="x"
-            size={13}
-            label={t("去掉引用")}
-            onClick={() => {
-              setOpen(-1);
-              unquote(i);
-            }}
-          />
-        </div>
-      ))}
+          </div>
+        ),
+      )}
     </div>
   );
 }

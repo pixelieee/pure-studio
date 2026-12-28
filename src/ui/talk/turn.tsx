@@ -15,6 +15,7 @@ import { settled } from "./now.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
 import { Plan } from "./plan.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
+import { besidePictures } from "./quotes.ts";
 import { Mine, Reply } from "./reply.tsx";
 import { Run } from "./steps.tsx";
 import type { Item, Note, Turn } from "./thread.ts";
@@ -141,7 +142,7 @@ export const TurnView = memo(
     return (
       <>
         {user?.pictures && <Thumbs pictures={user.pictures} />}
-        {user?.text && <Mine text={user.text} side={user.side} told={user.told} />}
+        {user && <Mine text={besidePictures(user.text, user.pictures)} side={user.side} told={user.told} />}
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? user.saying ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}

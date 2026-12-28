@@ -2,12 +2,13 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
-import { dropPicture, interrupt, submit, type } from "../state/messages.ts";
+import { dropPicture, interrupt, submit, type, unquote } from "../state/messages.ts";
 import { modelsAt } from "../state/settings.ts";
 import { agentAt, front, type State } from "../state/state.ts";
 import { seekTaken } from "../state/view.ts";
 import { toldPlainly } from "../talk/failures.ts";
 import { Quotes } from "../talk/quote.tsx";
+import { withPictures } from "../talk/quotes.ts";
 import { Thumbs } from "../talk/thumbs.tsx";
 import { Adds, addFiles } from "./adds.tsx";
 import { commandsFor } from "./commands.ts";
@@ -35,6 +36,7 @@ export function Composer({ state }: { state: State }): ReactNode {
   }, [state.open]);
   const { quotes } = task ?? state;
   const pictures = task ? task.pictures : state.pictures;
+  const drawn = quotes.flatMap((q, i) => (q.picture ? i : []));
   const empty = !draft.trim() && !quotes.length && !pictures.length;
   const stop = running && empty;
   const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
@@ -52,7 +54,10 @@ export function Composer({ state }: { state: State }): ReactNode {
       }}
     >
       <Quotes key={state.open} quotes={quotes} />
-      <Thumbs pictures={pictures} drop={dropPicture} />
+      <Thumbs
+        pictures={withPictures(quotes, pictures)}
+        drop={(i) => (i < drawn.length ? unquote(drawn[i]!) : dropPicture(i - drawn.length))}
+      />
       <textarea
         ref={box}
         id="message"
