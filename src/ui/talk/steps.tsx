@@ -1,9 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
 import { type ReactNode, useContext, useEffect, useState } from "react";
-import { boardTool } from "../../shared/board-tools.ts";
-import { pageTool } from "../../shared/browser.ts";
-import { computerTool } from "../../shared/computer.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
@@ -18,28 +15,11 @@ import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
+import { iconOf } from "./tool-icon.ts";
 import { told } from "./verbs.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
-
-const ICONS: Record<string, IconName> = {
-  read: "file",
-  ls: "folder",
-  grep: "find",
-  glob: "find",
-  edit: "pen",
-  write: "pen",
-  delete: "pen",
-  move: "pen",
-  shell: "term",
-  agent: "crew",
-  skill: "book",
-  web_search: "web",
-  web_fetch: "web",
-};
-const iconOf = (tool: string): IconName =>
-  ICONS[tool] ?? (pageTool(tool) ? "web" : computerTool(tool) ? "app" : boardTool(tool) ? "pen" : "tool");
 
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
