@@ -27,7 +27,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
   tool(
     "board_edit",
     "Draw on the board",
-    "Draw on that board, unasked too, whenever what you plan or explain has a look or a shape: a screen, a flow, how parts belong together. What a screen looks like is a page, real HTML and CSS as it would ship, not boxes. One page a call, the main screen first and under 10,000 characters: until the call is written the user sees nothing. Details come by `replace`, other screens as further pages. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer.",
+    "Draw on that board, unasked too, whenever what you plan or explain has a look or a shape: a screen, a flow, how parts belong together. What a screen looks like is a page, real HTML and CSS as it would ship, not boxes. One page a call, the main screen first and under 10,000 characters: until the call is written the user sees nothing. Details come by `replace`, other screens as further pages. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer. A page is no mere picture: with “试用” (“Try it”) above it, or a double click, the user runs it right there and clicks through it. Never tell them that it cannot be used, or that it has to be exported for that; if something in it does nothing, make it work with a script.",
     {
       shapes: {
         type: "array",
@@ -43,7 +43,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. The user can open a page and try it: only then do its scripts run, and a link to #id of another page leads there. Make what looks like a control work. On the board it is drawn as it is before any script, so write its first state out as HTML.",
+              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it, and a link to #id of another page leads there. Make what looks like a control work. On the board it is drawn as it is before any script, so write its first state out as HTML.",
             ),
             replace: {
               type: "array",

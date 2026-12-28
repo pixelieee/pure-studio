@@ -256,6 +256,29 @@
   align-items: center;
   gap: 12px;
 }
+/* What it thinks at this moment: three lines, the oldest of which fades. */
+.aloud {
+  width: 100%;
+  max-height: 66px;
+  margin-top: 2px;
+  padding: 0 0 0 23px;
+  display: block;
+  overflow: hidden;
+  scroll-behavior: smooth;
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: color var(--quick);
+}
+.aloud[data-more] {
+  mask-image: linear-gradient(transparent, #000 30px);
+}
+.aloud:hover {
+  color: var(--ink2);
+}
 .look {
   flex: none;
   min-height: 28px;

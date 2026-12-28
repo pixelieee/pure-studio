@@ -511,13 +511,13 @@ test("one choice is the answer; several questions come one by one, and there is 
   await start("choose two");
   await app.see(".ask h2", "配置坏了怎么办？");
   await app.see(".ask .pages", "1 / 2");
-  // One's own words have a line like the others.
-  await app.is("document.querySelector('.own').offsetHeight === document.querySelector('.option:not(:has(small))').offsetHeight", true);
+  // One's own words and the way past the question share a line, and the answer takes the place of the latter.
+  await app.is("[...document.querySelectorAll('.own button')].map((e) => e.textContent).join()", "跳过");
   await app.run("document.querySelector('.own input').focus()");
   await app.call("Input.insertText", { text: "先问我" });
   await app.key("Enter");
   await app.see(".ask h2", "要补哪些测试？");
-  await app.is("document.querySelector('.ask .main').disabled", true);
+  await app.is("document.querySelectorAll('.ask .main').length", 0);
   await app.click(".ask .option", "单元测试");
   await app.click(".ask .option", "窗口测试");
   await app.click(".ask .main", "回答");
@@ -547,6 +547,20 @@ test("a card stays inside a small window, with its buttons and the message box i
   } finally {
     await app.call("Emulation.clearDeviceMetricsOverride");
   }
+});
+
+test("what the agent thinks is seen while it thinks, and gives way to the whole of it on a click", async () => {
+  await start("think");
+  await app.see(".aloud", "再盖上读到的值");
+  // The last lines are those in sight.
+  await app.is(
+    "(({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight < 2)(document.querySelector('.aloud'))",
+    true,
+  );
+  await app.is("document.querySelector('.aloud').textContent.includes('`')", false);
+  await app.click(".aloud");
+  await app.gone(".aloud");
+  await app.see(".sofar .step", "思考");
 });
 
 test("a call of an MCP server shows all that it is given", async () => {

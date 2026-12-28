@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration } from "../words.ts";
+import { Aloud } from "./aloud.tsx";
 import { Look } from "./look.tsx";
 import { type Part, parts } from "./parts.ts";
 import { Rows } from "./steps.tsx";
@@ -39,6 +40,9 @@ const runningOf = (end: Thread["items"][number] | undefined): Step | undefined =
 
 /** So long after its last words the main agent only waits for its workers. */
 const QUIET_MS = 1500;
+
+/** A thought that is over sooner is not shown while it goes on: it would only flash by. */
+const BRIEF_MS = 700;
 
 /** What the agent does at this moment, as a verb and what it does it to. `workers`: so many still work for it. */
 export function useDoing({ items }: Thread, workers = 0): [string, string] {
@@ -87,7 +91,9 @@ export function Now({
   const series: Part | undefined = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
   const run = series?.run?.filter((i) => i.kind !== "thought" || i.text) ?? [];
   const steps = run.flatMap((i) => (i.kind === "steps" ? i.steps : []));
-  const step = runningOf(items.at(-1));
+  const end = items.at(-1);
+  const step = runningOf(end);
+  const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
   const open = run.length > 0 && opened === series!.id;
   const [label, what] = useDoing(thread, workers);
   return (
@@ -108,6 +114,9 @@ export function Now({
         </button>
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
+      <Motion on={!open && !!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
+        {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
+      </Motion>
       <Motion on={open} kind="grow">
         <div className="sofar boxed">
           <Rows items={run} running />
