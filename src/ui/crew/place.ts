@@ -1,10 +1,10 @@
-// Where things stand in the drawing of a swarm whose workers all work side by side (order.ts: when some build on others).
-// Pure functions.
+// Where things stand in the drawing of a swarm whose workers all work side by side: the main agent in the middle, the
+// workers around it (order.ts: when some build on others). Pure functions.
 
-export interface Box {
+/** The middle of a drop. */
+export interface Spot {
   x: number;
   y: number;
-  w: number;
 }
 /** From one to another, by their places; -1 is the main agent. `d`: the way. */
 export interface Wire {
@@ -13,62 +13,122 @@ export interface Wire {
   d: string;
 }
 export interface Places {
-  lead: Box;
-  workers: Box[];
+  lead: Spot;
+  workers: Spot[];
   wires: Wire[];
+  /** How wide the words of a worker may be. */
+  room: number;
   height: number;
+  /** So many that their wires at rest would be a tangle. */
+  many?: boolean;
 }
 
-/** How high the main agent is, and how high, narrow and wide the card of a worker may be. */
-const LEAD = 32;
-export const CARD = { high: 86, least: 220, most: 340 };
+/** How large the drops are, across, and how much stands below each: its name, and what it does. */
+export const LEAD = { size: 92, below: 28 };
+export const DROP = { size: 52, below: 42, least: 92, most: 156 };
+/** Between two that stand side by side. */
+const GAP = 6;
+/** Between a drop and the end of a wire. */
+const AIR = 7;
+/** More than so many stand in rows: a ring of them would be mostly empty. */
+const RING = 8;
+/** Above the main agent. */
+const LOOSE = 18;
 /** Between two rows. */
-const ROW = 14;
-const GAP = 12;
-const AISLE = 18;
-/** So far below the top of a card its wire arrives: beside the name. */
-const TAP = 20;
-const DROP = 32;
-/** Of the corners of a wire. */
-const ROUND = 7;
+const ROW = 12;
 
-/**
- * Places the main agent over its `count` workers, `width` pixels wide. `lead` is what the main agent needs for its name.
- * All workers are equally wide. In one row each wire goes straight to its worker; in several, the wires run down the
- * aisle left of each column, so none crosses a card.
- */
-export function place(count: number, lead: number, width: number): Places {
-  const want = Math.min(width, CARD.least);
-  const one = count * (want + GAP) - GAP <= width;
-  const cols = one ? count : Math.max(1, Math.min(Math.floor(width / (want + AISLE)), Math.ceil(count / 2)));
-  // As many rows as needed, filled evenly: four are two and two, not three and one.
-  const across = Math.ceil(count / Math.ceil(count / cols));
-  const gap = one ? GAP : AISLE;
-  const room = one ? Math.floor((width + GAP) / count) - GAP : Math.floor(width / across) - AISLE;
-  const w = Math.min(room, CARD.most);
-  const wide = across * (w + gap) - (one ? gap : 0);
-  const left = Math.round((width - wide) / 2) + (one ? 0 : gap);
-  const leadWidth = Math.min(width, Math.ceil(lead));
-  // Over the middle of its workers.
-  const middle = left + (across * (w + gap) - gap) / 2;
-  const top = { x: Math.max(0, Math.round(middle - leadWidth / 2)), y: 1, w: leadWidth };
-  const first = top.y + LEAD + DROP;
-  const workers = Array.from({ length: count }, (_, i) => ({
-    x: left + (i % across) * (w + gap),
-    y: first + Math.floor(i / across) * (CARD.high + ROW),
-    w,
-  }));
-  const [mx, my] = [Math.round(middle), top.y + LEAD];
-  const bar = my + DROP / 2;
-  const wires = workers.map((b, i) => {
-    const x = Math.round(one ? b.x + b.w / 2 : b.x - AISLE / 2);
-    // Down, across and down, with round corners; right under the main agent, straight.
-    const r = Math.min(ROUND, Math.abs(x - mx) / 2);
-    const to = Math.sign(x - mx);
-    const down = `M${mx} ${my}V${bar - r}Q${mx} ${bar} ${mx + to * r} ${bar}H${x - to * r}Q${x} ${bar} ${x} ${bar + r}`;
-    if (one) return { from: -1, to: i, d: `${down}V${first}` };
-    const y = b.y + TAP;
-    return { from: -1, to: i, d: `${down}V${y - ROUND}Q${x} ${y} ${x + ROUND} ${y}H${b.x}` };
-  });
-  return { lead: top, workers, wires, height: (workers.at(-1)?.y ?? top.y) + CARD.high + 1 };
+/** What a drop and its words cover. */
+const cover = ({ x, y }: Spot, room: number, { size, below }: { size: number; below: number }) => ({
+  l: x - room / 2,
+  r: x + room / 2,
+  t: y - size / 2,
+  b: y + size / 2 + below,
+});
+type Cover = ReturnType<typeof cover>;
+const apart = (a: Cover, b: Cover): boolean => a.r + GAP <= b.l || b.r + GAP <= a.l || a.b <= b.t || b.b <= a.t;
+
+/** A way from one drop to another, a little bent; `bend` in shares of its length, to the left of it. */
+export function arc(a: Spot, b: Spot, from: number, to: number, bend: number): string {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const long = Math.hypot(dx, dy) || 1;
+  const mid = { x: a.x + dx / 2 + dy * bend, y: a.y + dy / 2 - dx * bend };
+  /** On the edge of a drop, where the way leaves it. */
+  const edge = (s: Spot, size: number) => {
+    const [ex, ey] = [mid.x - s.x, mid.y - s.y];
+    const by = Math.min(size / 2 + AIR, long / 2) / (Math.hypot(ex, ey) || 1);
+    return `${Math.round(s.x + ex * by)} ${Math.round(s.y + ey * by)}`;
+  };
+  return `M${edge(a, from)}Q${Math.round(mid.x)} ${Math.round(mid.y)} ${edge(b, to)}`;
+}
+
+/** Bent to its own side, so that the drawing is the same left and right. */
+const wiresTo = (lead: Spot, workers: readonly Spot[]): Wire[] =>
+  workers.map((b, i) => ({ from: -1, to: i, d: arc(lead, b, LEAD.size, DROP.size, Math.sign(lead.x - b.x) * 0.14) }));
+
+/** Places `count` workers around the main agent: in a ring, or in rows above and below it. `width`: what there is. */
+export const place = (count: number, width: number): Places => (count > RING ? null : ring(count, width)) ?? rows(count, width);
+
+/** As flat as they have room for; null when they have none. */
+function ring(count: number, width: number): Places | null {
+  const room = Math.min(DROP.most, Math.max(DROP.least, Math.floor(width / 3) - GAP));
+  const wide = Math.min(Math.floor((width - room) / 2) - 2, (width > 640 ? 190 : 130) + count * 18);
+  const first =
+    count === 2 ? [Math.PI, Math.PI / 2] : count % 2 ? [Math.PI / 2, -Math.PI / 2] : [-Math.PI / 2 + Math.PI / count, -Math.PI / 2];
+  const main = cover({ x: 0, y: 0 }, LEAD.size, LEAD);
+  // Between the words of one above it and the main agent some of its wire is seen.
+  const clear = { ...main, t: main.t - LOOSE };
+  let best: { spots: Spot[]; high: number } | null = null;
+  for (const start of first)
+    for (let high = width > 640 ? 120 : 0; high < 640; high += 8) {
+      const spots = Array.from({ length: count }, (_, i) => {
+        const turn = start + (i / count) * 2 * Math.PI;
+        return { x: Math.round(Math.cos(turn) * wide), y: Math.round(Math.sin(turn) * high) };
+      });
+      const all = [clear, ...spots.map((s) => cover(s, room, DROP))];
+      if (!all.every((a, i) => all.slice(i + 1).every((b) => apart(a, b)))) continue;
+      if (!best || high < best.high) best = { spots, high };
+      break;
+    }
+  if (!best) return null;
+  const covers = [clear, ...best.spots.map((s) => cover(s, room, DROP))];
+  const top = Math.min(...covers.map((c) => c.t));
+  const at = ({ x, y }: Spot): Spot => ({ x: Math.round(x + width / 2), y: y - top + AIR });
+  const lead = at({ x: 0, y: 0 });
+  const workers = best.spots.map(at);
+  return {
+    lead,
+    workers,
+    room,
+    wires: wiresTo(lead, workers),
+    height: Math.max(...covers.map((c) => c.b)) - top + AIR,
+  };
+}
+
+/** Two stand beside the main agent where that saves a row, or costs none. */
+function rows(count: number, width: number): Places {
+  const across = Math.max(1, Math.floor(width / (DROP.least + GAP)));
+  const lines = (n: number) => Math.ceil(n / across);
+  const beside = across >= 3 && count > 3 && lines(count - 2) <= lines(count) ? 2 : 0;
+  const rest = count - beside;
+  const all = lines(rest);
+  const above = Math.floor(all / 2);
+  const each = Array.from({ length: all }, (_, i) => Math.floor(rest / all) + (i < rest % all ? 1 : 0));
+  const room = Math.min(DROP.most, Math.floor(width / Math.max(...each, beside + 1)) - GAP);
+  const workers: Spot[] = [];
+  const lead = { x: Math.round(width / 2), y: 0 };
+  let y = AIR;
+  const centre = () => {
+    y += LEAD.size / 2;
+    lead.y = y;
+    const far = Math.min(Math.floor((width - room) / 2) - 1, LEAD.size / 2 + room);
+    if (beside) workers.push({ x: Math.round(lead.x - far), y }, { x: Math.round(lead.x + far), y });
+    y += LEAD.size / 2 + LEAD.below + ROW;
+  };
+  for (const [i, n] of each.entries()) {
+    if (i === above) centre();
+    y += DROP.size / 2;
+    for (let k = 0; k < n; k++) workers.push({ x: Math.round(width / 2 + (k - (n - 1) / 2) * (room + GAP)), y });
+    y += DROP.size / 2 + DROP.below + ROW;
+  }
+  return { lead, workers, room, wires: wiresTo(lead, workers), height: y, many: true };
 }

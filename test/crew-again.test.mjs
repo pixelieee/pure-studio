@@ -42,7 +42,7 @@ test("a conversation that is opened again has its workers, and what each of them
   await app.click(".row", "分步做的 swarm");
   await app.see(".team .all .far", "已完成 4/4");
   await app.click(".team .all .plain", "查看 Swarm");
-  await app.see(".node.is-done .now-at", "保存好了");
+  await app.see(".node.is-done .now-at", "秒");
   await app.see(".goal", "分步做的 swarm");
   await app.click(".node", "readme");
   await app.see(".talk", "例子都跑过了。");

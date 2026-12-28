@@ -28,26 +28,41 @@ test("the workers of a swarm: who waits and who failed is seen, and nothing hide
 test("the goal, how far it is, and each worker's own part without what all were told", async () => {
   await app.see(".goal", "swarm it");
   await app.see(".far", "已完成 1/4 · 1 个等待确认 · 1 个失败 · 已用".replaceAll(" · ", ""));
-  assert.deepEqual(await app.run('[...document.querySelectorAll(".part")].map(e => e.textContent)'), [
+  assert.deepEqual(await app.run('[...document.querySelectorAll(".lane .part")].map(e => e.textContent)'), [
     "把 src/parser.ts 里的读取和检查拆成两个函数，行为不能变。",
     "更新 docs/config.md，写清楚配置文件坏了会怎样。",
     "修好 config.test.mjs 里不稳定的测试，跑三遍确认。",
     "看 parser 的改动有没有改变行为，只看不改。",
   ]);
-  await app.see(".node.is-done .now-at", "拆好了：readConfig 只读文件");
+  // In its drop the water stands as high as the work is far.
+  await app.see(".lead b", "1/4");
+  await app.is("document.querySelector('.lead').style.getPropertyValue('--full')", "0.25");
+  await app.see(".node.is-done .now-at", "17 秒");
+  await app.is('[...document.querySelectorAll(".holds")].map(e => e.getAttribute("aria-label")).join()', "完成,失败,待确认,运行中");
 });
 
 test("the messages: the latest on top, an instruction as its part, all of it on a click, and no code cut in two", async () => {
   await app.click(".lists button", "消息");
-  await app.is("document.querySelector('.graph').offsetHeight", 0);
   await app.is('document.querySelectorAll(".message").length', 7);
   await app.see(".message:has(.bad)", "模型服务繁忙");
   await app.is('document.querySelectorAll(".message .code").length', 0);
   await app.run('[...document.querySelectorAll(".message")].at(-1).querySelector("button.more").click()');
   await app.see(".message .code", "node --test test/parser.test.mjs");
   await app.see(".message", "你是重构小队的成员之一");
+  await app.is("document.querySelector('.graph').offsetHeight > 0", true);
+});
+
+test("the files that the workers changed, with who changed them; a click opens one", async () => {
+  await app.click(".lists button", "文件");
+  await app.is(
+    '[...document.querySelectorAll(".wrote .row")].map(e => e.title + ":" + e.querySelector(".who-did").title).join()',
+    "src/parser.ts:parser,test/config.test.mjs:test-fixes",
+  );
+  await app.click(".wrote .row", "parser.ts");
+  await app.see(".tab", "parser.ts");
+  await app.tab("Swarm");
   await app.click(".lists button", "成员");
-  await app.is("document.querySelector('.graph').offsetHeight > 0 && document.querySelector('.people').offsetHeight === 0", true);
+  await app.is('document.querySelectorAll(".lane .time-of i").length', 4);
 });
 
 test("the members and the messages each stay where they were scrolled to", async () => {
@@ -67,13 +82,11 @@ test("the members and the messages each stay where they were scrolled to", async
     await app.is(`${map}.scrollTop`, 30);
     await app.click(".lists button", "消息");
     await app.is(`${people}.scrollTop`, 80);
-    // The same when the pane was closed meanwhile, with one of them out of sight.
+    // The same when the pane was closed meanwhile.
     await app.click("header .aside");
     await app.gone(".crew");
     await app.click("header .aside");
     await app.is(`${people}.scrollTop`, 80);
-    // With the mouse: a press in the pane is no move in the list that is not seen.
-    await app.click(".lists button", "成员");
     await app.is(`${map}.scrollTop`, 30);
   } finally {
     await app.click(".lists button", "成员");
@@ -81,22 +94,14 @@ test("the members and the messages each stay where they were scrolled to", async
   }
 });
 
-test("with all the room the messages stand beside the drawing", async () => {
+test("with all the room the lists stand beside the drawing", async () => {
   await app.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await app.click(".widen");
   await app.see(".node.is-failed .now-at", "模型服务繁忙");
   await app.see(".node.is-waiting .now-at", "等待你确认");
-  await app.is('document.querySelectorAll(".node time").length', 4);
-  await app.see(".message", "模型服务繁忙");
-  await app.gone(".lists button", "成员");
+  await app.is('document.querySelectorAll(".lane time").length', 4);
   await app.is(
-    "document.querySelector('.map').getBoundingClientRect().right <= document.querySelector('.people').getBoundingClientRect().left + 1",
-    true,
-  );
-  // The words of a card end inside it.
-  await app.is(
-    `[...document.querySelectorAll(".node :is(.part, .now-at)")].every(e =>
-      e.getBoundingClientRect().bottom <= e.parentElement.getBoundingClientRect().bottom - 4)`,
+    "document.querySelector('.map').getBoundingClientRect().right <= document.querySelector('.lanes').getBoundingClientRect().left + 1",
     true,
   );
   await app.click(".widen");
@@ -130,11 +135,13 @@ test("the replay ends as the swarm did: the failure stays one", async () => {
   await app.click(".replay button");
   await go("0");
   await app.see(".node.is-working", "parser");
+  await app.see(".people", "");
+  await app.click(".lists button", "成员");
   // The time of a card is that of the moment looked back at.
-  await app.is("document.querySelector('.node time').textContent", "1 秒");
-  // Those still to come have their place already.
+  await app.is("document.querySelector('.lane time').textContent", "1 秒");
+  // Those still to come are within the main agent until it sends them.
   await app.is('document.querySelectorAll(".node").length', 5);
-  await app.is('document.querySelectorAll(".node.is-coming").length', 3);
+  await app.is('document.querySelectorAll(".node.is-within").length', 3);
   await go("r.max");
   await app.see(".node.is-failed", "docs");
   await app.is('document.querySelectorAll(".node.is-done").length', 3);

@@ -1,0 +1,493 @@
+/* The agents of a swarm as drops, the wires between them, and the lists of their time and their files. */
+.graph {
+  position: relative;
+  /* The water of the logo, and the light that lies on a drop. */
+  --sea: linear-gradient(var(--below), color-mix(in oklab, var(--below) 55%, var(--deep)));
+  --light: radial-gradient(circle at 32% 22%, var(--gleam), transparent 48%);
+}
+.graph > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.graph g path {
+  opacity: 0.15;
+  stroke-dasharray: 1;
+  transition:
+    stroke var(--open),
+    opacity var(--open),
+    stroke-dashoffset 0.6s var(--ease);
+}
+.graph.moves g path {
+  transition:
+    d var(--glide) var(--spring),
+    stroke var(--open),
+    opacity var(--open),
+    stroke-dashoffset 0.6s var(--ease);
+}
+/* Of many workers only the way that is used, or asked for, is seen. */
+.graph.many g path {
+  opacity: 0;
+}
+/* It waits: the way is only marked. */
+.graph g path.is-coming {
+  opacity: 0.24;
+  stroke-dasharray: 1 6;
+}
+.graph:is(.graph, .many) g path.is-near {
+  stroke: var(--acc);
+  opacity: 0.7;
+}
+/* What is said, once: its way lights up, and a drop goes along it. */
+.graph path.lit {
+  stroke: var(--below);
+  stroke-width: 2;
+  opacity: 0;
+  animation: lit 1.3s linear;
+}
+@keyframes lit {
+  0%,
+  55% {
+    opacity: 0.8;
+  }
+}
+.bead {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13px;
+  height: 9px;
+  border-radius: 60% 50% 50% 60% / 50%;
+  background: var(--below);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--below) 60%, transparent);
+  opacity: 0;
+  animation: travel 0.8s cubic-bezier(0.5, 0, 0.25, 1);
+}
+.bead.from {
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.75, 0, 0.5, 1);
+}
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+}
+/* An agent: its drop stands on its place, its words below. */
+.node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--room);
+  margin-left: calc(var(--room) / -2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+.node:not(.card-of) {
+  margin-top: -46px;
+}
+.node.card-of {
+  margin-top: -26px;
+}
+.moves .node {
+  transition:
+    translate var(--glide) var(--spring),
+    scale var(--glide) var(--spring),
+    opacity var(--open);
+}
+/* One that joins the others comes out of the main agent. */
+@starting-style {
+  .moves .card-of {
+    translate: var(--x) var(--y);
+    scale: 0.3;
+    opacity: 0;
+  }
+  .moves g path {
+    stroke-dashoffset: 1;
+  }
+}
+/* In the replay it is not there yet. */
+.node.is-within {
+  scale: 0.3;
+  opacity: 0;
+}
+.graph g path.is-within {
+  opacity: 0;
+}
+/* No wire runs through the words. */
+.node > :is(.cut, .now-at) {
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.node > .cut {
+  margin-top: 5px;
+  font-weight: var(--mid);
+}
+.node > .now-at {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  word-break: break-all;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--ink3);
+}
+.node time {
+  font-variant-numeric: tabular-nums;
+}
+.node.is-waiting > .now-at {
+  color: var(--hot);
+}
+.node.is-failed > .now-at {
+  color: var(--bad);
+}
+.node:is(.is-queued, .is-coming) {
+  cursor: default;
+}
+.node:is(.is-queued, .is-coming) .drop {
+  opacity: 0.45;
+}
+.node:active {
+  transform: none;
+}
+.drop {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  transition:
+    scale var(--open) var(--ease),
+    opacity var(--open);
+}
+.node:is(:hover, .is-near):not(:disabled) .drop {
+  scale: 1.06;
+}
+.node[aria-pressed="true"].card-of .drop {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 24%, transparent);
+}
+.is-working > .drop {
+  animation: float 2.8s ease-in-out var(--turn) infinite alternate;
+}
+@keyframes float {
+  from {
+    transform: translateY(1.5px);
+  }
+  to {
+    transform: translateY(-2.5px);
+  }
+}
+/* The light on a worker's drop. */
+.drop .mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--light);
+  opacity: 0.8;
+}
+.drop .mark svg {
+  width: 48%;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  rotate: -90deg;
+}
+.ring circle {
+  opacity: 0.2;
+}
+/* It turns while it works, and closes when it is done. */
+.ring .turns {
+  opacity: 0;
+  transform-origin: center;
+  stroke-dasharray: 26 100;
+  transition:
+    stroke-dasharray 0.6s var(--ease),
+    opacity var(--open);
+}
+.is-working .turns {
+  opacity: 1;
+  animation: turns 1.5s linear infinite;
+}
+@keyframes turns {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.is-done .turns {
+  opacity: 0.9;
+  stroke-dasharray: 100 100;
+}
+.is-waiting .ring {
+  stroke: var(--hot);
+}
+.is-failed .ring {
+  stroke: var(--bad);
+}
+.is-waiting .ring circle:first-child,
+.is-failed .ring circle:first-child {
+  opacity: 0.9;
+}
+.is-stopped .ring {
+  stroke: var(--ink3);
+}
+.is-queued .ring,
+.is-coming .ring {
+  stroke: var(--ink3);
+  stroke-dasharray: 2 5;
+}
+.is-queued .ring circle:first-child,
+.is-coming .ring circle:first-child {
+  opacity: 0.8;
+}
+/* Something was done, or has come: once. */
+.ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--tint, var(--below));
+  opacity: 0;
+  animation: ripple 1s var(--ease);
+}
+.lead .ripple {
+  animation-delay: 0.7s;
+}
+@keyframes ripple {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+/* What it has in its hand, or how it ended. */
+.holds {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    inset 0 0 0 1px var(--line);
+  color: var(--ink2);
+  transition:
+    scale var(--glide) var(--spring),
+    opacity var(--quick);
+}
+@starting-style {
+  .holds {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+.is-done .holds {
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--bg);
+  color: var(--bg);
+}
+.is-waiting .holds {
+  color: var(--hot);
+}
+.is-failed .holds {
+  color: var(--bad);
+}
+/* The main agent: a glass, and in it the water. */
+.drop.lead {
+  width: 92px;
+  height: 92px;
+}
+.glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  isolation: isolate;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--light);
+  box-shadow: inset 0 0 0 1.5px var(--gleam);
+}
+.glass b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: var(--big);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  z-index: 1;
+}
+/* From just under the bottom to just over the top. */
+.tide {
+  --down: calc(97px - 107px * var(--full));
+  position: absolute;
+  inset: 0;
+  background: var(--sea);
+  translate: 0 var(--down);
+  transition: translate 1.1s var(--spring);
+}
+.tide svg {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 200%;
+  height: 7px;
+  fill: var(--below);
+}
+.tide svg:first-child {
+  opacity: 0.4;
+  translate: -18px -2px;
+}
+.is-live .tide svg {
+  animation: swell 3.2s linear infinite;
+}
+.is-live .tide svg:first-child {
+  animation-duration: 5.1s;
+  animation-direction: reverse;
+}
+@keyframes swell {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* Each worker with its time. */
+.lane {
+  position: relative;
+  width: 100%;
+  padding: 7px 10px 17px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: left;
+}
+.lane:is(:hover, .is-near):not(:disabled) {
+  background: var(--pass);
+}
+.lane[aria-pressed="true"] {
+  background: var(--here);
+}
+.lane:disabled {
+  cursor: default;
+}
+.lane b {
+  flex: none;
+  max-width: 45%;
+  font-weight: var(--mid);
+}
+.lane .part {
+  flex: 1;
+  color: var(--ink3);
+}
+.lane time {
+  flex: none;
+  color: var(--ink3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.time-of {
+  position: absolute;
+  left: 41px;
+  right: 10px;
+  bottom: 8px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--soft);
+}
+.time-of i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--tint);
+  opacity: 0.45;
+}
+.lane.is-working .time-of i {
+  opacity: 0.7;
+}
+.lane:is(.is-stopped, .is-queued) .time-of i {
+  background: var(--ink3);
+}
+.lane.is-failed .time-of i {
+  background: var(--bad);
+}
+.time-of s {
+  position: absolute;
+  top: 1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+/* The files, and who changed them. */
+.wrote .row {
+  height: 32px;
+  gap: 8px;
+  font-size: 13px;
+}
+.wrote .where-is {
+  flex: 1;
+  text-align: left;
+  color: var(--ink3);
+}
+.who-did {
+  flex: none;
+  display: flex;
+}
+.who-did .mark {
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The way still says that something passes; nothing travels, turns or swells. */
+  .bead,
+  .ripple {
+    display: none;
+  }
+  .drop,
+  .turns,
+  .tide svg {
+    animation: none !important;
+  }
+}

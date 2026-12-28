@@ -64,6 +64,8 @@
   --glint: var(--bg);
   --below: #4f97e6;
   --deep: #a6cffa;
+  /* The light on a drop. */
+  --gleam: rgba(255, 255, 255, 0.5);
   /* What programs in the terminal may colour with. */
   --sh-black: #17171a;
   --sh-red: #c42f25;
@@ -281,6 +283,7 @@
     --veil: rgba(5, 6, 7, 0.6);
     --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --above: #f7f8fa;
+    --gleam: rgba(255, 255, 255, 0.13);
     --sh-black: #404047;
     --sh-red: #ff8d84;
     --sh-green: #7fdca8;
