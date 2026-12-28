@@ -25,6 +25,22 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 </style>`;
 
+/**
+ * Until the reader has clicked into it, it takes neither the keyboard nor the scroll: a picture may focus a field of its own
+ * when it begins, and that would take the keys from who is writing a message.
+ */
+const WAITS = `<script>
+for (const [on, name] of [[HTMLElement.prototype, "focus"], [SVGElement.prototype, "focus"], [Element.prototype, "scrollIntoView"]]) {
+  const does = on[name];
+  on[name] = function (...how) {
+    if (navigator.userActivation.hasBeenActive) does.apply(this, how);
+  };
+}
+new MutationObserver((seen) => {
+  for (const { addedNodes } of seen) for (const e of addedNodes) if (e instanceof Element && e.hasAttribute("autofocus")) e.removeAttribute("autofocus");
+}).observe(document, { childList: true, subtree: true });
+</script>`;
+
 /** Tells how tall it is whenever that changes, and takes new colours. */
 const TELLS = `<script>
 new ResizeObserver(() => parent.postMessage({ tall: Math.ceil(document.documentElement.getBoundingClientRect().height) }, "*")).observe(document.documentElement);
@@ -58,7 +74,7 @@ export function LivePicture({ text }: { text: string }): ReactNode {
   useEffect(() => {
     if (!near) return;
     let on = true;
-    const html = `<!doctype html><html style="${colours(dark).replaceAll('"', "'")}"><meta charset="utf-8">${STYLE}${text}${TELLS}`;
+    const html = `<!doctype html><html style="${colours(dark).replaceAll('"', "'")}"><meta charset="utf-8">${STYLE}${WAITS}${text}${TELLS}`;
     void window.studio.runPage(html).then((a) => on && setAddress(a));
     return () => {
       on = false;

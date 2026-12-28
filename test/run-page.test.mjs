@@ -128,3 +128,20 @@ test("while a picture is being written its place says so, and its code is not ru
   await app.gone(".live iframe");
   await app.is("document.querySelector('.prose').textContent.includes('unfinished')", false);
 });
+
+test("a picture leaves the keyboard and the scroll to the reader until they click into it", async () => {
+  await app.run(said);
+  await app.run("heard.length = 0");
+  await start(
+    `alive <input autofocus><input id="a"><p style="height:300px">x</p><script>let n = 0; const go = () => { a.focus(); a.scrollIntoView(); if (++n === 20) parent.postMessage("tried", "*"); else requestAnimationFrame(go); }; go();</script>`,
+  );
+  await app.see(".end");
+  await app.is("heard.includes('tried')", true);
+  await app.is("document.activeElement.tagName", "TEXTAREA");
+  // The wheel over it moves the conversation.
+  const { x, y, top } = await app.run(
+    "(({ x, y, bottom }) => ({ x: x + 200, y: Math.min(bottom, innerHeight - 200) - 20, top: document.querySelector('.talk.scroll').scrollTop }))(document.querySelector('.live iframe').getBoundingClientRect())",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: -200 });
+  await app.is(`document.querySelector('.talk.scroll').scrollTop < ${top}`, true);
+});
