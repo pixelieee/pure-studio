@@ -147,7 +147,7 @@ test("the agent draws too: in sight at once, one step to take back, and what the
   await app.see(".board .a-box", "数据库");
   await app.is(`[${count(".a-box")}, ${count(".an-arrow")}].join()`, "2,1");
   await app.see(".end");
-  await app.see(".came", "画白板");
+  await app.see(".came", "画示意图");
   await settled();
   const top = "[...document.querySelectorAll('.board .a-box rect')].map((r) => +r.getAttribute('y')).join()";
   const [x, y] = await app.run(

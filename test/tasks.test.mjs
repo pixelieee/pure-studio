@@ -390,3 +390,8 @@ test("a task of an earlier window is there again, with its model", async () => {
     await again.close();
   }
 });
+
+test("the list is there once it is written, while the rest of the reply still comes", async () => {
+  await start("still writing");
+  await app.see(".tray .plan .active", "先写页面");
+});

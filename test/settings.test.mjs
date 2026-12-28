@@ -155,7 +155,7 @@ test("what a project wants to run is shown whole before it may", async () => {
   await app.click(".setting button", "Reconnect");
   await app.see(".setting", "1 tool");
   await app.gone(".setting button", "Reconnect");
-  await app.click(".pending-row button", "Details");
+  await app.click(".pending-row button", "View");
   await app.see(".details", "linear-mcp --read");
   await app.see(".details", "Runs inC:\\work\\shop");
   await app.see(".details", "Connects tomcp.example.com");
@@ -165,7 +165,7 @@ test("what a project wants to run is shown whole before it may", async () => {
   await app.see(".setting", "2 tools");
   await app.click("nav .row", "Hooks");
   await app.see(".setting", "scripts/notify.ps1");
-  await app.click(".pending-row button", "Details");
+  await app.click(".pending-row button", "View");
   await app.see(".details", "scripts/format.mjs");
   await app.click(".pending-row button", "Approve");
   await app.gone(".pending-row");

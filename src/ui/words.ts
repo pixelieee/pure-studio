@@ -1,11 +1,11 @@
 // Every text of the interface. The Chinese text is the key, so a missing English one is a type error.
 // What people and models write is never translated.
 
-import { boardTool } from "../shared/board-tools.ts";
 import type { Boot } from "../shared/bridge.ts";
 import { pageTool } from "../shared/browser.ts";
 import { computerTool } from "../shared/computer.ts";
 import { nameAmong } from "./parts/path.ts";
+import { type Drawn, drawnInAll } from "./talk/on-board.ts";
 import { calledBy, type Use } from "./talk/on-computer.ts";
 
 const EN = {
@@ -112,8 +112,14 @@ const EN = {
   白板: "Board",
   文件树: "File tree",
   显示方式: "Shown as",
-  画白板: "Draw on the board",
-  看白板: "Read the board",
+  设计: "Design",
+  修改: "Change",
+  设计页面: "Design a page",
+  修改页面: "Change a page",
+  查看白板: "View the board",
+  画示意图: "Sketch a diagram",
+  贴便签: "Leave a note",
+  整理白板: "Tidy the board",
   白板工具: "Board tools",
   选择图形: "Select",
   方框: "Box",
@@ -306,7 +312,7 @@ const EN = {
   "还没有。钩子是在固定时机自动运行的命令，写在 ~/.pure/config.json 里。":
     "None yet. A hook is a command that runs at a set moment, written in ~/.pure/config.json.",
   待批准: "Needs your approval",
-  查看: "Details",
+  查看: "View",
   批准: "Approve",
   批准后启动: "Starts only once you approve it",
   已连接: "Connected",
@@ -816,7 +822,7 @@ const SHORT = 32;
 
 /** What a fold says: which files were read and changed, and what ran. What the user did not allow has not been done. */
 export function tally(
-  all: readonly { tool: string; what: string; refused?: boolean; use?: Pick<Use, "names"> }[],
+  all: readonly { tool: string; what: string; refused?: boolean; use?: Pick<Use, "names">; drawn?: Drawn }[],
   lang: "zh" | "en",
 ): string {
   const steps = all.filter((s) => !s.refused);
@@ -835,8 +841,8 @@ export function tally(
   const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
   const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
   const inPrograms = steps.filter((s) => computerTool(s.tool));
-  const onBoard = steps.filter((s) => boardTool(s.tool));
-  const drawn = onBoard.some((s) => boardTool(s.tool) === "board_edit");
+  const onBoard = steps.flatMap((s) => s.drawn ?? []);
+  const drawn = drawnInAll(onBoard, translator(lang));
   const programs = [...new Set(inPrograms.filter((s) => s.what).map((s) => calledBy(s.what, s.use?.names, translator(lang))))];
   const edited = each("edit", "write");
   // Who edits a file has read it.
@@ -869,7 +875,7 @@ export function tally(
       `使用 ${named(programs, "个程序", "program") || "程序"}`,
       `Used ${named(programs, "个程序", "program") || "programs"}`,
     ],
-    [onBoard.length, drawn ? "画白板" : "看白板", drawn ? "Drew on the board" : "Read the board"],
+    [onBoard.length, drawn, drawn],
     [skills.length, `使用技能 ${used}`, `Used the skill ${used}`],
     [other, `调用 ${other} 次工具`, `Called ${many(other, "tool")}`],
     [refused, `拒绝 ${refused} 次`, `${refused} not allowed`],

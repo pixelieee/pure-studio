@@ -279,6 +279,9 @@ function prompt(content, images = []) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
   }
+  // The list is written, and a long file after it in the same reply is not yet.
+  if (content.includes("still writing"))
+    return say({ type: "call_written", name: "checklist", input: { steps: [{ text: "先写页面", status: "active" }] } });
   if (content.startsWith("alive ")) {
     text(`看这里：\n\n\`\`\`live\n${content.slice(6)}`);
     if (content.includes("unfinished")) return;
