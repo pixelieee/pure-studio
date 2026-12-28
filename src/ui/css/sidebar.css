@@ -7,13 +7,26 @@ main {
   border-radius: 14px;
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--soft);
-  overflow: hidden;
-}
-main {
-  transition: margin var(--glide) var(--soften);
+  /* Not `hidden`: what gets the focus on its way in from the side would scroll all of it. */
+  overflow: clip;
 }
 main.full {
   margin-left: 8px;
+}
+/* While its left edge moves, the sheet is drawn by itself, below what lies on it. */
+main[data-glides] {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+main[data-glides]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--soft);
 }
 
 nav {
