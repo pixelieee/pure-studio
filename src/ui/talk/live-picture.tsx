@@ -8,7 +8,7 @@ import { useDark } from "./diagram.tsx";
 import { CopyButton } from "./prose.tsx";
 
 /** What the picture may colour with: the names of our own colours. */
-const COLOURS = ["ink", "ink2", "ink3", "bg", "up", "line", "acc", "ok", "bad", "hot"];
+const COLOURS = ["ink", "ink2", "ink3", "bg", "up", "line", "acc", "ok", "bad", "hot", "w1", "w2", "w3", "w4"];
 
 /** The colours as they are now, as declarations. */
 function colours(dark: boolean): string {
@@ -16,13 +16,25 @@ function colours(dark: boolean): string {
   return [`color-scheme:${dark ? "dark" : "light"}`, ...COLOURS.map((c) => `--${c}:${now.getPropertyValue(`--${c}`)}`)].join(";");
 }
 
+/** How it looks when it says nothing itself: calm controls, so that the picture is what is seen. */
 const STYLE = `<style>
+:root{--accsoft:color-mix(in srgb,var(--acc) 22%,transparent)}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;overflow-wrap:break-word;color:var(--ink);accent-color:var(--acc);font:14px/1.6 "Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif}
+body{margin:0;padding:20px;overflow-wrap:break-word;color:var(--ink);accent-color:var(--acc);font:14px/1.6 "Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
-button,select,input:not([type=range],[type=checkbox],[type=radio],[type=color]),textarea{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--up)}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button,select,input:not([type=range],[type=checkbox],[type=radio],[type=color]),textarea{height:32px;padding:0 14px;border:0;border-radius:8px;background:var(--up)}
+textarea{height:auto;padding:8px 14px}
+button{cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:color-mix(in srgb,var(--ink) 9%,var(--up))}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--acc);color:var(--bg)}
+button.main:hover{background:color-mix(in srgb,var(--ink) 14%,var(--acc))}
+input[type=range]{appearance:none;height:20px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--accsoft)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--acc);transition:transform .1s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>`;
 
 /**

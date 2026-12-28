@@ -110,16 +110,16 @@ test("a picture in an answer runs where it stands, is as tall as it needs, and c
   await app.see(".end");
   await app.see(".live iframe");
   const tall = "document.querySelector('.live iframe').getBoundingClientRect().height";
-  await app.is(tall, 112);
+  await app.is(tall, 120);
   while (!(await app.run("heard.some((h) => /^n\\d/.test(h))"))) await pressIt();
-  await app.is(tall, 332);
+  await app.is(tall, 340);
   await app.is("heard.find((h) => /^n\\d/.test(h)).replace(/^n\\d+/, '')", "rgb(243, 243, 244)", "the colour of our text");
   await app.click(".live [aria-label=源码]");
   await app.see(".live pre", "onclick");
   await app.click(".live [aria-label=预览]");
-  await app.is(tall, 332);
+  await app.is(tall, 340);
   await app.click(".live [aria-label=重新开始]");
-  await app.is(tall, 112);
+  await app.is(tall, 120);
 });
 
 test("while a picture is being written its place says so, and its code is not run past the reader", async () => {
