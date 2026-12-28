@@ -43,7 +43,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              "Of a page: the whole document, styles within. No scripts run and nothing is loaded, so draw icons as SVG and show one state.",
+              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. The user can open a page and try it: only then do its scripts run, and a link to #id of another page leads there. Make what looks like a control work. On the board it is drawn as it is before any script, so write its first state out as HTML.",
             ),
             replace: {
               type: "array",

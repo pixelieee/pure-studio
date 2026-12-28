@@ -29,6 +29,7 @@ import { boardText } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
+import { Icon } from "../parts/icons.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
 import { quoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
@@ -384,8 +385,9 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
             <foreignObject key={s.id} x={x} y={y - NAMED} width={Math.max(1, s.w * v.scale)} height={20}>
               <div className="page-name">
                 <span className="cut">{s.text}</span>
-                <button type="button" title={t("放大")} aria-label={`${t("放大")} ${s.text}`} onClick={() => setAlone(s.id)}>
-                  <PaneIcon name="wide" size={13} />
+                <button type="button" aria-label={`${t("试用")} ${s.text}`} onClick={() => setAlone(s.id)}>
+                  <Icon name="play" size={12} />
+                  {t("试用")}
                 </button>
               </div>
             </foreignObject>
@@ -469,6 +471,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         <OnePage
           key={page.id}
           page={page}
+          go={(id) => board.some((o) => o.id === id && o.kind === "page") && setAlone(id)}
           back={() => {
             setAlone("");
             box.current?.focus();

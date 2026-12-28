@@ -55,6 +55,7 @@ import { Makers } from "./makers/makers.ts";
 import { MAKERS } from "./makers/records.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
+import { announce, closeOff, keepPlace, runPage } from "./run-page.ts";
 import { sealer } from "./sealer.ts";
 import { localServers } from "./servers.ts";
 import { checkSettings, readSettings, writeSettings } from "./settings.ts";
@@ -280,8 +281,8 @@ function open(): void {
     pages.closeAll();
     keepAwake(false);
   });
-  // The window shows one page of ours. Links to this computer open beside the task, those of the web in the browser.
-  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  keepPlace(window.webContents);
+  // Links to this computer open beside the task, those of the web in the browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (isLocal(url)) window?.webContents.send("pageNews", { kind: "open", address: url });
     else void openOutside(url);
@@ -455,6 +456,7 @@ handle("pickOnPage", (page) => logins.load().then(() => pages.pick(text(page))))
 // Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
 handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
 handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
+handle("runPage", runPage);
 handle("keepBoard", async (task, known, board) => boards.keep(await whose(task, known), board));
 handle("lastPages", () => visits.list());
 handle("localServers", localServers);
@@ -572,6 +574,7 @@ app.on("before-quit", (e) => {
   });
 });
 
+announce();
 // Not a top-level await: Electron is ready only after this module has run to its end.
 void app.whenReady().then(async () => {
   if (!first) return;
@@ -583,11 +586,7 @@ void app.whenReady().then(async () => {
     { role: "windowMenu", submenu: [{ role: "minimize" }, { role: "zoom" }, { role: "togglefullscreen" }, { role: "front" }] },
   ];
   Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate(mac) : null);
-  // Copying is a click of the user's, and so is speaking; everything else a page may ask for is refused, the camera too.
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, answer, about) => {
-    const kinds = "mediaTypes" in about ? about.mediaTypes : undefined;
-    answer(permission === "clipboard-sanitized-write" || (permission === "media" && !!kinds?.length && kinds.every((k) => k === "audio")));
-  });
+  await closeOff(session.defaultSession);
   // Before the first agent starts. Without it they work all the same, but have no page to use.
   const lent = await lendComputer().catch(() => undefined);
   await Promise.allSettled([server.listen(), boardServer.listen(), lent?.listen()]);

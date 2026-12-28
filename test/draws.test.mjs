@@ -212,7 +212,7 @@ test("what the agent draws out of sight is brought into it, but who then looks e
   await app.is(inside, false);
 });
 
-test("a page of the agent's is a real one without rights: it takes no pointer, runs nothing, and is in the picture", async () => {
+test("a page of the agent's is a real one without rights on the board: it takes no pointer, runs nothing, and is in the picture", async () => {
   const html =
     "<style>:root{--c:rgb(200,30,90)}body{margin:0;background:var(--c);height:100vh}</style><script>parent.document.title='x'</script><h1>Board</h1>";
   await start(
@@ -238,7 +238,6 @@ test("a page of the agent's is a real one without rights: it takes no pointer, r
   // By itself it fills the board, and Escape leads back.
   await app.click(".page-name button");
   await app.see(".one-page .leads-back", "首页");
-  await app.is("document.querySelector('.one-page iframe').sandbox.length", 0);
   await app.key("Escape");
   await app.gone(".one-page");
   await app.click(".board-tools .give");
