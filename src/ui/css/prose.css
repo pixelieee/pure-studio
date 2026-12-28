@@ -113,6 +113,24 @@
   border: 0;
   color-scheme: light;
 }
+/* One that runs has the ground of the conversation and is as tall as it needs. */
+.live > div:first-child:not(.tools, .slab) {
+  box-sizing: content-box;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.live iframe {
+  height: 100%;
+  background: none;
+  color-scheme: inherit;
+}
+.drawn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink3);
+}
 .whole {
   width: 100vw;
   height: 100vh;

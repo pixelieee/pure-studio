@@ -1,0 +1,106 @@
+// A picture that moves and answers: HTML the agent wrote into its answer as a `live` block. It runs in a frame of its own,
+// where it reaches nothing (main/run-page.ts), and stands in the text as if it were part of it.
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Code } from "../code/code.tsx";
+import { useWords } from "../context.ts";
+import { Beat, IconButton } from "../parts/icons.tsx";
+import { useDark } from "./diagram.tsx";
+import { CopyButton } from "./prose.tsx";
+
+/** What the picture may colour with: the names of our own colours. */
+const COLOURS = ["ink", "ink2", "ink3", "bg", "up", "line", "acc", "ok", "bad", "hot"];
+
+/** The colours as they are now, as declarations. */
+function colours(dark: boolean): string {
+  const now = getComputedStyle(document.documentElement);
+  return [`color-scheme:${dark ? "dark" : "light"}`, ...COLOURS.map((c) => `--${c}:${now.getPropertyValue(`--${c}`)}`)].join(";");
+}
+
+const STYLE = `<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;overflow-wrap:break-word;color:var(--ink);accent-color:var(--acc);font:14px/1.6 "Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input:not([type=range],[type=checkbox],[type=radio],[type=color]),textarea{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--up)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+</style>`;
+
+/** Tells how tall it is whenever that changes, and takes new colours. */
+const TELLS = `<script>
+new ResizeObserver(() => parent.postMessage({ tall: Math.ceil(document.documentElement.getBoundingClientRect().height) }, "*")).observe(document.documentElement);
+addEventListener("message", (e) => e.source === parent && typeof e.data?.colours === "string" && (document.documentElement.style.cssText = e.data.colours));
+</script>`;
+
+const LOW = 40;
+const HIGH = 1200;
+/** How tall each was, so that a conversation that is opened again does not move under the reader. */
+const tallness = new Map<string, number>();
+
+export function LivePicture({ text }: { text: string }): ReactNode {
+  const { t } = useWords();
+  const dark = useDark();
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [tall, setTall] = useState(() => tallness.get(text) ?? 160);
+  const [near, setNear] = useState(false);
+  const [address, setAddress] = useState("");
+  const [round, setRound] = useState(0);
+  const [code, setCode] = useState(false);
+
+  // One far away waits until the reader comes by.
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => e?.isIntersecting && setNear(true), { rootMargin: "600px" });
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new colours are told to the frame below, so it keeps its state; `round` starts it anew
+  useEffect(() => {
+    if (!near) return;
+    let on = true;
+    const html = `<!doctype html><html style="${colours(dark).replaceAll('"', "'")}"><meta charset="utf-8">${STYLE}${text}${TELLS}`;
+    void window.studio.runPage(html).then((a) => on && setAddress(a));
+    return () => {
+      on = false;
+    };
+  }, [near, text, round]);
+  useEffect(() => frame.current?.contentWindow?.postMessage({ colours: colours(dark) }, "*"), [dark]);
+
+  useEffect(() => {
+    // What it says may be anything.
+    const hear = (e: MessageEvent<unknown>) => {
+      if (!frame.current || e.source !== frame.current.contentWindow || typeof e.data !== "object" || !e.data) return;
+      if (!("tall" in e.data) || typeof e.data.tall !== "number" || !Number.isFinite(e.data.tall)) return;
+      const now = Math.min(HIGH, Math.max(LOW, e.data.tall));
+      tallness.set(text, now);
+      setTall(now);
+    };
+    window.addEventListener("message", hear);
+    return () => window.removeEventListener("message", hear);
+  }, [text]);
+
+  return (
+    <div ref={box} className={`code live ${code ? "slab" : ""}`}>
+      {code && <Code text={text} lang="html" />}
+      <div hidden={code} style={{ height: tall }}>
+        {address && <iframe key={address} ref={frame} title={t("可交互的图")} sandbox="allow-scripts allow-forms" src={address} />}
+      </div>
+      <div className="tools">
+        {!code && <IconButton name="undo" label={t("重新开始")} size={15} onClick={() => setRound(round + 1)} />}
+        <IconButton name={code ? "eye" : "code"} label={t(code ? "预览" : "源码")} size={15} onClick={() => setCode(!code)} />
+        <CopyButton text={text} />
+      </div>
+    </div>
+  );
+}
+
+/** In its place while it is still being written. */
+export function Drawing(): ReactNode {
+  const { t } = useWords();
+  return (
+    <div className="live drawn">
+      <Beat label={t("正在画图")} />
+      <span aria-hidden>{t("正在画图")}</span>
+    </div>
+  );
+}

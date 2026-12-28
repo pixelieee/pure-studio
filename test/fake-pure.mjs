@@ -279,6 +279,12 @@ function prompt(content, images = []) {
     for (let i = 0; i < 2000; i++) text(`第 ${i} 段：一行 **重点** 和 \`code\`。\n\n`);
     return done();
   }
+  if (content.startsWith("alive ")) {
+    text(`看这里：\n\n\`\`\`live\n${content.slice(6)}`);
+    if (content.includes("unfinished")) return;
+    text("\n```\n\n就是这样。");
+    return done();
+  }
   if (content.includes("draw")) {
     for (const part of [
       "配置是这样读的：\n\n```mermaid\nflowchart LR\n  A[读配置] --> B{读得懂吗}\n  B -->|是| C[补默认值]\n  B -->|否| D[用默认值]\n  C --> E[启动]\n  D --> E\n```\n\n",

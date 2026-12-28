@@ -281,7 +281,7 @@ function open(): void {
     pages.closeAll();
     keepAwake(false);
   });
-  keepPlace(window.webContents);
+  keepPlace(window.webContents, (key) => pages.keyTaken(key));
   // Links to this computer open beside the task, those of the web in the browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (isLocal(url)) window?.webContents.send("pageNews", { kind: "open", address: url });

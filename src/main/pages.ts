@@ -578,6 +578,12 @@ export class Pages {
     contents.on("before-input-event", (e, input) => this.key(page, e, input));
   }
 
+  /** Tell the window of one of its own keys that was pressed elsewhere. False: it is none. */
+  keyTaken(key: string): boolean {
+    if (this.keys.has(key)) this.tell({ kind: "key", key });
+    return this.keys.has(key);
+  }
+
   /** The keyboard is the page's, but for the keys of a browser and those with which one gets out of it. */
   private key(page: Page, e: { preventDefault(): void }, input: Input): void {
     if (input.type !== "keyDown" || input.isComposing) return;

@@ -11,7 +11,8 @@ export type Block =
   | { kind: "p"; parts: Inline[] }
   | { kind: "h"; level: number; parts: Inline[] }
   | { kind: "list"; ordered: boolean; start: number; items: Block[][] }
-  | { kind: "code"; lang: string; text: string }
+  /** `open`: its end has not come. */
+  | { kind: "code"; lang: string; text: string; open?: true }
   | { kind: "quote"; blocks: Block[] }
   | { kind: "table"; head: Inline[][]; rows: Inline[][][] }
   | { kind: "rule" };
@@ -117,8 +118,8 @@ export function blocks(text: string, depth = 0): Block[] {
       const body: string[] = [];
       for (i++; i < lines.length && !(lines[i]!.trim().startsWith(fence[1]!) && !lines[i]!.trim().slice(fence[1]!.length).trim()); i++)
         body.push(lines[i]!);
-      i++;
-      out.push({ kind: "code", lang: fence[2]!, text: body.join("\n") });
+      const open = i++ >= lines.length;
+      out.push({ kind: "code", lang: fence[2]!, text: body.join("\n"), ...(open && { open }) });
     } else if (head) {
       out.push({ kind: "h", level: head[1]!.length, parts: inline(head[2]!) });
       i++;

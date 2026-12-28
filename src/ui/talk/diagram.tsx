@@ -7,7 +7,8 @@ import { IconButton } from "../parts/icons.tsx";
 import { CopyButton } from "./prose.tsx";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const useDark = () =>
+/** Whether the window is dark now. */
+export const useDark = (): boolean =>
   useSyncExternalStore(
     (listener) => {
       dark.addEventListener("change", listener);
