@@ -5,7 +5,7 @@ import { Beat } from "../parts/icons.tsx";
 import type { Aside } from "./asides.ts";
 import { Wanted } from "./fold.tsx";
 import { Unfolded } from "./follow.ts";
-import { Prose } from "./prose.tsx";
+import { CopyButton, Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
 import { besidePictures } from "./quotes.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -68,7 +68,7 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
   const folds = linesOf(text) > LONG;
   // Words that are looked for are never hidden in it.
   const cut = folds && !open && !(words && text.toLowerCase().includes(words));
-  return (
+  const bubble = (
     <p className={side ? "mine side" : "mine"}>
       {folds ? (
         <>
@@ -84,6 +84,12 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
       )}
       {side && <span>{t("顺便问")}</span>}
     </p>
+  );
+  return (
+    <div className="uttered">
+      <CopyButton text={text} />
+      {bubble}
+    </div>
   );
 }
 

@@ -511,6 +511,21 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* What the user said, and beside it the way to copy it, which comes with the pointer. */
+.uttered {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 4px;
+}
+.uttered > .round {
+  margin-bottom: 6px;
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+.uttered:is(:hover, :focus-within) > .round {
+  opacity: 1;
+}
 /* A long message: its beginning, going out, and the way to the rest. */
 .all-of-it {
   display: block;

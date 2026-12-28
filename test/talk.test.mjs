@@ -571,3 +571,19 @@ test("a command that is longer than a line does not push the conversation aside"
   await app.see(".sofar .step", "find");
   assert.deepEqual(await over(), [0, 0]);
 });
+
+test("the user's own message has a button that copies it, there when the pointer is", async () => {
+  await start("which to\ncopy");
+  await app.see(".end");
+  const seen = "getComputedStyle(document.querySelector('.uttered .round')).opacity";
+  await app.run("navigator.clipboard.writeText = async (text) => void (window.copied = text)");
+  await app.is(seen, "0");
+  const [x, y] = await app.run(
+    "(b => [b.left + b.width / 2, b.top + b.height / 2])(document.querySelector('.uttered .mine').getBoundingClientRect())",
+  );
+  await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.is(seen, "1");
+  await app.click(".uttered .round");
+  await app.is("window.copied", "which to\ncopy");
+  await app.see(".uttered .round[aria-label='已复制']");
+});
