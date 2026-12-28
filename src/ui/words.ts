@@ -124,6 +124,7 @@ const EN = {
   重做: "Redo",
   看到全部: "See all of it",
   放进消息: "Add to message",
+  修改评论: "Edit the comment",
   新内容: "New",
   选取元素: "Select an element",
   选取网页元素: "Select an element of a web page",

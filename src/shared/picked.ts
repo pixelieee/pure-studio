@@ -1,9 +1,18 @@
 // What the user pointed at in a web page, as a quote in a message. Its first line is for the user, all of it for the agent.
 
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Picked {
   text: string;
   /** A picture of it, as a PNG. */
   picture?: Uint8Array;
+  /** Where it is, in shares of what is seen of the page. */
+  at?: Place;
 }
 
 /** The board of the conversation, for the agent in words; the picture goes beside it. */

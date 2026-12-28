@@ -330,56 +330,75 @@
   flex: none;
   max-height: 240px;
   overflow-y: auto;
-  padding: 12px 8px 0 14px;
+  padding: 8px 8px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 .quotes > div {
+  padding: 6px 4px 6px 10px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 4px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  border-radius: 10px;
+  background: var(--hov);
+  color: var(--ink3);
+  font-size: 13.5px;
+  line-height: 22px;
 }
-.quotes .quoted {
-  grid-area: 1 / 1;
-  margin: 0;
-  -webkit-line-clamp: 2;
-}
-.quotes .words {
-  grid-row: 2;
-  padding: 2px 0 2px 12px;
+.quotes img {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
   border-radius: 6px;
-  text-align: left;
+  background: var(--bg);
+}
+/* It looks like what it is: a place to write in. */
+.quotes .words {
+  grid-area: 2 / 2;
+  min-width: 0;
+  padding: 2px 8px 2px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 6px;
+  color: var(--ink);
   font-size: 14px;
   line-height: 22px;
+  text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.quotes button.words {
+  justify-self: start;
+}
+.quotes .words .icon {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
+  color: var(--ink3);
+}
+.quotes button.words:hover {
+  text-decoration: underline var(--ink3);
+  text-underline-offset: 4px;
 }
 .quotes .words:active {
   transform: none;
 }
+.quotes .none {
+  color: var(--ink2);
+}
 .quotes textarea.words {
+  margin: 2px 0;
+  padding: 3px 8px;
   max-height: 110px;
   field-sizing: content;
   resize: none;
   outline: none;
-}
-/* A quote without a comment says nothing about it until one looks at it. */
-.quotes .none {
-  grid-area: 1 / 2;
-  height: 26px;
-  padding: 0 8px;
-  color: var(--ink3);
-  font-size: 13px;
-  opacity: 0;
-}
-.quotes > div:hover .none,
-.quotes .none:focus-visible {
-  opacity: 1;
-}
-.quotes .none:hover {
-  background: var(--hov);
-  color: var(--ink);
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .quotes .round {
   grid-area: 1 / 3;
@@ -390,17 +409,71 @@
 ::highlight(quoting) {
   background: color-mix(in srgb, var(--acc) 24%, transparent);
 }
-/* That comment, beside them. */
-.beside {
+/* The card in which something is said about what one pointed at (talk/remark.tsx). */
+.remark {
   position: absolute;
   z-index: 3;
-  transform: translateX(-50%);
+  padding: 12px 8px 8px;
+  border-radius: 18px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  transition:
+    opacity var(--menu),
+    transform var(--glide) var(--spring);
 }
-.beside .comment {
+@starting-style {
+  .remark {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.remark .about {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+.remark .about img {
+  max-width: 88px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--hov);
+}
+.remark .quoted {
   margin: 0;
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--near);
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.remark .about img + .quoted {
+  padding-left: 0;
+  border-left: 0;
+}
+/* A field that looks like one: nobody has to press here to find that it takes words. */
+.remark .writes-it {
+  margin-top: 10px;
+  padding: 4px 4px 4px 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.remark textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: 4px 0;
+  field-sizing: content;
+  resize: none;
+  outline: none;
+  font-size: 14.5px;
+  line-height: 22px;
+}
+.remark .send {
+  width: 30px;
+  height: 30px;
 }
 /* The button beside a selection. */
 .quote {

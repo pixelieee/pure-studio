@@ -14,13 +14,15 @@ import {
 } from "react";
 import { type AddressFault, faultOf, hostOf, shortOf } from "../../shared/address.ts";
 import type { PageFailure, PageNow } from "../../shared/bridge.ts";
+import { shownOf } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
 import { Icon } from "../parts/icons.tsx";
-import { ALL_OVER, PART_OVER } from "../parts/over.ts";
-import { usePart } from "../state/state.ts";
+import { ALL_OVER, PART_OVER, useOver } from "../parts/over.ts";
+import { type State, usePart } from "../state/state.ts";
 import { tabInFront } from "../state/view.ts";
-import { begin, isNew, pick, sendPicture, unsay, visit } from "../state/web.ts";
+import { begin, isNew, pick, remarked, sendPicture, unsay, visit } from "../state/web.ts";
+import { REMARK, Remark } from "../talk/remark.tsx";
 import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
 import { meantBy } from "./web-offers.ts";
@@ -76,6 +78,8 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
     return !!address;
   };
   const step = (by: number) => rows.length > 0 && setAt((at + by + (at < 0 && by < 0 ? 1 : 0) + rows.length) % rows.length);
+  const pointed = usePart((s) => (s.pointed?.page === id ? s.pointed : null));
+  useOver(!!pointed);
   const { still, drawn } = usePlace(box, id, front && !!url && !failed);
   return (
     <>
@@ -90,6 +94,7 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
       {rows.length > 0 && <WebStart offers={offers} at={at} point={setAt} open={(address) => visit(id, address, true)} />}
       <div ref={box} className={`webpage${url ? " framed" : ""}`}>
         {still && <img src={still} alt="" onLoad={drawn} />}
+        {pointed && <PointedAt what={pointed} />}
         {failed && (
           <div className="lost" role="status">
             {t(WHY[failed])}
@@ -101,6 +106,42 @@ export function Web({ id, now }: { id: string; now: PageNow }): ReactNode {
         )}
       </div>
     </>
+  );
+}
+
+/** The thing they pointed at, in the picture of its page, and the card for what they say about it. */
+function PointedAt({ what }: { what: NonNullable<State["pointed"]> }): ReactNode {
+  const card = useRef<HTMLDivElement>(null);
+  const words = useRef("");
+  useEffect(() => {
+    // Whoever goes on elsewhere wants what they pointed at, with or without words.
+    const away = (e: PointerEvent) => !card.current?.contains(e.target as Node) && remarked(words.current.trim());
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, []);
+  const { x, y, width, height } = what.at;
+  const share = (part: number) => `${part * 100}%`;
+  const below = `${share(y + height)} + 8px`;
+  return (
+    <div className="pointed" ref={card}>
+      <span style={{ left: share(x), top: share(y), width: share(width), height: share(height) }} />
+      <Remark
+        // Where the page is from shows above it already.
+        about={shownOf(what.text).replace(/ · [^·]*$/, "")}
+        picture={what.picture}
+        style={{
+          width: `min(${REMARK.width}px, 100% - 16px)`,
+          left: `clamp(8px, ${share(x)}, 100% - ${REMARK.width + 8}px)`,
+          // Below it, or as low as there is room.
+          top: `max(8px, min(${below}, 100% - ${REMARK.height + 12}px))`,
+        }}
+        writes={(said) => {
+          words.current = said;
+        }}
+        done={remarked}
+        leave={() => remarked(null)}
+      />
+    </div>
   );
 }
 

@@ -7,7 +7,7 @@ import { isBoard } from "../../shared/picked.ts";
 export interface Quote {
   text: string;
   words: string;
-  /** What the text tells the agent of, as a data URL: the user sees this picture in its place. */
+  /** What the text tells the agent of, as a data URL; of the board the user sees only this. */
   picture?: string;
 }
 

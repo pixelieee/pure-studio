@@ -13,19 +13,19 @@ test("selected words go out with the comment written beside them", async () => {
   const select = () =>
     app.run("getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))");
   await select();
-  await app.click(".quote", "引用");
-  await app.see(".beside textarea");
-  await app.is("CSS.highlights.has('quoting') && document.activeElement.closest('.beside') !== null", true);
+  await app.click(".quote", "评论");
+  await app.see(".remark textarea");
+  await app.is("CSS.highlights.has('quoting') && document.activeElement.closest('.remark') !== null", true);
   await app.type("is this right?");
   await app.key("Enter");
-  await app.gone(".beside");
-  await app.see(".quotes .quoted", "fake-1");
+  await app.gone(".remark");
+  await app.see(".quotes .cut", "fake-1");
   await app.see(".quotes .words", "is this right?");
   // Escape leaves without a quote.
   await select();
-  await app.click(".quote", "引用");
+  await app.click(".quote", "评论");
   await app.key("Escape");
-  await app.gone(".beside");
+  await app.gone(".remark");
   await app.is("document.querySelectorAll('.quotes > div').length", 1);
   // The comment can be written anew.
   await app.click(".quotes .words");
@@ -99,10 +99,10 @@ test("a half-written comment waits with its task", async () => {
   await app.run(
     "getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))",
   );
-  await app.click(".quote", "引用");
+  await app.click(".quote", "评论");
   await app.type("half");
   await app.key("n", 2);
-  await app.gone(".beside");
+  await app.gone(".remark");
   await app.key("ArrowLeft", 1);
   await app.see(".quotes .words", "half");
   await app.click(".quotes .round");

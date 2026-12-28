@@ -88,11 +88,23 @@
 .webpage.framed {
   box-shadow: 0 0 0 1px var(--soft);
 }
-.webpage img {
+.webpage > img {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
+}
+/* What the user pointed at, in the picture of the page. */
+.pointed {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+.pointed > span {
+  position: absolute;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--acc);
 }
 .webpage .lost {
   height: 100%;
