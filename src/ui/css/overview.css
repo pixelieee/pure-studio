@@ -1,0 +1,112 @@
+/* The overview of a task (overview/overview.tsx): a column beside the conversation, or a card over its corner. */
+.desk {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  anchor-name: --desk;
+}
+.overview.facts {
+  width: 300px;
+  flex: none;
+  padding: 10px 8px;
+  border-left: 1px solid var(--soft);
+  font-size: 14px;
+}
+.menu.overview {
+  inset: anchor(--desk top, 44px) anchor(--desk right, 0) auto auto;
+  margin: 10px 12px;
+  width: 320px;
+  max-height: calc(100vh - 80px);
+  padding: 8px;
+  position-area: none;
+  position-try-fallbacks: none;
+  transform-origin: top right;
+  font-size: 14px;
+}
+.overview section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft);
+}
+.overview h2 {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
+.fact {
+  position: relative;
+  display: flex;
+  border-radius: 8px;
+}
+.fact:has(> button):hover {
+  background: var(--hov);
+}
+.fact > :first-child {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: inherit;
+}
+/* As wide as the other signs, so that all names begin in one line. */
+.fact .kind {
+  margin: 0 -2px;
+}
+.tiny {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0 -2px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.fact .icon {
+  color: var(--ink2);
+}
+/* The name comes first; what is said about it gives way. */
+.fact .cut {
+  flex: 0 1 auto;
+  min-width: 40%;
+}
+.fact .remark {
+  margin-left: auto;
+  flex: 0 4 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.halts {
+  width: 28px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+}
+.halts i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.halts:hover {
+  color: var(--ink);
+}
+.further {
+  height: 32px;
+  padding: 0 10px;
+  color: var(--ink3);
+}
+.further:hover {
+  color: var(--ink);
+}

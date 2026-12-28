@@ -1,0 +1,130 @@
+/* The page on what was used: one number, a column for each day, and rows with a share. */
+.spent {
+  padding: 16px 16px 12px;
+}
+.spent .head-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.spent p {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.spent strong {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: var(--mid);
+  color: var(--ink);
+}
+.spent small {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.columns {
+  position: relative;
+  margin-top: 18px;
+}
+/* The one line of the scale, with its number at the end. */
+.columns .scale {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 0;
+  gap: 8px;
+}
+.columns .scale::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--soft);
+}
+.columns .scale,
+.columns .ends {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.columns .plot {
+  height: 132px;
+  margin-right: 44px;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+/* As high as the drawing, so that a small column is pointed at as easily as a large one. */
+.columns i {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.columns b {
+  width: 100%;
+  max-width: 14px;
+  height: calc(100% * var(--share));
+  border-radius: 3px 3px 0 0;
+  background: var(--acc);
+  transition: opacity var(--quick);
+}
+.columns.pointed i:not(.is-near) b {
+  opacity: 0.35;
+}
+.columns .ends {
+  margin: 6px 44px 0 0;
+  display: flex;
+  justify-content: space-between;
+}
+.shares .said {
+  flex: none;
+  width: 45%;
+}
+.share {
+  flex: 1;
+  margin-right: 8px;
+  height: 6px;
+}
+.share i {
+  display: block;
+  width: max(2px, 100% * var(--share));
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--acc);
+}
+.setting .spent-sum {
+  flex: none;
+  min-width: 56px;
+  text-align: right;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+/* A row that leads somewhere. */
+.goes {
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+.goes::before {
+  content: "";
+  position: absolute;
+  inset: 3px -10px;
+  z-index: -1;
+  border-radius: 8px;
+}
+.goes:hover::before {
+  background: var(--hov);
+}
+.more-rows {
+  width: 100%;
+  height: 40px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink3);
+}
+.more-rows:hover {
+  color: var(--ink);
+}

@@ -2,26 +2,151 @@
 
 The desktop app for [pure-agent](https://github.com/pixelieee/pure-agent), a coding agent powered purely by the model.
 
-**Status: just started.** There is no app to run yet.
+**Status: early.** It runs tasks and swarms in several projects at once, asks before commands and edits, shows, comments,
+undoes and commits the changes, and manages models, agents and extensions. A task can also be given to opencode,
+Antigravity or Codex, where they are installed. There is no release yet: the installer is built from this repository
+(below).
+
+## Run it
+
+Node 22.18 or later, and a built checkout of `pure-agent` that is set up with a key (`pure` asks for one).
+
+```
+npm run setup
+npm start
+```
+
+| Variable | Names |
+|---|---|
+| `PURE_STUDIO_AGENT` | The agent to run: the path of `packages/code/dist/main.js` in that checkout |
+| `PURE_STUDIO_DATA` | The folder for settings and sign-ins, in place of `Pure Studio Dev` in the system's folder for app data |
+| `PURE_STUDIO_COMPUTER` | The folder of a library with which agents use desktop programs; the calls it needs are in `src/main/computer/library.ts`. None comes with the app, and without one agents have no such tools |
+
+| Command | Does |
+|---|---|
+| `npm run check` | Lint, format and types |
+| `npm test` | Builds, then every test, with a stand-in for the agent |
+| `npm run package` | Builds the installer for this system into `out/packages` |
+
+## The installer
+
+`npm run package` needs git and the network: it installs its tools (`packaging/`, with a lock file of their own) and builds
+the agent from the commit in `packaging/pure.json`. `npm run package -- --dir` makes only the unpacked app. On Linux
+`npm rebuild node-pty` comes first.
+
+| System | Package |
+|---|---|
+| Windows (x64) | An installer for the user who runs it, without administrator rights |
+| Mac (arm64, x64) | A disk image |
+| Linux (x64) | An AppImage and a `.tar.gz` |
+
+None is signed yet, so Windows and Mac warn before the first start. The app runs the agent inside it, unless
+`PURE_STUDIO_AGENT` names another; it never takes one that is installed elsewhere, as the two have to fit. Both use the same
+`~/.pure`. An installed app keeps its own data in `Pure Studio` in the system's folder for app data, apart from that of a
+checkout, and removing it leaves both folders. `node test/installed.mjs <program>` tries a packed app.
+
+The workflow `package` builds all of them on demand and keeps them with its run.
 
 ## How it fits together
 
 | Part | Lives in | Job |
 |---|---|---|
 | Agent, tools, sessions, models | `pure-agent` | Does the work |
+| Agents of other makers | their own programs, as the user installed them | Do the work of the tasks they are given |
 | Windows, conversation, review, settings | this repository | Shows the work and asks the user |
 
 The app is Electron with a React interface. It starts one `pure --rpc` process per open session and talks to it
 in JSON lines over standard input and output. It does not import the agent's code.
 
-You bring your own API key. There is no account and no sign-in.
+| Folder | Holds |
+|---|---|
+| `src/main` | The window, one agent process per open task, the agents of other makers (`makers`) with what they have in common (`guests`) and the protocols they speak (`acp`, `codex`), a shell for each terminal, the web pages in the tabs and the tools with which an agent uses them (`browser`), the same for desktop programs (`computer`), git changes, the project's files, the app's own settings |
+| `src/shared` | The protocol's types and the calls the window may make |
+| `src/ui` | The interface, a folder per part of the window (below) |
+| `test` | Tests; `fake-pure.mjs` stands in for the agent, `fake-acp.mjs` and `fake-codex.mjs` for those of other makers |
+
+Inside `src/ui`:
+
+| Folder | Holds |
+|---|---|
+| `state` | What the window knows and everything that changes it, in files that depend one way: `state`, `marks`, `processes`, `settings`, `tasks`, `view`, `messages`, `news`; `memory` beside them; the agents of other makers in `guests`, the one chosen for the next task in `chosen` |
+| `talk` | The conversation. `thread.ts` builds it from the agent's lines |
+| `compose` | The message box: files, commands, model, mode, context |
+| `side`, `pane` | The sidebar; the pane on the right with files, terminals and web pages |
+| `review` | The changes: comments, undo, commit |
+| `crew` | The workers of a swarm and their picture |
+| `memory` | What pure remembers, and what the agent would add to it: that is written down only on a click |
+| `overview` | One card with what a task stands on, made and still runs |
+| `start`, `settings` | The new-task page with its water; the settings pages |
+| `code` | Code in colour |
+| `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
+
+A web page in a tab is a process of its own that the main process holds (`src/main/pages.ts`): sandboxed, without Node
+and without the window's bridge. It gets no permissions and downloads nothing. A page it opens for a sign-in is a tab
+under the same rules, and the two can talk to each other. Cookies are kept apart from the window's, in the app's data
+folder, and so are the addresses opened last, until both are cleared in the settings. A new page offers these addresses
+and the servers that run on this computer (`src/main/servers.ts`): the system is asked for them, never the servers.
+
+The board beside a conversation is plain data (`src/shared/board.ts`), drawn as SVG and kept in a file of the app's own for
+each conversation. The agent reads it and draws on it with two tools (`src/main/board-tools.ts`). They run unasked, as they
+reach nothing but that drawing. The window has the last word: what the user moves stays where the user puts it, and what the
+agent draws is one step to take back. The agents of other makers do not have these tools.
+
+The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
+server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
+text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Files
+stay the user's. Its tabs open behind what the user looks at and close when its turn is over, unless the user
+has seen them or is to have them. In a tab of the user's it reads and takes pictures. Whatever acts there the app asks
+about itself, in every mode of the task (`src/main/browser/lending.ts`); a yes is for that page and that turn. Where pure asks about the act anyway, its card names the tab, and the yes there
+is for that one act (`once.ts`). While the user
+is at work in a page the agent waits. A frame of another site is
+read and used too, and what is done there is asked about as something at that site. A
+click at a place of a picture is asked about with that part of the picture, and is for that picture alone. Looking at a page asks nothing;
+opening one, clicking and typing ask as any other tool does in the mode of the task. In plan mode only opening one can be
+asked for, each time, with a pure that knows `askInPlan`. A switch in the settings keeps
+agents out of the browser.
+
+An agent types no passwords. The user can save a login in the settings, and the agent can have it filled in: the app asks
+each time, fills it in itself, and tells the agent only that it did. It does so only on the very site that it was saved
+for (`https`, or this computer), and in no frame of or in another one. The logins are in one file, encrypted with
+Electron's `safeStorage`; without it none is saved. What was filled in is taken out of every text on its way to the
+agent (`src/main/browser/taken-out.ts`) and covered in every picture (`secrets.ts`). This keeps a password from the
+model by what a page shows. It does not keep it from the site, which has it then and may send it anywhere or show it in
+ways that nobody can tell, nor from commands that an agent runs on this computer with the rights of the user.
+
+### Agents of other makers
+
+opencode, Antigravity and Codex run as their makers' own, unmodified programs that the user has installed; nothing of
+them comes with the app. opencode and Antigravity speak the [Agent Client Protocol](https://agentclientprotocol.com),
+version 1 (`src/main/acp`); Codex speaks the protocol of its own `codex app-server` (`src/main/codex`).
+`src/main/guests` presents either by the same lines as pure, so that the window does not know which it is: only what it
+can do (`Guest` in `src/shared/protocol.ts`), and what it can't do is not offered. A maker is one record in
+`src/main/makers/records.ts`: the program, what it speaks, how it says its version and whether somebody is signed in,
+its own sign-in, and what its modes mean here. Whoever has no key for pure can begin with one of them on the first page.
+
+- The app never asks for, reads, stores or passes on a token, a key or a file with one. The sign-in is the maker's
+  program's: it opens the user's browser and keeps what comes of it. The app sees a yes or a no.
+- Variables of the environment whose names tell of a key, a token or an address of a service do not reach it.
+- Every conversation begins in the mode that asks. A question is answered with an option that the agent offered: once in
+  the first place, everything else in the second. A question that is not understood is shown as it is.
+- opencode runs commands and edits files without asking unless it is told otherwise. Its process gets rules that make it
+  ask before edits, commands, the web and the tools of MCP servers, also where the user's own settings allow them. Its
+  sub-agents are off here: their questions do not come through its protocol, and the turn would wait for ever.
+- Codex is told to ask, with a sandbox that only reads, whatever the user's own settings say. It can't be told to leave
+  aside what these allow for good (`rules/*.rules`, MCP tools with `approve`): the mode says so where it is chosen.
+- They are lent none of the app's own tools, neither the browser nor the programs, and so no saved login either.
+- The app remembers which conversations it had with whom, in `guests.json` of its data folder: their names, not their
+  words. These stay with the agent, which is asked for them when one is opened again.
+
+Files that say "Pure" at the top have no React, no clock and no state, and are tested directly.
+
+pure works with your own API key. The app itself has no account and no sign-in.
 
 ## Order of work
 
-1. In `pure-agent`: extend `pure --rpc` to list and restore sessions, switch models and permission modes, and set up keys.
-2. Usable every day: open a project, run a task, approve commands, review changes, restore sessions.
-3. Notes on lines of a change, several workers at once, a worktree per task.
-4. Installers, signing and updates.
+1. Usable every day: tasks, changes, swarms, extensions, usage, speech. Built; in review.
+2. A web page beside the conversation, a worktree per task, shortcuts one can change.
+3. Installers, signing and updates.
 
 ## License
 

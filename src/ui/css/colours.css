@@ -1,0 +1,276 @@
+/* Colours by role, light first; dark follows the window's scheme, which the main process sets. */
+@font-face {
+  font-family: Geist;
+  src: url(geist.woff2) format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url(geist-mono.woff2) format("woff2");
+  font-weight: 100 900;
+}
+
+:root {
+  color-scheme: light;
+  /* The Chinese is what the design was drawn with: Windows has it, and it goes with Geist. */
+  --text: Geist, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --code: "Geist Mono";
+  --codesize: 12.5px;
+  --codeline: 20px;
+  --mono: var(--code), "Geist Mono", "Cascadia Mono", Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
+  --shell: #f7f7f8;
+  --bg: #fff;
+  --up: #f7f7f8;
+  --raise: #fff;
+  /* The same under the pointer. */
+  --raisehov: #fbfbfc;
+  --hov: rgba(0, 0, 0, 0.045);
+  --here: rgba(0, 0, 0, 0.065);
+  --pass: rgba(0, 0, 0, 0.035);
+  --line: rgba(0, 0, 0, 0.1);
+  --soft: rgba(0, 0, 0, 0.055);
+  --ink: #17171a;
+  --ink2: #47474c;
+  --ink3: #67676d;
+  --read: var(--ink);
+  /* Around what the keys are at. */
+  --ring: rgba(23, 23, 26, 0.17);
+  /* The water of the logo, dark enough to read. */
+  --acc: #0a70b8;
+  --chip: var(--ink2);
+  --chipbg: rgba(0, 0, 0, 0.05);
+  --hot: #935600;
+  --hotbg: rgba(255, 170, 30, 0.2);
+  /* The place that a search shows, among the others. */
+  --found: rgba(255, 170, 30, 0.6);
+  --ok: #0f7a42;
+  --bad: #c42f25;
+  --add: rgba(40, 160, 90, 0.11);
+  --del: rgba(220, 60, 50, 0.09);
+  --addbar: #4bb07a;
+  --delbar: #dd7a72;
+  --solid: #17171a;
+  --on: #fff;
+  --lift: 0 1px 2px rgba(20, 22, 26, 0.07);
+  --float: 0 4px 18px rgba(20, 22, 26, 0.06);
+  /* What is typed in rises a little; it gets no frame. */
+  --near: 0 8px 32px rgba(20, 22, 26, 0.12);
+  --shade: 0 0 0 1px rgba(20, 22, 26, 0.08), 0 18px 48px rgba(20, 22, 26, 0.16), 0 3px 10px rgba(20, 22, 26, 0.07);
+  /* Over the page, while a dialog asks. */
+  --veil: rgba(30, 32, 36, 0.28);
+  --under: drop-shadow(0 7px 8px rgba(20, 22, 26, 0.18)) drop-shadow(0 1px 2px rgba(20, 22, 26, 0.1));
+  /* The word of the logo: above the surface, on it, just below it, and at the bottom. */
+  --above: #0c101b;
+  --glint: var(--bg);
+  --below: #4f97e6;
+  --deep: #a6cffa;
+  /* What programs in the terminal may colour with. */
+  --sh-black: #17171a;
+  --sh-red: #c42f25;
+  --sh-green: #0f7a42;
+  --sh-yellow: #935600;
+  --sh-blue: #0a62b0;
+  --sh-magenta: #8a3aa8;
+  --sh-cyan: #0b7285;
+  --sh-white: #606066;
+  --sh-picked: rgba(0, 0, 0, 0.14);
+  --weight: 400;
+  --mid: 500;
+  --big: 600;
+  /* The marks of the workers. */
+  --w1: #7450d8;
+  --w2: #1f7ac2;
+  --w3: #c63f70;
+  --w4: #c4532b;
+  /* Paces, after what other agent apps ship: what goes is quicker than what comes. */
+  --quick: 0.1s;
+  --open: 0.2s;
+  --shut: 0.15s;
+  --side: 0.24s;
+  /* What the page makes room for: it starts softly, so that the eye can follow it. */
+  --glide: 0.3s;
+  --soften: cubic-bezier(0.3, 0.4, 0.25, 1);
+  --menu: 0.12s;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* For what only changes its state. */
+  --state: cubic-bezier(0.4, 0, 0.2, 1);
+  interpolate-size: allow-keywords;
+}
+/*
+ * Code: words of the language, strings, numbers and values, names, notes. Readable on added and removed lines too. The
+ * first is the app's own; the others are after the palettes of that name, some a little darker or lighter to be read.
+ */
+:root,
+[data-code="pure"] {
+  --code-word: #7a3f9d;
+  --code-string: #0b6670;
+  --code-number: #8a4f0a;
+  --code-name: #2358a5;
+  --code-note: #67676d;
+}
+[data-code="github"] {
+  --code-word: #c9212d;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-name: #794acf;
+  --code-note: #59636e;
+}
+[data-code="one"] {
+  --code-word: #a626a4;
+  --code-string: #397339;
+  --code-number: #8b5f01;
+  --code-name: #3563c7;
+  --code-note: #646772;
+}
+[data-code="catppuccin"] {
+  --code-word: #8437e8;
+  --code-string: #2f7620;
+  --code-number: #b14608;
+  --code-name: #1b5de0;
+  --code-note: #646777;
+}
+[data-code="solarized"] {
+  --code-word: #5f6e00;
+  --code-string: #1e736d;
+  --code-number: #b82f71;
+  --code-name: #1d6ca2;
+  --code-note: #576a71;
+}
+[data-code="mono"] {
+  --code-word: var(--ink);
+  --code-string: var(--ink2);
+  --code-number: var(--ink2);
+  --code-name: var(--ink);
+  --code-note: var(--ink3);
+}
+/* The same at night. An element says which it is drawn with, so that a sample shows the one for the other time of day. */
+[data-code="pure-night"] {
+  --code-word: #cfa6ea;
+  --code-string: #86cdd6;
+  --code-number: #e6bd7f;
+  --code-name: #93c0f2;
+  --code-note: #9b9ba2;
+}
+[data-code="github-night"] {
+  --code-word: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-name: #d2a8ff;
+  --code-note: #979ea7;
+}
+[data-code="one-night"] {
+  --code-word: #ca82df;
+  --code-string: #98c379;
+  --code-number: #d19a66;
+  --code-name: #61afef;
+  --code-note: #989eab;
+}
+[data-code="catppuccin-night"] {
+  --code-word: #cba6f7;
+  --code-string: #a6e3a1;
+  --code-number: #fab387;
+  --code-name: #89b4fa;
+  --code-note: #989eb5;
+}
+[data-code="solarized-night"] {
+  --code-word: #96a724;
+  --code-string: #45ada5;
+  --code-number: #e37dae;
+  --code-name: #57a5dc;
+  --code-note: #91a0a2;
+}
+[data-code="mono-night"] {
+  --code-word: var(--ink);
+  --code-string: var(--ink2);
+  --code-number: var(--ink2);
+  --code-name: var(--ink);
+  --code-note: var(--ink3);
+}
+.by-day {
+  color-scheme: light;
+  --bg: #fff;
+  --up: #f7f7f8;
+  --ink: #17171a;
+  --ink2: #47474c;
+  --ink3: #67676d;
+  --add: rgba(40, 160, 90, 0.11);
+  --del: rgba(220, 60, 50, 0.09);
+  --addbar: #4bb07a;
+  --delbar: #dd7a72;
+}
+.by-night {
+  color-scheme: dark;
+  --bg: #131315;
+  --up: #1f1f22;
+  --ink: #f3f3f4;
+  --ink2: #c8c8cc;
+  --ink3: #9b9ba2;
+  --add: rgba(70, 210, 130, 0.14);
+  --del: rgba(255, 95, 90, 0.15);
+  --addbar: #46b878;
+  --delbar: #dc5b55;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --shell: #1c1c1f;
+    --bg: #131315;
+    --up: #1f1f22;
+    --raise: #29292d;
+    /* The same under the pointer. */
+    --raisehov: #323236;
+    --hov: rgba(255, 255, 255, 0.085);
+    --here: rgba(255, 255, 255, 0.11);
+    --pass: rgba(255, 255, 255, 0.055);
+    --line: rgba(255, 255, 255, 0.125);
+    --soft: rgba(255, 255, 255, 0.07);
+    --ink: #f3f3f4;
+    --ink2: #c8c8cc;
+    --ink3: #9b9ba2;
+    --read: #e2e2e5;
+    --ring: rgba(255, 255, 255, 0.25);
+    --acc: #6dbdf5;
+    --chip: var(--ink2);
+    --chipbg: rgba(255, 255, 255, 0.09);
+    --hot: #ffbf5e;
+    --hotbg: rgba(255, 191, 94, 0.16);
+    --found: rgba(255, 191, 94, 0.45);
+    --ok: #6edb9f;
+    --bad: #ff8d84;
+    --add: rgba(70, 210, 130, 0.14);
+    --del: rgba(255, 95, 90, 0.15);
+    --addbar: #46b878;
+    --delbar: #dc5b55;
+    --solid: #f7f7f8;
+    --on: #131316;
+    --lift: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --float: 0 6px 24px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shade: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 18px 50px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --veil: rgba(5, 6, 7, 0.6);
+    --near: 0 10px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --above: #f7f8fa;
+    --sh-black: #404047;
+    --sh-red: #ff8d84;
+    --sh-green: #7fdca8;
+    --sh-yellow: #f2c572;
+    --sh-blue: #7fbdf8;
+    --sh-magenta: #d7a3f0;
+    --sh-cyan: #7ad3e2;
+    --sh-white: #e2e2e5;
+    --sh-picked: rgba(255, 255, 255, 0.24);
+    /* On a dark ground the logo stands in its own light. */
+    --under: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 6px 22px rgba(255, 255, 255, 0.3));
+    --w1: #b69cff;
+    --w2: #5fc3ff;
+    --w3: #ff92ba;
+    --w4: #ff9a6b;
+    --weight: 350;
+    --mid: 480;
+    --big: 580;
+    --code-word: #cfa6ea;
+    --code-string: #86cdd6;
+    --code-number: #e6bd7f;
+    --code-name: #93c0f2;
+    --code-note: #9b9ba2;
+  }
+}

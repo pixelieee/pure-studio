@@ -1,0 +1,33 @@
+// Finds the agent to run: the one shipped inside the app, or the one PURE_STUDIO_AGENT names (its dist/main.js).
+// It runs on Electron's own Node, so nobody has to install Node.
+import fs from "node:fs";
+import path from "node:path";
+import type { Launch } from "./agent-process.ts";
+
+/** What the model can count on in this window, as it can not see it. */
+const HERE =
+  "The user reads your answers in Pure Studio, a desktop app. In an answer, a `mermaid` code block and an `svg` code block are drawn as a picture, and an `html` block without scripts can be shown as a page. Use one where a picture explains better, and don't write a file or open a browser only to show it.";
+
+/** How to start the agent, or why it can't be. `resources` is the app's resources folder. */
+export function agentLaunch(resources: string, env: Record<string, string | undefined>): Launch | { problem: string } {
+  const main = env.PURE_STUDIO_AGENT || path.join(resources, "pure", "dist", "main.js");
+  if (!fs.existsSync(main))
+    return { problem: env.PURE_STUDIO_AGENT ? "PURE_STUDIO_AGENT names a file that does not exist" : "the agent is missing from the app" };
+  return {
+    command: process.execPath,
+    args: [main, "--rpc", "--save", "--append-system-prompt", HERE],
+    optional: [["--checklist"]],
+    refused: new Set(),
+    env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
+  };
+}
+
+/** The same agent with a flag of its own. */
+export const withFlag = (launch: Launch, flag: string[]): Launch => ({ ...launch, optional: [...(launch.optional ?? []), flag] });
+
+/** The same agent with one tool, which reads files: it can change nothing, ask nobody and start no servers. It saves nothing. */
+export const readerOf = ({ command, args: [main], env }: Launch): Launch => ({
+  command,
+  args: [main!, "--rpc", "--preset", "core", "--tools", "read"],
+  env,
+});

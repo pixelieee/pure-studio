@@ -1,0 +1,187 @@
+// One thing asked and what came of it: the message, the work, the answer, and how it ended.
+import { memo, type ReactNode, useState } from "react";
+import type { FileChange } from "../../shared/bridge.ts";
+import { short } from "../compose/tokens.ts";
+import { useWords } from "../context.ts";
+import { Team } from "../crew/team.tsx";
+import { FileName } from "../pane/file-name.tsx";
+import { Motion } from "../parts/motion.tsx";
+import { Count, total } from "../review/count.tsx";
+import { review } from "../state/view.ts";
+import { clock, duration, type Word } from "../words.ts";
+import { Failure, GoOn } from "./failure.tsx";
+import { NewsLine } from "./news-line.tsx";
+import { settled } from "./now.tsx";
+import { folded, type Placed, parts } from "./parts.ts";
+import { Plan } from "./plan.tsx";
+import { CopyButton, Prose } from "./prose.tsx";
+import { Mine, Reply } from "./reply.tsx";
+import { Run } from "./steps.tsx";
+import type { Item, Note, Turn } from "./thread.ts";
+import { Thumbs } from "./thumbs.tsx";
+
+const NOTES: Record<Note, Word> = {
+  failed: "出错了",
+  retry: "网络不稳，正在重试",
+  interrupted: "已停止",
+  limit: "已达上限，任务停止",
+  refused: "未继续",
+  ended: "pure 意外退出",
+  unstarted: "任务没能启动",
+};
+
+const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {
+  const { t, lang } = useWords();
+  switch (item.kind) {
+    case "text":
+      return <Prose text={item.text} live={live} />;
+    case "note":
+      if (item.tone === "bad") return <Failure note={item} />;
+      return (
+        <p className="note">
+          {t(NOTES[item.note])}
+          {item.detail && <span>{item.detail}</span>}
+          {(item.note === "interrupted" || item.note === "limit") && <GoOn note={item} />}
+        </p>
+      );
+    case "packed":
+      return (
+        <p className="note">
+          {t("对话已压缩")}
+          <span>{lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`}</span>
+        </p>
+      );
+    default:
+      return null; // the turn draws what the user said and the end, a run the thoughts and steps
+  }
+});
+
+/** Files shown on the card before the rest is only counted. */
+const SHOWN = 6;
+
+/** What the turn changed, at its end. */
+function Changed({ files, unlisted }: { files: FileChange[]; unlisted: number }): ReactNode {
+  const { t, lang } = useWords();
+  const all = files.length + unlisted;
+  const more = all - Math.min(files.length, SHOWN);
+  const open = () => void review("task");
+  return (
+    <section className="changed" aria-label={t("改动")}>
+      <div className="sum">
+        <span>{lang === "zh" ? `${all} 个文件有改动` : `${all} ${all === 1 ? "file" : "files"} changed`}</span>
+        <Count {...total(files)} />
+        <span className="fill" />
+        <button type="button" className="plain" onClick={open}>
+          {t("查看改动")}
+        </button>
+      </div>
+      <div>
+        {files.slice(0, SHOWN).map((f) => (
+          <button key={f.path} type="button" className="touched" onClick={open}>
+            <FileName path={f.path} />
+            <Count added={f.added} removed={f.removed} />
+          </button>
+        ))}
+        {more > 0 && <p>{lang === "zh" ? `还有 ${more} 个` : `${more} more`}</p>}
+      </div>
+    </section>
+  );
+}
+
+interface TurnProps {
+  turn: Turn;
+  live: boolean;
+  going: boolean;
+  last: boolean;
+  unfold: boolean;
+  /** What goes on has its steps in the line below (now.tsx), so they have none here. */
+  below: boolean;
+  /** The series that the user has open, by its number. */
+  opened: number;
+  /** The item from which on all of it came while nobody looked; 0 when that is in no part of it. */
+  news: number;
+}
+
+const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * While it runs, all of it shows as it comes. Then passing remarks go into the lines of the steps, unless the reader has
+ * opened something meanwhile: what one looks at is not taken away. `live`: it is what the task works on now. `going`: it is part of
+ * the task that runs, whose plan and workers stand below all of it (standing.tsx). `last`: no other comes after it. `unfold`:
+ * nothing folds, and the lines stay open.
+ */
+export const TurnView = memo(
+  function TurnView({ turn, live, going, last, unfold, below, opened, news }: TurnProps): ReactNode {
+    const { lang } = useWords();
+    const [kept, setKept] = useState(unfold);
+    const { user, items, notes, end, after } = turn;
+    const all = parts(items);
+    if (!kept && all.some((p) => p.id === opened)) setKept(true);
+    const shown: Placed[] = going || kept ? all : folded(all);
+    const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
+    // The plan and the workers stand above the last words, which tell what came of them.
+    const words = shown.findLastIndex((p) => p.item?.kind === "text");
+    const at = words < shown.length - 1 || words < 0 ? shown.length : words;
+    const fresh = news ? shown.findIndex((p) => p.id >= news && !p.away) : -1;
+    const rows = shown.map((p, n) => {
+      const newest = live && n === shown.length - 1;
+      if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
+      const row = (
+        <Motion key={p.id} on={!p.away && !(newest && below && p.run)} kind="grow">
+          {p.run ? (
+            <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold || p.id === opened} />
+          ) : (
+            <Row item={p.item} live={newest} />
+          )}
+        </Motion>
+      );
+      // Right below what the user said themselves it would tell them nothing.
+      return n === fresh && shown.slice(0, n).some((q) => !q.away) ? [<NewsLine key="news" />, row] : row;
+    });
+    return (
+      <>
+        {user?.pictures && <Thumbs pictures={user.pictures} />}
+        {user?.text && <Mine text={user.text} side={user.side} told={user.told} />}
+        {(user?.missed || user?.reply !== undefined) && (
+          <Reply text={user.reply ?? user.saying ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
+        )}
+        <div
+          className="came"
+          data-news={news > 0 || undefined}
+          onClickCapture={(e) => going && (e.target as Element).closest("[aria-expanded]") && setKept(true)}
+        >
+          {rows.slice(0, at)}
+          {user?.todos && !going && <Plan key="plan" todos={user.todos} last={last} />}
+          {user?.team && !going && <Team key="team" mates={user.team} />}
+          {rows.slice(at)}
+        </div>
+        {notes.map((i) => (
+          <Row key={i.id} item={i} live={false} />
+        ))}
+        {end?.files && <Changed files={end.files} unlisted={end.more ?? 0} />}
+        {end && (said || end.took > 0) && (
+          <div className="end">
+            {said && <CopyButton text={said} />}
+            {end.at > 0 && <time>{clock(end.at, Date.now(), lang)}</time>}
+            {end.took > 0 && <span>{(lang === "zh" ? "用时 " : "Took ") + duration(end.took, lang)}</span>}
+          </div>
+        )}
+        {after.map((i) => (
+          <Row key={i.id} item={i} live={false} />
+        ))}
+      </>
+    );
+  },
+  (a, b) =>
+    a.live === b.live &&
+    a.going === b.going &&
+    a.last === b.last &&
+    a.below === b.below &&
+    a.opened === b.opened &&
+    a.news === b.news &&
+    a.turn.user === b.turn.user &&
+    a.turn.end === b.turn.end &&
+    sameItems(a.turn.items, b.turn.items) &&
+    sameItems(a.turn.notes, b.turn.notes) &&
+    sameItems(a.turn.after, b.turn.after),
+);

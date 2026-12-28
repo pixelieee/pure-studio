@@ -1,0 +1,119 @@
+/* The page of a new task: the word, the water, the ideas. */
+.fresh > p {
+  color: var(--ink2);
+  font-size: 15px;
+}
+/* The page is empty, and the word holds the water. */
+.begin {
+  /* The surface goes up in a low window, so that the box never covers the word. */
+  --surface: min(50%, 100% - 310px);
+  position: relative;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 28px;
+  overflow: hidden;
+}
+.begin > * {
+  z-index: 1;
+}
+.water {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition:
+    translate var(--open) var(--ease),
+    opacity var(--open) var(--ease);
+}
+.word {
+  position: absolute;
+  left: 50%;
+  top: var(--surface);
+  width: 340px;
+  transform: translate(-50%, -50%);
+}
+/* Just over the word (start/sea.ts). */
+.sea {
+  position: absolute;
+}
+/* The project and the message in one frame: what is asked, and where. */
+.frame {
+  width: 100%;
+  max-width: 750px;
+  padding: 5px;
+  border-radius: 25px;
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.where {
+  padding: 1px 6px 6px;
+  display: flex;
+}
+.where .pick {
+  flex: none;
+  color: var(--ink);
+}
+.where .pick:has(.middle) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* The branch, as quiet as a value. A long one gives way first, down to what can still be known. */
+.where .branch {
+  flex: 0 99 auto;
+  min-width: 0;
+  color: var(--ink3);
+  transition: opacity var(--open) var(--ease);
+}
+.where .branch:hover,
+.where .branch:has(+ :popover-open) {
+  color: var(--ink);
+}
+.where .branch:has(.middle) {
+  min-width: 140px;
+}
+@starting-style {
+  .branch {
+    opacity: 0;
+  }
+}
+/* One line: what does not fit is left out. */
+.ideas {
+  flex: none;
+  height: 34px;
+  overflow: clip;
+  overflow-clip-margin: 3px; /* the ring of the one that the keys are at */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+}
+/* Whoever writes has an idea. Their room stays, so that nothing moves. */
+.ideas {
+  transition: opacity var(--open) var(--ease);
+}
+.ideas[inert] {
+  opacity: 0;
+}
+/* In place of the ideas. */
+.unready {
+  flex: none;
+  max-width: 100%;
+  margin-bottom: 14px;
+}
+.ideas button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.ideas button:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.ideas .icon {
+  color: var(--ink2);
+}

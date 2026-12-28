@@ -1,0 +1,172 @@
+/* The title bar and the frame of the window. */
+/* Title bar: the window is dragged by it; the system draws its own buttons at the right. */
+header {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 146px;
+  -webkit-app-region: drag;
+  white-space: nowrap;
+}
+header.mac {
+  padding: 0 8px 0 76px;
+}
+header button {
+  -webkit-app-region: no-drag;
+}
+/* The page hears nothing of a click on what drags the window: while a name is typed, such a click ends that. */
+header:has(input.name) {
+  -webkit-app-region: no-drag;
+}
+/* A menu of the title bar would take "drag" from it, and so would its backdrop, which is as large as the window: no
+   click would reach the page any more. While something is open over the page, a click on the title bar closes it. */
+.menu,
+.menu::backdrop,
+dialog::backdrop {
+  -webkit-app-region: no-drag;
+}
+header .cut {
+  flex: 0 1 auto;
+}
+/* Its icons stand above those of the sidebar. */
+@property --opened {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.corner {
+  flex: none;
+  /* What moves is how far the sidebar is open, not the width: that one follows the pointer (parts/edge.tsx). */
+  width: calc(184px + (var(--wide) - 184px) * var(--opened));
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transition: --opened var(--glide) var(--soften);
+}
+.corner.reaching {
+  --opened: 1;
+}
+.calls {
+  position: relative;
+}
+.calls .dot {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  margin: 0;
+  pointer-events: none;
+}
+/* The project and the task: what the tools at both sides leave of the bar. */
+/* Over the conversation; how wide that is, overview/overview.tsx measures. */
+.titled {
+  flex: 0 1 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.titled + .fill {
+  margin-left: -8px;
+}
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  container-type: inline-size;
+}
+/* A long project gives way to the name of the task. */
+.crumb {
+  max-width: 220px;
+  flex-shrink: 8;
+  color: var(--ink3);
+}
+.crumb:has(.middle) {
+  min-width: 96px;
+}
+/* With the folder that tells it from another one it stays readable. */
+.crumb:has(.named) {
+  flex: none;
+  max-width: 160px;
+}
+.crumb:has(.named .middle) {
+  flex: 0 8 auto;
+  min-width: 116px;
+}
+/* With little room it belongs to the task, whose tooltip has the project too. A long name goes first. */
+@container (width < 270px) {
+  .crumb:has(.middle),
+  .crumb:has(.middle) + .thin {
+    display: none;
+  }
+}
+@container (width < 200px) {
+  .crumb:has(.cut),
+  .crumb:has(.cut) + .thin {
+    display: none;
+  }
+}
+.thin {
+  flex: none;
+  opacity: 0.6;
+}
+
+/* How much was changed, and the way there. */
+.changes {
+  width: auto;
+  padding: 0 8px;
+}
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* No room for both: the sidebar lies over the conversation, as a card. */
+.slim > .slide {
+  --wide: 264px;
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto 8px 8px;
+  border-radius: 14px;
+  background: var(--shell);
+  box-shadow: var(--shade);
+}
+.slim > .slide > nav {
+  padding-top: 8px;
+}
+/* That something was copied, under the title bar for a moment. */
+.copied {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.copied p {
+  margin: 0;
+  padding: 7px 14px 7px 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  font-size: 13px;
+  line-height: 20px;
+}
+/* The title goes before the ways back and forward, which have their keys. */
+@media (max-width: 599px) {
+  .corner {
+    width: 126px;
+  }
+  .corner > .round:nth-of-type(-n + 2) {
+    display: none;
+  }
+}

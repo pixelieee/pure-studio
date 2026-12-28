@@ -1,0 +1,425 @@
+/* What a turn thought and did, and its last line. The words of the agent stand at the edge; all of this stands behind
+   a column of icons, smaller and quieter, so that a glance tells one from the other. */
+.step {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  color: var(--ink3);
+  font-size: 13.5px;
+}
+.step > .icon:last-child,
+.over .icon,
+.leaf .icon {
+  transition:
+    transform var(--shut) var(--state),
+    opacity var(--shut) var(--state);
+}
+[aria-expanded="true"] > .icon {
+  transform: rotate(90deg);
+}
+.step:hover {
+  color: var(--ink);
+}
+/* What came of a message, one below the other. */
+.came {
+  display: contents;
+}
+/* A row of a column does not get lower than what is in it, unless it is told. */
+.came > .grow {
+  min-height: 0;
+}
+.came > .grow:empty {
+  display: none;
+}
+.step {
+  min-height: 28px;
+  gap: 8px;
+  text-autospace: normal;
+}
+.step > .icon:first-child,
+.step > .swap {
+  flex: none;
+  color: var(--ink3);
+}
+.step > .icon:first-child + span:not(.cut) {
+  flex: none;
+}
+.step .cut {
+  flex: 0 1 auto;
+}
+.step > :not(button) + .cut,
+.step > .link {
+  color: var(--ink2);
+}
+.step > .fate {
+  flex: none;
+}
+.step .bad,
+.step .count {
+  flex: none;
+  font-size: 12.5px;
+}
+.step > .count {
+  gap: 6px;
+}
+.step:not(:hover):not(:has([aria-expanded="true"])) > .count > * {
+  color: var(--ink3);
+}
+/* The arrow is there for who points at the row. */
+.step > .over,
+.step > .icon:last-child {
+  margin-left: -3px;
+  opacity: 0;
+}
+.step:hover > :is(.over, .icon:last-child),
+.step[aria-expanded="true"] > .icon:last-child,
+.step:focus-visible > .icon:last-child,
+.step > .over:is(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+/* A line that stands for several things shows that it opens. */
+:is(.run, .plan) > .step > .icon:last-child {
+  opacity: 0.55;
+}
+:is(.run, .plan) > .step:is(:hover, [aria-expanded="true"]) > .icon:last-child {
+  opacity: 1;
+}
+/* What a line opened. Rows are in a box, whether the work goes on or is over: steps, what was thought between them, and a plan. */
+.boxed {
+  margin: 4px 0 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.boxed > div + div {
+  border-top: 1px solid var(--soft);
+}
+.boxed .step {
+  min-height: 34px;
+}
+.boxed .opened {
+  padding-bottom: 6px;
+}
+.boxed .thought {
+  padding: 6px 0;
+}
+/* Below its line, under the words. */
+.boxed .thought.whole {
+  padding: 0 0 4px 23px;
+}
+/* The end of what goes on, below the words of its line. */
+.lately {
+  padding: 2px 0 4px 23px;
+}
+/* A row that opens, with a link of its own in it: the button's reach is the whole row, the link lies on top. */
+.step,
+.head {
+  position: relative;
+}
+.over {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.over::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+.over:focus-visible {
+  outline: none;
+}
+:where([data-tab]) .over:focus-visible::after {
+  outline: 3px solid var(--ring);
+}
+.link {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.output {
+  position: relative;
+  margin: 2px 0 6px;
+}
+.output pre {
+  max-height: 224px;
+  padding: 10px 40px 11px 13px;
+  color: var(--ink2);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.output .no-output {
+  color: var(--ink3);
+}
+/* The command in a box, and below it on the page what it printed. */
+.output .typed {
+  color: var(--ink);
+}
+.output.bare pre {
+  padding-block: 4px 6px;
+  color: var(--ink3);
+}
+.output .typed::before {
+  content: "$ ";
+  color: var(--ink3);
+}
+.opened .change {
+  margin: 2px 0 6px;
+}
+.opened .change .lines {
+  max-height: 224px;
+  overflow: auto;
+}
+.how {
+  padding: 0 13px 8px;
+  font-size: 12px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.output > .round {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+}
+.output:hover > .round,
+.output > .round:focus-visible {
+  opacity: 1;
+}
+.changed {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sum {
+  height: 48px;
+  padding: 0 8px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--mid);
+}
+.sum + div {
+  padding: 5px;
+  border-top: 1px solid var(--soft);
+}
+.sum + div > p {
+  padding: 6px 11px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.touched {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.touched:hover {
+  background: var(--hov);
+}
+.kind {
+  width: 20px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--hov);
+  color: var(--ink3);
+  font: 600 8.5px / 1 var(--mono);
+}
+.kind:empty {
+  visibility: hidden;
+}
+.kind.blue {
+  color: var(--acc);
+}
+.kind.gold {
+  color: var(--hot);
+}
+/* What goes on at this moment. */
+.going {
+  margin-top: -14px;
+  /* A task that ends at once shows no line that flashes by. */
+  animation: appear 0.2s 0.2s backwards;
+}
+.now-and {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.look {
+  flex: none;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink3);
+  font-size: 13px;
+}
+.look:hover {
+  color: var(--ink);
+}
+/* On a line of its own, at the end of a turn. */
+.column > .look {
+  align-self: flex-start;
+  margin-top: -14px;
+}
+.asking > .look {
+  margin-left: auto;
+}
+.now {
+  /* A button is else as wide as the words in it, also when they are cut. */
+  max-width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink3);
+  font-size: 13.5px;
+}
+.now:enabled:hover,
+.now[aria-expanded="true"] {
+  color: var(--ink);
+}
+.now > .icon {
+  margin-left: -3px;
+  opacity: 0.55;
+  transition:
+    transform var(--shut) var(--state),
+    opacity var(--shut) var(--state);
+}
+.now:is(:hover, [aria-expanded="true"]) > .icon {
+  opacity: 1;
+}
+.now .cut {
+  flex: 0 1 auto;
+  color: var(--ink2);
+}
+.now .time {
+  margin-left: 2px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.ink {
+  animation: appear 0.15s ease-out;
+}
+.time {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* Its word is lit from left to right, then rests: two layers that move past each other, nothing is painted anew. */
+.shine {
+  position: relative;
+  flex: none;
+}
+.shine::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  mask: linear-gradient(90deg, transparent, #000 40% 60%, transparent) 150% 0 / 60% 100% no-repeat;
+  animation: shine 2.6s 0.6s steps(60, end) infinite;
+}
+@keyframes shine {
+  0% {
+    mask-position: -160% 0;
+  }
+  45%,
+  100% {
+    mask-position: 270% 0;
+  }
+}
+/* The last lines of a thought or of an output. */
+.glimpse {
+  max-height: 138px;
+  overflow: hidden;
+}
+.glimpse pre {
+  color: var(--ink3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.glimpse:has(pre) {
+  max-height: 100px;
+}
+.glimpse.faded {
+  mask-image: linear-gradient(transparent, #000 28px);
+}
+/* Four dots, lit one after the other. */
+.beat {
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  flex: none;
+  display: grid;
+  grid-template-columns: 4px 4px;
+  gap: 3px;
+  color: var(--acc);
+}
+.beat i {
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.25;
+  animation: beat 1.4s ease-in-out infinite;
+}
+.beat i:nth-child(2) {
+  animation-delay: 0.35s;
+}
+.beat i:nth-child(4) {
+  animation-delay: 0.7s;
+}
+.beat i:nth-child(3) {
+  animation-delay: 1.05s;
+}
+@keyframes beat {
+  25% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.25;
+  }
+}
+.note {
+  color: var(--ink3);
+}
+.note.bad {
+  color: var(--bad);
+}
+.note span {
+  margin-left: 8px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.end {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.end {
+  margin-top: -8px;
+}
+.end .round {
+  margin-left: -8px;
+}

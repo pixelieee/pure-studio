@@ -1,0 +1,293 @@
+/* Forms, the first page, model services, switches. */
+/* Forms: one column, labels above. A field that is typed in rises a little, as the message box does. */
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.form form {
+  display: contents;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field > span {
+  padding-left: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink2);
+}
+.field .seg button {
+  flex: 1 0 auto;
+  text-align: center;
+  white-space: nowrap;
+}
+.form :is(input, textarea) {
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  outline: none;
+  transition: box-shadow var(--quick);
+}
+/* A touch of shadow where the keys go; a wide one would be cut off by the card. */
+.form :is(input, textarea):focus {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink3) 40%, transparent),
+    0 2px 5px rgba(20, 22, 26, 0.08);
+}
+.form .hint {
+  margin-top: -10px;
+  padding: 0 2px;
+}
+.form .list {
+  max-height: 300px;
+}
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.wide {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  text-align: center;
+}
+.pickone {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pickone button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.pickone button {
+  box-shadow: inset 0 0 0 1px var(--line);
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pickone button:hover {
+  background: var(--hov);
+}
+.pickone [aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.welcome {
+  flex: 1;
+  display: grid;
+  padding: 28px 28px 5vh;
+  scrollbar-gutter: stable both-edges;
+}
+.tune {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  gap: 2px;
+}
+/* The other way in, below the button and quieter than it. */
+.instead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 4px;
+  margin-top: -8px;
+  line-height: 28px;
+  color: var(--ink3);
+}
+.instead button {
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.instead button:hover {
+  background: var(--hover);
+}
+.tune .menu {
+  position-area: bottom span-left;
+}
+/* The address of a service of one's own takes two rows of two, so that the button stays in view. */
+.form.two {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+.form.two > * {
+  grid-column: 1 / -1;
+}
+.form.two > .field {
+  grid-column: span 5;
+}
+.form.two > .field:nth-child(2),
+.form.two > .field:nth-child(3) {
+  grid-column: span 7;
+}
+.form.two .seg {
+  height: 42px;
+}
+.form.two .seg button {
+  height: 100%;
+  flex: auto;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.go {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.go .hint {
+  margin: 0;
+  text-align: center;
+}
+.field > span {
+  display: flex;
+  justify-content: space-between;
+}
+.field a {
+  color: var(--ink2);
+  text-decoration: none;
+}
+.field a:hover {
+  color: var(--ink);
+}
+.form input[aria-invalid] {
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+.page .form .trouble {
+  margin-top: -6px;
+}
+/* One in a dialog, below its title. */
+.sure .form {
+  margin-top: 16px;
+}
+.sure .form .trouble {
+  margin: -6px 0 0;
+  color: var(--bad);
+}
+.refused .trouble {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ask-key {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.welcome img {
+  align-self: center;
+  margin-bottom: -4px;
+  filter: var(--under);
+}
+.welcome h1 {
+  text-align: center;
+}
+.welcome h1 + p {
+  margin-top: -18px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink2);
+}
+.page section {
+  margin-top: 28px;
+}
+.page h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--mid);
+}
+.page h2 + .card {
+  margin-top: 10px;
+}
+/* What has just happened is told apart from what always holds. */
+.page .hint.stays {
+  padding: 0 2px;
+  margin-top: 6px;
+  color: var(--ink);
+}
+.page .card + .hint {
+  margin-top: 10px;
+  padding: 0 2px;
+}
+.right {
+  display: flex;
+  align-items: center;
+}
+.other + .other,
+.service + .service {
+  border-top: 1px solid var(--soft);
+}
+.service .form {
+  padding: 0 0 16px;
+}
+/* Choices on the settings page open below their button, at its right edge. */
+.setting .menu {
+  transform-origin: top right;
+  position-area: bottom span-left;
+  position-try-fallbacks: top span-left;
+}
+.sub .pick {
+  margin-left: -8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.sub .menu {
+  position-area: bottom span-right;
+  transform-origin: top left;
+}
+
+/* On or off. */
+.switch {
+  flex: none;
+  width: 36px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--line);
+  transition: background var(--quick);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.switch::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--quick) var(--ease);
+}
+.switch[aria-checked="true"] {
+  background: var(--acc);
+}
+.switch[aria-checked="true"]::before {
+  transform: translateX(14px);
+}
+.form textarea {
+  height: auto;
+  min-height: 110px;
+  padding: 10px 12px;
+  resize: none;
+  line-height: 22px;
+}

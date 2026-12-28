@@ -1,0 +1,307 @@
+/* The tabs of the pane at the right: their row, its menu, the page without a tab, and the edge that sets the width. */
+.top {
+  height: 46px;
+  flex: none;
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.top .round {
+  width: 30px;
+  height: 30px;
+}
+/* The tabs give way until a few letters of each are left; from there on the row scrolls, and its ends fade. */
+@property --before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.tabs {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow: auto hidden;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  mask: linear-gradient(90deg, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+  animation: ends linear both;
+  animation-timeline: scroll(self inline);
+}
+@keyframes ends {
+  0% {
+    --before: 0px;
+    --after: 24px;
+  }
+  8% {
+    --before: 24px;
+  }
+  92% {
+    --after: 24px;
+  }
+  100% {
+    --before: 24px;
+    --after: 0px;
+  }
+}
+.tab {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 120px;
+  max-width: 210px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink3);
+  transition:
+    background-color var(--quick),
+    color var(--quick);
+}
+.tab:hover {
+  background: var(--pass);
+  color: var(--ink);
+}
+.tab[data-on] {
+  background: var(--here);
+  color: var(--ink);
+}
+.tab [role="tab"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tab [role="tab"]:active {
+  transform: none;
+}
+/* What is short is always there in full. */
+.tab.short {
+  flex: none;
+  min-width: 0;
+}
+/* An address of this computer keeps its port. */
+.tab.is-web:not(.short) {
+  min-width: 170px;
+}
+/* The end of a name that is too long fades, and gives way to the × where there is one. A short one has room for both. */
+.tab .cut {
+  --till: 0px;
+  padding-right: 32px;
+  text-overflow: clip;
+  mask: linear-gradient(90deg, #000 calc(100% - 10px - var(--till)), transparent calc(100% - var(--till)));
+}
+.tab:hover .cut,
+.tab[data-on] .cut {
+  --till: 22px;
+}
+/* A file keeps its ending: what stands before it fades instead where it is cut, which is where it could be scrolled. */
+@property --cut {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cut {
+  from,
+  to {
+    --cut: 10px;
+  }
+}
+.tab .cut.ended {
+  flex: 1;
+  display: flex;
+  padding: 0;
+  mask: none;
+}
+.ended > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask: linear-gradient(90deg, #000 calc(100% - var(--cut)), transparent);
+  animation: cut linear both;
+  animation-timeline: scroll(self inline);
+}
+.ended > small {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The room for the ×: it goes first, unless the × is there. */
+.ended::after {
+  content: "";
+  flex: 0 100000 32px;
+}
+.tab:hover .ended::after,
+.tab[data-on] .ended::after {
+  flex-shrink: 0;
+  flex-basis: 26px;
+}
+.tab small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.shutter {
+  position: absolute;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--ink3);
+  opacity: 0;
+}
+.tab:hover .shutter,
+.tab[data-on] .shutter {
+  opacity: 1;
+}
+.shutter:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+/* While one is dragged it lies over the others, which make room. */
+.held .tab {
+  transition: transform 0.14s var(--ease);
+}
+.held .tab.lifted {
+  z-index: 1;
+  background: linear-gradient(var(--here), var(--here)), var(--bg);
+  transition: none;
+}
+.held {
+  cursor: grabbing;
+}
+.top .menu {
+  width: 232px;
+  position-area: bottom span-right;
+  position-try-fallbacks: bottom span-left;
+  transform-origin: top left;
+}
+.opener {
+  justify-content: flex-start;
+  color: var(--ink);
+}
+.opener .icon {
+  color: var(--ink2);
+}
+.opener span {
+  flex: 1;
+}
+.opener small {
+  flex: none;
+  color: var(--ink3);
+}
+
+/* The search among the files, and what it finds. */
+.hunt {
+  flex: none;
+  padding: 0 8px 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hunt label {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--pass);
+  color: var(--ink3);
+}
+.hunt input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+.hunt .round {
+  width: 30px;
+  height: 30px;
+}
+.found {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 20px;
+}
+.found .hit {
+  height: 32px;
+  gap: 8px;
+  padding: 0 8px;
+}
+.found .dir {
+  font-size: 12.5px;
+}
+
+/* Without a tab. The room above gives way first, then the height of the rows; after that they scroll. */
+.narrow .top:not(:has(.tabs)) {
+  display: none;
+}
+.begins {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+}
+.begins::before {
+  content: "";
+  flex: 0 1000 14vh;
+  min-height: 12px;
+}
+.ways {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.begins .hunt {
+  padding: 0 0 10px;
+}
+.begins .hunt label {
+  height: 42px;
+  padding: 0 14px;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.begins .hunt input {
+  font-size: 14px;
+}
+/* As high as the rows whose place it takes, so that the field stays where it is. */
+.begins .found {
+  flex-basis: 180px;
+  padding: 0 0 20px;
+}
+.begins .hit {
+  padding: 0 14px;
+  gap: 10px;
+}
+.begins .opener {
+  flex: 0 1 36px;
+  min-height: 28px;
+  padding: 0 14px;
+  gap: 10px;
+}

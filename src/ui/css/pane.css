@@ -1,0 +1,269 @@
+/* The pane at the right, and what its tabs show: the terminal, the files. The tabs themselves are in tabs.css. */
+main {
+  position: relative;
+  container-type: inline-size;
+}
+/* Measured by the page, never by what it holds: a share of it, or as the user drew it, with room left for the conversation. */
+.review {
+  position: relative;
+  /* As the edge says (pane/pane-edge.tsx), and within the page while that gets smaller. */
+  --beside: clamp(380px, var(--wide), 100cqw - 420px);
+  width: var(--beside);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+.sheets {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container: sheets / inline-size;
+}
+.sheet {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sheet[hidden] {
+  display: none;
+}
+/* Over the conversation, by choice or as there is no room beside it, down to the message box. */
+.covers .frame {
+  anchor-name: --foot;
+}
+.covers .foot {
+  anchor-name: --foot;
+  /* For the upper edge of the message box. */
+  padding-top: 8px;
+}
+.covers .slide:has(> .review) {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 anchor(--foot top) auto;
+}
+/* The frame around that box has its edge outside. */
+.covers .fresh ~ .slide:has(> .review) {
+  bottom: calc(anchor(--foot top) + 6px);
+}
+.covers .review {
+  width: 100cqw;
+  border-left: 0;
+}
+.narrow .widen {
+  display: none;
+}
+.covers .view,
+.covers .ideas {
+  /* biome-ignore lint/correctness/noUnknownProperty: newer than the linter's list */
+  interactivity: inert;
+}
+/* In a low window the question comes first. */
+@media (max-height: 760px) {
+  .covers .foot:has(.ask) > :not(:has(.ask)) {
+    display: none;
+  }
+}
+/* What goes on in the conversation below. */
+.behind {
+  width: 100%;
+  height: 26px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+.behind:hover {
+  color: var(--ink);
+}
+.behind .cut {
+  flex: 0 1 auto;
+  color: inherit;
+}
+.behind > .icon {
+  margin-left: -3px;
+  color: var(--ink3);
+}
+/* Under the tabs: which changes, or which file. */
+.sub {
+  height: 40px;
+  flex: none;
+  padding: 0 8px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kind.bare {
+  background: none;
+}
+.shell {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 6px 12px 18px;
+}
+.shell > div,
+.shell .xterm {
+  height: 100%;
+}
+/* As quiet as the bars of the page. */
+.shell .xterm .scrollbar > .slider {
+  left: 7px !important;
+  width: 4px !important;
+  border-radius: 2px;
+}
+/* Below the last whole line the ground shows, which xterm paints black. */
+.shell .xterm .xterm-viewport {
+  background: var(--bg);
+}
+/* The path of the file that is read; its folder leads to its place among the others. */
+.sub.path {
+  gap: 2px;
+}
+.path .link {
+  margin-right: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+.path .link span {
+  color: var(--ink3);
+}
+.path .round {
+  width: 30px;
+  height: 30px;
+}
+.name {
+  font-weight: var(--mid);
+}
+.count {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.files {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 20px;
+}
+/* The project's files: the tree, and one of them to read. */
+.leaf {
+  width: 100%;
+  height: 30px;
+  padding-right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+.leaf:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.leaf[aria-current="true"] {
+  background: var(--here);
+  color: var(--ink);
+}
+.leaf > .icon {
+  width: 20px;
+  color: var(--ink3);
+}
+/* What a file shows, and over it the box that finds words in it. */
+.reads {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reads > .scroll {
+  outline: none;
+}
+/* It stands over the row with the path, so that no line is under it. */
+.reads > .within {
+  top: -40px;
+  right: 8px;
+}
+.source {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  user-select: text;
+}
+.source pre {
+  padding: 4px 18px 0 0;
+  tab-size: 4;
+}
+.source pre:first-child {
+  position: sticky;
+  left: 0;
+  flex: none;
+  min-width: 52px;
+  padding-right: 14px;
+  text-align: right;
+  background: var(--bg);
+  color: var(--ink3);
+  user-select: none;
+}
+.paper {
+  padding: 8px 22px 28px;
+  user-select: text;
+}
+.image {
+  padding: 12px 18px 20px;
+}
+.image img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+.image.svg img {
+  padding: 16px;
+  background: #fff;
+}
+.shut {
+  padding: 8px 22px;
+  color: var(--ink2);
+}
+.shut span {
+  margin-left: 10px;
+  color: var(--ink3);
+}
+/* How a worker stands. Each state has its own shape as well as its colour. */
+.sign {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink3);
+}
+.sign.is-failed {
+  color: var(--bad);
+}
+.sign.is-failed .icon {
+  stroke-width: 2.2;
+}
+.sign.is-waiting::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--hotbg);
+}
+.sign.is-stopped::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ink3);
+}

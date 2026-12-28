@@ -1,0 +1,80 @@
+/* How full the context is: the ring in the message box and its card. Faint until it is worth a look. */
+.usage circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.usage circle:first-child {
+  opacity: 0.32;
+}
+.usage circle:last-child {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dasharray var(--open) var(--ease);
+}
+.usage svg {
+  opacity: 0.75;
+}
+.usage:hover svg,
+.usage.half svg,
+.usage.high svg {
+  opacity: 1;
+}
+.usage.half {
+  color: var(--ink);
+}
+.usage.high {
+  color: var(--hot);
+}
+.menu.used {
+  width: 244px;
+  transform-origin: bottom right;
+  position-area: top span-left;
+}
+.figures {
+  padding: 8px 10px 9px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.figures p {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+.figures b {
+  font-weight: var(--mid);
+}
+.figures span {
+  margin-left: auto;
+}
+.figures span,
+.figures small {
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.figures small {
+  display: block;
+  font-size: 12.5px;
+}
+.figures .level-bar {
+  height: 4px;
+  margin: 8px 0 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--hov);
+}
+.figures .level-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink2);
+  transition: width var(--open) var(--ease);
+}
+.used.high .level-bar i {
+  background: var(--hot);
+}
+.used .entry:disabled {
+  background: none;
+  color: var(--ink3);
+  cursor: default;
+}

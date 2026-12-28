@@ -1,0 +1,21 @@
+/* Code: few colours, by what a piece is. Elements in answers and changes, places of one text in a file. */
+.c-word,
+::highlight(c-word) {
+  color: var(--code-word);
+}
+.c-string,
+::highlight(c-string) {
+  color: var(--code-string);
+}
+.c-number,
+::highlight(c-number) {
+  color: var(--code-number);
+}
+.c-name,
+::highlight(c-name) {
+  color: var(--code-name);
+}
+.c-note,
+::highlight(c-note) {
+  color: var(--code-note);
+}

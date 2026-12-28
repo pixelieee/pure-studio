@@ -1,0 +1,9 @@
+{
+  "name": "pure-studio-packaging",
+  "private": true,
+  "description": "What builds the installers. Apart from the app, so that who only runs or tests it does not install this.",
+  "type": "module",
+  "devDependencies": {
+    "electron-builder": "26.18.0"
+  }
+}

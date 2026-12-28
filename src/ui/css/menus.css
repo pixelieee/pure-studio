@@ -1,0 +1,232 @@
+/* Menus, and the title that opens one. */
+/* The logo is drawn as it is, and stands above the page as in its first picture. */
+.fresh img {
+  filter: var(--under);
+}
+
+/* Menus: small choices beside the thing they change. */
+/* What is on besides the choices, with its way off. */
+.swarm {
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 8px;
+  background: var(--chipbg);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.swarm:not(:disabled):hover {
+  background: var(--here);
+}
+.swarm:disabled {
+  color: var(--ink2);
+  cursor: default;
+}
+.pick {
+  height: 32px;
+  padding: 0 6px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.pick .icon,
+.level {
+  color: var(--ink3);
+}
+.pick.plain {
+  padding: 0 8px 0 12px;
+  font-size: 14px;
+  font-weight: var(--weight);
+  color: var(--ink);
+}
+.pick:hover:not(:disabled),
+.pick:has(+ :popover-open),
+.round:has(+ :popover-open) {
+  background: var(--hov);
+  color: var(--ink);
+}
+.pick:disabled {
+  cursor: default;
+}
+.pick:disabled .icon {
+  display: none;
+}
+.pick.hot,
+.pick.hot .icon {
+  color: var(--hot);
+}
+.trouble {
+  font-size: 13px;
+  color: var(--bad);
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 6px 0;
+  width: 280px;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--shade);
+  position-area: top span-right;
+  position-try-fallbacks:
+    bottom span-right,
+    top span-left,
+    bottom span-left;
+  opacity: 0;
+  transform: scale(0.98);
+  transform-origin: bottom left;
+  transition:
+    opacity 0.08s,
+    transform 0.08s,
+    display 0.08s allow-discrete,
+    overlay 0.08s allow-discrete;
+}
+.menu:popover-open {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--menu);
+}
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+/* Behind three dots stand a few short words. */
+.dots + .menu {
+  width: 176px;
+}
+/* The task's name in the title bar. */
+.pick.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 420px;
+  margin-left: -6px;
+  gap: 5px;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: var(--mid);
+}
+/* The menu of a right click: where the click was. */
+.menu.context {
+  position-area: none;
+  position-try-fallbacks: none;
+  margin: 0;
+  width: max-content;
+  min-width: 208px;
+  transform-origin: top left;
+  outline: none;
+}
+/* At the right of an entry: its keys or its value, or why it can't be done now. */
+.entry .also {
+  margin-left: auto;
+  padding-left: 20px;
+  flex: none;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.menu .entry:disabled {
+  color: var(--ink3);
+  background: none;
+}
+.menu .entry:disabled .icon {
+  opacity: 0.6;
+}
+.pick[data-menu] {
+  background: var(--hov);
+}
+/* Projects: the name first, and as much of the folder as there is room for. */
+.menu:has(> .places) {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+}
+.places .entry:has(.also) .says {
+  flex: 0 0 auto;
+  max-width: 55%;
+  display: flex;
+}
+.places .also {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+/* Branches have long names. In a narrow window it ends before the window's edge. */
+.menu:has(> .branches) {
+  width: 340px;
+  max-width: calc(100% - 12px);
+}
+/* The changed files: as in their list, each with its lines at the right. */
+.menu:has(> .changed) {
+  width: 380px;
+  max-width: calc(100vw - 24px);
+}
+.changed .says {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A second menu, beside the entry it belongs to; its first entry stands level with that one. */
+.menu.beyond {
+  margin: -6px 9px;
+  width: 232px;
+  position-area: right span-bottom;
+  /* A menu shrinks to the room it has, so it would never look for more by itself. */
+  position-try-order: most-height;
+  position-try-fallbacks:
+    right span-top,
+    left span-bottom,
+    left span-top;
+  transform-origin: top left;
+}
+/* A short one goes down as long as it has the room, and is never cut. */
+.menu.beyond:not(.long-list) {
+  position-try-order: normal;
+  min-height: max-content;
+}
+.menu.long-list {
+  width: 300px;
+}
+.menu.beyond > .hint {
+  margin: 4px 0 0;
+  padding: 7px 10px 5px;
+  border-top: 1px solid var(--soft);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+/* How hard a model thinks stands behind its name, which gives way first. */
+.entry .says:has(> .level) {
+  display: flex;
+  gap: 8px;
+}
+.entry .says > .cut {
+  flex: 0 1 auto;
+}
+.menu hr {
+  margin: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--soft);
+}
+header .menu {
+  width: 180px;
+  transform-origin: top left;
+  position-area: bottom span-right;
+}
+input.name {
+  -webkit-app-region: no-drag;
+  width: 360px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}

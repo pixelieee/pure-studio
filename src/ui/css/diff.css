@@ -1,0 +1,85 @@
+/* Changed files and their lines. */
+.file {
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--up);
+  overflow: hidden;
+}
+.head {
+  width: 100%;
+  height: 38px;
+  padding: 0 14px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 0;
+}
+.head:hover {
+  background: var(--hov);
+}
+.base {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dir {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lines {
+  user-select: text;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+  background: var(--bg);
+}
+.lines p {
+  padding: 8px 14px;
+  color: var(--ink3);
+}
+.lines table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lines td {
+  padding: 0 8px 0 0;
+  vertical-align: top;
+  /* What differs may stand at the end of a long line: it is never out of sight. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lines td:first-child {
+  width: 48px;
+  min-width: 48px;
+  padding: 0 8px;
+  text-align: right;
+  color: var(--ink3);
+  border-left: 3px solid transparent;
+  user-select: none;
+}
+.lines td:nth-child(2) {
+  width: 14px;
+  min-width: 14px;
+  user-select: none;
+}
+.add {
+  background: var(--add);
+}
+.add td:first-child {
+  border-color: var(--addbar);
+}
+.del {
+  background: var(--del);
+}
+.del td:first-child {
+  border-color: var(--delbar);
+}
+.lines .gap td {
+  padding: 5px 14px 5px 62px;
+  text-align: left;
+  color: var(--ink3);
+  border: 0;
+  font-family: var(--text);
+}
+/* Where the files will be, when it takes longer than a glance to know them. */

@@ -1,0 +1,325 @@
+/* The pages of settings about the agent: rows with a second line, and what a project asks to run. */
+.said {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 16px 10px 0;
+}
+.said small {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink3);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.said small.brief {
+  -webkit-line-clamp: 1;
+}
+.said small.bad {
+  color: var(--bad);
+}
+.setting > .right,
+.setting > .pick,
+.setting > button {
+  flex: none;
+}
+.hint.hot {
+  color: var(--hot);
+}
+.hint.bad {
+  color: var(--bad);
+}
+.page .none,
+.page .trouble {
+  margin-top: 28px;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  line-height: 22px;
+}
+.pending-row + *,
+* + .pending-row,
+.extension + *,
+* + .extension,
+.writing + * {
+  border-top: 1px solid var(--soft);
+}
+.extension > .setting {
+  border-top: 0;
+}
+.extension .under {
+  padding-bottom: 4px;
+}
+.setting .said.link {
+  text-align: left;
+}
+.is-off .said {
+  color: var(--ink3);
+}
+.setting > .right:has(.switch) {
+  gap: 8px;
+}
+.plain.with {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -4px 0;
+  font-weight: 400;
+}
+.empty {
+  padding: 16px 0;
+  color: var(--ink3);
+}
+/* Writing one: the form stands where its row is, or will be. */
+.writing {
+  padding: 16px 0;
+}
+.writing .seg {
+  align-self: flex-start;
+}
+.pairs button[aria-disabled],
+.pairs button:disabled {
+  visibility: hidden;
+}
+.writing > .hint {
+  margin: 0;
+}
+.writing em {
+  font-style: normal;
+  color: var(--bad);
+}
+.writing .menu {
+  position-area: bottom span-right;
+}
+.writing .pick {
+  align-self: flex-start;
+}
+.pairs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pairs legend {
+  padding: 0 0 8px 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink2);
+}
+.pairs > div {
+  display: grid;
+  grid-template-columns: 2fr 3fr 30px;
+  align-items: center;
+  gap: 8px;
+}
+.pairs input {
+  width: 100%;
+  min-width: 0;
+}
+/* What is said about every project: a page to write on. */
+.wording {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  max-height: 50vh;
+  margin-top: 10px;
+  padding: 14px 16px;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--soft);
+  line-height: 22px;
+  transition: box-shadow var(--quick);
+}
+.wording:focus {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.wording-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 8px;
+}
+.wording-foot > .hint {
+  flex: 1;
+  margin: 0;
+  padding: 0 2px;
+}
+.details {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--soft);
+  font-size: 13px;
+  line-height: 20px;
+}
+.details > div {
+  display: flex;
+  gap: 14px;
+  padding: 3px 0;
+}
+.details dt {
+  flex: none;
+  width: 96px;
+  color: var(--ink3);
+}
+.details dd {
+  margin: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pending-row .details .hot,
+.pending-row .details .hot dt {
+  color: var(--hot);
+}
+.pending-row .buttons {
+  padding-bottom: 16px;
+}
+.add-name input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.seek {
+  height: 32px;
+  margin: 8px 0 4px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink3);
+}
+.seek input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+}
+.seek input::-webkit-search-cancel-button {
+  display: none;
+}
+.nothing {
+  padding: 8px 10px;
+  color: var(--ink3);
+}
+.said.link {
+  text-align: left;
+}
+/* The row that was searched for. */
+.sought {
+  animation: sought 1.6s;
+}
+@keyframes sought {
+  0%,
+  60% {
+    background: var(--hov);
+    box-shadow: 0 0 0 8px var(--hov);
+    border-radius: 2px;
+  }
+}
+.setting > .mark {
+  margin-right: 12px;
+}
+/* What code looks like by day and at night, each under its palette. */
+.palettes {
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.palettes > span {
+  grid-column: 1 / -1;
+}
+.hours {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink2);
+}
+.sample {
+  margin-top: 6px;
+  padding: 8px 0;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--soft);
+}
+.setting > .other-font {
+  width: 220px;
+  height: 32px;
+}
+/* A field over a list, and what can be done with all of it. */
+.over-list {
+  margin-block: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.over-list .seek {
+  flex: 1;
+  margin: 0;
+}
+.plain + .chords {
+  margin-left: 8px;
+}
+/* One below the other, so that they stand at the edge in every row. */
+.chords {
+  padding-block: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.chords > span {
+  display: flex;
+  align-items: center;
+}
+/* What can be done with a row is there when the pointer or the focus is. */
+.setting .quiet {
+  opacity: 0;
+}
+.setting:is(:hover, :focus-within) .quiet {
+  opacity: 1;
+}
+/* The keys of a shortcut are a button: a click, and the next keys are its new ones. */
+.takes {
+  min-height: 32px;
+  margin-right: -8px;
+  padding: 0 8px;
+  align-items: center;
+  border-radius: 8px;
+}
+.takes:is(:hover, .listens) {
+  background: var(--hov);
+}
+.takes .hint {
+  padding: 0;
+}
+.listens {
+  color: var(--ink2);
+  font-size: 13px;
+}

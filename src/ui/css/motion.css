@@ -1,0 +1,155 @@
+/* How things open, close, come and go. */
+/* Motion. One pace for everything that opens, closes, comes or goes; only what a glance should follow moves. */
+.grow,
+.slide {
+  overflow: clip;
+}
+.grow {
+  height: auto;
+  transition:
+    height var(--open) var(--ease),
+    opacity var(--open) var(--ease);
+}
+/* Over the page; how it is placed is its own matter. */
+.float {
+  transition:
+    opacity var(--shut) var(--ease),
+    transform var(--open) var(--ease);
+}
+.slide {
+  min-width: 0;
+  width: auto;
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  transition:
+    width var(--glide) var(--soften),
+    opacity var(--glide) var(--soften);
+}
+@starting-style {
+  .grow {
+    height: 0;
+    opacity: 0;
+  }
+  .slide {
+    width: 0;
+    opacity: 0;
+  }
+  .float {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* What is in it goes first, then its room closes. */
+.grow.leaving {
+  height: 0;
+  opacity: 0;
+  transition:
+    height var(--shut) var(--ease) 0.05s,
+    opacity 0.1s ease-in;
+}
+/* The gap that a part of a turn leaves goes with it. */
+.came > .grow.leaving {
+  margin-top: -14px;
+  transition-property: height, opacity, margin-top;
+  transition-delay: 0.05s, 0s, 0.05s;
+}
+.float.leaving {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.slide.leaving {
+  width: 0;
+  opacity: 0;
+}
+.still:not(.leaving) {
+  transition: none;
+}
+/* A message comes up from where it was written. */
+.rise > .mine {
+  animation: rise 0.26s var(--ease);
+}
+/* What stands at the end of a running task. While the conversation moves to its end it is at its place there already, and
+   what is said comes up from behind it. */
+.tray {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.tray:empty {
+  display: none;
+}
+[data-glides] .tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+/* The gap before it goes and comes with it. */
+.tray > .grow {
+  transition-property: height, opacity, margin-top;
+}
+.tray > .grow.leaving:not(:first-child) {
+  margin-top: -28px;
+}
+@starting-style {
+  .tray > .grow:not(:first-child) {
+    margin-top: -28px;
+  }
+}
+/* Said into a running task: it opens its room, and what it comes in above stays where it is. The gap before it is that of
+   the conversation (.column). */
+.put {
+  min-height: 0;
+  overflow: clip;
+  transition:
+    height var(--open) var(--ease),
+    margin-top var(--open) var(--ease),
+    opacity var(--open) var(--ease);
+}
+@starting-style {
+  .item.put {
+    height: 0;
+    margin-top: -28px;
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* One icon gives way to another; a tick is drawn. */
+.swap {
+  display: grid;
+}
+.swap.in {
+  animation: swap 0.16s var(--ease);
+}
+.swap.in [data-icon="ok"] path {
+  stroke-dasharray: 1;
+  animation: draw 0.24s var(--ease);
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.send > * {
+  transition:
+    opacity var(--quick),
+    transform var(--quick);
+}
+@starting-style {
+  .send > * {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

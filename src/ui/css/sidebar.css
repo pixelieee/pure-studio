@@ -1,0 +1,347 @@
+/* The sidebar: projects, tasks and their rows. */
+main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  margin: 0 8px 8px 0;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--soft);
+  overflow: hidden;
+}
+main {
+  transition: margin var(--glide) var(--soften);
+}
+main.full {
+  margin-left: 8px;
+}
+
+nav {
+  width: var(--wide);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 8px 8px; /* room for the edge of the first row */
+  gap: 14px;
+}
+@property --bar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.projects {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: -1px -8px;
+  padding: 1px 0 1px 8px;
+  /* The bar has its place beside the rows, whether there is one or not, and shows while the pointer is on the list. */
+  scrollbar-gutter: stable;
+  transition: --bar var(--open) var(--state);
+}
+.projects:hover {
+  --bar: var(--line);
+}
+.projects::-webkit-scrollbar {
+  width: 8px;
+}
+.projects::-webkit-scrollbar-thumb {
+  border-width: 2px;
+  background-color: var(--bar);
+}
+.projects::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink3);
+}
+/* The row one is in keeps its edge while it is inside of something that grows. */
+nav .grow {
+  overflow-clip-margin: 3px;
+}
+nav section {
+  margin-bottom: 14px;
+  transition: margin var(--side) var(--ease);
+}
+/* Folded projects stand as close as the rows of a list. */
+nav section:has(> .project .folder[aria-expanded="false"]) {
+  margin-bottom: 2px;
+}
+.project {
+  height: 32px;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.project:hover {
+  background: var(--pass);
+}
+/* A press on its name folds it. The arrow stands where the folder does, while the pointer is there. */
+.folder {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.folder:active {
+  transform: none;
+}
+.folder .icon {
+  color: var(--ink3);
+  transition: transform var(--shut) var(--ease);
+}
+.folder .icon:nth-child(2),
+.project:hover .folder .icon:first-child,
+.folder:focus-visible .icon:first-child {
+  display: none;
+}
+.project:hover .folder .icon:nth-child(2),
+.folder:focus-visible .icon:nth-child(2) {
+  display: block;
+}
+.project .folder > .icon {
+  transform: none;
+}
+.project .folder[aria-expanded="false"] > .icon:nth-child(2) {
+  transform: rotate(-90deg);
+}
+.small {
+  width: 26px;
+  height: 26px;
+  margin-left: -6px;
+  opacity: 0;
+}
+/* The row is lit already: its buttons only get darker. */
+.small:hover {
+  background: none;
+}
+.project > .small:last-child {
+  margin-right: 6px;
+}
+/* The title over the projects. */
+.group {
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.group .round {
+  width: 28px;
+  height: 28px;
+  color: var(--ink3);
+}
+.group .round:hover {
+  color: var(--ink);
+}
+.project:hover .small,
+.project:focus-within .small {
+  opacity: 1;
+}
+.line {
+  position: relative;
+}
+.line .small {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.line .small:not(:last-child) {
+  right: 31px;
+}
+.line:hover .small,
+.line:has(.small:focus-visible) .small {
+  opacity: 1;
+}
+/* What a row says at its end. As wide as the buttons that take its place, so that the name keeps its width. */
+.tail {
+  flex: none;
+  min-width: 41px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.line:hover .tail,
+.line:has(.small:focus-visible) .tail {
+  visibility: hidden;
+}
+nav .gone,
+.float > .gone {
+  height: 38px;
+}
+.gone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 10px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.gone .cut {
+  flex: 1;
+}
+.gone button {
+  flex: none;
+  padding: 5px 8px;
+  color: var(--ink);
+}
+.gone button:hover {
+  background: var(--hov);
+}
+/* With the sidebar closed it lies over the top of the page, away from the message box. */
+main > .float:has(> .gone) {
+  position: fixed;
+  inset: 56px 0 auto;
+  z-index: 1;
+  width: max-content;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+}
+.row {
+  width: 100%;
+  height: 32px;
+  margin-bottom: 2px;
+  padding: 0 10px 0 33px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+/* Fainter than the row one is in, so the two never look alike side by side. */
+.row:hover {
+  background: var(--pass);
+  color: var(--ink);
+}
+.line[data-menu] > .row:not([aria-current="true"]),
+.project[data-menu] {
+  background: var(--pass);
+}
+.row[aria-current="true"] {
+  background: var(--here);
+  color: var(--ink);
+}
+.flat .row {
+  padding-left: 10px;
+}
+.flat .mates .row {
+  padding-left: 24px;
+}
+.row.strong {
+  flex: none;
+  margin: 0 0 2px;
+  padding-left: 10px;
+  gap: 10px;
+  color: var(--ink);
+}
+/* A new task is a button, whatever page one is on. */
+.row.makes,
+.row.makes:hover {
+  height: 34px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--soft),
+    var(--lift);
+}
+.row.makes:hover {
+  background: var(--raisehov);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
+}
+.row.icons {
+  padding-left: 10px;
+  gap: 11px;
+}
+.row.icons .icon {
+  color: var(--ink3);
+}
+nav h6 {
+  height: 30px;
+  margin: 0;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: var(--weight);
+  color: var(--ink3);
+}
+.row.faint {
+  color: var(--ink3);
+  font-size: 13px;
+}
+.row .whose {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--ink3);
+  font-size: 13px;
+}
+.age {
+  color: var(--ink3);
+  font-size: 12px;
+}
+.age.bad {
+  color: var(--bad);
+}
+/* The project of the rows below it, where their titles begin. */
+.home {
+  padding: 5px 10px 3px;
+  color: var(--ink3);
+  font-size: 12px;
+}
+.wait {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--hot);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+/* Something waits for the user, as it says in words elsewhere. */
+.dot.due {
+  background: var(--hot);
+}
+kbd {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--hov);
+  color: var(--ink2);
+  font: 500 11.5px / 20px var(--text);
+}
+.keys {
+  display: flex;
+  gap: 4px;
+}
+.row kbd {
+  opacity: 0;
+}
+.row:hover kbd {
+  opacity: 1;
+}
+
+.fresh {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 28px 8vh;
+}

@@ -1,0 +1,459 @@
+/* The conversation: messages, thoughts, quotes and pictures. */
+.front {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container-type: inline-size;
+}
+/* Words that go under the message box fade out above it. */
+.view::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 24px;
+  background: linear-gradient(transparent, var(--bg));
+  pointer-events: none;
+}
+/* Back to the end, for who scrolled away from it. */
+.view > .float {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 16px);
+  bottom: 14px;
+}
+.newest {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--raise);
+  color: var(--ink2);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+}
+.newest:hover {
+  color: var(--ink);
+}
+.newest > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--shut) var(--state),
+    transform var(--shut) var(--state);
+}
+/* While the task goes on it says so, and is an arrow for who points at it. */
+.newest.busy:not(:hover, :focus-visible) > .icon,
+.newest:is(:hover, :focus-visible) > .beat {
+  opacity: 0;
+  transform: scale(0.7);
+}
+/* One tick for each message, in the margin; the words come out beside it. */
+.rail {
+  position: absolute;
+  z-index: 1;
+  /* At the very edge, whatever the width: that is where one looks for it. */
+  left: 10px;
+  top: 50%;
+  width: auto;
+  max-height: 70%;
+  padding: 0;
+  gap: 0;
+  transform: translateY(-50%);
+}
+.rail button {
+  position: relative;
+  flex: 0 1 14px;
+  min-height: 3px;
+  width: 26px;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+}
+.rail button::before {
+  content: "";
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink3);
+  opacity: 0.45;
+  transition:
+    width var(--quick),
+    opacity var(--quick),
+    background-color var(--quick);
+}
+.rail button:hover::before,
+.rail [aria-current="true"]::before {
+  width: 20px;
+  background: var(--ink);
+  opacity: 1;
+}
+.rail span {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  width: 300px;
+  padding: 10px 14px 11px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity var(--menu),
+    transform var(--menu),
+    visibility var(--menu);
+  pointer-events: none;
+}
+.rail b,
+.rail small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rail b {
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: var(--mid);
+}
+.rail small {
+  margin-top: 3px;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--ink3);
+}
+.rail button:hover span,
+.rail button:focus-visible span {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+.rail button:active {
+  transform: none;
+}
+/* In a narrow page the ticks stand in the margin. */
+@container (max-width: 860px) {
+  .rail {
+    left: 5px;
+  }
+  .rail button {
+    width: 16px;
+  }
+  .rail button::before {
+    width: 7px;
+  }
+  .rail button:hover::before,
+  .rail [aria-current="true"]::before {
+    width: 13px;
+  }
+  .rail span {
+    left: 20px;
+  }
+}
+.thought {
+  padding: 3px 0;
+  display: flex;
+  gap: 8px;
+}
+.thought > .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink3);
+}
+.thought > .prose {
+  min-width: 0;
+}
+.thought .prose,
+.glimpse .prose {
+  font-size: 13.5px;
+  line-height: 22px;
+  gap: 6px;
+  color: var(--ink3);
+}
+.thought.passing .prose {
+  color: var(--ink);
+}
+:is(.thought, .glimpse) .chip {
+  background: var(--soft);
+  color: inherit;
+}
+.rail button:focus-visible {
+  outline: none;
+}
+.talk {
+  position: relative;
+  scrollbar-gutter: stable both-edges;
+  flex: 1;
+  min-height: 0;
+  padding: 28px 28px 20px;
+  user-select: text;
+}
+.column {
+  max-width: 740px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+/* Rows out of sight are not laid out or drawn, so a long conversation costs what is on screen. */
+.item {
+  scroll-margin-top: 24px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+/* What the task works on now, and the last turn, have their real height always: a guess at it, for one frame, would move
+   all that is below. */
+.item.live {
+  content-visibility: visible;
+}
+.missed {
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 23px;
+}
+/* Under a message that still waits for the step before it. */
+.awaits {
+  margin-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 23px;
+}
+.awaits button {
+  color: var(--ink2);
+}
+.awaits button:hover {
+  color: var(--ink);
+}
+/* Quoted words: small above the message they belong to. */
+.quoted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  color: var(--ink3);
+  font-size: 13.5px;
+  line-height: 21px;
+}
+.said-below {
+  display: block;
+}
+.said-below + .quoted,
+.quoted + .quoted {
+  margin-top: 12px;
+}
+/* Pictures: small, in a row; on the user's side at the right. */
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thumbs > div {
+  position: relative;
+}
+.thumb {
+  display: block;
+  cursor: zoom-in;
+}
+.thumb img {
+  display: block;
+  max-width: 240px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.item > .thumbs {
+  justify-content: flex-end;
+}
+.opened .thumbs {
+  padding: 4px 0 10px;
+}
+.say .thumbs {
+  padding: 12px 14px 0;
+}
+.say .thumb img {
+  height: 64px;
+  max-width: 128px;
+  object-fit: contain;
+  background: var(--hov);
+  border-radius: 10px;
+}
+.say .thumbs .round {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--solid);
+  color: var(--on);
+}
+/* The quotes of the message being written, each with its comment. */
+.quotes {
+  flex: none;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 12px 8px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.quotes > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+.quotes .quoted {
+  margin: 0;
+  -webkit-line-clamp: 2;
+}
+.quotes .words {
+  grid-row: 2;
+  padding: 2px 0 2px 12px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.quotes .words:active {
+  transform: none;
+}
+/* A quote without a comment says nothing about it until one looks at it. */
+.quotes .none {
+  height: 0;
+  padding-block: 0;
+  color: var(--ink3);
+  opacity: 0;
+}
+.quotes > div:hover .none,
+.quotes .none:focus-visible {
+  height: auto;
+  opacity: 1;
+}
+.quotes .comment {
+  grid-row: 2;
+  margin: 6px 0 2px;
+}
+.quotes .round {
+  width: 26px;
+  height: 26px;
+}
+/* The words that a comment is being written on. */
+::highlight(quoting) {
+  background: color-mix(in srgb, var(--acc) 24%, transparent);
+}
+/* That comment, beside them. */
+.beside {
+  position: absolute;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+.beside .comment {
+  margin: 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+}
+/* The button beside a selection. */
+.quote {
+  position: absolute;
+  z-index: 2;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--raise);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  transform: translateX(-50%);
+}
+.quote:hover {
+  background: linear-gradient(var(--hov), var(--hov)), var(--raise);
+}
+.quote:active {
+  transform: translateX(-50%) scale(0.97);
+}
+.mine {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--up);
+  box-shadow: 0 0 0 1px var(--soft);
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A long message: its beginning, going out, and the way to the rest. */
+.all-of-it {
+  display: block;
+}
+.cut-off {
+  max-height: 240px;
+  overflow: clip;
+  mask-image: linear-gradient(#000 calc(100% - 64px), transparent);
+}
+.more-of-it {
+  margin: 6px 0 0 -8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.more-of-it:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.waiting,
+.mine.side {
+  color: var(--ink2);
+}
+.mine.side > span:last-child {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+/* A conversation on its way. The sign comes only when it takes long enough to be missed. */
+.opening {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  animation: late 0.2s 0.35s both;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}

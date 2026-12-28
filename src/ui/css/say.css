@@ -1,0 +1,134 @@
+/* The foot of a task: the message box. */
+.foot {
+  /* Above the fade at the end of the conversation, which would wash out the edge of the box. */
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 100%;
+  max-width: 796px;
+  margin: 0 auto;
+  padding: 0 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.say {
+  anchor-name: --say; /* the list of offers stands on it */
+  border-radius: 20px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  transition: box-shadow var(--quick);
+}
+.say:focus-within {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+}
+.say textarea {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  field-sizing: content;
+  padding: 14px 18px 4px;
+  border: 0;
+  background: none;
+  resize: none;
+  font-size: 15px;
+  line-height: 24px;
+  outline: none;
+}
+.say .tall {
+  min-height: 76px;
+}
+::placeholder {
+  color: var(--ink3);
+  opacity: 1;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 9px;
+}
+/* Where it gets narrow, the name of the model gives way, not the button. */
+.bar > * {
+  flex-shrink: 0;
+}
+.bar > .gives,
+.bar > .trouble {
+  flex-shrink: 1;
+  min-width: 64px;
+}
+/* Who does the task, where nothing about it can be chosen: as the button that would stand there. */
+.doer {
+  height: 32px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.bar > .fill {
+  flex-shrink: 1;
+}
+.bar[hidden] {
+  display: none;
+}
+/* A recording: as high as the bar that it stands in for. */
+.voice {
+  gap: 12px;
+  min-height: 47px;
+}
+.voice canvas {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  color: var(--ink2);
+}
+.voice time {
+  font-size: 13px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.voice .hint {
+  padding: 0 9px 0 0;
+}
+.send {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--on);
+}
+.send .icon {
+  stroke-width: 1.7;
+}
+.round:active,
+.send:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.send:not(:disabled):hover {
+  opacity: 0.9;
+}
+.send:disabled {
+  background: var(--hov);
+  color: var(--ink3);
+  cursor: default;
+}
+.square {
+  width: 10px;
+  height: 10px;
+  border-radius: 2.5px;
+  background: currentColor;
+}
+
+.foot > .grow {
+  margin: -1px;
+  padding: 1px;
+  border-radius: 21px;
+}
