@@ -28,6 +28,7 @@ import {
   settle,
   spare,
   stateOf,
+  takeFor,
   warm,
 } from "./processes.ts";
 import { save } from "./settings.ts";
@@ -299,11 +300,12 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
   if (known) return show(known.id);
   if (state.opening === meta.id) return;
   if (state.boot?.settings.archived.includes(meta.id)) bringBack(meta.id);
-  const id = nextId();
   // A long one takes a moment: show at once that it comes.
   set({ opening: meta.id, open: null, settings: null, trouble: "", ...CLEARED });
+  const waiting = meta.agent ? null : await takeFor(project);
+  const id = waiting ?? nextId();
   try {
-    await window.studio.start(id, project, false, meta.agent);
+    if (!waiting) await window.studio.start(id, project, false, meta.agent);
     const { events, state: opened } = (await window.studio.ask(id, { type: "open", id: meta.id })) as unknown as {
       events: AgentEvent[];
       state: AgentState;
@@ -342,6 +344,8 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
       ],
     });
     void measure(id);
+    // Who opens one often opens the next: that finds a process waiting too.
+    if (!meta.agent) void warm(project);
     if (wanted) return show(id);
     recent.push(id);
     settle();
