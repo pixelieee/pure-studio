@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import { isWeb } from "../shared/address.ts";
 import type { Visit } from "../shared/bridge.ts";
+import { readJson, writeJson } from "./json-file.ts";
 
 const MOST = 50;
 const LONGEST = 2000;
@@ -26,13 +27,7 @@ export class Visits {
 
   /** The last one first. */
   list(): Visit[] {
-    if (!this.#all) {
-      try {
-        this.#all = checkVisits(JSON.parse(fs.readFileSync(this.#file, "utf8")));
-      } catch {
-        this.#all = [];
-      }
-    }
+    this.#all ??= checkVisits(readJson(this.#file));
     return this.#all;
   }
 
@@ -57,7 +52,7 @@ export class Visits {
   #keep(all: Visit[]): void {
     this.#all = all;
     try {
-      fs.writeFileSync(this.#file, JSON.stringify(all));
+      writeJson(this.#file, all);
     } catch {}
   }
 }

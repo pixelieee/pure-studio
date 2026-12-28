@@ -85,8 +85,6 @@ test("a board is kept under the name of its conversation, the last change stays,
     await boards.keep(of("one"), []);
     assert.deepEqual(fs.readdirSync(dir), []);
     await assert.rejects(boards.keep(of("../one"), BOARD), /name of a conversation/);
-    fs.writeFileSync(path.join(dir, "bad.json"), "{");
-    assert.deepEqual(await boards.read(of("bad")), []);
   } finally {
     fs.rmSync(path.dirname(dir), { recursive: true });
   }

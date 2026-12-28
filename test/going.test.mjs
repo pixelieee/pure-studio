@@ -14,7 +14,7 @@ const press = async ([x, y]) => {
 const rows = "[...document.querySelectorAll('.sofar .step')].map((e) => e.textContent)";
 
 test("a stop is seen at once, also while the agent has not stopped yet, and can be said again", async () => {
-  await start("wait for it");
+  await start("wait, late stop");
   await app.click(".send[aria-label=停止]");
   await app.see(".now", "正在停止");
   await app.see(".send[aria-label=正在停止]");

@@ -63,7 +63,8 @@ export function onBoard({ task: id, change: news }: { task: string; change: Boar
 /** What was drawn before the window was closed. */
 export async function loadBoard(task: Task): Promise<void> {
   if (task.board || !task.thread.items.length) return;
-  const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch(() => []);
+  const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch((e) => void set({ trouble: reason(e) }));
+  if (!now) return;
   change(task.id, (t) => (t.board ? t : { ...t, board: { ...EMPTY, now } }));
 }
 

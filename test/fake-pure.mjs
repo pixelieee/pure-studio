@@ -404,7 +404,7 @@ function prompt(content, images = []) {
     return done();
   }
   if (content.includes("half")) return text("写到一半的句子");
-  late = content.includes("wait for it");
+  late = content.includes("late stop");
   const many = Number(/wait after (\d+)/.exec(content)?.[1] ?? 0);
   for (let i = 1; i <= many; i++) {
     say({ type: "tool_call", id: `m${i}`, name: "read", input: { path: `src/part${i}.ts` } });

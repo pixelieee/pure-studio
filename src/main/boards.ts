@@ -3,6 +3,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { type Board, type BoardChange, boardFrom, changed } from "../shared/board.ts";
+import { setAside } from "./json-file.ts";
 
 /** Whose board it is. `session`: the name of the conversation, once it has one. */
 export interface Whose {
@@ -24,9 +25,12 @@ export class Boards {
     return this.after(whose, () => this.now(whose));
   }
 
-  /** From the window. An empty one leaves no file. */
+  /** From the window. An empty one leaves no file. Nothing is written over a board that can't be read. */
   keep(whose: Whose, given: unknown): Promise<void> {
-    return this.after(whose, () => this.write(whose, boardFrom(given)));
+    return this.after(whose, async () => {
+      await this.now(whose);
+      await this.write(whose, boardFrom(given));
+    });
   }
 
   /** Change what is there now, and give the result. */
@@ -60,12 +64,20 @@ export class Boards {
 
   private async now({ task, session }: Whose): Promise<Board> {
     if (!session) return this.nameless.get(task) ?? [];
-    const text = await fs.readFile(this.file(session), "utf8").catch(() => "[]");
+    const file = this.file(session);
+    // One that is there and can't be read now is not an empty one.
+    const text = await fs.readFile(file, "utf8").catch((e: NodeJS.ErrnoException) => {
+      if (e.code === "ENOENT") return "[]";
+      throw e;
+    });
+    let given: unknown;
     try {
-      return boardFrom(JSON.parse(text));
+      given = JSON.parse(text);
     } catch {
-      return [];
+      setAside(file);
+      throw new Error(`The file of this board is damaged. It was kept as ${file}.old, and the board begins empty.`);
     }
+    return boardFrom(given);
   }
 
   private async write({ task, session }: Whose, board: Board): Promise<void> {

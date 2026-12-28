@@ -1,7 +1,7 @@
 // The conversations that the window had with other agents. The agents keep what was said; here stands only where to find
 // it again: which agent, its own name for the conversation, the folder and a title.
-import fs from "node:fs";
 import type { SessionMeta } from "../../shared/protocol.ts";
+import { readJson, writeJson } from "../json-file.ts";
 import { isObject, items, words } from "./read.ts";
 
 export interface Conversation {
@@ -45,11 +45,7 @@ export class Kept {
 
   constructor(file: string) {
     this.#file = file;
-    try {
-      this.#all = check(JSON.parse(fs.readFileSync(file, "utf8")));
-    } catch {
-      this.#all = []; // no file yet, or a damaged one
-    }
+    this.#all = check(readJson(file));
   }
 
   of(key: string): Conversation | undefined {
@@ -65,10 +61,8 @@ export class Kept {
 
   put(one: Conversation): void {
     this.#all = [one, ...this.#all.filter((c) => keyOf(c) !== keyOf(one))].slice(0, MOST);
-    const next = `${this.#file}.new`;
     try {
-      fs.writeFileSync(next, JSON.stringify(this.#all, null, 2));
-      fs.renameSync(next, this.#file);
+      writeJson(this.#file, this.#all);
     } catch {} // a full disk is no reason to stop a task; this run still knows it
   }
 }

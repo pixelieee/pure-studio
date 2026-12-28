@@ -53,7 +53,7 @@ test("while it works its window is shown with the agent's pointer, and a stop en
   await app.is("document.querySelector('.program .sight img').naturalWidth", 1);
   await app.click(".program .sight");
   await app.is("!!document.querySelector('.program dialog[open] img')", true);
-  await app.click(".program dialog[open] button");
+  await app.click(".program dialog[open] [aria-label^='关闭']");
   await app.click(".program .hold button", "显示窗口");
   await app.until("the window is brought to the front", () => done().includes("show w1"));
   await app.click(".program .hold button", "停止");
