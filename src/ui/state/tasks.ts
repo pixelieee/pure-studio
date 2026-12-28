@@ -33,6 +33,7 @@ import {
 } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, type Past, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
+import { withTimes } from "./times.ts";
 import { forget, offerProject, offerTask } from "./undo.ts";
 import { usedAt } from "./used.ts";
 
@@ -318,7 +319,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
       (r) => (r.workers as Kept[] | undefined) ?? [],
       () => [],
     );
-    const thread = { ...apply(EMPTY, withWorkers(events, kept)), running: false };
+    const thread = withTimes({ ...apply(EMPTY, withWorkers(events, kept)), running: false }, meta.id, meta.updated);
     // The user went elsewhere, and may have come back this way meanwhile.
     const wanted = state.opening === meta.id;
     if (state.tasks.some((t) => t.state?.session === meta.id)) return void window.studio.stop(id);
