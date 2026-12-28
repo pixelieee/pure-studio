@@ -228,6 +228,14 @@ test("the plan stands in the conversation while the task runs, and what was not 
   await app.is("[...document.querySelectorAll('.step')].map(e => e.textContent).join()", "读取config.ts,计划1/4");
   await app.see(".plan li.done", "找到读配置的地方");
   await app.see(".plan li.active", "补一个测试");
+  // Each of the three ways a step can be has a sign of its own.
+  await app.is(
+    `["done", "active", "pending"].map((c) => {
+      const of = (part) => getComputedStyle(document.querySelector(".plan li." + c + " .tick " + part));
+      return [parseFloat(of(".rim").r), of(".rim").fill !== "none", of(".arc").opacity, of("path").opacity].join("/");
+    }).join()`,
+    "6.3/true/0/1,6.3/false/1/0,3.4/false/0/0",
+  );
   await app.click(".send");
   await app.see(".note", "已停止");
   await app.see(".plan li.pending", "补一个测试");
