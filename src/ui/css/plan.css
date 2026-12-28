@@ -73,7 +73,8 @@
   opacity: 1;
 }
 .done > .tick > .rim {
-  fill: var(--ink3);
+  fill: var(--acc);
+  stroke: var(--acc);
   r: 6.3px;
   opacity: 1;
 }
