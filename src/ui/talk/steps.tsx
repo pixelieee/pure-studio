@@ -1,9 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
 import { type ReactNode, useContext, useEffect, useState } from "react";
-import { boardTool } from "../../shared/board-tools.ts";
-import { pageTool } from "../../shared/browser.ts";
-import { computerTool } from "../../shared/computer.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
@@ -18,28 +15,11 @@ import type { Quiet, Words } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
+import { iconOf } from "./tool-icon.ts";
 import { told } from "./verbs.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
-
-const ICONS: Record<string, IconName> = {
-  read: "file",
-  ls: "folder",
-  grep: "find",
-  glob: "find",
-  edit: "pen",
-  write: "pen",
-  delete: "pen",
-  move: "pen",
-  shell: "term",
-  agent: "crew",
-  skill: "book",
-  web_search: "web",
-  web_fetch: "web",
-};
-const iconOf = (tool: string): IconName =>
-  ICONS[tool] ?? (pageTool(tool) ? "web" : computerTool(tool) ? "app" : boardTool(tool) ? "pen" : "tool");
 
 const onFile = (step: Step) => ON_FILES.includes(step.tool) && !!step.what;
 
@@ -185,16 +165,19 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
 /** Its first words, without the marks of Markdown. */
 const beginning = (text: string): string => (text.trim().split("\n", 1)[0] ?? "").replace(/^#+\s*|\*\*|`/g, "");
 
-/** What the agent thought between its steps: a row that opens, as they are. `alone`: it was opened by the line above it. */
-function Thought({ text, took, alone }: { text: string; took: number; alone: boolean }): ReactNode {
+/**
+ * What the agent thought between its steps: a row that opens, as they are. `alone`: the line above it opened it, and it
+ * stays open when steps follow. `live`: it goes on.
+ */
+function Thought({ text, took, alone, live }: { text: string; took: number; alone: boolean; live: boolean }): ReactNode {
   const { t, lang } = useWords();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alone);
   const words = useContext(Wanted);
   if (alone)
     return (
       <div className="thought">
         <Icon name="idea" size={15} />
-        <Prose text={text} />
+        <Prose text={text} live={live} />
       </div>
     );
   return (
@@ -208,8 +191,8 @@ function Thought({ text, took, alone }: { text: string; took: number; alone: boo
         <Icon name="next" size={14} />
       </button>
       <Fold open={open} has={(words) => text.toLowerCase().includes(words)}>
-        <div className="thought whole">
-          <Prose text={text} />
+        <div className="thought unfolded">
+          <Prose text={text} live={live} />
         </div>
       </Fold>
     </div>
@@ -238,7 +221,7 @@ export function Rows({ items, running = false }: { items: (Quiet | Words)[]; run
   const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
   return items.map((i) =>
     i.kind === "thought" ? (
-      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} />
+      <Thought key={i.id} text={i.text} took={i.took} alone={items.length === 1} live={running && !i.took} />
     ) : i.kind === "text" ? (
       <Remark key={i.id} text={i.text} />
     ) : (

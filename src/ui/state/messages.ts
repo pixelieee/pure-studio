@@ -1,11 +1,12 @@
 // What the user says: the draft with its quotes and pictures, sending it, and the answers to the agent's questions.
 
 import { hostOf } from "../../shared/address.ts";
+import { isBoard } from "../../shared/picked.ts";
 import { wordsOf } from "../review/notes.ts";
 import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
-import { type Quote, withQuotes } from "../talk/quotes.ts";
+import { type Quote, withPictures, withQuotes } from "../talk/quotes.ts";
 import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { stay, takeChosen } from "./chosen.ts";
@@ -22,6 +23,12 @@ export const type = (text: string): void => {
 
 /** Take words into the next message, of this task or of the new one, with the comment on them. */
 export const quote = (task: string | null, one: Quote): void => setQuotes(task, (q) => [...q, one]);
+
+/** Take the board into the next message, in the place of how it was before. */
+export async function quoteBoard(task: string | null, text: string, drawn: File | null): Promise<void> {
+  const [picture] = drawn ? await picturesOf([drawn]) : [];
+  setQuotes(task, (all) => [...all.filter((q) => !isBoard(q.text)), { text, words: "", ...(picture && { picture }) }]);
+}
 
 /** Write another comment on the words quoted at this place. */
 export const requote = (i: number, words: string): void =>
@@ -84,7 +91,7 @@ export async function submit(): Promise<void> {
   const words = (now ? now.draft : state.draft).trim();
   const { quotes } = now ?? state;
   const text = withQuotes(quotes, words);
-  const pictures = now ? now.pictures : state.pictures;
+  const pictures = withPictures(quotes, (now ?? state).pictures);
   if (!text && !pictures.length) return;
   if (now) {
     makeWay();
@@ -235,7 +242,8 @@ async function askBeside(task: Task): Promise<void> {
   uncover();
   const mine = ++asideCount;
   const text = withQuotes(quotes, words);
-  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, pictures, true) }));
+  const shown = withPictures(quotes, pictures);
+  change(task.id, (t) => ({ ...t, draft: "", quotes: [], pictures: [], thread: asked(t.thread, mine, text, shown, true) }));
   try {
     await awake(task);
     const reply = await window.studio.ask(task.id, {
@@ -243,7 +251,7 @@ async function askBeside(task: Task): Promise<void> {
       req: -mine,
       content: text,
       stream: true,
-      ...forAgent(pictures),
+      ...forAgent(shown),
     });
     if (typeof reply.text !== "string" || !reply.text) throw new Error(translator(langOf(state.boot))("没有回答"));
     const answer = reply.text;

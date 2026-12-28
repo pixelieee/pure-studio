@@ -80,7 +80,7 @@ test("a task stands by its last turn, also while the list is older, and comes ba
   assert.equal(see(order(state([], { saved: again }), without, true))[1], "6 x 4");
 });
 
-test("the task in front stays where it was clicked until it is left", () => {
+test("the task in front stays where it was clicked until it is used, and once it is up until it is left", () => {
   const saved = { a: [meta("s-3", 3), meta("s-2", 2), meta("s-1", 1)] };
   let o = order(state([], { saved }), null, false);
   const step = (tasks, open, list = saved) => {
@@ -88,9 +88,11 @@ test("the task in front stays where it was clicked until it is left", () => {
     return see(o);
   };
   assert.deepEqual(step([task("2")], "2"), ["", "3 2 1"], "opened in its place");
-  assert.deepEqual(step([task("2", "waiting")], "2"), ["", "3 2 1"]);
   const later = { a: [meta("s-2", 4), meta("s-3", 3), meta("s-1", 1)] };
-  assert.deepEqual(step([task("2")], "2", later), ["", "3 2 1"], "used, and still there");
+  assert.deepEqual(step([task("2")], "2", later), ["", "2 3 1"], "used, and the first");
+  assert.deepEqual(step([task("1")], "1", later), ["", "2 3 1"], "opened in its place");
+  assert.deepEqual(step([task("1", "running")], "1", later), ["1", "2 3"], "a message was sent");
+  assert.deepEqual(step([task("1")], "1", later), ["1", "2 3"], "done before one's eyes, and still there");
   assert.deepEqual(step([task("2", "running")], null, later), ["2", "3 1"]);
   assert.deepEqual(step([task("2", "unread")], null, later), ["2", "3 1"]);
   assert.deepEqual(step([task("2")], "2", later), ["2", "3 1"], "read, and still there");

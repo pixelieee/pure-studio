@@ -82,6 +82,12 @@ test("an address is read without what goes without saying, but an unprotected pa
   assert.equal(shortOf(""), "");
 });
 
+test("an address is read in letters, but nothing in it that could mislead", () => {
+  assert.equal(shortOf("http://localhost:3000/#/note/双链笔记"), "localhost:3000/#/note/双链笔记");
+  for (const kept of ["a%20b", "a%2Fb%3F", "%E2%80%AEtxt", "%E3%85%A4", "%E7%AC", "%EF%BC%8F"])
+    assert.equal(shortOf(`https://example.com/${kept}`), `example.com/${kept}`);
+});
+
 test("addresses in a terminal end where the sentence goes on", () => {
   const found = (text) => addressesIn(text).map((a) => a.text);
   assert.deepEqual(found("  Local:   http://localhost:5173/  ready"), ["http://localhost:5173/"]);

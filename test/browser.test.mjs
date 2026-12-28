@@ -542,7 +542,7 @@ test("a yes for the task is one for this site", async () => {
     ])}`,
   );
   await app.see(".ask .what", at("/ask"));
-  await app.click(".ask .more button, .ask button.more");
+  await app.click(".ask .other-yes button, .ask button.other-yes");
   await app.see(".menu:popover-open .entry", `localhost:${port}`);
   await app.click(".menu:popover-open .entry", "本任务内始终允许");
   // Not the click before it; but what the page asks about is always the user's to say.
@@ -556,8 +556,8 @@ test("a yes for the task is one for this site", async () => {
 test("while a plan is made each page that is opened is asked about, also one of a site that was allowed", async () => {
   const steps = (path) => `browse ${JSON.stringify([["browser_open", { url: at(path) }]])}`;
   await start(steps("/ask"));
-  await app.see(".ask .more");
-  await app.click(".ask button.more, .ask .more button");
+  await app.see(".ask .other-yes");
+  await app.click(".ask button.other-yes, .ask .other-yes button");
   await app.click(".menu:popover-open .entry", "本任务内始终允许");
   await app.is("document.querySelectorAll('.end').length", 1);
   await app.click(".pick", "手动批准");
@@ -567,7 +567,7 @@ test("while a plan is made each page that is opened is asked about, also one of 
   await app.key("Enter");
   await app.see(".ask .what", at("/late"));
   await app.see(".ask .why", "计划模式下每次都会询问");
-  assert.equal(await app.run("!!document.querySelector('.ask .more')"), false, "no yes for good");
+  assert.equal(await app.run("!!document.querySelector('.ask .other-yes')"), false, "no yes for good");
   await app.click(".ask .once");
   await app.is("document.querySelectorAll('.end').length", 2);
 });

@@ -69,17 +69,26 @@ test("boxes with words, an arrow that holds on to them, and back again", async (
   await app.key("y", 2);
 });
 
-test("in the message it is words and a picture, and the agent gets both", async () => {
+test("in the message it is one picture, and the agent gets words with it", async () => {
   await app.click(".board-tools .give");
-  await app.see(".quotes .quoted", "白板");
+  await app.see(".say .thumb");
+  // Given again it takes the place of the first, and taken out nothing of it is left.
+  await app.click(".board-tools .give");
+  await app.run("new Promise((done) => setTimeout(done, 300))");
+  await app.is("document.querySelectorAll('.quotes, .say .thumb').length", 1);
+  await app.click(".say .thumbs .round");
+  await app.gone(".say .thumbs");
+  await app.is("document.querySelector('.send').disabled", true);
+  await app.click(".board-tools .give");
+  await app.see(".say .thumb");
   await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
   await app.type("which one");
   await app.key("Enter");
-  await app.is("document.querySelectorAll('.quotes').length", 0);
+  await app.gone(".say .thumbs");
+  await app.is("[...document.querySelectorAll('.mine')].at(-1).innerText", "which one");
   await app.until("the end", () => app.run("document.querySelectorAll('.end').length === 2"));
   assert.equal(await app.run("document.querySelectorAll('.talk .thumb').length"), 1);
   const said = await app.run("document.querySelector('.talk').innerText");
-  assert.match(said, /白板/);
   assert.doesNotMatch(said, /box1/, "the words for the agent are not shown");
 });
 
@@ -201,4 +210,50 @@ test("what the agent draws out of sight is brought into it, but who then looks e
   await app.is(inside, false);
   await app.click(".tab, [role=tab]", "白板");
   await app.is(inside, false);
+});
+
+test("a page of the agent's is a real one without rights: it takes no pointer, runs nothing, and is in the picture", async () => {
+  const html =
+    "<style>:root{--c:rgb(200,30,90)}body{margin:0;background:var(--c);height:100vh}</style><script>parent.document.title='x'</script><h1>Board</h1>";
+  await start(
+    `browse! ${JSON.stringify([["board_edit", { shapes: [{ id: "home", kind: "page", w: 400, h: 300, text: "首页", html }] }]])}`,
+  );
+  await app.see(".board .page-name", "首页");
+  await app.see(".end");
+  await settled();
+  await app.is(
+    "(f => [f.sandbox.length, f.contentDocument, document.title === 'x'].join())(document.querySelector('.a-page iframe'))",
+    "0,,false",
+  );
+  const [x, y] = await app.run(
+    "(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('.a-page rect').getBoundingClientRect())",
+  );
+  // It moves like any shape, and its corner makes it larger.
+  await mouse("mousePressed", x, y);
+  await mouse("mouseMoved", x + 20, y + 30);
+  await mouse("mouseReleased", x + 20, y + 30);
+  const at = "['x','y','width','height'].map((n) => +document.querySelector('.a-page rect').getAttribute(n)).map(Math.round).join()";
+  await app.is(`${at} !== "0,0,400,300"`, true);
+  await app.is("document.querySelectorAll('.board .corner-of').length", 4);
+  // By itself it fills the board, and Escape leads back.
+  await app.click(".page-name button");
+  await app.see(".one-page .leads-back", "首页");
+  await app.is("document.querySelector('.one-page iframe').sandbox.length", 0);
+  await app.key("Escape");
+  await app.gone(".one-page");
+  await app.click(".board-tools .give");
+  // Its colour is in the picture that goes with the message.
+  await app.see("form .thumb img, .foot .thumb img");
+  await app.is(
+    `(async () => {
+      const img = document.querySelector("form .thumb img, .foot .thumb img");
+      await img.decode();
+      const c = document.createElement("canvas");
+      [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
+      const on = c.getContext("2d");
+      on.drawImage(img, 0, 0);
+      return [...on.getImageData(c.width / 2, c.height / 2, 1, 1).data.slice(0, 3)].join();
+    })()`,
+    "200,30,90",
+  );
 });

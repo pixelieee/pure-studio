@@ -1,7 +1,7 @@
 // Which task stands where in the sidebar. What waits for the user, runs or has news stands above the projects, what
 // waits first; the rest stands under its project, five of them, the latest first. Nothing moves on its own accord
-// under the user's hand: the task in front keeps its place until they leave it, and all keep theirs while the pointer
-// is on the list.
+// under the user's hand: a task that is only opened keeps its place, one that has gone up stays there until they leave
+// it, and all keep theirs while the pointer is on the list.
 import type { SessionMeta } from "../../shared/protocol.ts";
 import type { Worker } from "../crew/swarm.ts";
 import type { State, Task } from "../state/state.ts";
@@ -107,7 +107,14 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
     if (b.task) known.set(b.task.id, b);
   }
   const was = (r: Row) => known.get(r.key) ?? (r.task && known.get(r.task.id));
-  const fixed = (r: Row) => (held || isFront(r)) && !!was(r);
+  // Nothing says when: it was just used.
+  const used = (r: Row) => usedAt(r.task?.thread, r.meta) ?? Number.MAX_VALUE;
+  // The one in front moves when something is done with it, not when it is looked at.
+  const rests = (r: Row, old: Row) => wasUp.has(old) || (!active(r) && used(r) <= used(old));
+  const fixed = (r: Row) => {
+    const old = was(r);
+    return !!old && (held || (isFront(r) && rests(r, old)));
+  };
   const isUp = (r: Row) => (fixed(r) ? wasUp.has(was(r)!) : active(r));
 
   const crewOf = (r: Row): number => {
@@ -144,8 +151,6 @@ export function order(state: Pick<State, "boot" | "tasks" | "saved" | "open">, b
     // Where the list was not on screen, there is no place to keep.
     const stays = (r: Row) => !!prior && fixed(r);
     up.push(...rows.filter(isUp));
-    // Nothing says when: it was just used.
-    const used = (r: Row) => usedAt(r.task?.thread, r.meta) ?? Number.MAX_VALUE;
     const byTime = rows.filter((r) => !isUp(r)).sort((a, b) => used(b) - used(a));
     const back = held && prior ? byTime.filter((r) => !was(r)) : [];
     const rest = settle(

@@ -5,6 +5,7 @@ import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
 import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protocol.ts";
+import { exact } from "../parts/exact.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
 import * as onComputer from "./on-computer.ts";
@@ -186,9 +187,9 @@ export function whatOf(input: Record<string, unknown>, tool = ""): string {
 /** Longer than this, or on several lines, the words for a command are no title. */
 const TITLE = 160;
 
-/** What a command is for, where the agent says so. */
-function titleOf(tool: string, { description }: Record<string, unknown>): string {
-  const title = tool === "shell" && typeof description === "string" ? description.trim() : "";
+/** What a command is for, where the agent says so, with what can't be seen written out. */
+export function titleOf(tool: string, { description }: Record<string, unknown>): string {
+  const title = tool === "shell" && typeof description === "string" ? exact(description.trim()) : "";
   return title.length > TITLE || title.includes("\n") ? "" : title;
 }
 

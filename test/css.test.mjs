@@ -11,12 +11,13 @@ test("a class has its rule in one style sheet only, so that no part of the windo
     // Not those in a media query, which change what stands elsewhere.
     for (const [, name] of text.matchAll(/^\.([\w-]+)(?: \{|,$)/gm)) where.set(name, new Set(where.get(name)).add(file));
   }
-  // Nor does a part's own state have the name of another part, whose rule it would get.
+  // Nor does a part's own state have the name of another part, whose rule it would get, wherever in a selector it stands.
   for (const file of fs.readdirSync(dir))
-    for (const [, name] of fs.readFileSync(new URL(file, dir), "utf8").matchAll(/^\.[\w-]+\.([\w-]+)/gm)) where.get(name)?.add(file);
+    for (const [, name] of fs.readFileSync(new URL(file, dir), "utf8").matchAll(/(?<=^[^\s/@].*\.[\w-]+)\.([a-z][\w-]*)/gm))
+      where.get(name)?.add(file);
   assert.ok(where.size > 50);
   // Meant to be shared: a look that several parts have.
-  for (const name of ["bad", "count", "head", "lines", "link", "menu", "mine", "plain", "tally"]) where.delete(name);
+  for (const name of ["bad", "count", "head", "lines", "link", "menu", "mine", "origin", "plain", "tally"]) where.delete(name);
   assert.deepEqual(
     [...where].filter(([, files]) => files.size > 1).map(([name, files]) => `.${name} in ${[...files].join(", ")}`),
     [],

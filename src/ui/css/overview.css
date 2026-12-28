@@ -1,5 +1,6 @@
 /* The overview of a task (overview/overview.tsx): a column beside the conversation, or a card over its corner. */
 .desk {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;

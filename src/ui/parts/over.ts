@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 
 /** Boxes over the window, whatever is below them; and small ones, which count where they meet the page. */
 export const ALL_OVER = "dialog[open], .slim > .slide";
-export const PART_OVER = ":popover-open, .copied p, main .gone";
+export const PART_OVER = ":popover-open, .copied p, main .gone, .remark";
 
 /** For something that comes and goes over the window and is no menu and no dialog. */
 export function useOver(on: boolean): void {

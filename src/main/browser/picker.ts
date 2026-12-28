@@ -165,7 +165,9 @@ export class Picker {
       ["text", about.text],
       ["html", about.html],
     ]);
-    return { text: this.hides().from(text), ...(picture && { picture }) };
+    const seen = box && (await this.world.evaluate<[number, number]>("[innerWidth, innerHeight]").catch(() => null));
+    const at = seen && { x: box.x / seen[0], y: box.y / seen[1], width: box.width / seen[0], height: box.height / seen[1] };
+    return { text: this.hides().from(text), ...(picture && { picture }), ...(at && { at }) };
   }
 
   private async nameOf(backendNodeId: number, session?: string): Promise<{ role: string; name: string }> {

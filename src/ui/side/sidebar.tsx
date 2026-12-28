@@ -8,6 +8,7 @@ import { chordFor, keysOf } from "../keys.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
+import { expect } from "../state/processes.ts";
 import { save } from "../state/settings.ts";
 import { restful, type State, type Task } from "../state/state.ts";
 import { addProject, archive, fold, newTask, openSaved, show } from "../state/tasks.ts";
@@ -132,6 +133,9 @@ function Open({
   );
 }
 
+/** So long the pointer is on a row before its conversation is expected to be opened. */
+const POINTED_MS = 90;
+
 function Saved({
   meta,
   project,
@@ -147,6 +151,7 @@ function Saved({
   twin?: boolean;
 }): ReactNode {
   const { t, lang } = useWords();
+  const coming = useRef(0);
   return (
     <Line
       session={meta.id}
@@ -155,7 +160,16 @@ function Saved({
       stands={age(meta.updated, now, lang)}
       actions={() => taskActions(t, project, meta)}
     >
-      <button type="button" className="row" aria-current={on} onClick={() => void openSaved(meta, project)}>
+      <button
+        type="button"
+        className="row"
+        aria-current={on}
+        onPointerEnter={() => {
+          coming.current = window.setTimeout(expect, POINTED_MS, project);
+        }}
+        onPointerLeave={() => clearTimeout(coming.current)}
+        onClick={() => void openSaved(meta, project)}
+      >
         <span className="cut">{meta.title}</span>
         {twin && <Whose project={project} />}
         <span className="tail age">{age(meta.updated, now, lang)}</span>

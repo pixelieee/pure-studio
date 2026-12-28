@@ -226,6 +226,28 @@ export function take(): Ready {
   return mine;
 }
 
+/** The user points at a saved conversation of `project`: the process waits there. The page of a new task keeps the one it has. */
+export function expect(project: string): void {
+  if (state.open && spare?.project !== project) void warm(project);
+}
+
+/** The waiting process for a saved conversation of `project`, which then need not start one; null when none waits there. */
+export async function takeFor(project: string): Promise<string | null> {
+  if (spare?.project !== project) return null;
+  const mine = spare;
+  lost(mine.id);
+  try {
+    await mine.started;
+    await mine.first;
+    // It was told what a new task may do; an old one asks.
+    if ((state.boot?.settings.mode ?? "ask") !== "ask") await ask(mine.id, { type: "set", mode: "ask" });
+    return mine.id;
+  } catch {
+    void window.studio.stop(mine.id);
+    return null;
+  }
+}
+
 function ready(): Ready {
   const project = state.project ?? "";
   if (spare?.project !== project) void warm(project);

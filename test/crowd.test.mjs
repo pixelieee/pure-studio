@@ -18,7 +18,7 @@ test("with many workers the sidebar shows those that wait, failed or work, and t
 test("a card says what the main agent calls the task; where it gave no name, its part of the work", async () => {
   await app.click("header .aside");
   const part = (name) =>
-    `[...document.querySelectorAll('.node')].find(n => n.querySelector('.cut').textContent === "${name}").querySelector('.part').textContent`;
+    `[...document.querySelectorAll('.lane')].find(n => n.querySelector('.cut').textContent === "${name}").querySelector('.part').textContent`;
   await app.is(part("parser"), "拆开配置的读取和检查");
   await app.is(part("docs"), "更新 docs/config.md，写清楚配置文件坏了会怎样。");
   await app.click(".lists button", "消息");

@@ -13,19 +13,19 @@ test("selected words go out with the comment written beside them", async () => {
   const select = () =>
     app.run("getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))");
   await select();
-  await app.click(".quote", "引用");
-  await app.see(".beside textarea");
-  await app.is("CSS.highlights.has('quoting') && document.activeElement.closest('.beside') !== null", true);
+  await app.click(".quote", "评论");
+  await app.see(".remark textarea");
+  await app.is("CSS.highlights.has('quoting') && document.activeElement.closest('.remark') !== null", true);
   await app.type("is this right?");
   await app.key("Enter");
-  await app.gone(".beside");
-  await app.see(".quotes .quoted", "fake-1");
+  await app.gone(".remark");
+  await app.see(".quotes .cut", "fake-1");
   await app.see(".quotes .words", "is this right?");
   // Escape leaves without a quote.
   await select();
-  await app.click(".quote", "引用");
+  await app.click(".quote", "评论");
   await app.key("Escape");
-  await app.gone(".beside");
+  await app.gone(".remark");
   await app.is("document.querySelectorAll('.quotes > div').length", 1);
   // The comment can be written anew.
   await app.click(".quotes .words");
@@ -34,6 +34,15 @@ test("selected words go out with the comment written beside them", async () => {
   await app.key("Enter");
   await app.see(".quotes .words", "is this right? really?");
   await app.is("document.activeElement.id", "message");
+  // Escape leaves the words as they were, and to go on elsewhere takes them.
+  await app.click(".quotes .words");
+  await app.type(" no");
+  await app.key("Escape");
+  await app.is("document.querySelector('.quotes .words').innerText", "is this right? really?");
+  await app.click(".quotes .words");
+  await app.type(" yes");
+  await app.run("document.getElementById('message').focus()");
+  await app.see(".quotes button.words", "is this right? really? yes");
   await app.type("which again");
   await app.key("Enter");
   await app.gone(".quotes");
@@ -90,10 +99,10 @@ test("a half-written comment waits with its task", async () => {
   await app.run(
     "getSelection().selectAllChildren(document.querySelector('.prose p')); document.dispatchEvent(new PointerEvent('pointerup'))",
   );
-  await app.click(".quote", "引用");
+  await app.click(".quote", "评论");
   await app.type("half");
   await app.key("n", 2);
-  await app.gone(".beside");
+  await app.gone(".remark");
   await app.key("ArrowLeft", 1);
   await app.see(".quotes .words", "half");
   await app.click(".quotes .round");
@@ -141,8 +150,8 @@ test("a question is answered with its buttons and their keys: for good, or no wi
   await app.see(".ask .once:focus", "允许一次");
   await app.is("document.querySelector('.ask .no').textContent", "拒绝");
   await app.key("ArrowRight");
-  await app.see(".ask .more:focus");
-  await app.click(".ask .more");
+  await app.see(".ask .other-yes:focus");
+  await app.click(".ask .other-yes");
   await app.see(".menu:popover-open small", "npm test");
   await app.click(".menu .entry", "本任务内始终允许");
   await app.see(".prose", "以后不再问");
@@ -309,7 +318,7 @@ test("the card shows what an edit would change, and a long command stays in it",
   assert.match(await app.run("document.activeElement.className"), /once/); // Enter answers, it does not open the file
   await app.see(".ask .add", "items.reduce");
   await app.is("document.querySelectorAll('.ask .same').length", 2);
-  await app.click(".ask .more");
+  await app.click(".ask .other-yes");
   await app.see(".menu:popover-open .entry", "本任务内始终允许修改文件");
   await app.key("Escape");
   await app.click(".ask .once");
@@ -319,7 +328,7 @@ test("the card shows what an edit would change, and a long command stays in it",
     ["chain, in parts", "git diff, echo, cat"],
   ]) {
     await start(text);
-    await app.click(".ask .more");
+    await app.click(".ask .other-yes");
     await app.see(".menu:popover-open .entry", always);
     await app.see(".ask .what .c-number", "--version");
     assert.deepEqual(
@@ -343,6 +352,28 @@ test("the line of a running task opens to the steps since the agent's last words
   await app.click(".sofar .over");
   await app.see(".sofar .typed", "npm test");
   await app.see(".sofar .how", "运行中");
+  await app.click(".now");
+  await app.gone(".sofar");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+});
+
+test("what the agent thinks at this moment is one line, which opens and closes from the first word on", async () => {
+  await start("think in code");
+  await app.see(".now:enabled", "思考中");
+  await app.gone(".going .thought");
+  await app.is("document.querySelector('.going').getBoundingClientRect().height < 40", true);
+  await app.click(".now");
+  // All of it stands on the page: nothing is cut off, and nothing scrolls in it.
+  await app.see(".sofar .thought", "配置坏了就启动不了");
+  await app.see(".sofar .thought", "缺字段的情况也要管");
+  await app.is("(e => e.scrollHeight <= e.clientHeight)(document.querySelector('.sofar .thought'))", true);
+  // Code in it is a part of the thought: nothing in a colour of its own.
+  await app.see(".sofar .thought pre", "搜索任务");
+  await app.is(
+    "new Set([...document.querySelectorAll('.sofar .thought pre, .sofar .thought pre *')].map((e) => getComputedStyle(e).color)).size",
+    1,
+  );
   await app.click(".now");
   await app.gone(".sofar");
   await app.key("Escape");

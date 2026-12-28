@@ -7,7 +7,7 @@ import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
-import { kept, steps, swarm } from "./fake-swarm.mjs";
+import { kept, one, steps, swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
@@ -32,6 +32,8 @@ if (process.env.FAKE_DEAD && fs.existsSync(process.env.FAKE_DEAD)) {
 }
 // With FAKE_HOLD it reads nothing before this file is there.
 while (process.env.FAKE_HOLD && !fs.existsSync(process.env.FAKE_HOLD)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+// With FAKE_THERE, a file, it writes down where it was started.
+if (process.env.FAKE_THERE) fs.appendFileSync(process.env.FAKE_THERE, `${process.cwd()}\n`);
 // With FAKE_SLOW it takes so many ms until it reads its first line.
 if (process.env.FAKE_SLOW) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_SLOW));
 
@@ -249,6 +251,9 @@ function prompt(content, images = []) {
       "`load` 里直接 `JSON.parse`，没有保护，坏文件会抛错。\n\n",
       "两种办法：调用的地方各自接住，或者在 `load` 里统一处理。调用的地方有四处，统一处理更省事，也不会漏。\n\n",
       "缺字段的情况也要管：把默认值铺在下面，再盖上读到的值。",
+      ...(content.includes("code")
+        ? ['\n\n```html\n<div class="layer open">\n  <input placeholder="搜索任务或输入命令…">\n</div>\n```']
+        : []),
     ])
       say({ type: "thinking", delta: part });
     return;
@@ -323,6 +328,7 @@ function prompt(content, images = []) {
     list("l2", ["找到读配置的地方", "done"], ["坏文件用默认值", "active"], ["补一个测试", "active"], ["跑全部测试", "pending"]);
     return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   }
+  if (content.includes("swarm of one")) return void one(out);
   if (content.includes("swarm") || content.includes("dozen")) {
     const goOn = content.includes("in turns") ? steps(out) : swarm(out, content.includes("dozen"));
     after = (allow) => {

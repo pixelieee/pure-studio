@@ -5,7 +5,10 @@ import type { Word } from "../words.ts";
 export const from = (agent: string): string => (agent === "agent" ? "" : agent.replace(/^agent\//, ""));
 
 /** Why pure asks, where that is known here: in its words, and in ours. */
-export const REASONS: Record<string, Word> = { "in plan mode this tool asks each time": "计划模式下每次都会询问" };
+export const REASONS: Record<string, Word> = {
+  "in plan mode this tool asks each time": "计划模式下每次都会询问",
+  "a worker's MCP calls ask each time": "分出去的 agent 每次使用都会询问",
+};
 
 /** How long a card that has just come takes no key: one that was meant for the message box must not answer it. */
 export const SETTLE_MS = 600;

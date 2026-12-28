@@ -13,6 +13,7 @@ import {
   linesOf,
   moved,
   nextId,
+  placeFor,
   roomOf,
   roomOfAll,
   shapeAt,
@@ -115,6 +116,39 @@ test("a change by the agent: what it leaves out stays, and what can't be is said
   assert.throws(() => changeFrom(BOARD, { remove: ["z"] }), /no shape "z"/);
 });
 
+const page = (id, more = {}) => ({ id, kind: "page", html: "<p>one</p><p>two</p>", ...more });
+
+test("a page: as large as a window, beside what is there, and told by its name and not by its HTML", () => {
+  const draw = (board, ...shapes) => changed(board, changeFrom(board, { shapes }));
+  const one = draw([], page("home", { text: "Home" }));
+  assert.equal(toldOf(one), 'home: page "Home" at 0, 0, 1280×800, 20 characters of HTML');
+  const places = (board) => board.map((s) => [s.x, s.y]);
+  // Together they stay about as high as wide, also when they come in one call.
+  assert.deepEqual(places(draw(one, page("b"), page("c"), page("d"))), [
+    [0, 0],
+    [0, 920],
+    [0, 1840],
+    [1400, 0],
+  ]);
+  assert.deepEqual(places(draw([], page("a", { w: 390, h: 844 }), page("b", { w: 390, h: 844 }))), [
+    [0, 0],
+    [510, 0],
+  ]);
+  assert.deepEqual(placeFor([], 1, 1), { x: 0, y: 0 });
+  assert.deepEqual(boardFrom(JSON.parse(JSON.stringify(one))), one);
+  assert.deepEqual(boardFrom([{ ...one[0], html: "" }]), []);
+});
+
+test("a page is changed by a few words, each found once, and stays where it is", () => {
+  const board = [{ ...page("home"), x: 5, y: 6, w: 400, h: 300, text: "Home" }];
+  const change = (replace) => changeFrom(board, { shapes: [{ id: "home", replace }] }).put[0];
+  assert.deepEqual(change([{ old: "one", new: "1 $&" }]), { ...board[0], html: "<p>1 $&</p><p>two</p>" });
+  assert.throws(() => change([{ old: "three", new: "" }]), /"three" is not in the page/);
+  assert.throws(() => change([{ old: "<p>", new: "" }]), /more than once/);
+  assert.throws(() => change("one"), /list of \{old, new\}/);
+  assert.throws(() => changeFrom([], { shapes: [page("x", { html: "a".repeat(200_001) })] }), /200000 characters/);
+});
+
 test("the tools: they draw on the board of their own conversation, and the window hears of what was done only", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boards-"));
   const heard = [];
@@ -132,6 +166,9 @@ test("the tools: they draw on the board of their own conversation, and the windo
     assert.equal(heard.length, 1);
     assert.equal(await say("board_read"), 'a: box "A" at 0, 0, 160×72');
     assert.deepEqual(await boards.read(of("other")), []);
+    await say("board_edit", { shapes: [page("home")] });
+    assert.equal(await say("board_read", { page: "home" }), "<p>one</p><p>two</p>");
+    await assert.rejects(say("board_read", { page: "a" }), /no page "a"/);
   } finally {
     fs.rmSync(dir, { recursive: true });
   }

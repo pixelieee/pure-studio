@@ -12,9 +12,9 @@
   color: var(--ink);
   opacity: 0;
   transition:
-    opacity var(--shut) var(--ease),
-    display var(--shut) allow-discrete,
-    overlay var(--shut) allow-discrete;
+    opacity var(--open) var(--state),
+    display var(--open) allow-discrete,
+    overlay var(--open) allow-discrete;
 }
 .prefs[open] {
   display: grid;
@@ -25,9 +25,9 @@
   background: var(--veil);
   opacity: 0;
   transition:
-    opacity var(--shut) var(--ease),
-    display var(--shut) allow-discrete,
-    overlay var(--shut) allow-discrete;
+    opacity var(--open) var(--state),
+    display var(--open) allow-discrete,
+    overlay var(--open) allow-discrete;
 }
 .prefs[open]::backdrop {
   opacity: 1;
@@ -41,10 +41,13 @@
   border-radius: 18px;
   background: var(--bg);
   box-shadow: var(--shade);
-  transition: transform var(--open) var(--ease);
+  transition: transform var(--open) var(--state);
+}
+.prefs[open] > div {
+  transition: transform var(--glide) var(--spring);
 }
 .prefs:not([open]) > div {
-  transform: scale(0.985);
+  transform: translateY(6px) scale(0.965);
 }
 @starting-style {
   .prefs[open],
@@ -52,7 +55,7 @@
     opacity: 0;
   }
   .prefs[open] > div {
-    transform: scale(0.985);
+    transform: translateY(10px) scale(0.95);
   }
 }
 .prefs nav {

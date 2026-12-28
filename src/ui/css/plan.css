@@ -7,9 +7,6 @@
   height: 44px;
   padding: 0 14px;
 }
-.plan > .step > .icon:first-child {
-  transform: none;
-}
 .plan ol {
   padding: 0 14px 10px;
   list-style: none;

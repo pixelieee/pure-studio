@@ -30,13 +30,14 @@ import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
-import { addPictures, quote } from "../state/messages.ts";
+import { quoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
 import type { Word } from "../words.ts";
+import { OnePage } from "./one-page.tsx";
 import { pictureOf } from "./picture.ts";
 import { measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
-import { FIRST, fitted, inWindow, onBoard, type View, zoomed } from "./view.ts";
+import { FIRST, fitted, inWindow, NAMED, onBoard, type View, zoomed } from "./view.ts";
 import { Writes } from "./writes.tsx";
 
 type Tool = "select" | "box" | "text" | "arrow" | "pen" | "note";
@@ -65,6 +66,9 @@ type Deed =
   | { does: "frame"; at: Point; to: Point }
   | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
 
+/** What has a use of the pointer of its own. */
+const OURS = ".board-tools, .page-name button, .one-page, textarea";
+
 const isLine = (s: Shape): boolean => s.kind === "arrow" || s.kind === "pen";
 
 const framed = (a: Point, b: Point) => ({
@@ -84,6 +88,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [tool, setTool] = useState<Tool>("select");
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [writes, setWrites] = useState("");
+  /** The page that is looked at by itself. */
+  const [alone, setAlone] = useState("");
   // The pointer can be faster than the drawing: what it does is known at once, and drawn as soon as may be.
   const doing = useRef<Deed | null>(null);
   const [frame, setFrame] = useState<{ at: Point; to: Point } | null>(null);
@@ -121,7 +127,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => {
-      if ((e.target as Element).closest(".board-tools")) return;
+      if ((e.target as Element).closest(".board-tools, .one-page")) return;
       e.preventDefault();
       const was = seen.current;
       const { left, top } = el.getBoundingClientRect();
@@ -152,7 +158,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setWrites(one);
   };
   const down = (e: ReactPointer) => {
-    if ((e.target as Element).closest(".board-tools, textarea")) return;
+    if ((e.target as Element).closest(OURS)) return;
     // From here on it is the user who decides what is in sight.
     if (!view) setView(FIRST);
     const p = at(e);
@@ -210,7 +216,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       const [w, h] = [Math.max(LEAST.w, Math.abs(p.x - fixed.x)), Math.max(LEAST.h, Math.abs(p.y - fixed.y))];
       return put((was) =>
         was.map((s) =>
-          s.id === deed.id && s.kind === "box"
+          s.id === deed.id && (s.kind === "box" || s.kind === "page")
             ? { ...s, x: p.x < fixed.x ? fixed.x - w : fixed.x, y: p.y < fixed.y ? fixed.y - h : fixed.y, w, h }
             : s,
         ),
@@ -278,9 +284,10 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     else write(deed.id);
   };
   const twice = (e: { clientX: number; clientY: number; target: EventTarget }) => {
-    if (tool !== "select" || (e.target as Element).closest(".board-tools, textarea")) return;
+    if (tool !== "select" || (e.target as Element).closest(OURS)) return;
     const p = at(e);
     const s = under(p);
+    if (s?.kind === "page") return setAlone(s.id);
     if (s && s.kind !== "pen") return write(s.id);
     if (s) return;
     const name = nextId(board, "text");
@@ -298,7 +305,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (text !== s.text) draw(id, (is) => is.map((o) => (o.id === one ? ({ ...o, text } as Shape) : o)), !s.text);
   };
   const key = (e: ReactKey) => {
-    if ((e.target as Element).matches("textarea")) return;
+    if ((e.target as Element).closest("textarea, .one-page")) return;
     const does = (f: () => void) => {
       e.preventDefault();
       e.stopPropagation();
@@ -329,13 +336,14 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (other) does(() => setTool(other[0]));
   };
   const give = async () => {
+    const { open } = now;
     const picture = await pictureOf(board, drawing.current!).catch(() => null);
-    quote(now.open, { text: boardText(t("白板"), toldOf(board)), words: "" });
-    if (picture) await addPictures([picture]);
+    await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
     document.getElementById("message")?.focus();
   };
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;
   const text = board.find((s) => s.id === writes);
+  const page = board.find((s) => s.id === alone);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a ground to draw on
     <div
@@ -370,6 +378,20 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
           )}
         </g>
         {board.map((s) => {
+          if (s.kind !== "page" || s.id === writes) return null;
+          const { x, y } = inWindow(v, s);
+          return (
+            <foreignObject key={s.id} x={x} y={y - NAMED} width={Math.max(1, s.w * v.scale)} height={20}>
+              <div className="page-name">
+                <span className="cut">{s.text}</span>
+                <button type="button" title={t("放大")} aria-label={`${t("放大")} ${s.text}`} onClick={() => setAlone(s.id)}>
+                  <PaneIcon name="wide" size={13} />
+                </button>
+              </div>
+            </foreignObject>
+          );
+        })}
+        {board.map((s) => {
           const room = !isLine(s) && chosen.has(s.id) && s.id !== writes && roomOf(board, s, measure);
           if (!room) return null;
           const { x, y } = inWindow(v, room);
@@ -377,7 +399,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
             <rect key={s.id} className="chosen" x={x - 3} y={y - 3} width={room.w * v.scale + 6} height={room.h * v.scale + 6} rx={6} />
           );
         })}
-        {only?.kind === "box" &&
+        {(only?.kind === "box" || only?.kind === "page") &&
           !writes &&
           CORNERS.map(([cx, cy], i) => {
             const room = roomOf(board, only, measure)!;
@@ -443,6 +465,16 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
           {t("放进消息")}
         </button>
       </div>
+      {page?.kind === "page" && (
+        <OnePage
+          key={page.id}
+          page={page}
+          back={() => {
+            setAlone("");
+            box.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -22,12 +22,12 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
     "board_read",
     "Read the board",
     "Read the board beside this conversation, on which the user draws too: a line for each shape, with its id. Read it before you change what is there.",
-    {},
+    { page: text("The id of a page: gives its HTML instead.") },
   ),
   tool(
     "board_edit",
     "Draw on the board",
-    "Draw on that board when a drawing says more than words, such as a flow or a layout. The user sees it at once and can change it. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer.",
+    "Draw on that board, unasked too, whenever what you plan or explain has a look or a shape: a screen, a flow, how parts belong together. What a screen looks like is a page, real HTML and CSS as it would ship, not boxes. One page a call, the main screen first and under 10,000 characters: until the call is written the user sees nothing. Details come by `replace`, other screens as further pages. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer.",
     {
       shapes: {
         type: "array",
@@ -36,12 +36,20 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
           type: "object",
           properties: {
             id: text("A short name, such as login."),
-            kind: { enum: ["box", "text", "note", "arrow"], description: "A note is a remark on a slip of paper, 180 wide." },
-            x: number,
+            kind: { enum: ["page", "box", "text", "note", "arrow"], description: "A note is a remark on a slip of paper, 180 wide." },
+            x: { type: "number", description: "Leave out x and y of a page: it is put beside what is there." },
             y: number,
-            w: { type: "number", description: "Of a box: 160 if left out." },
-            h: { type: "number", description: "Of a box: 72 if left out." },
-            text: text("Of an arrow: a word or two that stand on it."),
+            w: { type: "number", description: "Of a box 160, of a page 1280 if left out. A phone is 390." },
+            h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
+            text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
+            html: text(
+              "Of a page: the whole document, styles within. No scripts run and nothing is loaded, so draw icons as SVG and show one state.",
+            ),
+            replace: {
+              type: "array",
+              description: "To change a page that is there, instead of all its html. Each old text has to be in it once.",
+              items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
+            },
             from: END,
             to: END,
           },
@@ -58,7 +66,13 @@ export const boardOf =
   (boards: Boards, whose: () => Promise<Whose>, tell: (change: BoardChange) => void): Runs =>
   async (name, input) => {
     const told = (all: string) => [{ type: "text" as const, text: all || "The board is empty." }];
-    if ((name as BoardTool) === "board_read") return told(toldOf(await boards.read(await whose())));
+    if ((name as BoardTool) === "board_read") {
+      const is = await boards.read(await whose());
+      if (input.page === undefined) return told(toldOf(is));
+      const page = is.find((s) => s.id === input.page);
+      if (page?.kind !== "page") throw new Error(`There is no page ${JSON.stringify(input.page)} on the board.`);
+      return told(page.html);
+    }
     let change: BoardChange | undefined;
     const board = await boards.edit(await whose(), (is) => (change = changeFrom(is, input)));
     if (change) tell(change);

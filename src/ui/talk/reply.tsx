@@ -7,6 +7,7 @@ import { Wanted } from "./fold.tsx";
 import { Unfolded } from "./follow.ts";
 import { Prose } from "./prose.tsx";
 import { Said } from "./quote.tsx";
+import { besidePictures } from "./quotes.ts";
 import { Thumbs } from "./thumbs.tsx";
 
 /** `text` is null while nothing of the answer is there, `live`: more of it comes. `missed`: the task stopped before it got the message. `side`: it never gets it. */
@@ -57,6 +58,7 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
     if (was.current !== open) unfolded();
     was.current = open;
   }, [open, unfolded]);
+  if (!text) return null;
   if (told)
     return (
       <div className="mine told">
@@ -90,7 +92,7 @@ export const Asides = ({ asides, due }: { asides: readonly Aside[]; due?: ReactN
   asides.map((a) => (
     <div key={a.id} className="item live put">
       {a.pictures && <Thumbs pictures={a.pictures} />}
-      {a.text && <Mine text={a.text} side={a.side} />}
+      <Mine text={besidePictures(a.text, a.pictures)} side={a.side} />
       {a === asides.findLast((o) => !o.side && !o.missed) && due}
       <Reply text={a.reply ?? a.saying ?? null} live={a.reply === null} missed={a.missed} side={a.side} />
     </div>

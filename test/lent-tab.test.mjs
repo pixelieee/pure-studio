@@ -81,7 +81,7 @@ for (const [what, act] of Object.entries(ACTS))
     await app.see(card, QUESTION);
     await app.see(".ask dd", "页 /mine");
     await app.see(".ask dd", at("/mine").replace("http://", ""));
-    assert.equal(await app.run("!!document.querySelector('.ask .more')"), false, "there is no yes for good");
+    assert.equal(await app.run("!!document.querySelector('.ask .other-yes')"), false, "there is no yes for good");
     assert.equal(await stands(page), before);
     await app.click(".ask .no");
     assert.match((await tried).error, /This tab is the user's.* open http:\/\/localhost:\d+\/\w+ in a tab of your own/);
@@ -185,7 +185,7 @@ test("where pure asks about the act, its card says whose tab it is, and its yes 
 test("a yes that did not name the tab, as one for the whole site, is none for the tab", async () => {
   await start(`browse ${JSON.stringify([["browser_open", { url: at("/next") }]])}`);
   await app.see(card, "允许打开这个网页吗？");
-  await app.click(".ask button.more, .ask .more button");
+  await app.click(".ask button.other-yes, .ask .other-yes button");
   await app.click(".menu:popover-open .entry", "本任务内始终允许");
   await ends(1);
   const page = await openByHand("/mine");

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gist, opening, partsOf } from "../src/ui/crew/gist.ts";
-import { CARD, place } from "../src/ui/crew/place.ts";
 import { ALONE, at, follow, halted, received, sending } from "../src/ui/crew/swarm.ts";
 
 let clock = 0;
@@ -32,6 +31,12 @@ test("a worker: its role and task, what it does, and its report", () => {
   const [w] = s.workers;
   assert.deepEqual([w.role, w.task, w.state, w.said], ["general", "fix it", "working", ""]);
   assert.deepEqual([w.steps[0].what, w.steps[0].state], ["a.ts", "running"]);
+  // A command goes by what the worker says it is for.
+  const input = { command: "cd /p && npm test", description: "Run the tests" };
+  assert.equal(
+    follow(s, [by("parser", { type: "tool_call", id: "parser:2", name: "shell", input })]).workers[0].steps[1].title,
+    "Run the tests",
+  );
   s = follow(s, [
     by("parser", { type: "tool_result", id: "parser:1", name: "edit", output: "ok", isError: false }),
     by("parser", { type: "text", delta: "Fixed." }),
@@ -45,6 +50,14 @@ test("a worker: its role and task, what it does, and its report", () => {
       ["from", "Fixed."],
     ],
   );
+});
+
+test("the title of a worker does not begin with its name again", () => {
+  const titled = (name, title) => follow(ALONE, [{ ...start(name), event: { ...start(name).event, title } }]).workers[0].title;
+  assert.equal(titled("store", "store：笔记存储"), "笔记存储");
+  assert.equal(titled("store", "store - keep the notes"), "keep the notes");
+  assert.equal(titled("store", "storefront: the page"), "storefront: the page");
+  assert.equal(titled("store", "store:"), "store:");
 });
 
 test("a worker waits while any of its requests is open", () => {
@@ -93,31 +106,6 @@ test("the next task's first worker begins a new picture; without one the old sta
   s = follow(s, [start("b")]);
   assert.deepEqual(states(s), { b: "working" });
   assert.equal(s.frames.length, 1);
-});
-
-test("one to twelve workers fit any width without touching", () => {
-  for (const width of [284, 320, 460, 720, 1100])
-    for (let n = 1; n <= 12; n++) {
-      const p = place(n, 110, width);
-      assert.equal(p.workers.length, n);
-      p.workers.forEach((b, i) => {
-        assert.ok(b.x >= 0 && b.x + b.w <= width && b.w >= 200, `${n} in ${width}: ${JSON.stringify(b)}`);
-        for (const d of p.workers.slice(i + 1))
-          assert.ok(d.x >= b.x + b.w || b.x >= d.x + d.w || d.y >= b.y + CARD.high, `${n} in ${width}`);
-      });
-    }
-});
-
-test("the cards stand in as many columns as there is room for, evenly filled", () => {
-  const columns = (n, width) => new Set(place(n, 110, width).workers.map((b) => b.x)).size;
-  assert.deepEqual(
-    [344, 484, 800, 1100].map((w) => columns(4, w)),
-    [1, 2, 2, 4],
-  );
-  assert.deepEqual(
-    [344, 484, 800, 1100].map((w) => columns(12, w)),
-    [1, 2, 3, 4],
-  );
 });
 
 test("workers that were called for have their place before they start, unless the call failed", () => {

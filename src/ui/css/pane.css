@@ -15,6 +15,13 @@ main {
   border-left: 1px solid var(--line);
   background: var(--bg);
 }
+/* The sheet it lies on has these corners too, but not while that one moves. */
+main > .slide {
+  position: relative;
+  /* Over what comes in beside it. */
+  z-index: 1;
+  border-radius: 0 14px 14px 0;
+}
 .sheets {
   flex: 1;
   min-height: 0;
@@ -40,7 +47,7 @@ main {
   /* For the upper edge of the message box. */
   padding-top: 8px;
 }
-.covers .slide:has(> .review) {
+.covers > .slide:has(> .review) {
   position: absolute;
   z-index: 2;
   inset: 0 0 anchor(--foot top) auto;

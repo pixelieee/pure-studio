@@ -129,7 +129,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
   if (!data && !error) return <Soon />;
   return (
     <>
-      <Group>
+      <Group title={t("自带的")}>
         <Row mark={-1} name={t("主 agent")} note={overruled(model) || t("和你对话，把活分给其他 agent")}>
           <ModelOf
             name={t("主 agent")}

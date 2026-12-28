@@ -35,7 +35,7 @@ test("the sidebar leaves after its way out, and turns round when asked half-way"
   await app.see(".slide:not(.leaving) nav");
   await app.key("b", 2);
   await app.key("b", 2);
-  await app.run("Promise.allSettled(document.getAnimations().filter(a => a.transitionProperty === 'width').map(a => a.finished))");
+  await app.run("Promise.allSettled(document.getAnimations().filter(a => a.transitionProperty === 'transform').map(a => a.finished))");
   assert.equal(await app.run("document.querySelector('nav').getBoundingClientRect().width"), 264);
 });
 
@@ -142,4 +142,46 @@ test("a pane that is closed and opened at once reads the changes again", async (
     requestAnimationFrame(() => requestAnimationFrame(() => button.click()));
   })()`);
   await app.see(".review [data-path='later.txt']");
+});
+
+test("a side that opens lays the page out once, and what is on it glides there", async () => {
+  await app.type("wide");
+  await app.key("Enter");
+  await app.see(".front .item");
+  await app.until(
+    "all at rest",
+    async () =>
+      (await app.run(
+        "document.querySelector('main').getAnimations({ subtree: true }).filter((a) => a.id || a.transitionProperty).length",
+      )) === 0,
+  );
+  /** What the page is while the animations stand still at `at` ms, and at its end. */
+  const half = (at) =>
+    app.run(`(() => {
+      const moves = document.getAnimations().filter((a) => a.playState === "running" && a.timeline === document.timeline && Number.isFinite(a.effect.getComputedTiming().endTime));
+      for (const a of moves) { a.pause(); a.currentTime = ${at}; }
+      const { x, width } = document.querySelector(".front").getBoundingClientRect();
+      const main = document.querySelector("main");
+      const is = [width, x, main.scrollLeft, !!main.dataset.glides];
+      for (const a of moves) a.finish();
+      return is;
+    })()`);
+  const rest = () => app.run("(({ x, width }) => [width, x])(document.querySelector('.front').getBoundingClientRect())");
+  const was = await rest();
+  await app.key("b", 2);
+  const [width, x, , glides] = await half(60);
+  await app.gone("nav");
+  const [then, left] = await rest();
+  assert.ok(then > was[0]);
+  assert.equal(width, then, "as wide as it will be");
+  assert.ok(x > left, `${x} is on the way to ${left}`);
+  assert.equal(glides, true);
+  await app.is("document.querySelector('main').dataset.glides", undefined);
+  await app.key("b", 2);
+  await app.see(".slide:not(.leaving) nav");
+  await half(60);
+  // What gets the focus on its way in does not scroll the page to it.
+  await app.click("header .aside");
+  const [, , scrolled] = await half(60);
+  assert.equal(scrolled, 0);
 });

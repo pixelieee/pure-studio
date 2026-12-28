@@ -1,35 +1,22 @@
-// The drawing: the main agent, a card for each worker with what it was given and what it does, and a wire to each
-// from the main agent, or from those whose work it builds on. It
-// stands still but for a message on its way.
-import { type ReactNode, useMemo, useRef, useState } from "react";
+// The drawing: the main agent, its workers around it, or below it in the order of their work, and a wire to each from
+// whom it has its work. A worker comes out of the main agent; what is said goes along the wires as a drop.
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
-import { Spinner } from "../parts/icons.tsx";
-import { Mark } from "../parts/mark.tsx";
+import { Drop, Lead } from "./drop.tsx";
 import { order } from "./order.ts";
-import { place } from "./place.ts";
-import type { Message, Worker } from "./swarm.ts";
+import { arc, DROP, fitted, LEAD, place } from "./place.ts";
+import { type Message, open, type Worker } from "./swarm.ts";
 import { useWidth } from "./width.ts";
-import { doing, Sign, Took } from "./worker.tsx";
-
-/** What stands in a node beside its name; its sign is the last. */
-const BESIDE = 42;
-const SIGN = 21;
-let ruler: CanvasRenderingContext2D | null = null;
-
-/** How wide a name is, in the type of the page at the size of a node. */
-function long(name: string): number {
-  ruler ??= document.createElement("canvas").getContext("2d")!;
-  ruler.font = `450 13px ${getComputedStyle(document.body).fontFamily}`;
-  return ruler.measureText(name).width;
-}
+import { doing, Took } from "./worker.tsx";
 
 /**
- * `names`: everyone who has a place, also those who have not started. `since`: messages up to this one are no news.
- * `near`: the worker the pointer is on, here or in a message. `parts`: what of the work each was given, by its name.
- * `at`: the moment looked back at; 0 is now.
+ * `names`: everyone who has a place, also those who have not started, and `after` those that each builds on. `since`: messages up to this one are no news.
+ * `near`: the worker the pointer is on, here or in a list. `parts`: what of the work each was given, by its name.
+ * `at`: the moment looked back at; 0 is now. `tall`: the height it is made to fit into; 0 where it takes what it needs.
  */
 export function Graph({
   names,
+  after,
   workers,
   messages,
   since,
@@ -40,8 +27,10 @@ export function Graph({
   pick,
   parts,
   at,
+  tall,
 }: {
   names: readonly string[];
+  after: readonly (readonly string[])[];
   workers: readonly Worker[];
   messages: readonly Message[];
   since: number;
@@ -53,87 +42,99 @@ export function Graph({
   pick: (name: string) => void;
   parts: ReadonlyMap<string, string>;
   at: number;
+  tall: number;
 }): ReactNode {
   const { t, lang } = useWords();
-  const lead = t("主 agent");
   const all = useRef<HTMLDivElement>(null);
   const width = useWidth(all);
-  const after = names.map((n) => (workers.find((w) => w.name === n)?.after ?? []).map((a) => names.indexOf(a)).filter((i) => i >= 0));
-  const shape = JSON.stringify(after);
-  const p = useMemo(() => {
+  const shape = JSON.stringify(after.map((all) => all.map((a) => names.indexOf(a)).filter((i) => i >= 0)));
+  const { p, scale } = useMemo(() => {
     const before = JSON.parse(shape) as number[][];
-    const room = BESIDE + long(lead) + (thinks ? SIGN : 0);
-    return before.some((a) => a.length) ? order(before, room, width) : place(before.length, room, width);
-  }, [shape, lead, thinks, width]);
-  const box = ({ x, y, w }: { x: number; y: number; w: number }) => ({ left: x, top: y, width: w });
-  // The cards move for one that joins them. For another width they are at their places at once: on the way they would
-  // cross each other.
+    const draw = (wide: number) => (before.some((a) => a.length) ? order(before, wide) : place(before.length, wide));
+    return fitted(draw, width, tall);
+  }, [shape, width, tall]);
+  // They move for one that joins them. For another size they are at their places at once.
   const count = names.length;
-  const [was, setWas] = useState({ count, width, resized: true });
-  if (was.count !== count || was.width !== width) setWas({ count, width, resized: was.count === count });
+  const [was, setWas] = useState({ count, width, tall, resized: true });
+  if (was.count !== count || was.width !== width || was.tall !== tall) setWas({ count, width, tall, resized: was.count === count });
   if (!width) return <div ref={all} />;
-  // What is on its way: work comes from those before a worker, and what it says goes to the main agent unless others go on with it.
+  const stateOf = (i: number) => workers.find((x) => x.name === names[i])?.state;
+  /** What is on its way. What a worker says goes on to those who build on it, else back to the main agent. */
   const sent = names.flatMap((name, i) => {
     const m = messages.findLast((x) => x.worker === name && !x.mine);
     if (!m || m.id <= since) return [];
-    return p.wires
-      .filter((w) => w.to === i && (m.way === "to" || (w.from < 0 && !p.wires.some((x) => x.from === i))))
-      .map((w) => ({ m, w }));
+    const into = p.wires.filter((w) => w.to === i);
+    if (m.way === "to") return into.map((w) => ({ m, key: `${m.id} ${w.from}`, d: w.d }));
+    if (p.wires.some((w) => w.from === i)) return [];
+    const own = into.find((w) => w.from < 0);
+    const side = Math.sign(p.lead.x - p.workers[i]!.x) || 1;
+    return [{ m, key: `${m.id}`, d: own?.d ?? arc(p.lead, p.workers[i]!, LEAD.size, DROP.size, side * 0.22) }];
   });
+  const heard = sent.reduce((most, { m }) => (m.way === "from" ? Math.max(most, m.id) : most), 0);
+  const live = thinks || workers.some(open);
   return (
-    <div ref={all} className={was.resized ? "graph" : "graph moves"} style={{ height: p.height }}>
-      <svg aria-hidden="true" width={width} height={p.height}>
-        {/* Together, so that where they share a way it is no darker. */}
-        <g>
-          {p.wires.map((w) => (
-            <path
-              key={`${names[w.from]} ${names[w.to]}`}
-              d={w.d}
-              className={workers.some((x) => x.name === names[w.to] && x.state !== "queued") ? "" : "is-coming"}
-            />
+    <div ref={all} style={{ height: p.height * scale }}>
+      <div
+        className={`graph${was.resized && !at ? "" : " moves"}${p.many ? " many" : ""}`}
+        style={
+          {
+            width: width / scale,
+            height: p.height,
+            scale,
+            "--x": `${p.lead.x}px`,
+            "--y": `${p.lead.y}px`,
+            "--room": `${p.room}px`,
+          } as CSSProperties
+        }
+      >
+        <svg aria-hidden="true" width={width / scale} height={p.height}>
+          <g>
+            {p.wires.map((w) => {
+              const waits = !stateOf(w.to) || stateOf(w.to) === "queued";
+              // Looked back at, one who was not there yet is still within the main agent.
+              const is = [
+                at > 0 && !stateOf(w.to) ? "is-within" : waits && "is-coming",
+                near && (names[w.from] === near || names[w.to] === near) && "is-near",
+              ].filter(Boolean);
+              return <path key={`${names[w.from]} ${names[w.to]}`} d={w.d} pathLength={waits ? undefined : 1} className={is.join(" ")} />;
+            })}
+          </g>
+          {sent.map(({ key, d }) => (
+            <path key={key} d={d} className="lit" />
           ))}
-        </g>
-        {near &&
-          p.wires
-            .filter((w) => names[w.from] === near || names[w.to] === near)
-            .map((w) => <path key={`${w.from} ${w.to}`} d={w.d} className="is-near" />)}
-        {sent.map(({ m, w }) => (
-          <path key={`${m.id} ${w.from}`} d={w.d} className="lit" />
+        </svg>
+        {/* Before the agents, so that it passes behind their words. */}
+        {sent.map(({ m, key, d }) => (
+          <span key={key} className={`bead ${m.way}`} style={{ offsetPath: `path("${d}")` }} />
         ))}
-      </svg>
-      {sent.map(({ m, w }) => (
-        <span key={`${m.id} ${w.from}`} className={`bead ${m.way}`} style={{ offsetPath: `path("${w.d}")` }} />
-      ))}
-      <button type="button" className="node" aria-pressed={!picked} style={box(p.lead)} onClick={() => pick("")}>
-        <Mark of={-1} size={18} />
-        <span className="cut">{lead}</span>
-        {thinks && <Spinner label={t("运行中")} />}
-      </button>
-      {names.map((name, i) => {
-        const w = workers.find((x) => x.name === name);
-        const part = parts.get(name) || w?.title;
-        return (
-          <button
-            key={name}
-            type="button"
-            className={`node card-of${w ? ` is-${w.state}` : " is-coming"}${near === name ? " is-near" : ""}`}
-            aria-pressed={picked === name}
-            disabled={!w?.began}
-            title={part ? `${name}\n${part}` : name}
-            style={box(p.workers[i]!)}
-            onPointerEnter={() => over(name)}
-            onPointerLeave={() => over("")}
-            onClick={() => pick(name)}
-          >
-            <Mark of={i} size={18} />
-            <span className="cut">{name}</span>
-            {w && <Took worker={w} at={at} />}
-            {w && <Sign key={w.state} state={w.state} />}
-            {w && part && <span className="part">{part}</span>}
-            {w && <span className="now-at">{doing(w, t, lang, workers)}</span>}
-          </button>
-        );
-      })}
+        <button type="button" className="node" aria-pressed={!picked} style={{ translate: "var(--x) var(--y)" }} onClick={() => pick("")}>
+          <Lead done={workers.filter((w) => w.state === "done").length} all={names.length} live={live} heard={heard} />
+          <span className="cut">{t("主 agent")}</span>
+        </button>
+        {names.map((name, i) => {
+          const w = workers.find((x) => x.name === name);
+          const part = parts.get(name) || w?.title;
+          const { x, y } = p.workers[i]!;
+          return (
+            <button
+              key={name}
+              type="button"
+              className={`node card-of${w ? ` is-${w.state}` : at ? " is-coming is-within" : " is-coming"}${near === name ? " is-near" : ""}`}
+              aria-pressed={picked === name}
+              disabled={!w?.began}
+              title={part ? `${name}\n${part}` : name}
+              style={{ translate: w || !at ? `${x}px ${y}px` : "var(--x) var(--y)" }}
+              onPointerEnter={() => over(name)}
+              onPointerLeave={() => over("")}
+              onClick={() => pick(name)}
+            >
+              <Drop worker={w} of={i} />
+              <span className="cut">{name}</span>
+              {w && <span className="now-at">{w.state === "done" ? <Took worker={w} at={at} /> : doing(w, t, lang, workers)}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

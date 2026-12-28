@@ -1,7 +1,7 @@
 // Quoting: select words in the conversation, press the button beside them, and say there what they are about. Both
 // wait above the message box, and go out with the next message (see quotes.ts).
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { shownOf } from "../../shared/picked.ts";
+import { isBoard, shownOf } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { NotesSaid } from "../review/comments.tsx";
@@ -9,6 +9,7 @@ import { notesIn } from "../review/notes.ts";
 import { quote, requote, unquote } from "../state/messages.ts";
 import { now } from "../state/state.ts";
 import { partsOf, type Quote } from "./quotes.ts";
+import { REMARK, Remark } from "./remark.tsx";
 
 /** The most of a selection that is quoted. */
 const MOST = 4000;
@@ -26,84 +27,86 @@ export function Said({ message }: { message: string }): ReactNode {
 
 const toMessage = () => document.getElementById("message")?.focus();
 
-/** The field of a comment. `done` gets its words, "" for none; `leave` ends it without a change. */
-function Words({ was, done, leave }: { was: Quote; done: (words: string) => void; leave: () => void }): ReactNode {
+/** A comment written anew where it stands. It is taken when one goes on elsewhere. */
+function Words({ was, done }: { was: string; done: (words: string) => void }): ReactNode {
   const { t } = useWords();
-  const [words, setWords] = useState(was.words);
+  const [words, setWords] = useState(was);
+  /** A key has ended it: that it is left then says nothing new. */
+  const over = useRef(false);
   const key = (e: KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Escape") leave();
-    else if (e.key === "Enter" && !e.shiftKey) done(words.trim());
-    else return;
+    if (e.key !== "Escape" && (e.key !== "Enter" || e.shiftKey)) return;
     e.preventDefault();
     e.stopPropagation();
-  };
-  return (
-    <div className="comment writing">
-      <textarea
-        ref={(box) => {
-          if (!box || box.dataset.on) return;
-          box.dataset.on = "1";
-          box.focus({ preventScroll: true });
-          box.setSelectionRange(box.value.length, box.value.length);
-        }}
-        rows={1}
-        aria-label={t("评论")}
-        value={words}
-        onChange={(e) => {
-          setWords(e.target.value);
-          was.words = e.target.value;
-        }}
-        onKeyDown={key}
-      />
-      <button type="button" className="main" onClick={() => done(words.trim())}>
-        {t("添加")}
-      </button>
-    </div>
-  );
-}
-
-/** The quotes of the message being written, each with its comment; a click opens the comment again. */
-export function Quotes({ quotes }: { quotes: readonly Quote[] }): ReactNode {
-  const { t } = useWords();
-  const [open, setOpen] = useState(-1);
-  if (!quotes.length) return null;
-  const end = () => {
-    setOpen(-1);
+    over.current = true;
+    done(e.key === "Escape" ? was : words.trim());
     toMessage();
   };
   return (
+    <textarea
+      className="words"
+      ref={(box) => {
+        if (!box || box.dataset.on) return;
+        box.dataset.on = "1";
+        box.focus({ preventScroll: true });
+        box.setSelectionRange(box.value.length, box.value.length);
+      }}
+      rows={1}
+      aria-label={t("评论")}
+      placeholder={t("写评论")}
+      value={words}
+      onChange={(e) => setWords(e.target.value)}
+      onKeyDown={key}
+      onBlur={() => over.current || done(words.trim())}
+    />
+  );
+}
+
+/** The quotes of the message being written, each with its comment, or a button for one: what can be written shows. */
+export function Quotes({ quotes }: { quotes: readonly Quote[] }): ReactNode {
+  const { t } = useWords();
+  const [open, setOpen] = useState(-1);
+  if (quotes.every((q) => isBoard(q.text))) return null;
+  return (
     <div className="quotes">
-      {quotes.map((q, i) => (
-        <div key={i}>
-          <span className="quoted" title={q.text}>
-            {shownOf(q.text)}
-          </span>
-          {open === i ? (
-            <Words
-              was={{ ...q }}
-              done={(words) => {
-                requote(i, words);
-                end();
+      {quotes.map((q, i) =>
+        isBoard(q.text) ? null : (
+          <div key={i}>
+            {q.picture ? <img src={q.picture} alt="" /> : <Icon name="quote" size={15} />}
+            <span className="cut" title={q.text}>
+              {shownOf(q.text)}
+            </span>
+            {open === i ? (
+              <Words
+                was={q.words}
+                done={(words) => {
+                  requote(i, words);
+                  setOpen(-1);
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                className={q.words ? "words" : "words none"}
+                title={t(q.words ? "修改评论" : "写评论")}
+                onClick={() => setOpen(i)}
+              >
+                <Icon name="pen" size={13} />
+                <span>{q.words || t("写评论")}</span>
+              </button>
+            )}
+            <IconButton
+              name="x"
+              size={13}
+              label={t("去掉引用")}
+              onClick={() => {
+                setOpen(-1);
+                unquote(i);
               }}
-              leave={end}
             />
-          ) : (
-            <button type="button" className={q.words ? "words" : "words none"} onClick={() => setOpen(i)}>
-              {q.words || t("写评论")}
-            </button>
-          )}
-          <IconButton
-            name="x"
-            size={13}
-            label={t("去掉引用")}
-            onClick={() => {
-              setOpen(-1);
-              unquote(i);
-            }}
-          />
-        </div>
-      ))}
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -117,9 +120,8 @@ interface Picked {
   writing: Quote | null;
 }
 
-/** How high the field is at least, with its distance, in px. */
-const ROOM = 64;
-const WIDTH = 340;
+/** How high the card is, with its distance, in px. */
+const ROOM = REMARK.height + 16;
 
 /** What appears beside a selection made inside `within`, which is the box it is placed in: a button, then the field. */
 export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): ReactNode {
@@ -148,7 +150,7 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
     const scrolled = () => (writing() ? moved((n) => n + 1) : setPicked(null));
     // An empty field is given up by a press elsewhere, one with words is not.
     const pressed = (e: PointerEvent) => {
-      if (writing() && !writing()!.words.trim() && !(e.target as Element).closest?.(".beside")) setPicked(null);
+      if (writing() && !writing()!.words.trim() && !(e.target as Element).closest?.(".remark")) setPicked(null);
     };
     // Once the selection is made, not while it grows.
     document.addEventListener("pointerup", look);
@@ -187,7 +189,7 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
   const keep = (v: number, room: number) => Math.min(Math.max(v, 8), frame.height - room);
 
   if (picked.writing) {
-    const half = Math.min(WIDTH, frame.width - 32) / 2;
+    const half = Math.min(REMARK.width, frame.width - 32) / 2;
     const left = Math.min(Math.max(x, half + 16), frame.width - half - 16);
     const below = bottom + ROOM < frame.height;
     const end = () => {
@@ -195,19 +197,22 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
       toMessage();
     };
     return (
-      <div
-        className="beside"
-        style={{ left, width: half * 2, ...(below ? { top: keep(bottom + 8, ROOM) } : { bottom: keep(frame.height - top + 8, ROOM) }) }}
-      >
-        <Words
-          was={picked.writing}
-          done={(said) => {
-            quote(picked.task, { text: picked.text, words: said });
-            end();
-          }}
-          leave={end}
-        />
-      </div>
+      <Remark
+        about={picked.text}
+        style={{
+          left: left - half,
+          width: half * 2,
+          ...(below ? { top: keep(bottom + 8, ROOM) } : { bottom: keep(frame.height - top + 8, ROOM) }),
+        }}
+        writes={(said) => {
+          picked.writing!.words = said;
+        }}
+        done={(said) => {
+          quote(picked.task, { text: picked.text, words: said });
+          end();
+        }}
+        leave={end}
+      />
     );
   }
   return (
@@ -220,8 +225,8 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
       onPointerDown={(e) => e.preventDefault()}
       onClick={() => setPicked({ ...picked, writing: { text: picked.text, words: "" } })}
     >
-      <Icon name="quote" size={14} />
-      {t("引用")}
+      <Icon name="pen" size={14} />
+      {t("评论")}
     </button>
   );
 }

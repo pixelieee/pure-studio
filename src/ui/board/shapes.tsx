@@ -41,6 +41,9 @@ function head([from, to]: readonly [Point, Point]): string {
   return `M${wing(0.45)}L${to.x} ${to.y}L${wing(-0.45)}`;
 }
 
+/** What the frame of a page is called, before the name of the shape. */
+export const PAGE = "page of ";
+
 /** `writes`: its text is being written, in a field above it. */
 export const ShapeView = memo(function ShapeView({ board, shape: s, writes }: { board: Board; shape: Shape; writes: boolean }): ReactNode {
   const room = roomOf(board, s, measure);
@@ -55,6 +58,16 @@ export const ShapeView = memo(function ShapeView({ board, shape: s, writes }: { 
         </g>
       );
     }
+    case "page":
+      return (
+        <g className="a-page">
+          <rect x={s.x} y={s.y} width={s.w} height={s.h} />
+          {/* No rights: no scripts, no network, and the pointer stays with the board. */}
+          <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
+            <iframe title={s.text || s.id} sandbox="" srcDoc={s.html} tabIndex={-1} />
+          </foreignObject>
+        </g>
+      );
     case "text":
       return <g className="a-text">{!writes && <Words lines={s.text.split("\n")} x={s.x} y={s.y} />}</g>;
     case "note":

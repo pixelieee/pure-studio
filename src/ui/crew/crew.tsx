@@ -1,5 +1,5 @@
-// The workers of a task: what it is all for and how far it is, the drawing of who does what, and what passed between
-// them. Nothing here moves unless somebody works.
+// The workers of a task: what it is all for and how far it is, the drawing of who does what, and one of three lists:
+// each with its time, what passed between them, and the files they changed. Nothing here moves unless somebody works.
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { comeBack, useKept } from "../pane/kept.ts";
@@ -11,12 +11,14 @@ import { openWorker } from "../state/view.ts";
 import { Far } from "./far.tsx";
 import { partsOf } from "./gist.ts";
 import { Graph } from "./graph.tsx";
+import { Lanes } from "./lanes.tsx";
 import { Said } from "./passed.tsx";
 import { Replay } from "./replay.tsx";
 import { at, open } from "./swarm.ts";
-import { useWidth } from "./width.ts";
+import { useTall, useWidth } from "./width.ts";
+import { Wrote, wroteBy } from "./wrote.tsx";
 
-/** From this width on the messages stand beside the drawing; else one of the two is seen. */
+/** From this width on the lists stand beside the drawing, else below it. */
 const ROOMY = 800;
 
 /** `place`: the name under which it is kept how far the lists were scrolled. */
@@ -24,7 +26,7 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
   const { t, lang } = useWords();
   const { swarm } = task;
   useEffect(() => void recall(task.id), [task.id]);
-  const [chosen, choose] = useKept<"members" | "passed">(`list ${task.id}`, "members");
+  const [chosen, choose] = useKept<"members" | "passed" | "files">(`list ${task.id}`, "members");
   /** The worker under the pointer. */
   const [near, setNear] = useState("");
   /** The moment looked back at; null is now. */
@@ -44,14 +46,14 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
   const all = useRef<HTMLDivElement>(null);
   const width = useWidth(all);
   const roomy = width >= ROOMY;
-  const [drawn, listed] = [roomy || chosen === "members", roomy || chosen === "passed"];
   const map = useRef<HTMLDivElement>(null);
-  const people = useRef<HTMLOListElement>(null);
+  const tall = useTall(map);
+  const list = useRef<HTMLOListElement>(null);
   // One that was out of sight as the pane opened is not where it was left yet.
   useLayoutEffect(() => {
-    if (drawn) comeBack(map.current!, place);
-    if (listed) comeBack(people.current!, place);
-  }, [place, drawn, listed]);
+    comeBack(map.current!, place);
+    if (chosen) comeBack(list.current!, place);
+  }, [place, chosen]);
   const told = swarm.messages.filter((m) => m.task);
   // The part of the work each instruction gives, by its message and by its worker: as the main agent calls it, or found.
   // biome-ignore lint/correctness/useExhaustiveDependencies: instructions are only added, until a new swarm begins
@@ -65,11 +67,19 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
   const places = new Map(names.map((n, i) => [n, i]));
   const pick = useCallback((name: string) => openWorker(task.id, name), [task.id]);
   const go = (i: number | null) => {
-    if (i !== null) choose("members");
+    // The words of what is on its way are read beside the drawing.
+    if (i !== null) choose("passed");
     else setSince(swarm.messages.at(-1)?.id ?? 0);
     setThen(i);
   };
   const goal = wordsOf(swarm.goal);
+  const files = wroteBy(shown.workers, task.project);
+  const time = back ? swarm.frames[Math.min(then, last)]!.time : 0;
+  const tab = (which: typeof chosen, name: string, count: number) => (
+    <button type="button" aria-pressed={chosen === which} onClick={() => choose(which)}>
+      {name} <span>{count}</span>
+    </button>
+  );
   return (
     <div className={roomy ? "crew roomy" : "crew"} ref={all}>
       <div className="aim">
@@ -89,19 +99,10 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
           )}
         </div>
       </div>
-      <div className="lists">
-        {!roomy && (
-          <button type="button" aria-pressed={drawn} onClick={() => choose("members")}>
-            {t("成员")} <span>{shown.workers.length}</span>
-          </button>
-        )}
-        <button type="button" aria-pressed={listed} onClick={() => choose("passed")}>
-          {lang === "zh" ? "消息" : "Messages"} <span>{shown.messages.length}</span>
-        </button>
-      </div>
-      <div ref={map} className="map scroll" hidden={!drawn}>
+      <div ref={map} className="map scroll">
         <Graph
           names={names}
+          after={names.map((n) => swarm.workers.find((w) => w.name === n)?.after ?? [])}
           workers={shown.workers}
           messages={shown.messages}
           since={since}
@@ -111,23 +112,49 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
           picked={picked}
           pick={pick}
           parts={given}
-          at={back ? swarm.frames[Math.min(then, last)]!.time : 0}
+          at={time}
+          tall={roomy ? tall : 0}
         />
       </div>
-      <ol ref={people} className="people scroll" hidden={!listed}>
-        {shown.messages.toReversed().map((m) => (
-          <Said
-            key={m.id}
-            m={m}
-            from={m.way === "to" ? -1 : places.get(m.worker)!}
-            part={parts.get(m.id)}
-            fresh={m.id > since}
-            near={near === m.worker}
+      <div className="lists">
+        {tab("members", t("成员"), names.length)}
+        {tab("passed", lang === "zh" ? "消息" : "Messages", shown.messages.length)}
+        {files.size > 0 && tab("files", t("文件"), files.size)}
+      </div>
+      {chosen === "passed" ? (
+        <ol key="passed" ref={list} className="people scroll">
+          {shown.messages.toReversed().map((m) => (
+            <Said
+              key={m.id}
+              m={m}
+              from={m.way === "to" ? -1 : places.get(m.worker)!}
+              part={parts.get(m.id)}
+              fresh={m.id > since}
+              near={near === m.worker}
+              over={setNear}
+              width={width}
+            />
+          ))}
+        </ol>
+      ) : chosen === "files" ? (
+        <ol key="files" ref={list} className="wrote scroll">
+          <Wrote files={files} places={places} near={near} />
+        </ol>
+      ) : (
+        <ol key="members" ref={list} className="lanes scroll">
+          <Lanes
+            names={names}
+            workers={shown.workers}
+            parts={given}
+            near={near}
             over={setNear}
-            width={listed ? width : 0}
+            picked={picked}
+            pick={pick}
+            at={time}
+            ends={live ? 0 : Math.max(0, ...swarm.workers.map((w) => w.ended))}
           />
-        ))}
-      </ol>
+        </ol>
+      )}
     </div>
   );
 }

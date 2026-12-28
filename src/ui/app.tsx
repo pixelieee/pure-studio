@@ -3,17 +3,20 @@ import {
   Activity,
   type MouseEvent as Click,
   type ReactNode,
+  type RefObject,
   StrictMode,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
 import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { atWork } from "./crew/swarm.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
 import { hintOf, press } from "./keys.ts";
@@ -29,6 +32,7 @@ import { Fence } from "./parts/fence.tsx";
 import { Icon, IconButton, Spinner } from "./parts/icons.tsx";
 import { Motion } from "./parts/motion.tsx";
 import { useOver } from "./parts/over.ts";
+import { useShift } from "./parts/shift.ts";
 import { Count, total } from "./review/count.tsx";
 import { SettingsBox } from "./settings/box.tsx";
 import { Welcome } from "./settings/welcome.tsx";
@@ -179,13 +183,17 @@ const furnished = (s: State): boolean => (!!s.boot?.settings.projects.length || 
 const sideShown = (s: State): boolean => (s.slim ? s.aside : !!s.boot?.settings.sideOpen);
 
 /** Whether the page is too narrow for the pane beside the conversation. */
-function useNarrow(): [boolean, (page: HTMLElement) => () => void] {
+function useNarrow(at: RefObject<HTMLElement | null>): [boolean, (page: HTMLElement) => () => void] {
   const [narrow, setNarrow] = useState(false);
-  const watch = useCallback((page: HTMLElement) => {
-    const look = new ResizeObserver(() => setNarrow(isNarrow()));
-    look.observe(page);
-    return () => look.disconnect();
-  }, []);
+  const watch = useCallback(
+    (page: HTMLElement) => {
+      at.current = page;
+      const look = new ResizeObserver(() => setNarrow(isNarrow()));
+      look.observe(page);
+      return () => look.disconnect();
+    },
+    [at],
+  );
   return [narrow, watch];
 }
 
@@ -236,6 +244,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
           <Talk
             name={task.id}
             thread={task.thread}
+            workers={atWork(task.swarm)}
             unfold={!!state.boot?.settings.unfold}
             uses={task.uses}
             spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
@@ -249,7 +258,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
         </Fence>
       ) : (
         <div className="foot">
-          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} />}
+          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} workers={atWork(task.swarm)} />}
           <Fence key={`asks ${task.id}`}>
             <Asks task={task} />
           </Fence>
@@ -325,7 +334,8 @@ function App(): ReactNode {
     addEventListener("focus", countWaiting);
     return () => removeEventListener("focus", countWaiting);
   }, [ready, state.project]);
-  const [narrow, watch] = useNarrow();
+  const page = useRef<HTMLElement>(null);
+  const [narrow, watch] = useNarrow(page);
   useLayoutEffect(() => {
     fitSide();
     addEventListener("resize", fitSide);
@@ -334,6 +344,8 @@ function App(): ReactNode {
   const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
   useEffect(() => window.studio.keepAwake(awake), [awake]);
   useOver(state.slim && state.aside);
+  const listed = sideShown(state) && !state.slim;
+  useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide, state.glance].join(), state.open);
   if (!state.boot) return null;
   // Before the first project there is nothing to list.
   const over = narrow || !!atHand(state)?.pane?.wide;

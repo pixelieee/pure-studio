@@ -22,9 +22,12 @@
   flex: none;
   display: flex;
   justify-content: flex-end;
-  transition:
-    width var(--glide) var(--soften),
-    opacity var(--glide) var(--soften);
+  /* It comes in whole, from beyond the edge of the window; the page glides beside it (parts/shift.ts). */
+  --from: 100%;
+  transition: transform var(--glide) var(--spring);
+}
+.body > .slide {
+  --from: calc(-100% - 16px);
 }
 @starting-style {
   .grow {
@@ -32,8 +35,7 @@
     opacity: 0;
   }
   .slide {
-    width: 0;
-    opacity: 0;
+    transform: translateX(var(--from));
   }
   .float {
     opacity: 0;
@@ -58,9 +60,16 @@
   opacity: 0;
   transform: translateY(10px);
 }
+/* It keeps no room on its way out. */
 .slide.leaving {
-  width: 0;
-  opacity: 0;
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  transform: translateX(var(--from));
+}
+.body > .slide.leaving {
+  right: auto;
+  left: 0;
 }
 .still:not(.leaving) {
   transition: none;

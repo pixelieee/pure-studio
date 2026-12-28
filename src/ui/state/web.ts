@@ -3,6 +3,7 @@ import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
 import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
+import { picturesOf } from "../talk/pictures.ts";
 import { langOf, translator, type Word } from "../words.ts";
 import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
@@ -145,9 +146,24 @@ export async function pick(id: string): Promise<void> {
   if (state.picking === id) set({ picking: null });
   if (picked === undefined) return say(translator(langOf(state.boot))(why));
   if (!picked || (open && !taskOf(open))) return;
-  quote(open, { text: picked.text, words: "" });
-  if (state.open !== open) return;
-  if (picked.picture) await addPictures([new File([picked.picture as BlobPart], "element.png", { type: "image/png" })]);
+  const [picture] = picked.picture ? await picturesOf([new File([picked.picture as BlobPart], "element.png", { type: "image/png" })]) : [];
+  const { text, at = { x: 0, y: 0, width: 0, height: 0 } } = picked;
+  set({ pointed: { page: id, task: open, text, at, ...(picture && { picture }) } });
+}
+
+/** Take what they pointed at into the message, with what they say about it; null: leave it. */
+export function remarked(words: string | null): void {
+  const { pointed } = state;
+  if (!pointed) return;
+  set({ pointed: null });
+  const { page, at: _, task, ...one } = pointed;
+  if (words === null) {
+    window.studio.actPage(page, "focus");
+    return;
+  }
+  if (task && !taskOf(task)) return;
+  quote(task, { ...one, words });
+  if (state.open !== task) return;
   if (inView()?.pane?.wide) toggleWide();
   document.getElementById("message")?.focus();
 }

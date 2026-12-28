@@ -1,10 +1,14 @@
 // Quotes in a message: each a Markdown quote with what the user says about it below, written when the message is sent
 // and read when it is shown.
 
+import { isBoard } from "../../shared/picked.ts";
+
 /** Words of the conversation, and the user's comment on them ("" for none). */
 export interface Quote {
   text: string;
   words: string;
+  /** What the text tells the agent of, as a data URL; of the board the user sees only this. */
+  picture?: string;
 }
 
 /**
@@ -35,6 +39,21 @@ export function partsOf(message: string): { quoted: boolean; text: string }[] {
   say(message.slice(from));
   return parts;
 }
+
+/** The pictures that go with a message. */
+export const withPictures = (quotes: readonly Quote[], pictures: readonly string[]): string[] => [
+  ...quotes.flatMap((q) => q.picture ?? []),
+  ...pictures,
+];
+
+/** What is shown of a message: where its pictures show the board, that needs no words. */
+export const besidePictures = (message: string, pictures: readonly string[] | undefined): string =>
+  pictures?.length
+    ? message
+        .replace(QUOTED, (q) => (isBoard(q.replace(/^> ?/gm, "")) ? "" : q))
+        .replace(/\n{3,}/g, "\n\n")
+        .replace(/^\n+|\n+$/g, "")
+    : message;
 
 /** What the user wrote in a message, without what they quoted. */
 export const unquoted = (message: string): string =>

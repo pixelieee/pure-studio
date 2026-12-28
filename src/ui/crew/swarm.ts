@@ -2,7 +2,7 @@
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
 import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { wordsOf } from "../talk/asides.ts";
-import { endOf, type Step, whatOf } from "../talk/thread.ts";
+import { endOf, type Step, titleOf, whatOf } from "../talk/thread.ts";
 
 /** "queued": it has not started, "waiting": for the user's answer. */
 export type WorkerState = "queued" | "working" | "waiting" | "done" | "failed" | "stopped";
@@ -136,7 +136,7 @@ function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
   const fresh: Worker = {
     name,
     role: e.role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
-    title: e.title ?? "",
+    title: plain(e.title ?? "", name),
     after: e.after ?? [],
     state: e.type === "subagent_queued" ? "queued" : "working",
     task: "",
@@ -150,6 +150,12 @@ function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
   const again = s.workers.some((w) => w.name === name);
   return keep(again ? mend(s, name, (w) => ({ ...fresh, steps: w.steps })) : { ...s, workers: [...s.workers, fresh] }, time);
 }
+
+/** Without the name it begins with, which stands beside it. */
+const plain = (title: string, name: string): string => {
+  const rest = title.startsWith(name) ? /^\s*[:：—–-]\s*(\S.*)$/.exec(title.slice(name.length)) : null;
+  return rest ? rest[1]! : title;
+};
 
 /** A worker's step ended, or an answer to its request came. */
 const settle = (w: Worker, id: string): Worker => {
@@ -203,7 +209,9 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         if (own) s = mend(s, name, (x) => ({ ...x, said: (x.said + e.delta).slice(-SAID) }));
         break;
       case "tool_call": {
-        const step: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "", began: time, took: 0 };
+        const title = titleOf(e.name, e.input);
+        const about = { tool: e.name, what: whatOf(e.input), ...(title && { title }) };
+        const step: Step = { id: e.id, ...about, state: "running", output: "", began: time, took: 0 };
         s = mend(s, name, (x) => ({ ...x, said: own ? "" : x.said, steps: [...x.steps, step].slice(-STEPS) }));
         break;
       }
@@ -252,6 +260,9 @@ export const busy = (w: Worker): boolean => w.state === "working" || w.state ===
 
 /** At work, or to start by itself. */
 export const open = (w: Worker): boolean => busy(w) || w.state === "queued";
+
+/** So many still work, or will. */
+export const atWork = (s: Swarm): number => s.workers.filter(open).length;
 
 /** The main agent ended, or its process did: whoever still worked was stopped with it, and has not finished. */
 export function halted(s: Swarm, time: number): Swarm {

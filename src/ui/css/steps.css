@@ -14,7 +14,8 @@
     transform var(--shut) var(--state),
     opacity var(--shut) var(--state);
 }
-[aria-expanded="true"] > .icon {
+/* Only the arrow turns: what else stands in the line says what it is about. */
+[aria-expanded="true"] > [data-icon="next"] {
   transform: rotate(90deg);
 }
 .step:hover {
@@ -104,12 +105,8 @@
   padding: 6px 0;
 }
 /* Below its line, under the words. */
-.boxed .thought.whole {
+.boxed .thought.unfolded {
   padding: 0 0 4px 23px;
-}
-/* The end of what goes on, below the words of its line. */
-.lately {
-  padding: 2px 0 4px 23px;
 }
 /* A row that opens, with a link of its own in it: the button's reach is the whole row, the link lies on top. */
 .step,
@@ -345,22 +342,6 @@
   100% {
     mask-position: 270% 0;
   }
-}
-/* The last lines of a thought or of an output. */
-.glimpse {
-  max-height: 138px;
-  overflow: hidden;
-}
-.glimpse pre {
-  color: var(--ink3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.glimpse:has(pre) {
-  max-height: 100px;
-}
-.glimpse.faded {
-  mask-image: linear-gradient(transparent, #000 28px);
 }
 /* Four dots, lit one after the other. */
 .beat {

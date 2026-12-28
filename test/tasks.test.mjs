@@ -30,9 +30,18 @@ test("a fold names its file and how the last command went; in it a thought is to
   await app.see(".step .bad", "退出码 1");
   await app.click(".run > .step", "编辑 config.ts");
   // It is a row as the steps are, with its first words, and opens as they do.
-  assert.equal(await app.run("!!document.querySelector('.thought.whole')"), false);
+  assert.equal(await app.run("!!document.querySelector('.thought.unfolded')"), false);
   await app.click(".boxed .step", "先看它怎么读");
-  await app.see(".thought.whole", "先看它怎么读");
+  await app.see(".thought.unfolded", "先看它怎么读");
+  // One line of words takes the room of one line, and only the arrow of its row turns.
+  await app.is(
+    `(() => {
+      const e = document.querySelector(".thought.unfolded"), row = e.closest(".grow").previousElementSibling;
+      const turned = [...row.querySelectorAll(".icon")].map((i) => getComputedStyle(i).transform !== "none");
+      return [e.offsetHeight < 40, e.offsetWidth <= e.closest(".boxed").clientWidth, ...turned];
+    })()`,
+    [true, true, false, true],
+  );
   await app.see(".thought:not(:has(> .icon))", "先看一下现在怎么读配置");
 });
 
@@ -269,8 +278,7 @@ test("a message need not wait for the step under way: it is stopped, and the tas
   await app.see(".now", "npm test");
   await app.type("which one, bit by bit");
   await app.key("Enter");
-  await app.see(".awaits", "当前步骤结束后送达");
-  await app.click(".awaits button", "立即发送");
+  await app.click(".awaits", "立即发送");
   await app.gone(".awaits");
   await app.see(".prose", "fake-1");
   // It is there once, after the step that was stopped.
@@ -287,8 +295,7 @@ test("where a message only waits, it can be taken up at once too", async () => {
     await own.see(".now", "npm test");
     await own.type("which one, held");
     await own.key("Enter");
-    await own.see(".awaits", "当前步骤结束后送达");
-    await own.click(".awaits button", "立即发送");
+    await own.click(".awaits", "立即发送");
     await own.gone(".awaits");
     await own.see(".prose", "fake-1");
     await own.is("[...document.querySelectorAll('.mine')].map((e) => e.textContent).join()", "wait,which one, held");

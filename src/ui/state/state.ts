@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
 import type { ComputerNow } from "../../shared/computer.ts";
 import type { Config, Memory } from "../../shared/config.ts";
+import type { Place } from "../../shared/picked.ts";
 import type { AgentEvent, AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
 import type { Kept } from "../crew/before.ts";
@@ -170,6 +171,8 @@ export interface State {
   pictures: string[];
   /** The web page in which the user points at something for a message. */
   picking: string | null;
+  /** What they pointed at in this page, while they say something about it: for the next message of `task`. */
+  pointed: { page: string; task: string | null; text: string; picture?: string; at: Place } | null;
   /** What the next new task starts with, as its waiting process says. Null with an agent that can't tell. */
   fresh: AgentState | null;
   /** The agent of another maker that is to do it instead; null for pure. */
@@ -241,6 +244,7 @@ export let state: State = {
   saved: {},
   naming: "",
   picking: null,
+  pointed: null,
   quotes: [],
   pictures: [],
   draft: "",

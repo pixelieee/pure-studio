@@ -111,7 +111,7 @@ for (const theme of ["light", "dark"])
       await app.see(".ask input:focus");
       await look("no, and what to do instead");
       await app.key("Escape");
-      await app.click(".ask .more");
+      await app.click(".ask .other-yes");
       await app.see(".menu:popover-open");
       await look("more ways to say yes");
       await app.click(".ask .once");

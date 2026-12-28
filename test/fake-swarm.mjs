@@ -204,3 +204,13 @@ export const kept = {
       { type: "done", stopReason: "end_turn", usage: { inputTokens: 1, outputTokens: 1 } },
     ],
 };
+
+/** One worker that goes on; the main agent said its last words and waits for it. */
+export function one(out) {
+  const say = (agent, event) => out({ seq: 0, agent, time: Date.now(), event });
+  say("agent", callOf("store", "o1"));
+  say("agent/store", { type: "subagent_start", ...headOf("store") });
+  say("agent/store", { type: "user", content: given("store") });
+  say("agent", { type: "tool_result", id: "o1", name: "agent", output: "ok", isError: false });
+  say("agent", { type: "text", delta: "交给 store 了。" });
+}

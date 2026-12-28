@@ -5,6 +5,8 @@ import type { Box, Point } from "../../shared/board.ts";
 export interface View extends Point {
   scale: number;
 }
+/** The name of a page stands so far above it, in px of the window. */
+export const NAMED = 24;
 export const FIRST: View = { x: -40, y: -40, scale: 1 };
 const [LEAST, MOST] = [0.1, 4];
 

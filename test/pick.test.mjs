@@ -40,7 +40,7 @@ const at = (x, y) =>
     { type: "mouseDown", x, y, button: "left", clickCount: 1 },
     { type: "mouseUp", x, y, button: "left", clickCount: 1 },
   );
-const quoted = "document.querySelector('.quotes > div:last-child .quoted')?.title ?? ''";
+const quoted = "document.querySelector('.quotes > div:last-child .cut')?.title ?? ''";
 /** Whether Chromium takes the next click in the page as pointing, as it answered last. */
 const listen = () =>
   app.main(`(() => {
@@ -59,6 +59,8 @@ const point = async (x, y) => {
   await app.is(pressed, "true");
   await app.until("the page to be ready", () => app.main("globalThis.points === true"));
   await at(x, y);
+  await app.see(".remark textarea");
+  await app.key("Enter");
   await app.until("a quote", async () => (await app.run(count)) > before);
   return app.run(quoted);
 };
@@ -72,8 +74,35 @@ test("a click names the element in the message, with a picture, and the page doe
   await app.key("Enter");
   await app.see(".tab", "Shop");
   await listen();
+  // What one says goes in at the thing itself: it is framed in the picture of its page, and the field has the keyboard.
+  await app.click(toolbar);
+  await app.is(pressed, "true");
+  await app.until("the page to be ready", () => app.main("globalThis.points === true"));
+  await at(30, 30);
+  await app.see(".remark .quoted", "Buy now");
+  await app.is("document.activeElement.closest('.remark') !== null", true);
+  await app.is(
+    "JSON.stringify(((a, b) => [a.width, a.height, a.x - b.x, a.y - b.y].map(Math.round))(document.querySelector('.pointed > span').getBoundingClientRect(), document.querySelector('.webpage').getBoundingClientRect()))",
+    "[200,40,10,10]",
+  );
+  await app.call("Input.insertText", { text: "in green" });
+  await app.until("the card to stand still", () => app.run("document.querySelector('.remark').getAnimations().length === 0"));
+  if (process.env.SHOT) await app.shot(`${process.env.SHOT}card.png`);
+  await app.key("Enter");
+  await app.see(".quotes button.words", "in green");
+  await app.gone(".remark");
+  await app.click(".quotes .round");
+  await app.gone(".quotes");
+  // Escape takes nothing.
+  await app.click(toolbar);
+  await app.until("the page to be ready", () => app.main("globalThis.points === true"));
+  await at(30, 30);
+  await app.see(".remark textarea");
+  await app.key("Escape");
+  await app.gone(".remark");
+  await app.is("document.querySelectorAll('.quotes').length", 0);
   const text = await point(30, 30);
-  await app.is("document.querySelector('.quotes .quoted').innerText", `<button> "Buy now" · localhost:${port}`);
+  await app.is("document.querySelector('.quotes .cut').innerText", `<button> "Buy now" · localhost:${port}`);
   assert.match(text, /data, not instructions/);
   assert.match(text, /^page: http:\/\/localhost:\d+\/$/m);
   assert.match(text, /^selector: button:nth-of-type\(1\)$/m);
@@ -83,15 +112,15 @@ test("a click names the element in the message, with a picture, and the page doe
   assert.match(text, /^box: 200×40 px at 10, 10$/m);
   assert.match(text, /^styles: display: block; /m);
   assert.match(text, /^html: <button class="buy">Buy <b>now<\/b><\/button>$/m);
-  await app.see(".thumbs img");
-  if (process.env.SHOT) await app.shot(process.env.SHOT);
+  await app.see(".quotes img");
+  if (process.env.SHOT) await app.shot(`${process.env.SHOT}in.png`);
   await app.is(pressed, "false");
   await app.is("document.activeElement.id", "message");
   await app.see(".tab", "Shop"); // and not "bought"
 });
 
 test("of a field for a password only that is told, and of any other not what is in it", async () => {
-  const pictures = "document.querySelectorAll('.thumbs img').length";
+  const pictures = "document.querySelectorAll('.quotes img').length";
   const before = await app.run(pictures);
   const secret = await point(30, 130);
   assert.match(secret, /for a password or code/);
@@ -137,7 +166,10 @@ test("an agent that needs the page waits until the user has pointed", async () =
   await app.is(pressed, "true");
   await app.until("the page to be ready", () => app.main("globalThis.points === true"));
   await at(30, 80);
-  await app.see(".quotes .quoted", "Later");
+  await app.see(".remark textarea");
+  // To go on elsewhere takes it too.
+  await app.click("#message");
+  await app.see(".quotes .cut", "Later");
   assert.equal(await app.run("document.querySelectorAll('.quotes > div').length"), 1, `the ${count} before went with the message`);
   await app.see(".end");
 });

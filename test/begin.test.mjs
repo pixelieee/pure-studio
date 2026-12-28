@@ -41,7 +41,7 @@ test("what the user said stands above the line of what goes on, from the first m
 });
 
 test("a task that is stopped before its process is ready never runs, and can go on", async () => {
-  const slow = await openApp({ agent, settings: { projects: [here], lang: "zh" }, env: { FAKE_SLOW: "1500" } });
+  const slow = await openApp({ agent, settings: { projects: [here], lang: "zh" }, env: { FAKE_SLOW: "4000" } });
   try {
     await slow.see("h1", "接下来做什么");
     await slow.type("wait for it");

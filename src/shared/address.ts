@@ -63,12 +63,27 @@ export function faultOf(typed: string): AddressFault {
 export const isSurely = (typed: string): boolean =>
   /^(https?:\/\/|:\d+|localhost(:\d+)?([/?#]|$)|127\.0\.0\.1)/i.test(typed.trim()) && !!addressOf(typed);
 
-/** An address for reading: without what goes without saying. That a page of the web comes unprotected does not. */
+/** Letters and numbers of any language that can be seen; everything else stays as it is written in an address. */
+const LETTER = /^(?=[\p{L}\p{M}\p{N}])\P{Default_Ignorable_Code_Point}$/u;
+
+/** `%E7%AC%94` as the letter it stands for. */
+function spelled(codes: string): string {
+  try {
+    return Array.from(decodeURIComponent(codes), (c) => (LETTER.test(c) ? c : encodeURIComponent(c))).join("");
+  } catch {
+    return codes;
+  }
+}
+
+/** An address for reading: in letters, without what goes without saying. That a page of the web comes unprotected does not. */
 export function shortOf(address: string): string {
   const url = webOf(address);
   if (!url) return address;
   const said = url.protocol === "https:" || isPlain(url.hostname) ? url.href.slice(url.protocol.length + 2) : url.href;
-  return said.replace(/^([^/?#]+)\/$/, "$1").replace(/^(http:\/\/[^/?#]+)\/$/, "$1");
+  return said
+    .replace(/^([^/?#]+)\/$/, "$1")
+    .replace(/^(http:\/\/[^/?#]+)\/$/, "$1")
+    .replace(/(%[\da-f]{2})+/gi, spelled);
 }
 
 /** The host of an address, with its port. */

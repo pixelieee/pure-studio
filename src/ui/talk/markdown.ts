@@ -17,7 +17,8 @@ export type Block =
   | { kind: "rule" };
 
 const LINK = /\[([^\]\n]{1,500})\]\((https?:\/\/[^\s)]+)\)/y;
-const URL_ = /https?:\/\/[^\s<>()，。；、]*[^\s<>()，。；、.,:;!?'"]/y;
+// Chinese punctuation ends it: most often no space stands before it.
+const URL_ = /https?:\/\/[^\s<>()，。；、：！？（）【】《》「」『』“”‘’…]*[^\s<>()，。；、：！？（）【】《》「」『』“”‘’….,:;!?'"]/y;
 const at = (re: RegExp, text: string, i: number) => {
   re.lastIndex = i;
   return re.exec(text);
