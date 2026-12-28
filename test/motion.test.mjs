@@ -185,3 +185,18 @@ test("a side that opens lays the page out once, and what is on it glides there",
   const [, , scrolled] = await half(60);
   assert.equal(scrolled, 0);
 });
+
+test("the settings go where they came from: in the middle of the window", async () => {
+  await app.key(",", 2);
+  await app.see(".prefs[open] h1");
+  const [x, y] = await app.run(`new Promise((done) => {
+    const dialog = document.querySelector(".prefs");
+    new MutationObserver(() => {
+      const box = dialog.firstElementChild.getBoundingClientRect();
+      done([box.left + box.width / 2 - innerWidth / 2, box.top + box.height / 2 - innerHeight / 2]);
+    }).observe(dialog, { attributeFilter: ["open"] });
+    dialog.querySelector(":scope > div > .round").click();
+  })`);
+  assert.ok(Math.abs(x) < 2 && Math.abs(y) < 12, `off by ${x}, ${y}`);
+  await app.gone(".prefs");
+});

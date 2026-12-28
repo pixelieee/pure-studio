@@ -10,6 +10,7 @@
   outline: none;
   background: none;
   color: var(--ink);
+  place-items: center; /* also on its way out */
   opacity: 0;
   transition:
     opacity var(--open) var(--state),
@@ -18,7 +19,6 @@
 }
 .prefs[open] {
   display: grid;
-  place-items: center;
   opacity: 1;
 }
 .prefs::backdrop {
