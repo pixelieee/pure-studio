@@ -1,6 +1,7 @@
 /* The agents of a swarm as drops, the wires between them, and the lists of their time and their files. */
 .graph {
   position: relative;
+  transform-origin: 0 0;
   /* The water of the logo, and the light that lies on a drop. */
   --sea: linear-gradient(var(--below), color-mix(in oklab, var(--below) 55%, var(--deep)));
   --light: radial-gradient(circle at 32% 22%, var(--gleam), transparent 48%);
@@ -359,7 +360,8 @@
 .tide {
   --down: calc(97px - 107px * var(--full));
   position: absolute;
-  inset: 0;
+  /* Deeper than the drop: full, it stands above the brim. */
+  inset: 0 0 -12px;
   background: var(--sea);
   translate: 0 var(--down);
   transition: translate 1.1s var(--spring);

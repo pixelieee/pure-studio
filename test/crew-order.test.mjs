@@ -46,6 +46,22 @@ test("in the window: who waits says for whom, and starts by itself", async () =>
   await app.is('document.querySelector(".node.is-queued").disabled', true);
   await app.click(".ask .main", "允许");
   await app.see(".far", "已完成 4/4");
+  await app.is(
+    "(() => { const [a, b] = ['.tide', '.glass'].map((c) => document.querySelector(c).getBoundingClientRect()); return a.top <= b.top && a.bottom >= b.bottom; })()",
+    true,
+  );
+  // Beside the lists it is made to fit.
+  await app.click(".widen");
+  await app.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 750, deviceScaleFactor: 1, mobile: false });
+  try {
+    await app.is(
+      "(() => { const m = document.querySelector('.map'); return [m.scrollHeight <= m.clientHeight, +getComputedStyle(m.querySelector('.graph')).scale < 1].join(); })()",
+      "true,true",
+    );
+  } finally {
+    await app.call("Emulation.clearDeviceMetricsOverride");
+  }
+  await app.click(".widen");
 });
 
 test("once the main agent said its words, the line at the end says that it waits", async () => {

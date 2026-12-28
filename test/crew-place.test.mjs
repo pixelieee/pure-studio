@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { order, stepsOf } from "../src/ui/crew/order.ts";
-import { DROP, LEAD, place } from "../src/ui/crew/place.ts";
+import { DROP, fitted, LEAD, place } from "../src/ui/crew/place.ts";
 
 const cover = ({ x, y }, room, { size, below }) => ({ l: x - room / 2, r: x + room / 2, t: y - size / 2, b: y + size / 2 + below });
 const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
@@ -49,4 +49,15 @@ test("those that build on others stand below them, and each has its wires", () =
       );
     }
   assert.equal(stepsOf([[1], [0]]).length, 2, "a circle, which the agent does not make, does not hang");
+});
+
+test("a drawing a little too high is made smaller, one much too high is not", () => {
+  const draw = (width) => order([[], [], [], [], [0, 1, 2], [4], [4]], width);
+  const full = draw(620).height;
+  assert.equal(fitted(draw, 620, 0).scale, 1);
+  assert.equal(fitted(draw, 620, full).scale, 1);
+  const { p, scale } = fitted(draw, 620, full - 40);
+  assert.ok(scale < 1 && scale >= 0.8 && p.height * scale <= full - 40, `${scale}`);
+  assert.ok(p.workers.every((w) => w.x * scale <= 620));
+  assert.equal(fitted(draw, 620, full / 2).scale, 1);
 });

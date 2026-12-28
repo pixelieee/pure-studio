@@ -132,3 +132,15 @@ function rows(count: number, width: number): Places {
   }
   return { lead, workers, room, wires: wiresTo(lead, workers), height: y, many: true };
 }
+
+/** So small a drawing gets at the most; its words can still be read. */
+const LEAST = 0.8;
+
+/** `draw` at the largest scale at which it is no higher than `tall`; in full where nothing helps, or `tall` is 0. */
+export function fitted(draw: (width: number) => Places, width: number, tall: number): { p: Places; scale: number } {
+  for (let scale = 1; tall && scale >= LEAST; scale = Math.round((scale - 0.02) * 100) / 100) {
+    const p = draw(Math.floor(width / scale));
+    if (p.height * scale <= tall) return { p, scale };
+  }
+  return { p: draw(width), scale: 1 };
+}

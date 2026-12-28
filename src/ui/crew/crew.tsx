@@ -15,7 +15,7 @@ import { Lanes } from "./lanes.tsx";
 import { Said } from "./passed.tsx";
 import { Replay } from "./replay.tsx";
 import { at, open } from "./swarm.ts";
-import { useWidth } from "./width.ts";
+import { useTall, useWidth } from "./width.ts";
 import { Wrote, wroteBy } from "./wrote.tsx";
 
 /** From this width on the lists stand beside the drawing, else below it. */
@@ -47,6 +47,7 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
   const width = useWidth(all);
   const roomy = width >= ROOMY;
   const map = useRef<HTMLDivElement>(null);
+  const tall = useTall(map);
   const list = useRef<HTMLOListElement>(null);
   // One that was out of sight as the pane opened is not where it was left yet.
   useLayoutEffect(() => {
@@ -112,6 +113,7 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
           pick={pick}
           parts={given}
           at={time}
+          tall={roomy ? tall : 0}
         />
       </div>
       <div className="lists">
