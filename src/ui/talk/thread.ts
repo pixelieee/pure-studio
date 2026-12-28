@@ -187,7 +187,7 @@ export function whatOf(input: Record<string, unknown>, tool = ""): string {
 const TITLE = 160;
 
 /** What a command is for, where the agent says so. */
-function titleOf(tool: string, { description }: Record<string, unknown>): string {
+export function titleOf(tool: string, { description }: Record<string, unknown>): string {
   const title = tool === "shell" && typeof description === "string" ? description.trim() : "";
   return title.length > TITLE || title.includes("\n") ? "" : title;
 }

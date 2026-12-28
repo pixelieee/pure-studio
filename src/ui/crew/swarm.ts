@@ -2,7 +2,7 @@
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
 import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { wordsOf } from "../talk/asides.ts";
-import { endOf, type Step, whatOf } from "../talk/thread.ts";
+import { endOf, type Step, titleOf, whatOf } from "../talk/thread.ts";
 
 /** "queued": it has not started, "waiting": for the user's answer. */
 export type WorkerState = "queued" | "working" | "waiting" | "done" | "failed" | "stopped";
@@ -203,7 +203,9 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
         if (own) s = mend(s, name, (x) => ({ ...x, said: (x.said + e.delta).slice(-SAID) }));
         break;
       case "tool_call": {
-        const step: Step = { id: e.id, tool: e.name, what: whatOf(e.input), state: "running", output: "", began: time, took: 0 };
+        const title = titleOf(e.name, e.input);
+        const about = { tool: e.name, what: whatOf(e.input), ...(title && { title }) };
+        const step: Step = { id: e.id, ...about, state: "running", output: "", began: time, took: 0 };
         s = mend(s, name, (x) => ({ ...x, said: own ? "" : x.said, steps: [...x.steps, step].slice(-STEPS) }));
         break;
       }

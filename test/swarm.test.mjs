@@ -31,6 +31,12 @@ test("a worker: its role and task, what it does, and its report", () => {
   const [w] = s.workers;
   assert.deepEqual([w.role, w.task, w.state, w.said], ["general", "fix it", "working", ""]);
   assert.deepEqual([w.steps[0].what, w.steps[0].state], ["a.ts", "running"]);
+  // A command goes by what the worker says it is for.
+  const input = { command: "cd /p && npm test", description: "Run the tests" };
+  assert.equal(
+    follow(s, [by("parser", { type: "tool_call", id: "parser:2", name: "shell", input })]).workers[0].steps[1].title,
+    "Run the tests",
+  );
   s = follow(s, [
     by("parser", { type: "tool_result", id: "parser:1", name: "edit", output: "ok", isError: false }),
     by("parser", { type: "text", delta: "Fixed." }),
