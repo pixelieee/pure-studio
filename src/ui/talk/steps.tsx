@@ -4,10 +4,12 @@ import { type ReactNode, useContext, useEffect, useState } from "react";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
+import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
 import { baseName, nameAmong } from "../parts/path.ts";
 import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
+import { openBoard } from "../state/board.ts";
 import { duration, tally } from "../words.ts";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
@@ -156,6 +158,11 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         {step.state === "running" && <Spinner label={t("运行中")} />}
         <Fate step={step} />
         <Exit step={step} />
+        {!opens && (
+          <button type="button" className="over" onClick={() => openBoard(step.drawn?.pages)} aria-label={`${verb} ${what}`.trim()}>
+            <PaneIcon name="board" size={14} />
+          </button>
+        )}
         {opens && (
           <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
             <Icon name="next" size={14} />

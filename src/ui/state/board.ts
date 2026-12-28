@@ -2,7 +2,7 @@
 import { type Board, type BoardChange, changed } from "../../shared/board.ts";
 import { put as inFront, putAside, tabOf } from "../pane/tabs.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
-import { paneOf, setPane } from "./view.ts";
+import { inView, openTab, paneOf, setPane } from "./view.ts";
 
 export interface Drawn {
   now: Board;
@@ -65,4 +65,12 @@ export async function loadBoard(task: Task): Promise<void> {
   if (task.board || !task.thread.items.length) return;
   const now = await window.studio.readBoard(task.id, task.state?.session ?? null).catch(() => []);
   change(task.id, (t) => (t.board ? t : { ...t, board: { ...EMPTY, now } }));
+}
+
+/** The board of the task in view comes to the front, and with the names of pages those into sight. */
+export function openBoard(pages: readonly string[] = []): void {
+  openTab("board");
+  const task = inView();
+  const drew = task?.board?.now.flatMap((s) => (s.kind === "page" && pages.includes(s.text) ? [s.id] : []));
+  if (task && drew?.length) change(task.id, (t) => (t.board ? { ...t, board: { ...t.board, drew } } : t));
 }

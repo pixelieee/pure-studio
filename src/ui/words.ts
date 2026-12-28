@@ -885,3 +885,5 @@ export function tally(
     .map(([, zh, en]) => (lang === "zh" ? zh : en))
     .join(" · ");
 }
+
+export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);

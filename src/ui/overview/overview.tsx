@@ -16,9 +16,10 @@ import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
+import { drawnOf, loadBoard, openBoard } from "../state/board.ts";
 import { type State, set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
-import { duration } from "../words.ts";
+import { duration, pagesOf } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
 import { isPicture, Thumbnail } from "./thumb.tsx";
 
@@ -47,7 +48,7 @@ function Row({
     <>
       {icon}
       <span className="cut">{name}</span>
-      {note && <span className="remark">{note}</span>}
+      {note && <span className="its-note">{note}</span>}
     </>
   );
   return (
@@ -120,15 +121,22 @@ function Place({ task, about, leave }: { task: Task; about: About; leave: (then:
   );
 }
 
-function Made({ project, files, leave }: { project: string; files: FileChange[]; leave: (then: () => void) => () => void }): ReactNode {
+function Made({ task, files, leave }: { task: Task; files: FileChange[]; leave: (then: () => void) => () => void }): ReactNode {
   const { t, lang } = useWords();
   const [whole, setWhole] = useState(false);
+  const { project } = task;
+  useEffect(() => void loadBoard(task), [task]);
+  const drawn = drawnOf(task).now;
+  const pages = drawn.filter((s) => s.kind === "page").length;
   // What is new comes before what was there already.
   const here = files.filter((f) => f.is && !f.repository).sort((a, b) => Number(a.was) - Number(b.was));
   const more = here.length - MOST;
-  if (!here.length) return null;
+  if (!here.length && !drawn.length) return null;
   return (
     <Part name={t("产出")}>
+      {drawn.length > 0 && (
+        <Row icon={<PaneIcon name="board" />} name={t("白板")} note={pages > 0 && pagesOf(pages, lang)} open={leave(() => openBoard())} />
+      )}
       {(whole ? here : here.slice(0, MOST)).map(({ path, id }) => (
         <Row
           key={path}
@@ -218,7 +226,7 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
   return (
     <>
       <Place task={task} about={about} leave={leave} />
-      <Made project={task.project} files={files} leave={leave} />
+      <Made task={task} files={files} leave={leave} />
       {files.length > 0 && (
         <Part name={t("改动")}>
           <Row

@@ -9,6 +9,7 @@ import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/count.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
+import { DrawnCard, drawnIn } from "./drawn-card.tsx";
 import { Failure, GoOn } from "./failure.tsx";
 import { NewsLine } from "./news-line.tsx";
 import { settled } from "./now.tsx";
@@ -116,6 +117,7 @@ export const TurnView = memo(
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end, after } = turn;
+    const drawn = drawnIn(items);
     const all = parts(items);
     if (!kept && all.some((p) => p.id === opened)) setKept(true);
     const shown: Placed[] = going || kept ? all : folded(all);
@@ -159,6 +161,7 @@ export const TurnView = memo(
         {notes.map((i) => (
           <Row key={i.id} item={i} live={false} />
         ))}
+        {drawn && <DrawnCard names={drawn} />}
         {end?.files && <Changed files={end.files} unlisted={end.more ?? 0} />}
         {end && (said || end.took > 0) && (
           <div className="end">

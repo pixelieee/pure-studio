@@ -285,3 +285,26 @@ test("a page that is changed after it was seen is there again, also beside anoth
   await app.run("[...document.querySelectorAll('.talk button.step, .talk .step[aria-expanded]')].at(-1)?.click()");
   await app.is("[...document.querySelectorAll('.talk .output')].some((e) => e.textContent.includes('characters of HTML'))", false);
 });
+
+test("what was drawn is in the conversation as one card, which leads to the board, as its steps and the overview do", async () => {
+  const page = (id, x) => ({ id, kind: "page", x, y: 6000, w: 300, h: 200, text: id, html: "<p>x</p>" });
+  await start(
+    `browse! ${JSON.stringify([
+      ["board_edit", { shapes: [page("one", 0)] }],
+      ["board_edit", { shapes: [page("two", 400)] }],
+    ])}`,
+  );
+  await app.see(".end");
+  const card = "[...document.querySelectorAll('.item')].at(-1).querySelectorAll('.drew')";
+  await app.is(`${card}.length`, 1);
+  await app.is(`[...${card}[0].querySelectorAll('.small-pages .cut')].map((e) => e.textContent).join()`, "one,two");
+  const away = async () => {
+    await app.click("[aria-label='关闭 白板'], .tab[data-on] [aria-label^=关闭]");
+    await app.gone(".board");
+  };
+  for (const way of ["'.drew .plain'", "'.small-pages > button'"]) {
+    await away();
+    await app.run(`[...document.querySelectorAll(${way})].at(-1).click()`);
+    await app.see(".board .page-name", "two");
+  }
+});
