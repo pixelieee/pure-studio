@@ -1,5 +1,6 @@
 // Where the drops of a swarm stand: none on another, all inside, whatever the width and however many there are.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import { order, stepsOf } from "../src/ui/crew/order.ts";
 import { DROP, fitted, LEAD, place } from "../src/ui/crew/place.ts";
@@ -60,4 +61,9 @@ test("a drawing a little too high is made smaller, one much too high is not", ()
   assert.ok(scale < 1 && scale >= 0.8 && p.height * scale <= full - 40, `${scale}`);
   assert.ok(p.workers.every((w) => w.x * scale <= 620));
   assert.equal(fitted(draw, 620, full / 2).scale, 1);
+});
+
+test("the button of the main agent is as wide as its place", () => {
+  const rule = /\.node:not\(\.card-of\) \{[^}]*\}/.exec(fs.readFileSync("src/ui/css/drops.css", "utf8"))[0];
+  assert.match(rule, new RegExp(`width: ${LEAD.size}px`));
 });

@@ -96,7 +96,9 @@
   line-height: 18px;
 }
 .node:not(.card-of) {
-  margin-top: -46px;
+  /* No wider than its drop: the others may stand right beside it. */
+  width: 92px;
+  margin: -46px 0 0 -46px;
 }
 .node.card-of {
   margin-top: -26px;
