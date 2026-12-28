@@ -62,9 +62,10 @@ export const ShapeView = memo(function ShapeView({ board, shape: s, writes }: { 
       return (
         <g className="a-page">
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
-          {/* No rights: no scripts, no network, and the pointer stays with the board. */}
+          {/* No rights: no scripts, no network, and the pointer stays with the board. Other HTML gets a frame of its own: a loaded
+              one that is given other HTML can stay blank here, beside another page. */}
           <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
-            <iframe title={s.text || s.id} sandbox="" srcDoc={s.html} tabIndex={-1} />
+            <iframe key={s.html} title={s.text || s.id} sandbox="" srcDoc={s.html} tabIndex={-1} />
           </foreignObject>
         </g>
       );

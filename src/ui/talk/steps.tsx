@@ -88,6 +88,9 @@ const has = (step: Step, words: string): boolean =>
     s.toLowerCase().includes(words),
   );
 
+/** Done on the board, where it is seen: what the tool gave back is a list for the agent, and only a picture of it is shown. */
+const onBoard = (step: Step): boolean => !!step.drawn && step.state === "done";
+
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
   const { t, lang } = useWords();
@@ -100,6 +103,7 @@ function Result({ step }: { step: Step }): ReactNode {
         </div>
       </div>
     );
+  if (onBoard(step)) return step.pictures && <Thumbs pictures={step.pictures} />;
   const read = step.tool === "read" && step.state === "done" && linesRead(step.output);
   if (read)
     return (
@@ -136,13 +140,14 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
   const { t } = useWords();
   const [open, setOpen] = useState(false);
   const [verb, what] = told(step, t);
+  const opens = !onBoard(step) || !!step.pictures;
   const count = (kind: "add" | "del") => step.change?.filter((r) => r.kind === kind).length ?? 0;
   return (
     <div>
       <div className="step">
         <Icon name={iconOf(step.tool)} size={15} />
         {step.title ? <span className="cut">{verb}</span> : <span>{verb}</span>}
-        {step.title ? null : onFile(step) ? (
+        {step.title || !what ? null : onFile(step) ? (
           <FileLink path={what} text={nameAmong(what, among)} className="cut" />
         ) : (
           <span className={step.what && !step.deed && !step.use ? "mono cut" : "cut"}>{what}</span>
@@ -151,13 +156,17 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         {step.state === "running" && <Spinner label={t("运行中")} />}
         <Fate step={step} />
         <Exit step={step} />
-        <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
-          <Icon name="next" size={14} />
-        </button>
+        {opens && (
+          <button type="button" className="over" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${verb} ${what}`.trim()}>
+            <Icon name="next" size={14} />
+          </button>
+        )}
       </div>
-      <Fold open={open} has={(words) => has(step, words)}>
-        <Result step={step} />
-      </Fold>
+      {opens && (
+        <Fold open={open} has={(words) => has(step, words)}>
+          <Result step={step} />
+        </Fold>
+      )}
     </div>
   );
 }

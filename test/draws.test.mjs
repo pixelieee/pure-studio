@@ -256,3 +256,32 @@ test("a page of the agent's is a real one without rights on the board: it takes 
     "200,30,90",
   );
 });
+
+test("a page that is changed after it was seen is there again, also beside another one", async () => {
+  const page = (id, x) => ({ id, kind: "page", x, y: 0, w: 300, h: 200, text: id, html: "<style>body{background:rgb(1,2,3)}</style>" });
+  const calls = [
+    ["board_edit", { shapes: [page("left", 3000)] }],
+    ["board_edit", { shapes: [page("right", 3400)] }],
+    ["board_read", { page: "left" }],
+    ["board_edit", { shapes: [{ id: "left", replace: [{ old: "1,2,3", new: "250,120,40" }] }] }],
+  ];
+  await start(`browse! ${JSON.stringify(calls)}`);
+  await app.see(".end");
+  await settled();
+  const clip = await app.run(
+    "(({ x, y }) => ({ x: x + 20, y: y + 20, width: 4, height: 4, scale: 1 }))(document.querySelector('iframe[title=left]').getBoundingClientRect())",
+  );
+  const { data, result } = await app.call("Page.captureScreenshot", { format: "png", clip });
+  const colour = await app.run(`(async () => {
+    const image = new Image();
+    image.src = "data:image/png;base64,${data ?? result.data}";
+    await image.decode();
+    const on = document.createElement("canvas").getContext("2d");
+    on.drawImage(image, 0, 0);
+    return [...on.getImageData(1, 1, 1, 1).data].slice(0, 3).join();
+  })()`);
+  assert.equal(colour, "250,120,40");
+  // What was done on the board is seen there: the rows open only where there is a picture.
+  await app.run("[...document.querySelectorAll('.talk button.step, .talk .step[aria-expanded]')].at(-1)?.click()");
+  await app.is("[...document.querySelectorAll('.talk .output')].some((e) => e.textContent.includes('characters of HTML'))", false);
+});
