@@ -136,7 +136,7 @@ function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
   const fresh: Worker = {
     name,
     role: e.role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
-    title: e.title ?? "",
+    title: plain(e.title ?? "", name),
     after: e.after ?? [],
     state: e.type === "subagent_queued" ? "queued" : "working",
     task: "",
@@ -150,6 +150,12 @@ function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
   const again = s.workers.some((w) => w.name === name);
   return keep(again ? mend(s, name, (w) => ({ ...fresh, steps: w.steps })) : { ...s, workers: [...s.workers, fresh] }, time);
 }
+
+/** Without the name it begins with, which stands beside it. */
+const plain = (title: string, name: string): string => {
+  const rest = title.startsWith(name) ? /^\s*[:：—–-]\s*(\S.*)$/.exec(title.slice(name.length)) : null;
+  return rest ? rest[1]! : title;
+};
 
 /** A worker's step ended, or an answer to its request came. */
 const settle = (w: Worker, id: string): Worker => {
@@ -254,6 +260,9 @@ export const busy = (w: Worker): boolean => w.state === "working" || w.state ===
 
 /** At work, or to start by itself. */
 export const open = (w: Worker): boolean => busy(w) || w.state === "queued";
+
+/** So many still work, or will. */
+export const atWork = (s: Swarm): number => s.workers.filter(open).length;
 
 /** The main agent ended, or its process did: whoever still worked was stopped with it, and has not finished. */
 export function halted(s: Swarm, time: number): Swarm {

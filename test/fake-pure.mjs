@@ -7,7 +7,7 @@ import { browse } from "./fake-browser.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
-import { kept, steps, swarm } from "./fake-swarm.mjs";
+import { kept, one, steps, swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
@@ -328,6 +328,7 @@ function prompt(content, images = []) {
     list("l2", ["找到读配置的地方", "done"], ["坏文件用默认值", "active"], ["补一个测试", "active"], ["跑全部测试", "pending"]);
     return say({ type: "tool_call", id: "w", name: "shell", input: { command: "npm test" } });
   }
+  if (content.includes("swarm of one")) return void one(out);
   if (content.includes("swarm") || content.includes("dozen")) {
     const goOn = content.includes("in turns") ? steps(out) : swarm(out, content.includes("dozen"));
     after = (allow) => {

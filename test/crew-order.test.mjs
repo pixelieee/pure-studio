@@ -47,3 +47,10 @@ test("in the window: who waits says for whom, and starts by itself", async () =>
   await app.click(".ask .main", "允许");
   await app.see(".far", "已完成 4/4");
 });
+
+test("once the main agent said its words, the line at the end says that it waits", async () => {
+  await app.key("n", 2);
+  await start("swarm of one");
+  await app.see(".prose", "交给 store 了。");
+  await app.see(".now", "等 1 个 agent 做完");
+});

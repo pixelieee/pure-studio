@@ -16,6 +16,7 @@ import { createRoot } from "react-dom/client";
 import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { atWork } from "./crew/swarm.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
 import { hintOf, press } from "./keys.ts";
@@ -243,6 +244,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
           <Talk
             name={task.id}
             thread={task.thread}
+            workers={atWork(task.swarm)}
             unfold={!!state.boot?.settings.unfold}
             uses={task.uses}
             spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
@@ -256,7 +258,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
         </Fence>
       ) : (
         <div className="foot">
-          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} />}
+          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} workers={atWork(task.swarm)} />}
           <Fence key={`asks ${task.id}`}>
             <Asks task={task} />
           </Fence>

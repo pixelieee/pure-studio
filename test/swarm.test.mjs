@@ -52,6 +52,14 @@ test("a worker: its role and task, what it does, and its report", () => {
   );
 });
 
+test("the title of a worker does not begin with its name again", () => {
+  const titled = (name, title) => follow(ALONE, [{ ...start(name), event: { ...start(name).event, title } }]).workers[0].title;
+  assert.equal(titled("store", "store：笔记存储"), "笔记存储");
+  assert.equal(titled("store", "store - keep the notes"), "keep the notes");
+  assert.equal(titled("store", "storefront: the page"), "storefront: the page");
+  assert.equal(titled("store", "store:"), "store:");
+});
+
 test("a worker waits while any of its requests is open", () => {
   const ask = (id) => by("a", { type: "approval_request", id, name: "shell", input: {}, permission: "exec" });
   let s = follow(ALONE, [start("a"), ask("a:1"), ask("a:2")]);
