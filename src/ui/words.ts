@@ -654,6 +654,7 @@ const EN = {
   "在项目里找文件和代码，只读": "Finds files and code in the project; only reads",
   独立完成分给它的一件事: "Does one task that it is given by itself",
   "跟主 agent 一样": "Same as the main agent",
+  自带的: "Built in",
   自己的: "Your own",
   Agents: "Agents",
   "给常做的一类事配一个专门的 agent，比如审查代码、写文档。": "An agent for one kind of work, such as reviewing code or writing docs.",
