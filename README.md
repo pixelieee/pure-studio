@@ -92,6 +92,10 @@ each conversation. The agent reads it and draws on it with two tools (`src/main/
 reach nothing but that drawing. The window has the last word: what the user moves stays where the user puts it, and what the
 agent draws is one step to take back. The agents of other makers do not have these tools.
 
+A screen on the board is a page: a whole HTML document that the agent writes, shown in a sandboxed frame without scripts and
+without the network. The agent changes one by replacing a few words of it, and leaves out where it goes: the app puts it beside
+what is there. A double click, or the button at its name, shows it by itself (`src/ui/board/one-page.tsx`).
+
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as
 text and acts with real input, also in a tab out of sight, and a pointer of its own is drawn where it clicks. Files

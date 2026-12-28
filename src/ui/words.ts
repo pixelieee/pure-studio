@@ -212,6 +212,7 @@ const EN = {
   你: "You",
   "停止这个 agent": "Stop this agent",
   发送消息: "Send it a message",
+  回到白板: "Back to the board",
   回到对话: "Back to the conversation",
   "查看 Swarm": "View swarm",
   已发送: "Sent",

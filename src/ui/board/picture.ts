@@ -1,11 +1,47 @@
 // The board as a picture for a message: the drawing itself, with the colours that the window gives it.
-import { type Board, roomOfAll } from "../../shared/board.ts";
-import { measure } from "./shapes.tsx";
+import { type Board, roomOfAll, type Shape } from "../../shared/board.ts";
+import { measure, PAGE } from "./shapes.tsx";
 
 const LOOKS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "font-family", "font-size", "font-weight"];
+/** The name of a page: its size, for a page of 1280, and how far above the page it stands. */
+const NAME = { size: 28, above: 14 };
 /** Around the drawing, and the longest side of the picture, in px. */
 const EDGE = 24;
 const LARGE = 1600;
+
+const loaded = async (svg: string): Promise<HTMLImageElement> => {
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await image.decode();
+  return image;
+};
+
+const canvasOf = (w: number, h: number): CanvasRenderingContext2D => {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [Math.ceil(w), Math.ceil(h)];
+  return canvas.getContext("2d")!;
+};
+
+/** What a browser gives the outermost elements of a page, said here as they are not outermost in a picture. */
+const GROUND =
+  ":where(html){display:block;min-height:100vh;background:#fff;color:#000}:where(body){min-height:100vh;box-sizing:border-box}";
+
+/** A page by itself, drawn in a picture of its own: its styles reach nothing else, and `vh` is its own height. */
+async function pageImage({ w, h, html }: Extract<Shape, { kind: "page" }>): Promise<string> {
+  const page = new DOMParser().parseFromString(html, "text/html");
+  for (const e of page.querySelectorAll("script, link, meta, base")) e.remove();
+  for (const s of page.querySelectorAll("style")) s.textContent = s.textContent.replace(/:root\b/g, "html");
+  const ground = page.createElement("style");
+  ground.textContent = GROUND;
+  page.head.prepend(ground);
+  const inner = new XMLSerializer().serializeToString(page.documentElement);
+  const image = await loaded(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`,
+  );
+  const on = canvasOf(w, h);
+  on.drawImage(image, 0, 0);
+  return on.canvas.toDataURL("image/png");
+}
 
 /** `drawing`: the group with the shapes, as it is in the window. Null for an empty board. */
 export async function pictureOf(board: Board, drawing: SVGGElement): Promise<File | null> {
@@ -18,16 +54,37 @@ export async function pictureOf(board: Board, drawing: SVGGElement): Promise<Fil
     for (const name of LOOKS) to[i]!.style.setProperty(name, is.getPropertyValue(name));
   });
   copy.removeAttribute("transform");
+  // A frame can not be copied: in its place goes a picture of it. One that can not be drawn stays blank under its name.
+  const pages = board.filter((s) => s.kind === "page");
+  const frames = [...copy.querySelectorAll("foreignObject")];
+  await Promise.all(
+    frames.map(async (frame) => {
+      const page = pages.find((s) => s.id === frame.id.slice(PAGE.length));
+      const href = page && (await pageImage(page).catch(() => ""));
+      if (!href) return frame.remove();
+      const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
+      for (const name of ["x", "y", "width", "height"]) image.setAttribute(name, frame.getAttribute(name)!);
+      image.setAttribute("href", href);
+      frame.replaceWith(image);
+    }),
+  );
+  // The names stand over the drawing, not in it.
+  const { color, fontFamily } = getComputedStyle(drawing.closest(".board")!);
+  for (const s of pages) {
+    const name = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    name.textContent = s.text;
+    for (const [is, v] of Object.entries({ x: s.x, y: s.y - NAME.above, fill: color, "font-family": fontFamily, "font-size": NAME.size }))
+      name.setAttribute(is, String(v));
+    copy.append(name);
+  }
+  if (pages.length) [room.y, room.h] = [room.y - NAME.size - NAME.above, room.h + NAME.size + NAME.above];
   const [w, h] = [room.w + 2 * EDGE, room.h + 2 * EDGE];
   const ground = getComputedStyle(drawing.closest(".board")!).backgroundColor;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${room.x - EDGE} ${room.y - EDGE} ${w} ${h}">${new XMLSerializer().serializeToString(copy)}</svg>`;
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  await image.decode();
+  const image = await loaded(svg);
   const scale = Math.min(2, LARGE / Math.max(w, h));
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [Math.ceil(w * scale), Math.ceil(h * scale)];
-  const on = canvas.getContext("2d")!;
+  const on = canvasOf(w * scale, h * scale);
+  const { canvas } = on;
   on.fillStyle = ground;
   on.fillRect(0, 0, canvas.width, canvas.height);
   on.drawImage(image, 0, 0, canvas.width, canvas.height);

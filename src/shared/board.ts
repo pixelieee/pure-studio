@@ -15,6 +15,8 @@ export type Shape =
   /** A remark, on a slip of paper. */
   | { id: string; kind: "note"; x: number; y: number; text: string }
   | { id: string; kind: "arrow"; from: End; to: End; text: string }
+  /** What a screen of a program looks like: a whole page of HTML, `text` its name. */
+  | { id: string; kind: "page"; x: number; y: number; w: number; h: number; text: string; html: string }
   /** Drawn by hand. */
   | { id: string; kind: "pen"; points: Point[] };
 
@@ -28,10 +30,14 @@ export interface Box extends Point {
 
 export const LEAST = { w: 40, h: 32 };
 export const USUAL = { w: 160, h: 72 };
+/** Of a page, whose size was left out: a window on a computer. */
+export const SCREEN = { w: 1280, h: 800 };
 export const NOTE = 180;
 /** One line of text, and what is between text and the edge of what it stands in. */
 export const LINE = 20;
 export const INSET = 12;
+/** Between a page and what it is put beside. */
+const APART = 120;
 /** Between an arrow and the shape that it ends at. */
 const GAP = 5;
 
@@ -69,6 +75,8 @@ export function roomOf(board: Board, s: Shape, measure: Measure = guess): Box | 
   switch (s.kind) {
     case "box":
       return { x: s.x, y: s.y, w: s.w, h: Math.max(s.h, linesOf(s.text, s.w - 2 * INSET, measure).length * LINE + INSET) };
+    case "page":
+      return { x: s.x, y: s.y, w: s.w, h: s.h };
     case "text": {
       const lines = s.text.split("\n");
       return { x: s.x, y: s.y, w: Math.max(8, ...lines.map(measure)), h: lines.length * LINE };
@@ -94,6 +102,25 @@ export function around(points: readonly Point[]): Box {
 export function roomOfAll(board: Board, measure: Measure = guess): Box | null {
   const rooms = board.flatMap((s) => roomOf(board, s, measure) ?? []);
   return rooms.length ? around(rooms.flatMap((r) => [r, { x: r.x + r.w, y: r.y + r.h }])) : null;
+}
+
+/** Where a new page goes: beside or below what is there, over nothing, and so that all of it stays about as high as wide. */
+export function placeFor(board: Board, w: number, h: number): Point {
+  const rooms = board.flatMap((s) => (s.kind === "arrow" ? [] : (roomOf(board, s) ?? [])));
+  const all = roomOfAll(board);
+  if (!all || !rooms.length) return { x: 0, y: 0 };
+  const free = ({ x, y }: Point) =>
+    rooms.every((r) => x >= r.x + r.w + APART || r.x >= x + w + APART || y >= r.y + r.h + APART || r.y >= y + h + APART);
+  const large = ({ x, y }: Point) =>
+    Math.max(Math.max(all.x + all.w, x + w) - Math.min(all.x, x), Math.max(all.y + all.h, y + h) - Math.min(all.y, y));
+  return rooms
+    .flatMap((r) => [
+      { x: r.x + r.w + APART, y: r.y },
+      { x: r.x, y: r.y + r.h + APART },
+    ])
+    .concat({ x: all.x + all.w + APART, y: all.y })
+    .filter(free)
+    .reduce((a, b) => (large(b) < large(a) ? b : a));
 }
 
 const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -165,7 +192,8 @@ export function nextId(board: Board, kind: Shape["kind"]): string {
 
 const whole = (n: number): number => Math.round(n);
 
-/** The board in words, a line for each shape. What is drawn by hand is told by its place only: the picture shows it. */
+/** The board in words, a line for each shape. What is drawn by hand is told by its place only: the picture shows it. Of a page
+ * the HTML is not told, only how long it is. */
 export function toldOf(board: Board): string {
   const end = (e: End) => ("on" in e ? e.on : `(${whole(e.x)}, ${whole(e.y)})`);
   return board
@@ -173,14 +201,15 @@ export function toldOf(board: Board): string {
       const text = "text" in s && s.text ? ` ${JSON.stringify(s.text)}` : "";
       if (s.kind === "arrow") return `${s.id}: arrow ${end(s.from)} -> ${end(s.to)}${text}`;
       const r = roomOf(board, s)!;
-      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}`;
+      const html = s.kind === "page" ? `, ${s.html.length} characters of HTML` : "";
+      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}`;
     })
     .join("\n");
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Shapes of one board, points of one line, characters of one text, and px from the middle: more is no board. */
-const MOST = { shapes: 2000, points: 5000, text: 5000, far: 100_000 };
+const MOST = { shapes: 2000, points: 5000, text: 5000, html: 200_000, far: 100_000 };
 
 /** A shape from what a file or an agent gives; null for what is none. */
 export function shapeFrom(v: unknown): Shape | null {
@@ -194,6 +223,11 @@ export function shapeFrom(v: unknown): Shape | null {
   switch (v.kind) {
     case "box":
       return at && num(v.w) && num(v.h) ? { id, kind: "box", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text } : null;
+    // Half a page is none: one that is too long is not cut.
+    case "page":
+      return at && num(v.w) && num(v.h) && typeof v.html === "string" && v.html.trim() && v.html.length <= MOST.html
+        ? { id, kind: "page", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text, html: v.html }
+        : null;
     case "text":
     case "note":
       return at && { id, kind: v.kind, ...at, text };
@@ -235,6 +269,21 @@ export function changed(board: Board, { put, remove }: BoardChange): Board {
   return remove.length ? without(next, new Set(remove)) : next;
 }
 
+/** A page with some of its HTML replaced. Each `old` has to be there once, so that nothing else changes. */
+function replaced(html: string, edits: unknown): string {
+  if (!Array.isArray(edits)) throw new Error('"replace" has to be a list of {old, new}.');
+  return edits.reduce<string>((is, e) => {
+    if (!isObject(e) || typeof e.old !== "string" || !e.old || typeof e.new !== "string")
+      throw new Error('"replace" has to be a list of {old, new}.');
+    const [before, after, more] = is.split(e.old);
+    if (after === undefined || more !== undefined)
+      throw new Error(
+        `${JSON.stringify(e.old.slice(0, 80))} is ${after === undefined ? "not" : "more than once"} in the page. Read it with board_read.`,
+      );
+    return before + e.new + after;
+  }, html);
+}
+
 /** The change that an agent asks for. What it leaves out of a shape that is there stays. Throws what is wrong, in words for it. */
 export function changeFrom(board: Board, given: Record<string, unknown>): BoardChange {
   const list = (v: unknown, name: string): unknown[] => {
@@ -246,16 +295,25 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
     if (!board.some((s) => s.id === id)) throw new Error(`There is no shape ${JSON.stringify(id)} on the board. Read it with board_read.`);
     return id as string;
   });
-  const put = list(given.shapes, "shapes").map((v) => {
+  const put: Shape[] = [];
+  for (const v of list(given.shapes, "shapes")) {
     const said = isObject(v) ? v : {};
     const there = board.find((s) => s.id === said.id);
     const end = (e: unknown) => (typeof e === "string" ? { on: e } : e);
     const ends = { ...("from" in said && { from: end(said.from) }), ...("to" in said && { to: end(said.to) }) };
-    const usual = !there && said.kind === "box" ? USUAL : {};
-    const shape = shapeFrom({ ...usual, ...there, ...said, ...ends });
+    const usual = there ? {} : said.kind === "box" ? USUAL : said.kind === "page" ? SCREEN : {};
+    const all: Record<string, unknown> = { ...usual, ...there, ...said, ...ends };
+    if (there?.kind === "page" && "replace" in said) all.html = replaced(there.html, said.replace);
+    if (all.kind === "page") {
+      if (typeof all.html === "string" && all.html.length > MOST.html)
+        throw new Error(`A page holds ${MOST.html} characters of HTML at most.`);
+      const [w, h] = [Number(all.w), Number(all.h)];
+      if (all.x === undefined && all.y === undefined) Object.assign(all, placeFor(changed(board, { put, remove }), w, h));
+    }
+    const shape = shapeFrom(all);
     if (!shape || (there && there.kind !== shape.kind)) throw new Error(`This is no shape: ${JSON.stringify(v).slice(0, 200)}`);
-    return shape;
-  });
+    put.push(shape);
+  }
   const next = changed(board, { put, remove });
   if (next.length > MOST.shapes) throw new Error(`A board holds ${MOST.shapes} shapes at most.`);
   for (const s of put)
