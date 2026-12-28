@@ -4,7 +4,7 @@ import { boardText } from "../src/shared/picked.ts";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
 import { besidePictures, partsOf, unquoted, withPictures, withQuotes } from "../src/ui/talk/quotes.ts";
-import { answered, apply, EMPTY, ended, sent, turns, unsent } from "../src/ui/talk/thread.ts";
+import { answered, apply, EMPTY, ended, sent, titleOf, turns, unsent } from "../src/ui/talk/thread.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
 
@@ -511,4 +511,12 @@ test("where its picture stands, the board needs no words", () => {
   assert.equal(besidePictures(withQuotes([board], ""), ["data:b"]), "");
   assert.equal(besidePictures("> mine\n\nand", ["data:a"]), "> mine\n\nand");
   assert.deepEqual(withPictures([quote, board], ["data:a"]), ["data:b", "data:a"]);
+});
+
+test("the words for a command are its title: on one line, not too long, and with nothing in them unseen", () => {
+  assert.equal(titleOf("shell", { description: " Run the tests " }), "Run the tests");
+  assert.equal(titleOf("shell", { description: "Run\nthe tests" }), "");
+  assert.equal(titleOf("shell", { description: "x".repeat(200) }), "");
+  assert.match(titleOf("shell", { description: "Run \u202ethe tests" }), /202e/i);
+  assert.equal(titleOf("read", { description: "Run the tests" }), "");
 });
