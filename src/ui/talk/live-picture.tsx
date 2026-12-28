@@ -108,7 +108,7 @@ export function LivePicture({ text }: { text: string }): ReactNode {
   }, [text]);
 
   return (
-    <div ref={box} className={`code live ${code ? "slab" : ""}`}>
+    <div ref={box} className={`code moving ${code ? "slab" : ""}`}>
       {code && <Code text={text} lang="html" />}
       <div hidden={code} style={{ height: tall }}>
         {address && <iframe key={address} ref={frame} title={t("可交互的图")} sandbox="allow-scripts allow-forms" src={address} />}
@@ -126,7 +126,7 @@ export function LivePicture({ text }: { text: string }): ReactNode {
 export function Drawing(): ReactNode {
   const { t } = useWords();
   return (
-    <div className="live drawn">
+    <div className="moving drawn">
       <Beat label={t("正在画图")} />
       <span aria-hidden>{t("正在画图")}</span>
     </div>

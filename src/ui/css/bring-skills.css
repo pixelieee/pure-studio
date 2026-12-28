@@ -1,5 +1,5 @@
 /* Skills that could be brought in: each with what it says (settings/extensions/bring-skills.tsx). */
-.sure.roomy > div {
+.sure.is-wide > div {
   width: min(640px, 100%);
 }
 .bring .row.origin .hint {

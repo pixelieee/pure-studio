@@ -114,13 +114,13 @@
   color-scheme: light;
 }
 /* One that runs has the ground of the conversation and is as tall as it needs. */
-.live > div:first-child:not(.tools, .slab) {
+.moving > div:first-child:not(.tools, .slab) {
   box-sizing: content-box;
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
 }
-.live iframe {
+.moving iframe {
   height: 100%;
   background: none;
   color-scheme: inherit;

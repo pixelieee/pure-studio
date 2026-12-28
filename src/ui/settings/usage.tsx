@@ -30,7 +30,7 @@ function Columns({ days, near, over }: { days: readonly Day[]; near: string; ove
   const top = ceiling(Math.max(...days.map(total)));
   const [first, last] = [days[0]!, days.at(-1)!];
   return (
-    <div className={near ? "columns pointed" : "columns"}>
+    <div className={near ? "columns has-near" : "columns"}>
       <div className="scale">
         <span>{short(top)}</span>
       </div>

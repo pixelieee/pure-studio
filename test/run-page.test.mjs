@@ -98,7 +98,7 @@ test("neither a page on the board nor an opened one reaches anything outside", a
 /** The answer to `js` in the frame of the last picture that runs, as it says it itself. */
 const LIVE = `<style>p{margin:0;height:80px}</style><p id="n">0</p><button style="position:absolute;left:0;top:0;width:200px;height:60px" onclick="n.textContent++; n.style.height = '300px'; parent.postMessage('n' + n.textContent + getComputedStyle(n).color, '*')">+</button>`;
 const pressIt = async () => {
-  const [x, y] = await app.run("(({ x, y }) => [x + 50, y + 30])(document.querySelector('.live iframe').getBoundingClientRect())");
+  const [x, y] = await app.run("(({ x, y }) => [x + 50, y + 30])(document.querySelector('.moving iframe').getBoundingClientRect())");
   for (const type of ["mousePressed", "mouseReleased"])
     await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
 };
@@ -108,24 +108,26 @@ test("a picture in an answer runs where it stands, is as tall as it needs, and c
   await app.run("heard.length = 0");
   await start(`alive ${LIVE}`);
   await app.see(".end");
-  await app.see(".live iframe");
-  const tall = "document.querySelector('.live iframe').getBoundingClientRect().height";
+  await app.see(".moving iframe");
+  // The frame around it is its own: what the user said stands without one.
+  await app.is("getComputedStyle([...document.querySelectorAll('.uttered')].at(-1)).borderTopWidth", "0px");
+  const tall = "document.querySelector('.moving iframe').getBoundingClientRect().height";
   await app.is(tall, 120);
   while (!(await app.run("heard.some((h) => /^n\\d/.test(h))"))) await pressIt();
   await app.is(tall, 340);
   await app.is("heard.find((h) => /^n\\d/.test(h)).replace(/^n\\d+/, '')", "rgb(243, 243, 244)", "the colour of our text");
-  await app.click(".live [aria-label=源码]");
-  await app.see(".live pre", "onclick");
-  await app.click(".live [aria-label=预览]");
+  await app.click(".moving [aria-label=源码]");
+  await app.see(".moving pre", "onclick");
+  await app.click(".moving [aria-label=预览]");
   await app.is(tall, 340);
-  await app.click(".live [aria-label=重新开始]");
+  await app.click(".moving [aria-label=重新开始]");
   await app.is(tall, 120);
 });
 
 test("while a picture is being written its place says so, and its code is not run past the reader", async () => {
   await start("alive <p>unfinished</p>");
   await app.see(".drawn", "正在画图");
-  await app.gone(".live iframe");
+  await app.gone(".moving iframe");
   await app.is("document.querySelector('.prose').textContent.includes('unfinished')", false);
 });
 
@@ -140,7 +142,7 @@ test("a picture leaves the keyboard and the scroll to the reader until they clic
   await app.is("document.activeElement.tagName", "TEXTAREA");
   // The wheel over it moves the conversation.
   const { x, y, top } = await app.run(
-    "(({ x, y, bottom }) => ({ x: x + 200, y: Math.min(bottom, innerHeight - 200) - 20, top: document.querySelector('.talk.scroll').scrollTop }))(document.querySelector('.live iframe').getBoundingClientRect())",
+    "(({ x, y, bottom }) => ({ x: x + 200, y: Math.min(bottom, innerHeight - 200) - 20, top: document.querySelector('.talk.scroll').scrollTop }))(document.querySelector('.moving iframe').getBoundingClientRect())",
   );
   await app.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: -200 });
   await app.is(`document.querySelector('.talk.scroll').scrollTop < ${top}`, true);

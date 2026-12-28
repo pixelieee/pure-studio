@@ -71,7 +71,7 @@
   background: var(--acc);
   transition: opacity var(--quick);
 }
-.columns.pointed i:not(.is-near) b {
+.columns.has-near i:not(.is-near) b {
   opacity: 0.35;
 }
 .columns .ends {
