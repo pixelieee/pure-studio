@@ -5,6 +5,15 @@ import { blocks, inline } from "../src/ui/talk/markdown.ts";
 
 const plain = (parts) => parts.map((p) => p.text ?? plain(p.parts)).join("");
 
+test("an address ends where Chinese punctuation begins", () => {
+  for (const [text, url] of [
+    ["（本地原型 http://127.0.0.1:4173/）里，能直接操作", "http://127.0.0.1:4173/"],
+    ["看“https://a.dev/x?y=1”：很快", "https://a.dev/x?y=1"],
+    ["https://a.dev/维基！", "https://a.dev/维基"],
+  ])
+    assert.equal(inline(text).find((p) => p.kind === "link").href, url);
+});
+
 test("blocks: headings, lists in lists, code, quotes, tables", () => {
   const b = blocks(
     "# A\n\ntext\nmore\n\n- one\n  - two\n- three\n\n1. x\n2. y\n\n```ts\nconst a = 1;\n\n- no\n```\n> q\n\n| a | b |\n|---|---|\n| 1 | `x` |\n",
