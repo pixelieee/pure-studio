@@ -533,11 +533,11 @@ const EN = {
     "The agent goes on with a summary, and details of what came before may be lost. This cannot be undone.",
   压缩: "Compact",
   正在压缩对话: "Compacting",
-  当前步骤结束后送达: "Goes in after this step",
-  这个任务结束后送达: "Goes in after this task",
   立即发送: "Send now",
-  "停下当前任务，马上处理这条": "Stops this task and takes it up at once",
-  "停下当前步骤，马上处理这条": "Stops this step and takes it up at once",
+  "这个任务结束后会自动送达。点一下就停下任务，马上处理":
+    "Goes in by itself after this task. A click stops the task and takes it up at once",
+  "当前步骤结束后会自动送达。点一下就停下这一步，马上处理":
+    "Goes in by itself after this step. A click stops the step and takes it up at once",
   对话已压缩: "Compacted the conversation",
   下一轮生效: "From the next turn on",
   正在读取模型列表: "Reading the model list",
