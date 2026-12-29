@@ -144,3 +144,16 @@ test("a message is the user's when they sent it, and the main agent's when the s
   );
   assert.deepEqual(received(sending(ALONE, "a", "x"), "a", "x").mine, []);
 });
+
+test("a worker that writes a long call is known to write it, until the call is there", () => {
+  const writing = (delta) => by("a", { type: "call_writing", index: 0, name: "write", delta });
+  const s = follow(ALONE, [
+    lead({ type: "user", content: "go" }),
+    start("a"),
+    writing('{"path":"src/a.ts","content":"'),
+    writing("x".repeat(900)),
+  ]);
+  const [{ writes }] = s.workers;
+  assert.deepEqual([writes.tool, writes.what, writes.text.length], ["write", "src/a.ts", 400]);
+  assert.equal(follow(s, [by("a", { type: "tool_call", id: "1", name: "write", input: {} })]).workers[0].writes, undefined);
+});

@@ -12,12 +12,13 @@ import { clock, duration, type Word } from "../words.ts";
 import { DrawnCard, drawnIn } from "./drawn-card.tsx";
 import { Failure, GoOn } from "./failure.tsx";
 import { NewsLine } from "./news-line.tsx";
-import { settled } from "./now.tsx";
+import { settled, worded } from "./now.tsx";
 import { folded, type Placed, parts } from "./parts.ts";
 import { Plan } from "./plan.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
 import { besidePictures } from "./quotes.ts";
 import { Mine, Reply } from "./reply.tsx";
+import { cutAfter } from "./risen.ts";
 import { Run } from "./steps.tsx";
 import type { Item, Note, Turn } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -99,6 +100,8 @@ interface TurnProps {
   unfold: boolean;
   /** What goes on has its steps in the line below (now.tsx), so they have none here. */
   below: boolean;
+  /** So many rows of the series in the line below stand here, above the plan. */
+  risen: number;
   /** The series that the user has open, by its number. */
   opened: number;
   /** The item from which on all of it came while nobody looked; 0 when that is in no part of it. */
@@ -114,7 +117,7 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
  * nothing folds, and the lines stay open.
  */
 export const TurnView = memo(
-  function TurnView({ turn, live, going, last, unfold, below, opened, news }: TurnProps): ReactNode {
+  function TurnView({ turn, live, going, last, unfold, below, risen, opened, news }: TurnProps): ReactNode {
     const { lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end, after } = turn;
@@ -130,10 +133,14 @@ export const TurnView = memo(
     const rows = shown.map((p, n) => {
       const newest = live && n === shown.length - 1;
       if (p.item?.kind === "note") return <Row key={p.id} item={p.item} live={false} />;
+      const beneath = newest && below;
       const row = (
-        <Motion key={p.id} on={!p.away && !(newest && below && p.run)} kind="grow">
+        <Motion key={p.id} on={!p.away && !(beneath && p.run && !risen)} kind="grow">
           {p.run ? (
-            <Run items={newest ? p.run.filter(settled) : p.run} unfold={unfold || p.id === opened} />
+            <Run
+              items={beneath ? cutAfter(p.run.filter(worded), risen)[0] : newest ? p.run.filter(settled) : p.run}
+              unfold={unfold || (!beneath && p.id === opened)}
+            />
           ) : (
             <Row item={p.item} live={newest} />
           )}
@@ -182,6 +189,7 @@ export const TurnView = memo(
     a.going === b.going &&
     a.last === b.last &&
     a.below === b.below &&
+    a.risen === b.risen &&
     a.opened === b.opened &&
     a.news === b.news &&
     a.turn.user === b.turn.user &&

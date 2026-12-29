@@ -1,4 +1,5 @@
-// A conversation as the window shows it, built from the agent's lines. Pure functions: no React, no clock.
+// A conversation as the window shows it, built from the agent's lines. Pure functions: no React, and the time
+// comes with the lines; only what the user does here happens now.
 
 import type { Changes, FileChange } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
@@ -8,6 +9,7 @@ import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protoco
 import { exact } from "../parts/exact.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
+import { ranFor, timed } from "./held.ts";
 import { type Drawn, drawnBy, type Named, withNames } from "./on-board.ts";
 import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
@@ -142,6 +144,8 @@ export interface Thread {
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
+  /** Since when all of it waits for an answer of the user, 0 while it works (see held.ts). */
+  held: number;
   /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
   halted?: boolean;
   /** The call that its agent is writing at this moment. */
@@ -174,6 +178,7 @@ export const EMPTY: Thread = {
   onBoard: {},
   began: 0,
   edited: false,
+  held: 0,
   next: 1,
 };
 
@@ -435,7 +440,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         state: stopped ? "stopped" : e.isError ? "failed" : "done",
         output: (told?.output ?? text).slice(-OUTPUT),
         ...(told && { code: told.code }),
-        took: s.began && time ? Math.max(1, time - s.began) : 0,
+        took: ranFor(t, s.began, time),
         ...(pictures.length && { pictures }),
       }));
       // A command that failed may still have changed something, but one that was refused has not run.
@@ -451,7 +456,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     case "done": {
       const why = STOPS[e.stopReason];
       const noted = why ? add(t, { kind: "note", tone: "plain", note: why, detail: "" }) : t;
-      return stop(add(noted, { kind: "end", at: time, took: t.began && time ? Math.max(1, time - t.began) : 0, edited: t.edited }), time);
+      return stop(add(noted, { kind: "end", at: time, took: ranFor(t, t.began, time), edited: t.edited }), time);
     }
     default:
       return t; // types newer than this window
@@ -467,14 +472,14 @@ function stop(t: Thread, time: number): Thread {
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "stopped" as const } : s)) }
       : i;
   });
-  return putDown({ ...t, items, asks: [], running: false, halted: false });
+  return putDown({ ...t, items, asks: [], running: false, halted: false, held: 0 });
 }
 
 /** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */
 export function apply(t: Thread, lines: readonly AgentLine[]): Thread {
   let next = t;
   for (const l of lines) {
-    if (l.kind === "event") next = onEvent(next, l.event, l.agent, l.time);
+    if (l.kind === "event") next = timed(next, onEvent(next, l.event, l.agent, l.time), l.time);
     // The number of the request is that of the message, below zero (see `interject`).
     else if (l.type === "aside_text") next = saying(next, -(l.req ?? 0), String(l.body.delta ?? ""));
     else if (l.type === "error" && next.running && last(next)?.kind !== "note")
@@ -528,7 +533,8 @@ export function unsent(t: Thread, note = t.items.at(-1)): (Waiting & { rest: Thr
 }
 
 /** The app has something to ask. */
-export const waits = (t: Thread, about: OwnAsk): Thread => ({ ...t, asks: [...t.asks, { kind: "own", id: about.id, agent: LEAD, about }] });
+export const waits = (t: Thread, about: OwnAsk, now = Date.now()): Thread =>
+  timed(t, { ...t, asks: [...t.asks, { kind: "own", id: about.id, agent: LEAD, about }] }, now);
 
 /** A program has told what it is called: the steps in it go by that. */
 export function called(t: Thread, program: string, name: string): Thread {
@@ -539,7 +545,8 @@ export function called(t: Thread, program: string, name: string): Thread {
 }
 
 /** An answer goes out: its card leaves at once. */
-export const answered = (t: Thread, id: string): Thread => ({ ...t, asks: t.asks.filter((a) => a.id !== id) });
+export const answered = (t: Thread, id: string, now = Date.now()): Thread =>
+  timed(t, { ...t, asks: t.asks.filter((a) => a.id !== id) }, now);
 
 /** The user said no to what the app asked: the step that waited for it did not run, or not to its end. */
 export function denied(t: Thread, { id, ...about }: OwnAsk): Thread {

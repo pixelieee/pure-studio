@@ -6,15 +6,20 @@ import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration, linesOf } from "../words.ts";
 import { Aloud } from "./aloud.tsx";
+import { ranFor } from "./held.ts";
 import { Look } from "./look.tsx";
-import { type Part, parts } from "./parts.ts";
+import { parts, type Quiet, type Words } from "./parts.ts";
+import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
-import { long, writtenAs } from "./writes.ts";
+import { long, telling, writtenAs } from "./writes.ts";
 
 /** A thought that still goes on is told by the line at the end, not by one that sums up what is over. */
 export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
+
+/** A thought of which nothing is told has no row. */
+export const worded = (i: Item): boolean => i.kind !== "thought" || !!i.text;
 
 /** Between two quick steps there is a moment of thought: what is said stays long enough to be read. */
 const HOLD_MS = 500;
@@ -45,6 +50,20 @@ const QUIET_MS = 1500;
 /** A thought that is over sooner is not shown while it goes on: it would only flash by. */
 const BRIEF_MS = 700;
 
+/** After so long without a word of the model the line says that it is waited for: else what stands still looks dead. */
+const SILENT_MS = 5000;
+
+/** Since when nothing has come from the model, 0 while something else goes on: a step, a new connection, or its workers. */
+function useSilence({ items, writes }: Thread, workers: number): number {
+  const came = useRef(Date.now());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: whatever comes begins the time anew
+  useEffect(() => {
+    came.current = Date.now();
+  }, [items, writes]);
+  const end = items.at(-1);
+  return runningOf(end) || end?.kind === "note" || workers ? 0 : came.current;
+}
+
 /** What the agent does at this moment, as a verb and what it does it to. `workers`: so many still work for it. */
 export function useDoing({ items, writes }: Thread, workers = 0): [string, string] {
   const { t, lang } = useWords();
@@ -61,7 +80,7 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
   const waits = lang === "zh" ? `等 ${workers} 个 agent 做完` : `Waiting for ${workers} ${workers === 1 ? "agent" : "agents"}`;
   const does: [string, string] = step
     ? told(step, t)
-    : long(writes)
+    : telling(writes)
       ? writtenAs(writes, t)
       : end?.kind === "note" && end.note === "retry"
         ? [t("正在重新连接"), ""]
@@ -74,15 +93,26 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
 /** The task that runs is what came after the end of the one before; a message sent into it does not divide it. */
 export const isEnd = (i: Item): boolean => i.kind === "end" || (i.kind === "note" && i.note !== "retry");
 
-/** `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. */
+/** The series of thoughts and steps that the running task has at its end, if it ends in one. */
+export function atEnd(items: readonly Item[]): { id: number; run: (Quiet | Words)[] } | null {
+  const end = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
+  return end?.run ? { id: end.id, run: end.run.filter(worded) } : null;
+}
+
+/**
+ * `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. `risen`: so many
+ * rows of it stand above the plan already.
+ */
 export function Now({
   thread,
   workers,
+  risen,
   opened,
   setOpened,
 }: {
   thread: Thread;
   workers: number;
+  risen: number;
   opened: number;
   setOpened: (id: number) => void;
 }): ReactNode {
@@ -93,15 +123,21 @@ export function Now({
     return () => clearInterval(timer);
   }, []);
   const { items } = thread;
-  const series: Part | undefined = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
-  const run = series?.run?.filter((i) => i.kind !== "thought" || i.text) ?? [];
+  const series = atEnd(items);
+  const run = cutAfter(series?.run ?? [], risen)[1];
   const steps = run.flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const end = items.at(-1);
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
-  const writes = !step && long(thread.writes) ? thread.writes : null;
+  const writes = !step && telling(thread.writes) ? thread.writes : null;
+  /** What a command has printed so far. */
+  const prints = step?.output.trim() ? step : null;
   const open = run.length > 0 && opened === series!.id;
   const doing = useDoing(thread, workers);
+  const took = duration(ranFor(thread, thread.began, now), lang);
+  const silent = useSilence(thread, workers);
+  const waited = silent && !halting(thread) ? now - silent : 0;
+  const stepFor = step && !halting(thread) ? ranFor(thread, step.began, now) : 0;
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
   return (
     <div className="going">
@@ -116,21 +152,38 @@ export function Now({
               {what}
             </span>
           )}
-          {writes && <span className="time">{linesOf(writes.lines, lang)}</span>}
-          {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
+          {writes && long(writes) && <span className="time">{(lang === "zh" ? "已写 " : "") + linesOf(writes.lines, lang)}</span>}
+          {waited >= SILENT_MS && (
+            <span className="time">
+              {lang === "zh" ? `等待模型响应 ${duration(waited, lang)}` : `waiting for the model for ${duration(waited, lang)}`}
+            </span>
+          )}
+          {stepFor >= SILENT_MS && (
+            <span className="time">{lang === "zh" ? `本步 ${duration(stepFor, lang)}` : `${duration(stepFor, lang)} on this`}</span>
+          )}
+          {/* All of the task, not only what the word before it says. */}
+          {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
           {run.length > 0 && <Icon name="next" size={14} />}
         </button>
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
-      <Motion on={!open && !!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
-        {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
-      </Motion>
       <Motion on={open} kind="grow">
-        <Latest items={run} />
+        <Latest items={run} writes={writes} />
       </Motion>
-      <Motion on={!!writes} kind="grow">
-        {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
-      </Motion>
+      {/* In the list it stands below its own row: it goes from here at once, so that it is not there twice. */}
+      {!open && (
+        <>
+          <Motion on={!!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
+            {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
+          </Motion>
+          <Motion on={!!prints} kind="grow">
+            {prints && <Aloud key={prints.id} text={prints.output} code label="输出" open={() => setOpened(series!.id)} />}
+          </Motion>
+          <Motion on={long(writes ?? undefined)} kind="grow">
+            {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
+          </Motion>
+        </>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beginning } from "../src/ui/talk/parts.ts";
+import { countRisen, cutAfter } from "../src/ui/talk/risen.ts";
 import { app, openShared, start } from "./shared.mjs";
 
 openShared();
@@ -45,19 +46,32 @@ test("the message box takes a click anywhere, and its buttons stay what they are
   }
 });
 
-test("of many steps of a task that runs only the latest are there, the others behind one line", async () => {
+test("of many steps of a task that runs only the latest are below the plan, the others in one line above it", async () => {
   await start("wait after 11");
   await app.see(".now", "npm test");
+  const above = ".came .run > .step";
+  // Also while the list is closed.
+  await app.see(above, "读取 6 个文件");
   await app.click(".now");
-  const latest = [7, 8, 9, 10, 11].map((i) => `读取part${i}.ts`);
-  await app.is(rows, ["前面 6 步", ...latest, "运行npm test"]);
-  await app.click(".sofar .step", "前面 6 步");
-  await app.until("all of them", async () => (await app.run(rows)).length === 13);
-  assert.equal((await app.run(rows))[1], "读取part1.ts");
-  await app.click(".sofar .step", "前面 6 步");
-  await app.is(rows, ["前面 6 步", ...latest, "运行npm test"]);
+  await app.is(rows, [...[7, 8, 9, 10, 11].map((i) => `读取part${i}.ts`), "运行npm test"]);
+  await app.click(above);
+  await app.see(".came .run .boxed", "part1.ts");
+  await app.is("document.querySelector('.came .run').textContent.includes('part7.ts')", false);
   await app.click(".send[aria-label=停止]");
   await app.gone(".sofar");
+  await app.see(above, "11");
+});
+
+const steps = (...states) => ({ kind: "steps", id: 1, steps: states.map((state, i) => ({ id: `${i}`, tool: "read", state })) });
+const thought = (took) => ({ kind: "thought", id: 2, text: "a", began: 1, took });
+
+test("what is over rises once there are many, and nothing that still goes on or comes after it", () => {
+  const done = Array(7).fill("done");
+  assert.equal(countRisen([steps(...done)]), 0);
+  assert.equal(countRisen([steps(...done), thought(0)]), 2);
+  assert.equal(countRisen([steps("done", "running", ...done)]), 1);
+  const [above, below] = cutAfter([thought(5), steps("done", "failed", "done")], 2);
+  assert.deepEqual([above.length, above[1].steps.length, below.length, below[0].steps[0].state], [2, 1, 1, "failed"]);
 });
 
 test("a thought is named by its first line with words in it", () => {

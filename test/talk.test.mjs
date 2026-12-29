@@ -572,18 +572,62 @@ test("what the agent thinks is seen while it thinks, and gives way to the whole 
 
 test("a long call is seen while it is written, and a connection that broke is no thought", async () => {
   await start("slow page");
-  await app.see(".now", "设计");
+  await app.see(".now", "正在写入白板");
   await app.see(".now", "主界面");
   await app.see(".now .time", "40 行");
   await app.see(".aloud.mono", "<p>第 40 段</p>");
   await app.click(".now");
   await app.see(".sofar .step", "先想好布局");
-  await app.see(".aloud.mono", "第 40 段");
+  // In the list it is a row like the others, with what is written below it, and nothing hangs below the box.
+  await app.see(".sofar .step", "主界面");
+  await app.see(".sofar .aloud.mono", "第 40 段");
+  await app.gone(".going > :not(.now-and, :has(.sofar))");
+  await app.click(".sofar .step", "主界面");
+  await app.see(".sofar pre", "<p>第 1 段</p>");
   await app.key("Escape");
   await app.see(".item:last-child .note", "已停止");
   await start("slow page breaks");
   await app.see(".now", "正在重新连接");
   await app.gone(".aloud");
+});
+
+/** The clock of the page goes on by so much, for good until it is put right with 0. */
+const later = (ms) => app.run(`{ window.clock ??= Date.now; Date.now = () => window.clock() + ${ms}; }`);
+
+test("what a command prints is seen while it runs, without opening it, and how long it has run", async () => {
+  await start("silent");
+  await app.see(".now", "跑解析器的测试");
+  await app.see(".aloud[aria-label=输出]", "ok 2 - no file");
+  // It is not there twice, not even while the list opens.
+  await app.is(
+    "(document.querySelector('.now').click(), new Promise(requestAnimationFrame).then(() => document.querySelectorAll('.aloud').length))",
+    1,
+  );
+  await app.see(".sofar .aloud[aria-label=输出]", "ok 2 - no file");
+  await later(20_000);
+  await app.see(".now", "本步 2");
+  await later(0);
+  await app.key("Escape");
+  await app.gone(".now");
+});
+
+test("when nothing comes from the model for a while the line says so, and not while a step runs", async () => {
+  await start("slow page");
+  await app.see(".now .time", "40 行");
+  await app.is("document.querySelector('.now').textContent.includes('等待模型响应')", false);
+  await later(8000);
+  await app.see(".now", "等待模型响应");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+  await later(0);
+  await start("wait");
+  await app.see(".now", "npm test");
+  await later(10_000);
+  await app.see(".now", "已用 1");
+  await app.is("document.querySelector('.now').textContent.includes('等待模型响应')", false);
+  await app.key("Escape");
+  await app.gone(".now");
+  await later(0);
 });
 
 test("a call of an MCP server shows all that it is given", async () => {

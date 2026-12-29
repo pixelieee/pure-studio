@@ -4,6 +4,7 @@ import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { failureIn } from "../talk/failures.ts";
 import { told } from "../talk/verbs.ts";
+import { telling, writtenAs } from "../talk/writes.ts";
 import { duration, type T } from "../words.ts";
 import { gist } from "./gist.ts";
 import { useNow } from "./now.ts";
@@ -53,5 +54,6 @@ export function doing(w: Worker, t: T, lang: "zh" | "en", all: readonly Worker[]
   if (w.state === "failed") return w.error ? failureIn(w.error, t) : t("出错了");
   if (w.state === "stopped") return gist(w.said) || t("已停止");
   if (w.state === "done") return gist(w.said) || t("完成");
+  if (telling(w.writes)) return writtenAs(w.writes, t).map(fileOf).join(" ").trim();
   return gist(w.said) || step || t("思考中");
 }
