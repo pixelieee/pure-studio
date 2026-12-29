@@ -9,6 +9,8 @@ export interface OtherAgent {
   found: boolean;
   /** The command for its sign-in, where the user has to type it in a terminal. */
   typed?: string;
+  /** And the one for signing out. */
+  typedOut?: string;
 }
 
 /** What it says of itself when it is asked, which takes a while. */

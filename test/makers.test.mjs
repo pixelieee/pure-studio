@@ -124,6 +124,17 @@ test("one that is there tells its version, and signs in by the protocol", async 
   fs.rmSync(path.join(home, "signed"));
 });
 
+test("it signs out by its own command, and in again; one that does not says so, but not what it printed", async () => {
+  const makers = standIn("unsigned");
+  await makers.signIn("fake");
+  await makers.signOut("fake");
+  assert.equal((await makers.standing("fake")).signedIn, false);
+  await makers.signIn("fake");
+  assert.equal((await makers.standing("fake")).signedIn, true);
+  await assert.rejects(standIn("unsigned stays").signOut("fake"), /^Error: did not sign out \(exit code 3\)$/);
+  fs.rmSync(path.join(home, "signed"));
+});
+
 test("or by a command of its own", async () => {
   const makers = standIn("unsigned", { signIn: { args: [path.join(import.meta.dirname, "fake-acp.mjs"), "login"] } });
   await makers.signIn("fake");

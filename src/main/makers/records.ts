@@ -32,6 +32,8 @@ export interface Maker {
    * gets a window of its own, and what is typed there does not pass through this app.
    */
   signIn: { method: string } | { args: string[]; asks?: true };
+  /** How the user signs out of it: a command, as above. It is the whole program that is signed out, not only here. */
+  signOut: { args: string[]; asks?: true };
   /** Its own modes that do what the window says of one. The others are not offered. */
   modes: Modes;
   /** What the user has allowed for good in its own settings runs unasked, and it can't be told otherwise: the window says so. */
@@ -84,6 +86,7 @@ export const MAKERS: readonly Maker[] = [
     version: ["--version"],
     status: { args: ["auth", "list"], count: "(\\d+) credentials?" },
     signIn: { args: ["auth", "login"], asks: true },
+    signOut: { args: ["auth", "logout"], asks: true },
     modes: { build: "ask", plan: "plan" },
     untitled: "^New session\\b",
   },
@@ -96,6 +99,7 @@ export const MAKERS: readonly Maker[] = [
     version: ["--version"],
     status: { args: ["login", "--status"] },
     signIn: { method: "oauth-personal" },
+    signOut: { args: ["logout"] },
     modes: { default: "ask", "accept-edits": "accept-edits", plan: "plan", auto: "auto" },
   },
   {
@@ -107,6 +111,7 @@ export const MAKERS: readonly Maker[] = [
     version: ["--version"],
     status: { args: ["login", "status"] },
     signIn: { args: ["login"] },
+    signOut: { args: ["logout"] },
     // It could also run commands unasked in a sandbox, or let another model decide: neither is one of ours.
     modes: { "read-only": "ask", "full-access": "auto" },
     rules: true,

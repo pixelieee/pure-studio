@@ -40,6 +40,11 @@ export function retry(id: string): void {
   if (state.chosen?.id === id && !state.chosen.state) bring();
 }
 
+/** Start it anew in any case: what it knew of the account is over. */
+export function restart(id: string): void {
+  if (state.chosen?.id === id) bring();
+}
+
 function dropReady(): void {
   if (ready) void window.studio.stop(ready.id);
   ready = null;
