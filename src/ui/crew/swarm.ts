@@ -3,6 +3,7 @@
 import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { wordsOf } from "../talk/asides.ts";
 import { endOf, type Step, titleOf, whatOf } from "../talk/thread.ts";
+import { type Writes, writeOn } from "../talk/writes.ts";
 
 /** "queued": it has not started, "waiting": for the user's answer. */
 export type WorkerState = "queued" | "working" | "waiting" | "done" | "failed" | "stopped";
@@ -22,6 +23,8 @@ export interface Worker {
   steps: Step[];
   /** What it said since its last step. */
   said: string;
+  /** The call that it is writing at this moment, with the end of its text only: every frame keeps it. */
+  writes?: Writes;
   /** Requests of its own that wait for the user. */
   asks: string[];
   error: string;
@@ -192,6 +195,14 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
     }
     const w = s.workers.find((x) => x.name === name);
     if (!w) continue;
+    if (own && e.type === "call_writing") {
+      s = mend(s, name, (x) => {
+        const now = writeOn(x.writes, e.index, e.name, e.delta);
+        return { ...x, writes: { ...now, text: now.text.slice(-400) } };
+      });
+      continue;
+    }
+    if (own && w.writes) s = mend(s, name, ({ writes: _, ...x }) => x);
     switch (e.type) {
       case "user": {
         if (!own) break;

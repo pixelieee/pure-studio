@@ -71,6 +71,12 @@ export function writeOn(was: Writes | undefined, index: number, tool: string, de
 /** Whether there is enough of it to be looked at. */
 export const long = (w: Writes | undefined): w is Writes => !!w && (w.lines > 8 || w.text.length > LONG);
 
+/** What is told of from its first letter on. Other calls are short: they are there before one could read of them. */
+const TOLD = /^(?:write|edit|shell)$|board_edit$/;
+
+/** Whether the line at the end tells of it. */
+export const telling = (w: Writes | undefined): w is Writes => !!w && w.tool !== "checklist" && (TOLD.test(w.tool) || long(w));
+
 /** What the model does at this moment and to what: that it writes, and where, so that nobody has to guess it from the text. */
 export function writtenAs({ tool, what, changes }: Writes, t: T): [verb: string, what: string] {
   if (boardTool(tool)) return [t(changes ? "正在修改白板" : "正在写入白板"), what];

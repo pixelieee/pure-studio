@@ -13,7 +13,7 @@ import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
-import { long, writtenAs } from "./writes.ts";
+import { long, telling, writtenAs } from "./writes.ts";
 
 /** A thought that still goes on is told by the line at the end, not by one that sums up what is over. */
 export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
@@ -80,7 +80,7 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
   const waits = lang === "zh" ? `等 ${workers} 个 agent 做完` : `Waiting for ${workers} ${workers === 1 ? "agent" : "agents"}`;
   const does: [string, string] = step
     ? told(step, t)
-    : long(writes)
+    : telling(writes)
       ? writtenAs(writes, t)
       : end?.kind === "note" && end.note === "retry"
         ? [t("正在重新连接"), ""]
@@ -129,12 +129,15 @@ export function Now({
   const end = items.at(-1);
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
-  const writes = !step && long(thread.writes) ? thread.writes : null;
+  const writes = !step && telling(thread.writes) ? thread.writes : null;
+  /** What a command has printed so far. */
+  const prints = step?.output.trim() ? step : null;
   const open = run.length > 0 && opened === series!.id;
   const doing = useDoing(thread, workers);
   const took = duration(ranFor(thread, thread.began, now), lang);
   const silent = useSilence(thread, workers);
   const waited = silent && !halting(thread) ? now - silent : 0;
+  const stepFor = step && !halting(thread) ? ranFor(thread, step.began, now) : 0;
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
   return (
     <div className="going">
@@ -149,11 +152,14 @@ export function Now({
               {what}
             </span>
           )}
-          {writes && <span className="time">{(lang === "zh" ? "已写 " : "") + linesOf(writes.lines, lang)}</span>}
+          {writes && long(writes) && <span className="time">{(lang === "zh" ? "已写 " : "") + linesOf(writes.lines, lang)}</span>}
           {waited >= SILENT_MS && (
             <span className="time">
               {lang === "zh" ? `等待模型响应 ${duration(waited, lang)}` : `waiting for the model for ${duration(waited, lang)}`}
             </span>
+          )}
+          {stepFor >= SILENT_MS && (
+            <span className="time">{lang === "zh" ? `本步 ${duration(stepFor, lang)}` : `${duration(stepFor, lang)} on this`}</span>
           )}
           {/* All of the task, not only what the word before it says. */}
           {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
@@ -161,15 +167,23 @@ export function Now({
         </button>
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
-      <Motion on={!open && !!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
-        {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
-      </Motion>
       <Motion on={open} kind="grow">
         <Latest items={run} writes={writes} />
       </Motion>
-      <Motion on={!open && !!writes} kind="grow">
-        {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
-      </Motion>
+      {/* In the list it stands below its own row: it goes from here at once, so that it is not there twice. */}
+      {!open && (
+        <>
+          <Motion on={!!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
+            {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
+          </Motion>
+          <Motion on={!!prints} kind="grow">
+            {prints && <Aloud key={prints.id} text={prints.output} code label="输出" open={() => setOpened(series!.id)} />}
+          </Motion>
+          <Motion on={long(writes ?? undefined)} kind="grow">
+            {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
+          </Motion>
+        </>
+      )}
     </div>
   );
 }

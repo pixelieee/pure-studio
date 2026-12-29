@@ -1,7 +1,7 @@
 // A long call is seen while the agent writes it, from pieces of JSON that is not whole.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { long, writeOn, writtenAs } from "../src/ui/talk/writes.ts";
+import { long, telling, writeOn, writtenAs } from "../src/ui/talk/writes.ts";
 import { translator } from "../src/ui/words.ts";
 
 const BOARD = "mcp__pure_studio_board__board_edit";
@@ -52,4 +52,12 @@ test("of two files that are written at the same time the later one is followed, 
     w = writeOn(w, 1, "write", two.slice(i, i + 5));
   }
   assert.deepEqual([w.what, w.text], ["b.ts", "b\n".repeat(9)]);
+});
+
+test("a file or a command is told of from its first letter, other calls only when they are long, a list never", () => {
+  const begun = (tool, text = "{") => telling(written(tool, text, 9));
+  assert.deepEqual([begun("shell"), begun("write"), begun("mcp__pure_studio_board__board_edit")], [true, true, true]);
+  assert.deepEqual([begun("read"), begun("mcp__pure_studio_board__board_read"), begun("checklist")], [false, false, false]);
+  assert.equal(begun("mcp__a__b", JSON.stringify({ body: "x".repeat(400) })), true);
+  assert.equal(begun("checklist", JSON.stringify({ steps: "x".repeat(400) })), false);
 });

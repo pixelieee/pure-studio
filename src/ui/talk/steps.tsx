@@ -22,7 +22,7 @@ import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 import { iconOf } from "./tool-icon.ts";
 import { told } from "./verbs.ts";
-import { type Writes, writtenAs } from "./writes.ts";
+import { long, type Writes, writtenAs } from "./writes.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
@@ -193,6 +193,7 @@ export function StepRow({ step, among = [] }: { step: Step; among?: readonly str
         )}
         {!open && <Tinies pictures={step.pictures ?? []} />}
       </div>
+      {step.state === "running" && !open && step.output.trim() && <Aloud code text={step.output} label="输出" open={() => setOpen(true)} />}
       {opens && (
         <Fold open={open} has={(words) => has(step, words)}>
           <Result step={step} />
@@ -244,7 +245,7 @@ function Writing({ writes }: { writes: Writes }): ReactNode {
         <Spinner label={t("运行中")} />
         <Icon name="next" size={14} />
       </button>
-      {!open && <Aloud code text={writes.text} open={() => setOpen(true)} />}
+      {!open && long(writes) && <Aloud code text={writes.text} open={() => setOpen(true)} />}
       <Fold open={open}>
         <pre className="thought unfolded mono">{writes.text}</pre>
       </Fold>
