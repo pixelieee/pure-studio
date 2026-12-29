@@ -1,5 +1,5 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
-import { type BoardChange, changeFrom, toldOf } from "../shared/board.ts";
+import { type BoardChange, changeFrom, isStill, toldOf } from "../shared/board.ts";
 import type { BoardTool } from "../shared/board-tools.ts";
 import type { Boards, Whose } from "./boards.ts";
 import type { Runs, ToolInfo } from "./browser/server.ts";
@@ -83,7 +83,12 @@ export const boardOf =
     let change: BoardChange | undefined;
     const board = await boards.edit(await whose(), (is) => (change = changeFrom(is, input)));
     if (change) tell(change);
-    return told(toldOf(board));
+    const still = change?.put.flatMap((s) => (s.kind === "page" && isStill(s.html) ? s.id : [])) ?? [];
+    // The model hears of it before the user finds out.
+    const lacks = still.length
+      ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`, and links to the other pages.`
+      : "";
+    return told(toldOf(board) + lacks);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

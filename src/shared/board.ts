@@ -207,6 +207,10 @@ export function nextId(board: Board, kind: Shape["kind"]): string {
 
 const whole = (n: number): number => Math.round(n);
 
+/** Whether a page is only a look: it has no script, no link to another page and no field, so a click in it does nothing. */
+export const isStill = (html: string): boolean =>
+  !/<(script|input|textarea|select|details)\b|\son[a-z]+\s*=|\shref\s*=\s*["']?#[\w-]/i.test(html);
+
 /** The board in words, a line for each shape. What is drawn by hand is told by its place only: the picture shows it. Of a page
  * the HTML is not told, only how long it is. */
 export function toldOf(board: Board): string {
@@ -216,7 +220,10 @@ export function toldOf(board: Board): string {
       const text = "text" in s && s.text ? ` ${JSON.stringify(s.text)}` : "";
       if (s.kind === "arrow") return `${s.id}: arrow ${end(s.from)} -> ${end(s.to)}${text}`;
       const r = roomOf(board, s)!;
-      const html = s.kind === "page" ? `, ${s.html.length} characters of HTML` : "";
+      const html =
+        s.kind === "page"
+          ? `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}`
+          : "";
       return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}`;
     })
     .join("\n");

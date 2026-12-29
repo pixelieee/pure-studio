@@ -12,6 +12,7 @@ import {
 import {
   changed,
   type End,
+  isStill,
   LEAST,
   moved,
   nextId,
@@ -31,13 +32,14 @@ import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard, takeSketch } from "../state/board.ts";
-import { quoteBoard, unquoteBoard } from "../state/messages.ts";
+import { quoteBoard, say, unquoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
-import type { Word } from "../words.ts";
+import { toMessage } from "../state/view.ts";
+import { toWork, type Word } from "../words.ts";
 import { OnePage } from "./one-page.tsx";
 import { PageBar } from "./page-bar.tsx";
 import { placeOf, ThePart } from "./part.tsx";
-import { changedPart, elementOf, type Part, partAt } from "./pick.ts";
+import { changedPart, elementOf, type Page, type Part, partAt } from "./pick.ts";
 import { pictureOf } from "./picture.ts";
 import { useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
@@ -84,7 +86,7 @@ const framed = (a: Point, b: Point) => ({
 });
 
 export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
-  const { t } = useWords();
+  const { t, lang } = useWords();
   const { id } = task;
   const { now: board, past, next, drew } = drawnOf(task);
   const box = useRef<HTMLDivElement>(null);
@@ -391,6 +393,20 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const text = board.find((s) => s.id === writes);
   const pages = board.filter((s) => s.kind === "page");
   const page = pages.find((s) => s.id === alone);
+  const still = pages.filter((s) => isStill(s.html));
+  const works = pages.filter((s) => !isStill(s.html));
+  const enliven = (which: readonly Page[]) => {
+    void say(
+      task,
+      toWork(
+        which.map((s) => s.text || s.id),
+        lang,
+      ),
+      [],
+    );
+    setAlone("");
+    toMessage();
+  };
   /** Where a part is, as long as the page is the one it was found in and is drawn. */
   const found = (one: Part | null) => {
     const of = one && !runs[one.page] && board.find((s) => s.id === one.page);
@@ -530,11 +546,11 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         <button type="button" className="scale" title={t("看到全部")} onClick={fit}>
           {Math.round(v.scale * 100)}%
         </button>
-        {pages.length > 1 && <span className="split" />}
-        {pages.length > 1 && (
+        {works.length > 1 && <span className="split" />}
+        {works.length > 1 && (
           <Menu label={t("挑一页来试")} icon="play" bare>
             {(close) =>
-              pages.map((s) => (
+              works.map((s) => (
                 <Entry
                   key={s.id}
                   name={s.text || s.id}
@@ -552,6 +568,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         <OnePage
           key={page.id}
           page={page}
+          more={still.length > 1}
+          {...(begun && { enliven: (all) => enliven(all ? still : [page]) })}
           go={(id) => board.some((o) => o.id === id && o.kind === "page") && setAlone(id)}
           back={() => {
             setAlone("");
