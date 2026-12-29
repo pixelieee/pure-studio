@@ -115,7 +115,7 @@ test("nothing found is said until something changes; a look can be stopped, and 
   await now("first\nHOLD\n", "HOLD");
   await app.gone(".deal .doing");
   await app.click(".deal .plain", "审查");
-  await app.see(".deal .doing", "正在审查");
+  await app.see(".deal .doing", "正在审查，读取 list.txt");
   await app.click(".deal .doing button", "停止");
   await app.gone(".deal .doing");
   await now("first\nGARBLE\n", "GARBLE");

@@ -1,4 +1,4 @@
-// What the agent thinks at this moment, below the line that says so: the last lines of it, as they come. All of it is in
+// What the agent thinks or writes at this moment, below the line that says so: the last lines of it, as they come. All of it is in
 // the row that the line opens.
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useWords } from "../context.ts";
@@ -7,7 +7,8 @@ import { leafOf } from "./leaf.ts";
 /** Without the marks of Markdown, and without empty lines: there is room for three. */
 const plain = (text: string): string => text.replace(/^\s*#+\s+|\*\*|`+/gm, "").replace(/\n\s*\n/g, "\n");
 
-export function Aloud({ text, open }: { text: string; open: () => void }): ReactNode {
+/** `code`: it is no thought but a file or a page, letter for letter. */
+export function Aloud({ text, code = false, open }: { text: string; code?: boolean; open: () => void }): ReactNode {
   const { t } = useWords();
   const box = useRef<HTMLButtonElement>(null);
   const from = leafOf(text);
@@ -21,8 +22,14 @@ export function Aloud({ text, open }: { text: string; open: () => void }): React
     was.current = from;
   }, [text, from]);
   return (
-    <button ref={box} type="button" className="aloud" aria-label={t("思考")} onClick={open}>
-      {plain(text.slice(from)).trimEnd()}
+    <button
+      ref={box}
+      type="button"
+      className={code ? "aloud mono" : "aloud"}
+      aria-label={t(code ? "正在写入的内容" : "思考")}
+      onClick={open}
+    >
+      {(code ? text.slice(from).replace(/\n\s*\n/g, "\n") : plain(text.slice(from))).trimEnd()}
     </button>
   );
 }

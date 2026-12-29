@@ -10,6 +10,8 @@ export interface Drawn {
   next: readonly Board[];
   /** What the agent drew last, by the ids; another array each time. */
   drew?: readonly string[];
+  /** The pages that the user clicked on in the conversation; another array each time. */
+  asked?: readonly string[];
   /** How often the user has sketched something: the agent is to see that. A page it can read itself. */
   mine?: number;
 }
@@ -90,12 +92,12 @@ export async function loadBoard(task: Task): Promise<void> {
   change(task.id, (t) => (t.board ? t : { ...t, board: { ...EMPTY, now } }));
 }
 
-/** The board of the task in view comes to the front, and with the names of pages those into sight. */
+/** The board of the task in view comes to the front, and with the names of pages it goes to those. */
 export function openBoard(pages: readonly string[] = []): void {
   openTab("board");
   const task = inView();
-  const drew = task?.board?.now.flatMap((s) => (s.kind === "page" && pages.includes(s.text) ? [s.id] : []));
-  if (task && drew?.length) show(task.id, drew);
+  const asked = task?.board?.now.flatMap((s) => (s.kind === "page" && pages.includes(s.text) ? [s.id] : []));
+  if (task && asked?.length) change(task.id, (t) => (t.board ? { ...t, board: { ...t.board, asked } } : t));
 }
 
 /** These shapes come into sight. */

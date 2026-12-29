@@ -11,6 +11,7 @@ import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { openBoard } from "../state/board.ts";
 import { duration, tally } from "../words.ts";
+import { Aloud } from "./aloud.tsx";
 import { Enlarge } from "./enlarge.tsx";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
@@ -213,10 +214,11 @@ function Thought({ text, took, live }: { text: string; took: number; live: boole
         <Icon name="idea" size={15} />
         <span>{t("思考")}</span>
         {/* What stands below it, or is found there, is not said twice. */}
-        <span className="cut">{open || (words && text.toLowerCase().includes(words)) ? "" : beginning(text)}</span>
+        <span className="cut">{open || live || (words && text.toLowerCase().includes(words)) ? "" : beginning(text)}</span>
         {took >= 1000 && <span className="fate">{duration(took, lang)}</span>}
         <Icon name="next" size={14} />
       </button>
+      {live && !open && text.trim() && <Aloud text={text} open={() => setOpen(true)} />}
       <Fold open={open} has={(words) => text.toLowerCase().includes(words)}>
         <div className="thought unfolded">
           <Prose text={text} live={live} />

@@ -5,7 +5,7 @@ import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { type After, keyless, type Look, type Pane, type Task, usePart } from "../state/state.ts";
-import type { Word } from "../words.ts";
+import { reviewing, type Word } from "../words.ts";
 import { CommitForm } from "./commit.tsx";
 import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
 import { lookOver, nameOf, stopLook } from "./second-look.ts";
@@ -58,9 +58,9 @@ function Read({ look, task }: { look: Look; task: Task }): ReactNode {
   const { t, lang } = useWords();
   if (look.went === "reading")
     return (
-      <span className="doing" role="status">
+      <span className="doing" role="status" title={t("让另一个 agent 检查这些改动，它只读文件")}>
         <Spinner />
-        {t("正在审查")}
+        <span className="cut">{reviewing(look.files, look.reads, lang)}</span>
         <button type="button" onClick={() => stopLook(task)}>
           {t("停止")}
         </button>

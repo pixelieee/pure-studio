@@ -44,6 +44,9 @@ const EN = {
   待确认: "Needs you",
   运行中: "Running",
   思考中: "Thinking",
+  准备下一步: "Preparing the next step",
+  正在重新连接: "Reconnecting",
+  正在写入的内容: "What is being written",
   思考: "Thought",
   你说过的话: "What you said",
   回复中: "Writing",
@@ -122,6 +125,7 @@ const EN = {
   添加便签: "Leave a note",
   整理白板: "Tidy the board",
   白板工具: "Board tools",
+  浏览: "Browse",
   选择图形: "Select",
   方框: "Box",
   箭头: "Arrow",
@@ -768,12 +772,14 @@ const EN = {
   今天: "Today",
   审查: "Review",
   "让另一个 agent 检查这些改动，它只读文件": "Another agent checks these changes; it only reads files",
-  正在审查: "Reviewing",
   审查没有发现问题: "The review found no problems",
   审查失败: "The review failed",
   审查没有给出结果: "The review gave no result",
   下一处: "Next",
   上一张: "Previous picture",
+  页面: "Pages",
+  上一页: "Previous page",
+  下一页: "Next page",
   下一张: "Next picture",
   原大: "As large as it is",
   忽略: "Ignore",
@@ -904,6 +910,9 @@ export function tally(
     .join(" · ");
 }
 
+/** "12 行". */
+export const linesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 行` : `${n} ${n === 1 ? "line" : "lines"}`);
+
 export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);
 
 /** What the agent is asked when pages of the board, by their names, are only a look. */
@@ -911,3 +920,9 @@ export const toWork = (names: readonly string[], lang: "zh" | "en"): string =>
   lang === "zh"
     ? `为白板上的${names.map((n) => `「${n}」`).join("")}添加交互：可点击的控件都要有响应，面板可以打开和关闭，通往其他页面的入口设为链接。先直接做出最基本的一版，再完善细节。`
     : `Add interaction to ${names.map((n) => `“${n}”`).join(", ")} on the board: what looks like a control has to react, panels open and close, and what leads to another page links there. Begin with the plainest version that works, then add to it.`;
+
+/** What the review of so many files is doing: the file it reads, when there is one. */
+export const reviewing = (files: number, reads: string | undefined, lang: "zh" | "en"): string => {
+  if (reads) return lang === "zh" ? `正在审查，读取 ${reads}` : `Reviewing, reading ${reads}`;
+  return lang === "zh" ? `正在审查 ${files} 个文件的改动` : `Reviewing changes in ${files} ${files === 1 ? "file" : "files"}`;
+};

@@ -1,0 +1,45 @@
+// A long call is seen while the agent writes it, from pieces of JSON that is not whole.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { long, writeOn, writtenAs } from "../src/ui/talk/writes.ts";
+import { translator } from "../src/ui/words.ts";
+
+const BOARD = "mcp__pure_studio_board__board_edit";
+/** As it comes in pieces of `size` letters. */
+const written = (tool, json, size) => {
+  let w;
+  for (let i = 0; i < json.length; i += size) w = writeOn(w, tool, json.slice(i, i + size));
+  return w;
+};
+const zh = translator("zh");
+
+test("however it is cut into pieces, the name, the text and its lines are the same", () => {
+  const html = '<p class="a">\u4e00 "text": \\n</p>\n<script>\n  a = { text: "no" };\n</script>';
+  const json = JSON.stringify({ shapes: [{ id: "home", kind: "page", text: '主"界面"', html }] }).replace("一", "\\u4e00");
+  for (const size of [1, 2, 3, 7, 1000]) {
+    const w = written(BOARD, json, size);
+    assert.deepEqual([w.what, w.text, w.lines], ['主"界面"', html, 4], `pieces of ${size}`);
+    assert.deepEqual(writtenAs(w, zh), ["设计", '主"界面"']);
+  }
+});
+
+test("of several pages it is the one that is written now, and a change is called so", () => {
+  const json = JSON.stringify({
+    shapes: [
+      { id: "a", text: "甲", html: "<p>" },
+      { id: "b", text: "乙", replace: [{ old: "x", new: "one\ntwo" }] },
+    ],
+  });
+  const w = written(BOARD, json, 5);
+  assert.deepEqual([w.what, w.text], ["乙", "one\ntwo"]);
+  assert.deepEqual(writtenAs(w, zh), ["修改", "乙"]);
+  assert.equal(w.lines, 4);
+});
+
+test("a file is told by its path; a short call is not shown, and one of another tool has no name", () => {
+  const file = written("write", JSON.stringify({ path: "src/a.ts", content: "a\n".repeat(20) }), 4);
+  assert.deepEqual([...writtenAs(file, zh), long(file)], ["写入", "src/a.ts", true]);
+  assert.equal(long(written("write", '{"path":"a.ts","content":"a"}', 4)), false);
+  assert.equal(long(undefined), false);
+  assert.deepEqual(writtenAs(written("shell", JSON.stringify({ command: "x".repeat(400) }), 9), zh), ["准备下一步", ""]);
+});

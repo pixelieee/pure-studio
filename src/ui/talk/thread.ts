@@ -14,6 +14,7 @@ import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-pa
 import { picturesIn } from "./pictures.ts";
 import { shellResult } from "./shell-result.ts";
 import { type Todo, todosOf } from "./todos.ts";
+import { type Writes, writeOn } from "./writes.ts";
 
 /** One thing the agent did with a tool. */
 export interface Step {
@@ -143,6 +144,8 @@ export interface Thread {
   edited: boolean;
   /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
   halted?: boolean;
+  /** The call that its agent is writing at this moment. */
+  writes?: Writes;
   next: number;
 }
 
@@ -288,6 +291,10 @@ function thoughtOver(t: Thread, time: number): Thread {
 function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): Thread {
   const known = earlier.pages[agent] ?? UNTOLD;
   const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output), picturesIn(e.output)[0]) : known;
+  if (agent === LEAD && earlier.writes && e.type !== "call_writing") {
+    const { writes: _, ...rest } = earlier;
+    return onEvent(rest, e, agent, time);
+  }
   const before = more === known ? earlier : { ...earlier, pages: { ...earlier.pages, [agent]: more } };
   const t = agent === LEAD && e.type !== "thinking" ? thoughtOver(before, time) : before;
   // Workers and sub-agents: the window shows what they ask; their own steps belong to the swarm view.
@@ -366,6 +373,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         : add(t, { kind: "thought", text: e.delta, began: time, took: 0, ...under(t) });
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
+    case "call_writing":
+      return { ...t, writes: writeOn(t.writes, e.name, e.delta) };
     case "call_written": {
       // Only the list: it is there to be seen while a long call after it is still being written.
       const todos = e.name === "checklist" ? todosOf(e.input) : null;

@@ -45,11 +45,35 @@ export function fitted(room: Box, w: number, h: number, foot = 72, edge = 32): V
   return { x: room.x + room.w / 2 - w / 2 / scale, y: room.y + room.h / 2 - (h - foot) / 2 / scale, scale };
 }
 
-/** What stands above a page that is looked at by itself, in px of the window. */
-const HEAD = 36;
+export interface Size {
+  w: number;
+  h: number;
+}
 
-/** One page as wide as there is room, not larger than it is, from its top on. */
-export function across(room: Box, w: number, edge = 16): View {
+/** After the window of the board became larger or smaller: all of `room` is seen again if all of it was, and else what was in the
+ *  middle is there still. */
+export function resized(v: View, room: Box, was: Size, is: Size): View {
+  if (inSight(v, room, was.w, was.h)) return fitted(room, is.w, is.h);
+  return { ...v, x: v.x + (was.w - is.w) / 2 / v.scale, y: v.y + (was.h - is.h) / 2 / v.scale };
+}
+
+/** What stands above a page that is looked at by itself, in px of the window (css/board.css). */
+const HEAD = 40;
+
+/** One page as wide as there is room, not larger than it is: in the middle, or from its top on when it is taller than that. */
+export function across(room: Box, w: number, h: number, edge = 16, foot = 72): View {
   const scale = Math.max(LEAST, Math.min(1, (w - 2 * edge) / Math.max(1, room.w)));
-  return { x: room.x + room.w / 2 - w / 2 / scale, y: room.y - (HEAD + edge) / scale, scale };
+  const above = Math.max(edge, (h - HEAD - foot - room.h * scale) / 2);
+  return { x: room.x + room.w / 2 - w / 2 / scale, y: room.y - (HEAD + above) / scale, scale };
+}
+
+/** As they are read on the board: row by row, each from the left. What begins above the middle of a row's first is in that row. */
+export function inRows<T extends Box>(all: readonly T[]): T[] {
+  const rows: T[][] = [];
+  for (const one of all.toSorted((a, b) => a.y - b.y)) {
+    const row = rows.at(-1);
+    if (row && one.y < row[0]!.y + row[0]!.h / 2) row.push(one);
+    else rows.push([one]);
+  }
+  return rows.flatMap((row) => row.toSorted((a, b) => a.x - b.x));
 }

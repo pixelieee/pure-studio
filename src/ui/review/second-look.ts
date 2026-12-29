@@ -27,7 +27,7 @@ export async function lookOver({ files, of }: Pane): Promise<void> {
   if (!task || task.look?.went === "reading") return;
   const id = nextId();
   looks.set(id, { task: task.id, files, said: "" });
-  change(task.id, (t) => ({ ...t, look: { id, of: nameOf(files), went: "reading" } }));
+  change(task.id, (t) => ({ ...t, look: { id, of: nameOf(files), files: files.length, went: "reading" } }));
   try {
     await window.studio.start(id, task.project, true);
     // Only pure can be held to reading: for the task of another agent it does so with its own model.
@@ -51,7 +51,7 @@ function over(id: string, look: Task["look"]): void {
 
 function fail(id: string, detail: string, word: Word = "审查失败"): void {
   const look = looks.get(id);
-  if (look) over(id, { id, of: nameOf(look.files), went: "failed", why: { word, detail } });
+  if (look) over(id, { id, of: nameOf(look.files), files: look.files.length, went: "failed", why: { word, detail } });
 }
 
 /** The user has seen enough, or the task is closed. */
@@ -59,10 +59,16 @@ export function stopLook(task: Task): void {
   if (task.look) over(task.look.id, undefined);
 }
 
+/** Which file it reads is seen meanwhile. */
+function reads(id: string, input?: Record<string, unknown>): void {
+  const path = typeof input?.path === "string" ? input.path.split(/[\\/]/).pop() : undefined;
+  change(looks.get(id)!.task, (t) => (t.look?.id === id && t.look.reads !== path ? { ...t, look: { ...t.look, reads: path } } : t));
+}
+
 function finish(id: string, found: Finding[] | null): void {
   const { task, files } = looks.get(id)!;
   if (!found) fail(id, "", "审查没有给出结果");
-  else over(id, found.length ? undefined : { id, of: nameOf(files), went: "clean" });
+  else over(id, found.length ? undefined : { id, of: nameOf(files), files: files.length, went: "clean" });
   addNotes(
     task,
     (found ?? []).map((f) => lineOf(f, files)),
@@ -80,9 +86,14 @@ export function readBy({ task: id, lines, ended }: TaskNews): boolean {
       continue;
     }
     const { event } = line;
-    if (event.type === "text") look.said += event.delta;
-    else if (event.type === "tool_call" || event.type === "retry") look.said = "";
-    else if (event.type === "failure") fail(id, event.message);
+    if (event.type === "text") {
+      look.said += event.delta;
+      reads(id);
+    } else if (event.type === "tool_call" || event.type === "retry") {
+      look.said = "";
+      reads(id, event.type === "tool_call" ? event.input : undefined);
+    }
+    if (event.type === "failure") fail(id, event.message);
     else if (event.type === "done") finish(id, event.stopReason === "end_turn" ? findingsIn(look.said) : null);
   }
   if (ended !== undefined) fail(id, ended);

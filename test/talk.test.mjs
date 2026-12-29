@@ -561,8 +561,29 @@ test("what the agent thinks is seen while it thinks, and gives way to the whole 
   );
   await app.is("document.querySelector('.aloud').textContent.includes('`')", false);
   await app.click(".aloud");
-  await app.gone(".aloud");
+  // In the list too it is seen as it comes, below its row, until all of it is opened.
   await app.see(".sofar .step", "思考");
+  await app.see(".sofar .aloud", "再盖上读到的值");
+  await app.is("document.querySelectorAll('.aloud').length", 1);
+  await app.click(".sofar .step", "思考");
+  await app.gone(".aloud");
+  await app.see(".sofar .thought", "配置坏了就启动不了");
+});
+
+test("a long call is seen while it is written, and a connection that broke is no thought", async () => {
+  await start("slow page");
+  await app.see(".now", "设计");
+  await app.see(".now", "主界面");
+  await app.see(".now .time", "40 行");
+  await app.see(".aloud.mono", "<p>第 40 段</p>");
+  await app.click(".now");
+  await app.see(".sofar .step", "先想好布局");
+  await app.see(".aloud.mono", "第 40 段");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+  await start("slow page breaks");
+  await app.see(".now", "正在重新连接");
+  await app.gone(".aloud");
 });
 
 test("a call of an MCP server shows all that it is given", async () => {

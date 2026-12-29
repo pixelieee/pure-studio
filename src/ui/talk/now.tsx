@@ -4,13 +4,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
-import { duration } from "../words.ts";
+import { duration, linesOf } from "../words.ts";
 import { Aloud } from "./aloud.tsx";
 import { Look } from "./look.tsx";
 import { type Part, parts } from "./parts.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
+import { long, writtenAs } from "./writes.ts";
 
 /** A thought that still goes on is told by the line at the end, not by one that sums up what is over. */
 export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
@@ -45,7 +46,7 @@ const QUIET_MS = 1500;
 const BRIEF_MS = 700;
 
 /** What the agent does at this moment, as a verb and what it does it to. `workers`: so many still work for it. */
-export function useDoing({ items }: Thread, workers = 0): [string, string] {
+export function useDoing({ items, writes }: Thread, workers = 0): [string, string] {
   const { t, lang } = useWords();
   const end = items.at(-1);
   const said = end?.kind === "text" ? end.text.length : 0;
@@ -60,9 +61,13 @@ export function useDoing({ items }: Thread, workers = 0): [string, string] {
   const waits = lang === "zh" ? `等 ${workers} 个 agent 做完` : `Waiting for ${workers} ${workers === 1 ? "agent" : "agents"}`;
   const does: [string, string] = step
     ? told(step, t)
-    : said && quiet && workers
-      ? [waits, ""]
-      : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
+    : long(writes)
+      ? writtenAs(writes, t)
+      : end?.kind === "note" && end.note === "retry"
+        ? [t("正在重新连接"), ""]
+        : said && quiet && workers
+          ? [waits, ""]
+          : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
   return useHeld(...does);
 }
 
@@ -94,6 +99,7 @@ export function Now({
   const end = items.at(-1);
   const step = runningOf(end);
   const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
+  const writes = !step && long(thread.writes) ? thread.writes : null;
   const open = run.length > 0 && opened === series!.id;
   const doing = useDoing(thread, workers);
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
@@ -106,10 +112,11 @@ export function Now({
             {label}
           </span>
           {what && (
-            <span key={what} className={step?.deed || step?.use ? "cut ink" : "mono cut ink"}>
+            <span key={what} className={step?.deed || step?.use || writes ? "cut ink" : "mono cut ink"}>
               {what}
             </span>
           )}
+          {writes && <span className="time">{linesOf(writes.lines, lang)}</span>}
           {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
           {run.length > 0 && <Icon name="next" size={14} />}
         </button>
@@ -120,6 +127,9 @@ export function Now({
       </Motion>
       <Motion on={open} kind="grow">
         <Latest items={run} />
+      </Motion>
+      <Motion on={!!writes} kind="grow">
+        {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
       </Motion>
     </div>
   );

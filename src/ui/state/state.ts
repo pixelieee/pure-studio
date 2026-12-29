@@ -101,7 +101,11 @@ export interface Task {
 export interface Look {
   id: string;
   of: string;
+  /** How many files were changed. */
+  files: number;
   went: "reading" | "clean" | "failed";
+  /** The file that is read now, by its name alone. */
+  reads?: string;
   why?: { word: Word; detail: string };
 }
 
