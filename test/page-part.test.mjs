@@ -58,9 +58,9 @@ test("a part of a page is clicked on: what is said about it goes with the messag
   await app.see(".the-part > i");
   const [line, words] = [await box(".the-part > i"), await middle("one", "b")];
   assert.ok(Math.abs(line.x + line.width / 2 - words[0]) < 1 && Math.abs(line.y + line.height / 2 - words[1]) < 1, "around it");
-  await app.click(".part-acts button", "选外层");
+  await app.click(".part-acts button", "选中外层");
   await app.until("what it is in", async () => (await box(".the-part > i")).height > line.height * 1.5);
-  await app.click(".part-acts button", "写评论");
+  await app.click(".part-acts button", "添加评论");
   await app.is("document.activeElement.closest('.remark') !== null", true);
   await write("taller");
   await app.key("Enter");
@@ -71,7 +71,7 @@ test("a part of a page is clicked on: what is said about it goes with the messag
   await app.is("document.activeElement.id", "message");
   // Its words are written over right there, as one step that can be taken back.
   await click(await middle("one", "b"));
-  await app.click(".part-acts button", "改文字");
+  await app.click(".part-acts button", "编辑文字");
   await app.is("document.activeElement.className", "part-words");
   await write("Renamed");
   await app.key("Enter");
@@ -99,14 +99,14 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
     const f = await app.run(`(({ x, y, width }) => [x, y, width / 500])(${frame(id)}.getBoundingClientRect())`);
     return [f[0] + x * f[2], f[1] + y * f[2]];
   };
-  await app.click(".page-name [aria-label='试用 Page home']");
+  await app.click(".page-name [aria-label='运行页面 Page home']");
   await app.see("iframe.works[title='Page home']");
   await app.is("document.querySelectorAll('.one-page').length", 0);
   // It is out of the window's reach now, and has the pointer.
   await app.is(`${frame("home")}.contentDocument`, null);
   const address = `${frame("home")}?.getAttribute('src')`;
   const first = await app.run(address);
-  await app.click(".page-name [aria-label='重来 Page home']");
+  await app.click(".page-name [aria-label='重新运行 Page home']");
   await app.until("another start", async () => ![first, undefined, null].includes(await app.run(address)));
   await app.until("the link to lead there", async () => {
     await click(await at("home", 100, 340));
@@ -115,7 +115,7 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
   for (const id of ["home", "more"]) await app.click(`.page-name [aria-label='停止 Page ${id}']`);
   await app.gone("iframe.works");
   // One is picked from the list, and seen by itself.
-  await app.click(".board-tools [aria-label='挑一页来试']");
+  await app.click(".board-tools [aria-label='选择要运行的页面']");
   await app.click(".board-tools .menu .entry", "Page more");
   await app.see(".one-page .leads-back", "Page more");
   await app.click(".leads-back");

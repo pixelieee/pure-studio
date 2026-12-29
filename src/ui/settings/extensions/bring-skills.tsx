@@ -12,7 +12,7 @@ import { Prose } from "../../talk/prose.tsx";
 function One({ skill, chosen, choose }: { skill: FoundSkill; chosen: boolean; choose: (on: boolean) => void }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(false);
-  const why = skill.there ? t("已经有了") : skill.twin ? t("和上面一个重名") : skill.big ? t("文件太多或太大") : "";
+  const why = skill.there ? t("已存在") : skill.twin ? t("和上面一个重名") : skill.big ? t("文件太多或太大") : "";
   const more = skill.files.filter((f) => f !== "SKILL.md");
   return (
     <div className={why ? "gift is-off" : "gift"}>
@@ -103,7 +103,7 @@ export function BringSkills({ write, done, close }: { write: () => void; done: (
         <h2>{t("添加技能")}</h2>
         {found ? (
           <>
-            <p>{t("agent 会照着技能做事，也可能运行里面的脚本。点开可以先看内容。")}</p>
+            <p>{t("agent 会按技能执行，也可能运行其中的脚本。可以先打开查看内容。")}</p>
             <div className="sites gifts scroll">
               {free.length > 1 && (
                 <label className="site">

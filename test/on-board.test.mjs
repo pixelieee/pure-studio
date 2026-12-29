@@ -25,7 +25,7 @@ test("a call on the board is told by what it does and the name of its page", () 
   assert.equal(drawnInAll(all, zh), "设计 主界面", "a change of the page that was made just now is part of making it");
   assert.equal(said(edit({ id: "other", replace: [] })), "修改页面", "one from before that nobody named here");
   assert.equal(said(edit({ id: "a", kind: "box" }, { id: "n", kind: "note" })), "画示意图");
-  assert.equal(said(edit({ id: "n", kind: "note", text: "x" })), "贴便签");
+  assert.equal(said(edit({ id: "n", kind: "note", text: "x" })), "添加便签");
   assert.equal(said(["mcp__pure_studio_board__board_edit", { remove: ["a"] }]), "整理白板");
   assert.equal(said(edit({ id: "detail", kind: "page", text: "任务详情", html: "<p>" })), "设计 任务详情");
   assert.equal(drawnInAll(all, zh), "设计 主界面、任务详情");

@@ -140,6 +140,9 @@ function look(content) {
   done();
 }
 
+/** The pictures of a message, as the model gets them. */
+const blocks = (images = []) => images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
+
 function prompt(content, images = []) {
   // It takes this in with its next step, which does not come.
   if (running && content.includes("held")) return;
@@ -152,7 +155,7 @@ function prompt(content, images = []) {
   running = true;
   state.title ||= content.slice(0, 40);
   save();
-  const seen = images.map(({ media_type, data }) => ({ type: "image", source: { type: "base64", media_type, data } }));
+  const seen = blocks(images);
   say({ type: "user", content: seen.length ? [...seen, ...(content ? [{ type: "text", text: content }] : [])] : content });
   if (content.startsWith("/skill:")) {
     text(`照 ${content.slice("/skill:".length)} 的步骤做完了。`);
@@ -516,7 +519,11 @@ input.on("line", (line) => {
       rest = null;
       if (text) reply({ type: "aside", text, tools: [] });
       else reply({ type: "error", message: "no route" });
-      return say({ type: "user", content: [...(text ? [notice] : []), { type: "text", text: m.content }], steer: true });
+      return say({
+        type: "user",
+        content: [...(text ? [notice] : []), { type: "text", text: m.content }, ...blocks(m.images)],
+        steer: true,
+      });
     }
     case "steer_worker":
     case "stop_worker": {

@@ -34,5 +34,5 @@ export function changedBy(texts: readonly string[], saved: readonly MadeChange[]
   const mine = new Set(texts.map((t) => saved.findLast((c) => wordsOf(c) && oneLine(t).endsWith(oneLine(wordsOf(c))))));
   return saved
     .filter((c) => mine.has(c))
-    .map((c) => ({ n: c.n, text: wordsOf(c), how: !c.added ? "已忘掉" : c.removed ? "已改记" : "已记住" }));
+    .map((c) => ({ n: c.n, text: wordsOf(c), how: !c.added ? "已删除记忆" : c.removed ? "已更新记忆" : "已记住" }));
 }

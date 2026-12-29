@@ -126,11 +126,11 @@ export function patchOf(draft: Draft, was: Draft | null): Fields {
 
 const TROUBLES: [RegExp, Word][] = [
   [/not on PATH|ENOENT|not found: |cannot find/i, "找不到这个命令，可能还没有安装"],
-  [/timed out|no answer within|did not answer/i, "等了很久没有回应"],
+  [/timed out|no answer within|did not answer/i, "等待超时，没有回应"],
   [/\b(401|403)\b|unauthorized|forbidden/i, "密钥无效或没有权限"],
   [/\b404\b/, "这个地址上没有 MCP 服务"],
-  [/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|ECONNRESET/i, "连不上这个地址"],
-  [/closed|exited|disconnected|ended/i, "启动后自己退出了"],
+  [/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|ECONNRESET/i, "无法连接到这个地址"],
+  [/closed|exited|disconnected|ended/i, "启动后意外退出"],
 ];
 /** Why a server does not run, in a plain sentence; null when only its own words can say it. */
 export const troubleOf = (error: string): Word | null => TROUBLES.find(([about]) => about.test(error))?.[1] ?? null;

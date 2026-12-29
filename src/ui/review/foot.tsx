@@ -84,9 +84,9 @@ function Read({ look, task }: { look: Look; task: Task }): ReactNode {
 const TESTED: Record<Tested, Word> = {
   running: "测试正在运行",
   passed: "测试通过",
-  failed: "测试没通过",
-  cut: "测试没跑完",
-  stale: "改动后没再测试",
+  failed: "测试未通过",
+  cut: "测试未完成",
+  stale: "改动后未测试",
 };
 
 /** Whether these changes were tested, as far as the agent's commands tell. */

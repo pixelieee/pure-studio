@@ -35,7 +35,7 @@ export function told(
   t: T,
 ): [verb: string, what: string] {
   if (step.title) return [step.title, ""];
-  if (step.tool === "ask_user") return [t("问你"), ""];
+  if (step.tool === "ask_user") return [t("向你提问"), ""];
   if (step.use) return usedAs(step.use, t);
   if (step.deed) return toldOf(step.deed, t);
   const own = pageTool(step.tool);

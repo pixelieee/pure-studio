@@ -82,7 +82,7 @@ export function Servers({ project }: { project: string }): ReactNode {
       const why = troubleOf(s.error);
       return why ? t(why) : s.error;
     }
-    if (s.state === "off" && wished(s) && writes) return t("这个项目把它关掉了");
+    if (s.state === "off" && wished(s) && writes) return t("已在这个项目中关闭");
     if (!s.tools.length) return "";
     return lang === "zh" ? `${s.tools.length} 个工具` : `${s.tools.length} tool${s.tools.length === 1 ? "" : "s"}`;
   };
@@ -205,7 +205,7 @@ export function Servers({ project }: { project: string }): ReactNode {
       {going && (
         <Sure
           title={lang === "zh" ? `移除 ${going}？` : `Remove ${going}?`}
-          text={t("它的命令和密钥会从你的配置里删掉。只想停用的话，关掉开关就行。")}
+          text={t("它的命令和密钥会从你的配置中删除。如只需停用，关闭开关即可。")}
           yes={t("移除")}
           act={() => void send({ type: "remove_mcp", name: going, ...version })}
           close={() => setGoing("")}

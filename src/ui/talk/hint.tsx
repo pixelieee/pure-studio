@@ -40,7 +40,7 @@ export function HintCard(): ReactNode {
         <>
           <p>
             <strong className="cut">{tidy ? task.title : t("这段对话已经很长")}</strong>
-            <span>{t(tidy ? "改动都已提交。归档后仍能在「已归档」里找到。" : "换个任务时新开一个，会更快也更省。")}</span>
+            <span>{t(tidy ? "改动都已提交。归档后仍能在「已归档」里找到。" : "换任务时建议新开对话，速度更快，用量更少。")}</span>
           </p>
           <button
             type="button"

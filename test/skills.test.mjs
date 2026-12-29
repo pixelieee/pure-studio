@@ -121,7 +121,7 @@ test("in the window: look at what another agent has, open one, and bring it in",
     assert.deepEqual(fs.readdirSync(own), ["notes"]);
     await app.click("h2 button", "添加");
     await app.click(".bring .origin", "Claude Code");
-    await app.see(".gift.is-off", "已经有了");
+    await app.see(".gift.is-off", "已存在");
   } finally {
     await app.close();
   }

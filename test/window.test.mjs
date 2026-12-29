@@ -77,7 +77,7 @@ test("a menu of the title bar leaves the page its clicks: nothing that is open d
 test("a way to begin is written into the message box, not sent", async () => {
   await app.click("nav .row", "新任务");
   await app.click(".ideas button", "没提交");
-  await app.is("document.querySelector('textarea').value", "审查还没提交的改动");
+  await app.is("document.querySelector('textarea').value", "审查未提交的改动");
   await app.is("document.activeElement.tagName", "TEXTAREA");
   await app.see("h1", "接下来做什么");
 });

@@ -31,7 +31,7 @@ function Adding({ done, close }: { done: () => void; close: () => void }): React
         close();
       },
       () => {
-        setTrouble("没有保存成功");
+        setTrouble("保存失败");
         setWorks(false);
       },
     );

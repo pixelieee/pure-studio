@@ -97,12 +97,12 @@ test("beside the changes stands how the tests of the task went, and that files c
   await app.click(".ask .main", "允许");
   await app.see(".end");
   await now("first\nfifth\n", "fifth");
-  await app.see(".deal .trouble", "测试没通过");
+  await app.see(".deal .trouble", "测试未通过");
   await app.is("document.querySelector('.deal .trouble').title", "npm test");
   await app.type("rewrite in list.txt");
   await app.key("Enter");
   await app.click(".ask .main", "允许");
-  await app.see(".deal .doing", "改动后没再测试");
+  await app.see(".deal .doing", "改动后未测试");
 });
 
 test("nothing found is said until something changes; a look can be stopped, and can fail", async () => {

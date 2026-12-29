@@ -159,7 +159,7 @@ function Service({
       {going && (
         <Sure
           title={lang === "zh" ? `移除 ${title}？` : `Remove ${title}?`}
-          text={t("它的密钥会从这台电脑上删掉。对话都还在。")}
+          text={t("它的密钥会从这台电脑上删除，对话会保留。")}
           yes={t("移除")}
           act={() => void drop()}
           close={() => setGoing(false)}

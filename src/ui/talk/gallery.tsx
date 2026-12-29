@@ -140,7 +140,7 @@ export function Gallery({ all, first, close }: { all: readonly Seen[]; first: nu
       <div className="beheld-tools" role="toolbar" aria-label={t("图")}>
         {many && <span className="beheld-count">{`${at + 1} / ${all.length}`}</span>}
         <IconButton name="minus" label={`${t("缩小")}  -`} onClick={() => zoom(1 / STEP)} />
-        <button type="button" title={`${look ? t("看到全部") : t("原大")}  0`} onClick={() => other()}>
+        <button type="button" title={`${look ? t("适应窗口") : t("原大")}  0`} onClick={() => other()}>
           {Math.round(seen.scale * 100)}%
         </button>
         <IconButton name="plus" label={`${t("放大")}  +`} onClick={() => zoom(STEP)} />

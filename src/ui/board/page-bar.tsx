@@ -48,18 +48,18 @@ export function PageBar({
           <button type="button" {...act(t("停止"))} onClick={stop}>
             <i />
           </button>
-          <button type="button" className="spare" {...act(t("重来"))} onClick={run}>
+          <button type="button" className="spare" {...act(t("重新运行"))} onClick={run}>
             <PaneIcon name="reload" size={15} />
           </button>
         </>
       ) : (
         !isStill(page.html) && (
-          <button type="button" {...act(t("试用"))} onClick={run}>
+          <button type="button" {...act(t("运行页面"))} onClick={run}>
             <Icon name="play" size={14} />
           </button>
         )
       )}
-      <button type="button" {...act(t("单独看"))} onClick={whole}>
+      <button type="button" {...act(t("单独查看"))} onClick={whole}>
         <PaneIcon name="wide" size={15} />
       </button>
       <Menu label={`${t("保存")} ${name}`} icon="save" bare className="spare">
@@ -72,7 +72,7 @@ export function PageBar({
                 close();
                 pageImage(page, 2).then(
                   (picture) => save(`${name}.png`, picture),
-                  () => set({ trouble: t("这一页没法画成图片") }),
+                  () => set({ trouble: t("无法将这个页面存为图片") }),
                 );
               }}
             />
@@ -88,5 +88,26 @@ export function PageBar({
         )}
       </Menu>
     </div>
+  );
+}
+
+/** The pages that can be run, by their names. */
+export function RunMenu({ pages, pick }: { pages: readonly Page[]; pick: (id: string) => void }): ReactNode {
+  const { t } = useWords();
+  return (
+    <Menu label={t("选择要运行的页面")} icon="play" bare>
+      {(close) =>
+        pages.map((s) => (
+          <Entry
+            key={s.id}
+            name={s.text || s.id}
+            pick={() => {
+              close();
+              pick(s.id);
+            }}
+          />
+        ))
+      }
+    </Menu>
   );
 }

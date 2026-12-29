@@ -7,7 +7,7 @@ function Fallen({ why, again }: { why: string; again: () => void }): ReactNode {
   const { t } = useWords();
   return (
     <div className="fallen">
-      <Broken says={t("这里没能显示出来")} detail={why} covered>
+      <Broken says={t("无法显示此内容")} detail={why} covered>
         <button type="button" onClick={again}>
           {t("重试")}
         </button>

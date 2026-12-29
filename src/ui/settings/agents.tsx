@@ -56,12 +56,12 @@ function ModelOf({
     effort && now?.efforts ? t(EFFORTS[effort]) : "",
   ];
   return (
-    <Menu label={`${name} ${t("模型")}`} text={said.filter(Boolean).join(" · ") || t("跟主 agent 一样")} className="plain">
+    <Menu label={`${name} ${t("模型")}`} text={said.filter(Boolean).join(" · ") || t("与主 agent 相同")} className="plain">
       {(close) => (
         <>
           {main && (
             <Entry
-              name={t("跟主 agent 一样")}
+              name={t("与主 agent 相同")}
               on={!own.model && !own.effort}
               pick={() => {
                 close();
@@ -130,7 +130,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
   return (
     <>
       <Group title={t("自带的")}>
-        <Row mark={-1} name={t("主 agent")} note={overruled(model) || t("和你对话，把活分给其他 agent")}>
+        <Row mark={-1} name={t("主 agent")} note={overruled(model) || t("与你对话，并把工作分配给其他 agent")}>
           <ModelOf
             name={t("主 agent")}
             models={models}
@@ -215,7 +215,7 @@ export function Agents({ state, config, project }: { state: State; config: Confi
       {going && (
         <Sure
           title={t("移除这个 agent？")}
-          text={t("它的说明会从你的配置里删掉。")}
+          text={t("它的说明会从你的配置中删除。")}
           yes={t("移除")}
           act={() => void (busy || send({ type: "remove_agent", name: going.name, version: going.version }))}
           close={() => setGoing(null)}

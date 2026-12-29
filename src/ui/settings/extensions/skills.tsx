@@ -25,7 +25,7 @@ export function Skills({ project }: { project: string }): ReactNode {
       <Sources
         project={project}
         all={data.skills}
-        none={t("把常做的事写成技能，agent 需要时会自己用，你也可以用 / 叫它。")}
+        none={t("把常用流程写成技能，agent 会在需要时使用，你也可以用 / 调用。")}
         add={() => setAdds(true)}
         row={(s) => (
           <Row key={s.path} name={s.name} note={s.description} off={s.enabled === false} brief>

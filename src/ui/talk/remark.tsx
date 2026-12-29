@@ -55,7 +55,7 @@ export function Remark({
           }}
           rows={1}
           aria-label={t("评论")}
-          placeholder={t("写评论")}
+          placeholder={t("添加评论")}
           value={words}
           onChange={(e) => {
             setWords(e.target.value);
@@ -63,7 +63,7 @@ export function Remark({
           }}
           onKeyDown={key}
         />
-        <button type="button" className="send" aria-label={t("添加")} title={t("放进消息")} onClick={() => done(words.trim())}>
+        <button type="button" className="send" aria-label={t("添加")} title={t("添加到消息")} onClick={() => done(words.trim())}>
           <Icon name="up" size={15} />
         </button>
       </div>

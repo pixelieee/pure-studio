@@ -199,7 +199,7 @@ test("one that can't open a conversation again says so", async () => {
   await app.close(true);
   app = await open(app.data);
   await app.click("nav .row", "A name of its own");
-  await app.see(".trouble", "Two: 它不能接着以前的对话");
+  await app.see(".trouble", "Two: 它无法继续以前的对话");
 });
 
 test("without a sign-in the message stays, and goes out after it", async () => {

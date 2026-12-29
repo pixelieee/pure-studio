@@ -15,7 +15,7 @@ export function Thumbs({ pictures, drop }: { pictures: readonly string[]; drop?:
           <Enlarge src={p} className="thumb">
             <img src={p} alt={t("图")} />
           </Enlarge>
-          {drop && <IconButton name="x" size={12} label={t("去掉图片")} onClick={() => drop(i)} />}
+          {drop && <IconButton name="x" size={12} label={t("移除图片")} onClick={() => drop(i)} />}
         </div>
       ))}
     </div>

@@ -53,7 +53,7 @@ function Words({ was, done }: { was: string; done: (words: string) => void }): R
       }}
       rows={1}
       aria-label={t("评论")}
-      placeholder={t("写评论")}
+      placeholder={t("添加评论")}
       value={words}
       onChange={(e) => setWords(e.target.value)}
       onKeyDown={key}
@@ -88,17 +88,17 @@ export function Quotes({ quotes }: { quotes: readonly Quote[] }): ReactNode {
               <button
                 type="button"
                 className={q.words ? "words" : "words none"}
-                title={t(q.words ? "修改评论" : "写评论")}
+                title={t(q.words ? "修改评论" : "添加评论")}
                 onClick={() => setOpen(i)}
               >
                 <Icon name="pen" size={13} />
-                <span>{q.words || t("写评论")}</span>
+                <span>{q.words || t("添加评论")}</span>
               </button>
             )}
             <IconButton
               name="x"
               size={13}
-              label={t("去掉引用")}
+              label={t("移除引用")}
               onClick={() => {
                 setOpen(-1);
                 unquote(i);

@@ -80,7 +80,7 @@ export function UsedProgram({ task, uses }: { task: string; uses: ComputerNow })
           {exactLine(nameIn(program, t, name))}
         </span>
         <button type="button" onClick={() => void window.studio.showProgram(task).then((came) => setKept(!came))}>
-          {t(kept ? "没能显示" : "显示窗口")}
+          {t(kept ? "未能显示" : "显示窗口")}
         </button>
         <button type="button" onClick={() => letGo(task)}>
           {t("停止")}

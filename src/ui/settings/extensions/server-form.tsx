@@ -105,7 +105,7 @@ export function ServerForm({
           <label className="field">
             <span>
               {t("名称")}
-              {doubled && <em>{t("已经有同名的了")}</em>}
+              {doubled && <em>{t("已有同名的服务器")}</em>}
             </span>
             <input
               value={draft.name}

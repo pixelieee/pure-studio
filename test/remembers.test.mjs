@@ -48,13 +48,13 @@ test("what the agent changed by itself is told only by the turn that did it", ()
   const how = (texts, ...saved) => changedBy(texts, saved).map((c) => `${c.n} ${c.how} ${c.text}`);
   const port = (n, fresh, old) => ({ n, ...(fresh ? { added: line(fresh) } : {}), ...(old ? { removed: line(old) } : {}) });
   assert.deepEqual(how(["port  5000"], port(3, "port 5000")), ["3 已记住 port 5000"]);
-  assert.deepEqual(how(["port 5000"], port(1, "port 5000", "port 4000")), ["1 已改记 port 5000"]);
-  assert.deepEqual(how(["port 4000"], port(1, "", "port 4000")), ["1 已忘掉 port 4000"]);
+  assert.deepEqual(how(["port 5000"], port(1, "port 5000", "port 4000")), ["1 已更新记忆 port 5000"]);
+  assert.deepEqual(how(["port 4000"], port(1, "", "port 4000")), ["1 已删除记忆 port 4000"]);
   assert.deepEqual(how(["port 4000"], port(1, "port 5000")), []);
   assert.deepEqual(how(["port 4000"]), []);
   assert.deepEqual(changedBy(["port 4000"], undefined), [], "a pure that tells nothing of it");
   assert.deepEqual(how(["a", "c"], port(1, "a"), port(2, "b"), port(3, "c")), ["1 已记住 a", "3 已记住 c"], "two in one turn");
-  assert.deepEqual(how(["a"], port(1, "a"), port(4, "", "a")), ["4 已忘掉 a"], "the latest change of that line");
+  assert.deepEqual(how(["a"], port(1, "a"), port(4, "", "a")), ["4 已删除记忆 a"], "the latest change of that line");
 });
 
 const agent = path.join(import.meta.dirname, "fake-pure.mjs");
@@ -201,13 +201,13 @@ test("in a conversation: what the agent remembered by itself stands under the an
   await app.see(".proposed .suggested", "已记住port 5000");
   assert.match(kept().project, /: port 5000\n$/);
   await say("自己记 port 5001；port 5000");
-  await app.see(".proposed .suggested", "已改记port 5001");
+  await app.see(".proposed .suggested", "已更新记忆port 5001");
   await app.click(".suggested button", "撤销");
   await app.see(".proposed .suggested", "已撤销");
   await app.gone(".proposed button");
   await app.until("the old line to be back", () => /: port 5000\n$/.test(kept().project));
   await say("自己记 ；port 5000");
-  await app.see(".proposed .suggested", "已忘掉port 5000");
+  await app.see(".proposed .suggested", "已删除记忆port 5000");
   await say("which one");
   await app.gone(".proposed");
   // Several in one turn: each has its own way back.

@@ -66,7 +66,7 @@ export function LoginForm({ task, ask, chosen }: { task: string; ask: OwnAsk & {
           />
         ))}
       </div>
-      <p className="why">{t("只填进这个网页，不会发给模型")}</p>
+      <p className="why">{t("仅填入这个网页，不会发送给模型")}</p>
       {keeps && (
         <label className="keep">
           <input type="checkbox" name="keep" />
@@ -88,7 +88,7 @@ export function LoginForm({ task, ask, chosen }: { task: string; ask: OwnAsk & {
           {t("我自己在网页里登录")}
         </button>
         <button type="submit" className="main" disabled={!whole}>
-          {t("填进网页")}
+          {t("填入网页")}
         </button>
       </div>
     </form>

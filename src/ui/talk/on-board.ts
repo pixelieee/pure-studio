@@ -13,7 +13,7 @@ export interface Drawn {
 }
 
 const DOES = { design: "设计", change: "修改", look: "查看" } as const;
-const ALONE = { design: "设计页面", change: "修改页面", look: "查看白板", sketch: "画示意图", note: "贴便签", tidy: "整理白板" } as const;
+const ALONE = { design: "设计页面", change: "修改页面", look: "查看白板", sketch: "画示意图", note: "添加便签", tidy: "整理白板" } as const;
 
 const shapesIn = (input: Record<string, unknown>): Record<string, unknown>[] =>
   Array.isArray(input.shapes) ? input.shapes.filter((s) => typeof s === "object" && s) : [];

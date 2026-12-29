@@ -64,7 +64,7 @@ export function AgentForm({
       <label className="field">
         <span>
           {t("名称")}
-          {doubled && <em>{t("已经有同名的了")}</em>}
+          {doubled && <em>{t("已有同名的服务器")}</em>}
         </span>
         <input
           className="mono"
@@ -79,7 +79,7 @@ export function AgentForm({
         />
       </label>
       <label className="field">
-        <span>{t("什么时候用它")}</span>
+        <span>{t("适用场景")}</span>
         <input
           value={description}
           placeholder={t("审查改动，找出问题和漏掉的测试")}
@@ -100,7 +100,7 @@ export function AgentForm({
         />
       </div>
       <label className="field">
-        <span>{t("怎么做")}</span>
+        <span>{t("工作说明")}</span>
         <textarea className="scroll" value={prompt} rows={5} spellCheck={false} onChange={(e) => setPrompt(e.target.value)} />
       </label>
       {tried && <Trouble>{error}</Trouble>}

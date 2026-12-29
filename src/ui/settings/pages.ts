@@ -64,7 +64,7 @@ const PAGES: { group: Word; pages: PageEntry[] }[] = [
         rows: ["自动压缩上下文", "防止重复循环"],
         config: true,
       },
-      { id: "usage", name: "用量", icon: "chart", rows: ["用得最多的任务"], config: true },
+      { id: "usage", name: "用量", icon: "chart", rows: ["用量最高的任务"], config: true },
     ],
   },
   {
