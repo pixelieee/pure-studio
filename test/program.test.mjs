@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boardFrom, changed, changeFrom, toldOf } from "../src/shared/board.ts";
-import { apart, begunAt, single } from "../src/shared/program.ts";
+import { apart, begunAt, boxed, single } from "../src/shared/program.ts";
 import { app, openShared, start } from "./shared.mjs";
 
 openShared();
@@ -122,4 +122,12 @@ test("each is the whole program in its own place: the user goes through its scre
   }
   await app.is("[...document.querySelectorAll('iframe.works')].map((f) => f.title).join()", "Today");
   await app.is("document.querySelectorAll('.page-name [aria-label^=返回]').length", 0);
+});
+
+test("a page that calls up a box of the browser is told, and one that has made its own is not", () => {
+  const told = (html, more = {}) => boxed([{ id: "p", kind: "page", x: 0, y: 0, w: 1, h: 1, text: "", html, ...more }]);
+  assert.deepEqual(told("<script>const name = prompt('Name')</script>"), ["p"]);
+  assert.deepEqual(told("<button onclick=\"if (window.confirm('Sure?')) go()\">"), ["p"]);
+  assert.deepEqual(told("<script>function confirm(q) { box.show(q) } confirm('Sure?'); ui.alert('x')</script>"), []);
+  assert.deepEqual(told("<script>alert(1)</script>", { of: "q", start: "" }), [], "it is told where the program is");
 });
