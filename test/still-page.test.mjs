@@ -8,6 +8,13 @@ openShared();
 
 const LOOK = "<style>body{margin:0;background:#fff}</style><button>Add</button>";
 const page = (id, text, html) => ({ id, kind: "page", w: 500, h: 400, text, html });
+const ground = "document.querySelector('.board > svg > g').getAttribute('transform')";
+const rested = () =>
+  app.until("the board to rest", async () => {
+    const was = await app.run(ground);
+    await app.run("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+    return was === (await app.run(ground));
+  });
 const last = "[...document.querySelectorAll('.mine')].at(-1).innerText";
 
 test("a page that is only a look can't be run: it is named so, and the agent can add what is missing", async () => {
@@ -49,6 +56,7 @@ test("a page without interaction is looked at on the board itself: its parts are
   const narrow = await app.run(scale);
   await app.click(".widen");
   await app.is(`${scale} !== "${narrow}"`, true);
+  await rested();
   const before = await app.run(scale);
   await app.click(".page-name [aria-label='单独查看 Home']");
   await app.see(".page-head .leads-back", "Home");
@@ -91,12 +99,7 @@ test("pages follow each other as they are read on the board, and then the board 
   await start(`browse! ${JSON.stringify([["board_edit", { shapes: inRows(some) }]])}`);
   await app.see(".end");
   await app.click(".widen");
-  const ground = "document.querySelector('.board > svg > g').getAttribute('transform')";
-  await app.until("the board to rest", async () => {
-    const was = await app.run(ground);
-    await app.run("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
-    return was === (await app.run(ground));
-  });
+  await rested();
   const before = await app.run(ground);
   await app.click(".page-name [aria-label='单独查看 First']");
   await app.see(".page-turn .pick", "1 / 3");

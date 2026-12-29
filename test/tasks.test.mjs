@@ -281,16 +281,30 @@ test("the answer to a message is read while it is written", async () => {
   await app.see(".note", "已停止");
 });
 
+test("a message that is being answered can't be sent again: the button is there only until then", async () => {
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.type("到哪了，held");
+  await app.key("Enter");
+  await app.see(".awaits", "立即发送");
+  await app.type("到哪了，bit by bit");
+  await app.key("Enter");
+  await app.see(".at-once", "还在跑");
+  await app.gone(".awaits");
+  await app.click(".send");
+  await app.see(".note", "已停止");
+});
+
 test("a message need not wait for the step under way: it is stopped, and the task goes on with the message", async () => {
   await start("wait");
   await app.see(".now", "npm test");
-  await app.type("which one, bit by bit");
+  await app.type("which one, held");
   await app.key("Enter");
   await app.click(".awaits", "立即发送");
   await app.gone(".awaits");
   await app.see(".prose", "fake-1");
   // It is there once, after the step that was stopped.
-  await app.is("[...document.querySelectorAll('.mine')].map((e) => e.textContent).join()", "wait,which one, bit by bit");
+  await app.is("[...document.querySelectorAll('.mine')].map((e) => e.textContent).join()", "wait,which one, held");
   await app.is("document.querySelectorAll('.missed, .waiting, .at-once').length", 0);
 });
 

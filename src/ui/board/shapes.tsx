@@ -1,6 +1,7 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
+import { MOST, useFirstLook } from "./first-look.ts";
 
 let pen: CanvasRenderingContext2D | null | undefined;
 /** As wide as the window draws it. */
@@ -49,9 +50,6 @@ export const drawnIn = (id: string): Document | null => {
   const page = document.getElementById(PAGE + id)?.querySelector<HTMLIFrameElement>("iframe:not(.works)")?.contentDocument;
   return page?.body?.childNodes.length ? page : null;
 };
-
-/** A page says no more than this, in characters, about how it looks. */
-const MOST = 4_000_000;
 
 /** Where its parts were scrolled to. */
 function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
@@ -109,6 +107,14 @@ function Running({ title, html, holds }: { title: string; html: string; holds: b
   );
 }
 
+/** A page at rest: no scripts, no network, and the pointer stays with the board. It is of the window's own origin, so that the
+ *  window can tell which part of it lies where: never let it have scripts there. Other HTML gets a frame of its own: a loaded
+ *  one that is given other HTML can stay blank here, beside another page. */
+function AtRest({ page }: { page: Extract<Shape, { kind: "page" }> }): ReactNode {
+  const look = useFirstLook(page);
+  return <iframe key={look} title={page.text || page.id} sandbox="allow-same-origin" srcDoc={look} tabIndex={-1} onLoad={scrolled} />;
+}
+
 /** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest.
  *  `holds`: as it runs, it can't be used now. `away`: it is not to be seen, and goes on. */
 export const ShapeView = memo(function ShapeView({
@@ -142,15 +148,8 @@ export const ShapeView = memo(function ShapeView({
       return (
         <g className="a-page" display={away ? "none" : undefined}>
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
-          {/* At rest it has no scripts and no network, and the pointer stays with the board. It is of the window's own origin, so
-              that the window can tell which part of it lies where: never let it have scripts there. Other HTML gets a frame of its
-              own: a loaded one that is given other HTML can stay blank here, beside another page. */}
           <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
-            {runs ? (
-              <Running key={runs} title={s.text || s.id} html={s.html} holds={holds} />
-            ) : (
-              <iframe key={s.html} title={s.text || s.id} sandbox="allow-same-origin" srcDoc={s.html} tabIndex={-1} />
-            )}
+            {runs ? <Running key={runs} title={s.text || s.id} html={s.html} holds={holds} /> : <AtRest page={s} />}
           </foreignObject>
         </g>
       );

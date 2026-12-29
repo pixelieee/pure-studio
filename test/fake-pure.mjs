@@ -518,6 +518,8 @@ input.on("line", (line) => {
         done("interrupted");
         return reply({ type: "aside", text: "我会接着写。", tools: [], steered: false });
       }
+      // No answer to it so far.
+      if (m.content.includes("held")) return;
       const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";
       const notice = { type: "text", text: `<notice source="reply">\nYou already replied: ${text}\n</notice>` };
       // Half of it, as far as the model has come; the rest once the user says more.

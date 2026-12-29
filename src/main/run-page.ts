@@ -86,10 +86,12 @@ const KEPT = 60;
 const ready = new Map<string, string>();
 let count = 0;
 
-/** Hold this document ready. Returns its address. */
-export function runPage(html: unknown): string {
+/** Hold this document ready. Returns its address. `apart`: on a host and so in a process of its own, for one that is only run to
+ *  see how it looks. Nobody asked for that: when it never comes to an end, nothing else is to wait for it. */
+export function runPage(html: unknown, apart: unknown): string {
   if (typeof html !== "string") throw new Error("expected a page");
-  const address = `${SCHEME}://${HOST}/${++count}`;
+  count++;
+  const address = `${SCHEME}://${apart === true ? `look-${count}` : HOST}/${count}`;
   ready.set(address, html);
   if (ready.size > KEPT) ready.delete(ready.keys().next().value!);
   return address;

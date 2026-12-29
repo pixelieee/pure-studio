@@ -1,5 +1,6 @@
 // The board as a picture for a message: the drawing itself, with the colours that the window gives it.
 import { type Board, type Box, roomOfAll, type Shape } from "../../shared/board.ts";
+import { firstLook } from "./first-look.ts";
 import { measure, PAGE } from "./shapes.tsx";
 
 const LOOKS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "font-family", "font-size", "font-weight"];
@@ -27,8 +28,9 @@ const GROUND =
   ":where(html){display:block;min-height:100vh;background:#fff;color:#000}:where(body){min-height:100vh;box-sizing:border-box}";
 
 /** A page by itself, drawn in a picture of its own: its styles reach nothing else, and `vh` is its own height. */
-export async function pageImage({ w, h, html }: Extract<Shape, { kind: "page" }>, scale = 1): Promise<string> {
-  const page = new DOMParser().parseFromString(html, "text/html");
+export async function pageImage(shape: Extract<Shape, { kind: "page" }>, scale = 1): Promise<string> {
+  const { w, h } = shape;
+  const page = new DOMParser().parseFromString(await firstLook(shape), "text/html");
   for (const e of page.querySelectorAll("script, link, meta, base")) e.remove();
   for (const s of page.querySelectorAll("style")) s.textContent = s.textContent.replace(/:root\b/g, "html");
   const ground = page.createElement("style");
