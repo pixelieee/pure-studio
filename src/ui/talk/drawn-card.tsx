@@ -1,5 +1,7 @@
 // What a turn drew on the board, at its end: its pages in small, and the way there.
 import { type ReactNode, useEffect } from "react";
+import type { Shape } from "../../shared/board.ts";
+import { useFirstLook } from "../board/first-look.ts";
 import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -18,6 +20,12 @@ export function drawnIn(items: readonly Item[]): string[] | null {
   return drew.length ? [...new Set(drew.flatMap((d) => d.pages))] : null;
 }
 
+/** As on the board: no scripts, no network, no pointer. */
+function Small({ page }: { page: Extract<Shape, { kind: "page" }> }): ReactNode {
+  const look = useFirstLook(page);
+  return <iframe key={look} title={page.text} sandbox="" srcDoc={look} tabIndex={-1} />;
+}
+
 export function DrawnCard({ names }: { names: string[] }): ReactNode {
   const { t, lang } = useWords();
   const task = usePart(atHand);
@@ -29,10 +37,9 @@ export function DrawnCard({ names }: { names: string[] }): ReactNode {
     <section className="drew" aria-label={t("白板")}>
       {pages.slice(0, SHOWN).map((s) => (
         <button key={s.id} type="button" className="small-page" title={s.text} aria-label={s.text} onClick={() => openBoard([s.text])}>
-          {/* As on the board: no scripts, no network, no pointer. */}
           <svg viewBox={`0 0 ${s.w} ${s.h}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
             <foreignObject width={s.w} height={s.h}>
-              <iframe key={s.html} title={s.text} sandbox="" srcDoc={s.html} tabIndex={-1} />
+              <Small page={s} />
             </foreignObject>
           </svg>
         </button>

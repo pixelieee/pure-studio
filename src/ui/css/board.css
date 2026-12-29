@@ -346,3 +346,15 @@ rect.chosen {
     display: none;
   }
 }
+/* Within the window, as a frame out of it is not drawn; and never to be seen. */
+.first-look {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.first-look iframe {
+  border: 0;
+}

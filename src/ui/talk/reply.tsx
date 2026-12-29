@@ -93,13 +93,14 @@ export function Mine({ text, side, told }: { text: string; side?: boolean | unde
   );
 }
 
-/** The messages that the task has not taken in yet, each with its answer. `due`: what stands under the last of them. */
+/** The messages that the task has not taken in yet, each with its answer. `due`: what stands under the last of them while it
+ *  has no answer: below one that is answered it would say that it was never sent. */
 export const Asides = ({ asides, due }: { asides: readonly Aside[]; due?: ReactNode }): ReactNode =>
   asides.map((a) => (
     <div key={a.id} className="item live put">
       {a.pictures && <Thumbs pictures={a.pictures} />}
       <Mine text={besidePictures(a.text, a.pictures)} side={a.side} />
-      {a === asides.findLast((o) => !o.side && !o.missed) && due}
+      {a === asides.findLast((o) => !o.side && !o.missed) && a.reply === null && !a.saying && due}
       <Reply text={a.reply ?? a.saying ?? null} live={a.reply === null} missed={a.missed} side={a.side} />
     </div>
   ));
