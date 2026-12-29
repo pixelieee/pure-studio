@@ -75,6 +75,17 @@ addEventListener("message", (e) => {
 });
 </script>`;
 
+/** A frame in a process of its own may learn only after its scripts have run how large it is: a page that lays itself out by that
+ *  would do it for no width at all. So this comes first, and gives way to the page at `?sized` as soon as there is a size. */
+const SIZED = "?sized";
+const WAITS = `<!doctype html><script>
+let gone = false;
+const go = (late) => { if (!gone && (innerWidth || late === true)) { gone = true; location.replace("${SIZED}"); } };
+addEventListener("resize", go);
+setInterval(go, 10);
+setTimeout(go, 1000, true);
+</script>`;
+
 /** Before the app is ready: Chromium learns of new kinds of addresses only then. */
 export const announce = (): void =>
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true } }]);
@@ -100,10 +111,12 @@ export function runPage(html: unknown, apart: unknown): string {
 /** What the window's own session lets through: nothing of it needs the network, and only the window itself may ask for a right. */
 export async function closeOff(session: Session): Promise<void> {
   session.protocol.handle(SCHEME, ({ url }) => {
-    const html = ready.get(url);
+    const html = ready.get(url.replace(SIZED, ""));
     return html === undefined
       ? new Response(null, { status: 404 })
-      : new Response(html + LEADS, { headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": RULES } });
+      : new Response(url.endsWith(SIZED) ? html + LEADS : WAITS, {
+          headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": RULES },
+        });
   });
   // Copying is a click of the user's, and so is speaking; everything else a page may ask for is refused, the camera too.
   session.setPermissionRequestHandler((_wc, permission, answer, about) => {
@@ -129,6 +142,6 @@ export function keepPlace(contents: WebContents, take: (key: string) => boolean)
   contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
   contents.on("will-navigate", (e) => e.preventDefault());
   contents.on("will-frame-navigate", (e) => {
-    if (!e.isMainFrame && e.url !== "about:srcdoc" && !ready.has(e.url.replace(/#.*/, ""))) e.preventDefault();
+    if (!e.isMainFrame && e.url !== "about:srcdoc" && !ready.has(e.url.replace(/[?#].*/, ""))) e.preventDefault();
   });
 }

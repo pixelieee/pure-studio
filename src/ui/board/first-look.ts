@@ -41,7 +41,9 @@ async function run({ html, w, h }: Page): Promise<string> {
     if (e.source !== frame.contentWindow || typeof e.data !== "object" || !e.data || !("now" in e.data)) return;
     if (typeof e.data.now === "string" && e.data.now.length <= MOST) resolve(e.data.now);
   };
-  frame.onload = () => setTimeout(() => frame.contentWindow?.postMessage({ hold: true }, "*"), SETTLES_MS);
+  // What loads first only waits for the size of the frame (main/run-page.ts).
+  let loads = 0;
+  frame.onload = () => ++loads === 2 && setTimeout(() => frame.contentWindow?.postMessage({ hold: true }, "*"), SETTLES_MS);
   addEventListener("message", hear);
   const over = setTimeout(() => resolve(html), PATIENCE_MS);
   document.body.append(place);
