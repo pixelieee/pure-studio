@@ -1,7 +1,7 @@
 // A picture over all of the window, and the way from it to the others.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { app, openShared } from "./shared.mjs";
+import { app, openShared, start } from "./shared.mjs";
 
 openShared();
 
@@ -60,4 +60,40 @@ test("a step that has a picture shows it small at the end of its line, until it 
   await app.click(".item:last-child .step .over, .item:last-child button.step");
   await app.see(".opened .thumb");
   await app.gone(".tinies");
+});
+
+const count = "document.querySelector('dialog.whole[open] .beheld-count')?.innerText";
+/** Whether a click there gets to it, and not to what lies over it. */
+const free = (selector) =>
+  app.run(`(() => {
+    const e = document.querySelector(${JSON.stringify(selector)});
+    const { x, y, width, height } = e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  })()`);
+
+test("a small picture opens on a click, on the line of a series and on that of a step, with all others beside it", async () => {
+  await start("five looks");
+  await app.see(".end");
+  const line = ".item:last-child .run";
+  await app.is(`document.querySelector("${line} .tinies").innerText.trim()`, "+2");
+  assert.equal(await free(`${line} .glance:nth-of-type(2)`), true);
+  await app.click(`${line} .glance:nth-of-type(2)`);
+  await app.is(count, "2 / 5");
+  // The system draws the buttons of the window at the top right: nothing of ours is there.
+  const tools = await app.run("(({ x, y, right }) => ({ x, y, right }))(document.querySelector('.beheld-tools').getBoundingClientRect())");
+  const wide = await app.run("innerWidth");
+  assert.ok(tools.y > 44 || tools.right < wide - 146, JSON.stringify(tools));
+  await app.key("Escape");
+  await app.gone("dialog.whole[open]");
+  // The line itself did not open with it. What is only counted leads to the first that is not seen.
+  await app.is(`document.querySelector("${line} > .step").ariaExpanded`, "false");
+  await app.click(`${line} .glance:nth-of-type(4)`);
+  await app.is(count, "4 / 5");
+  await app.key("Escape");
+  await app.click(`${line} > .step`);
+  await app.is(`document.querySelectorAll("${line} .opened .glance").length`, 5);
+  assert.equal(await free(`${line} .opened .glance`), true);
+  await app.click(`${line} .opened .glance`);
+  await app.is(count, "1 / 5");
+  await app.key("Escape");
 });

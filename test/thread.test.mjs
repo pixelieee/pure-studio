@@ -174,6 +174,8 @@ test("the end: how long it took, and whether files may have changed", () => {
   assert.deepEqual(t.items.at(-1), { kind: "end", id: 3, at: 5000, took: 4000, edited: true });
   assert.equal(t.running, false);
   assert.equal(run(user("hi"), { type: "done", stopReason: "interrupted", usage: {} }).items[1].note, "interrupted");
+  // Which limit it was is told, as one of them only means that the reply was too long.
+  assert.equal(run(user("hi"), { type: "done", stopReason: "max_tokens", usage: {} }).items[1].note, "cut");
 });
 
 test("a failed task says so once, though pure prints it twice", () => {

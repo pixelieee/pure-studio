@@ -27,6 +27,7 @@ const NOTES: Record<Note, Word> = {
   retry: "网络不稳，正在重试",
   interrupted: "已停止",
   limit: "已达上限，任务停止",
+  cut: "一次回复写得太长，没写完就停了",
   refused: "未继续",
   ended: "pure 意外退出",
   unstarted: "任务没能启动",
@@ -43,7 +44,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
         <p className="note">
           {t(NOTES[item.note])}
           {item.detail && <span>{item.detail}</span>}
-          {(item.note === "interrupted" || item.note === "limit") && <GoOn note={item} />}
+          {(item.note === "interrupted" || item.note === "limit" || item.note === "cut") && <GoOn note={item} />}
         </p>
       );
     case "packed":

@@ -99,7 +99,7 @@ export interface Turn {
   after: Item[];
 }
 
-export type Note = "failed" | "retry" | "interrupted" | "limit" | "refused" | "ended" | "unstarted";
+export type Note = "failed" | "retry" | "interrupted" | "limit" | "cut" | "refused" | "ended" | "unstarted";
 
 /** Something only the user can decide; the task waits. */
 export type Ask =
@@ -270,7 +270,7 @@ function under({ items }: Thread): { of?: string } {
 const STOPS: Record<string, Note> = {
   interrupted: "interrupted",
   max_turns: "limit",
-  max_tokens: "limit",
+  max_tokens: "cut",
   timeout: "limit",
   refusal: "refused",
   blocked: "refused",

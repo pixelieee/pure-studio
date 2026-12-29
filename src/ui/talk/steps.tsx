@@ -11,6 +11,7 @@ import { Count } from "../review/count.tsx";
 import { Lines } from "../review/lines.tsx";
 import { openBoard } from "../state/board.ts";
 import { duration, tally } from "../words.ts";
+import { Enlarge } from "./enlarge.tsx";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
 import { beginning, type Quiet, type Words } from "./parts.ts";
@@ -140,16 +141,19 @@ function Result({ step }: { step: Step }): ReactNode {
 /** So many pictures fit at the end of a line. */
 const FEW = 3;
 
-/** The pictures of steps in small, at the end of their line; whoever opens it sees them whole. */
+/** The pictures of steps in small, at the end of their line. Each opens; those that are only counted are among the others then. */
 function Tinies({ pictures }: { pictures: readonly string[] }): ReactNode {
+  const { t } = useWords();
   if (!pictures.length) return null;
   return (
-    <span className="tinies" aria-hidden="true">
-      {pictures.slice(0, FEW).map((p, i) => (
-        <img key={i} src={p} alt="" />
+    <div className="tinies">
+      {pictures.map((p, i) => (
+        <Enlarge key={i} src={p} className="glance" away={i > FEW}>
+          <img src={p} alt={t("图")} hidden={i >= FEW} />
+          {i === FEW && `+${pictures.length - FEW}`}
+        </Enlarge>
       ))}
-      {pictures.length > FEW && `+${pictures.length - FEW}`}
-    </span>
+    </div>
   );
 }
 
@@ -325,8 +329,8 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
           <span className={last?.state === "failed" ? "bad" : ""}>{lang === "zh" ? `${failed} 个失败` : `${failed} failed`}</span>
         )}
         <Icon name="next" size={14} />
-        {!open && <Tinies pictures={over.flatMap((s) => s.pictures ?? [])} />}
       </button>
+      {!open && <Tinies pictures={over.flatMap((s) => s.pictures ?? [])} />}
       <Fold open={open} boxed>
         {rowsOf(items)}
       </Fold>
