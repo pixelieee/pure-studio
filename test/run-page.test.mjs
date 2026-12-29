@@ -12,11 +12,25 @@ const draw = (pages) =>
     `browse! ${JSON.stringify([["board_edit", { shapes: pages.map(([id, html]) => ({ id, kind: "page", w: 500, h: 400, text: id, html })) }]])}`,
   );
 const said = "window.heard ??= (addEventListener('message', (e) => heard.push(e.data)), [])";
-/** A click into the frame, `x` and `y` from its corner. */
-const click = async (x, y) => {
-  const at = await app.run("(({ x, y }) => [x, y])(document.querySelector('.a-page iframe.works').getBoundingClientRect())");
-  for (const type of ["mousePressed", "mouseReleased"])
-    await app.call("Input.dispatchMouseEvent", { type, x: at[0] + x, y: at[1] + y, button: "left", clickCount: 1 });
+/** The mouse in the frame, at a place of the page. */
+const mouse = async (x, y, ...types) => {
+  const at = await app.run(
+    "((f) => (({ x, y, width }) => [x, y, width / f.offsetWidth])(f.getBoundingClientRect()))(document.querySelector('.a-page iframe.works'))",
+  );
+  for (const type of types)
+    await app.call("Input.dispatchMouseEvent", {
+      type,
+      x: at[0] + x * at[2],
+      y: at[1] + y * at[2],
+      ...(type !== "mouseMoved" && { button: "left", clickCount: 1 }),
+    });
+};
+const click = (x, y) => mouse(x, y, "mousePressed", "mouseReleased");
+/** Says that the mouse gets to this page. */
+const feels = (name) => `<script>addEventListener("mousemove", () => parent.postMessage("${name} feels it", "*"), { once: true })</script>`;
+/** A page that is drawn is not at once one that the mouse gets to, and a click before that is lost: it is moved until then. */
+const reach = async (name) => {
+  for (let x = 90; !(await app.run(`heard.includes("${name} feels it")`)); x = 190 - x) await mouse(x, 25, "mouseMoved");
 };
 const TOP = "<style>body{margin:0}button,a,form{position:absolute;left:0;width:200px;height:50px;display:block}</style>";
 
@@ -25,9 +39,9 @@ test("an opened page works: what is clicked answers, and a link leads to another
   await draw([
     [
       "home",
-      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a>`,
+      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a>${feels("home")}`,
     ],
-    ["detail", `${TOP}<form style="top:0" onsubmit="parent.postMessage('sent', '*')"><button>Save</button></form>`],
+    ["detail", `${TOP}<form style="top:0" onsubmit="parent.postMessage('sent', '*')"><button>Save</button></form>${feels("detail")}`],
   ]);
   await app.see(".end");
   await app.click(".page-name [aria-label='单独查看 home']");
@@ -37,11 +51,15 @@ test("an opened page works: what is clicked answers, and a link leads to another
     "new Promise((r) => setTimeout(r, 0)).then(() => document.querySelector('.a-page iframe.works').src.startsWith('pure-page:'))",
     true,
   );
-  while (!(await app.run("heard.includes('clicked null')"))) await click(100, 25);
+  await reach("home");
+  await click(100, 25);
+  await app.is("heard.includes('clicked null')", true);
   await click(100, 145);
   await click(100, 85);
   await app.see(".page-head .leads-back", "detail");
-  while (!(await app.run("heard.includes('sent')"))) await click(100, 25);
+  await reach("detail");
+  await click(100, 25);
+  await app.is("heard.includes('sent')", true);
   await app.see(".page-head .leads-back", "detail");
   // The keys are in the page now, and Escape leads back all the same.
   await app.key("Escape");
@@ -167,9 +185,7 @@ test("one that works has the tools of the board too: with another tool it stands
   await app.is(pressed, "浏览");
   while (!(await app.run("heard.includes('is 1')"))) await click(100, 25);
   const times = await app.run("heard.filter((h) => /^is /.test(h)).length");
-  // The page is drawn smaller than it is.
-  const by = await app.run("document.querySelector('.a-page iframe.works').getBoundingClientRect().width / 500");
-  await click(100 * by, 130 * by);
+  await click(100, 130);
   await app.call("Input.insertText", { text: "typed" });
   await app.gone(".page-head small");
   await tool("选择图形");
@@ -178,7 +194,7 @@ test("one that works has the tools of the board too: with another tool it stands
   const now = "document.querySelector('.a-page iframe:not(.works)')";
   await app.is(`${now}?.contentDocument?.getElementById("n")?.textContent`, String(times));
   await app.is(`[${now}.contentDocument.querySelector("input").value, ${now}.sandbox.value].join()`, "typed,allow-same-origin");
-  await click(4 * by, 90 * by);
+  await click(4, 90);
   await app.see(".part-acts", "添加评论");
   // What its HTML has not is not to be changed there; what it has is.
   await app.is("document.querySelector('.part-acts').innerText.includes('编辑文字')", false);
