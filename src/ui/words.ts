@@ -44,6 +44,9 @@ const EN = {
   待确认: "Needs you",
   运行中: "Running",
   思考中: "Thinking",
+  准备下一步: "Preparing the next step",
+  正在重新连接: "Reconnecting",
+  正在写入的内容: "What is being written",
   思考: "Thought",
   你说过的话: "What you said",
   回复中: "Writing",
@@ -122,6 +125,7 @@ const EN = {
   添加便签: "Leave a note",
   整理白板: "Tidy the board",
   白板工具: "Board tools",
+  浏览: "Browse",
   选择图形: "Select",
   方框: "Box",
   箭头: "Arrow",
@@ -774,6 +778,9 @@ const EN = {
   审查没有给出结果: "The review gave no result",
   下一处: "Next",
   上一张: "Previous picture",
+  页面: "Pages",
+  上一页: "Previous page",
+  下一页: "Next page",
   下一张: "Next picture",
   原大: "As large as it is",
   忽略: "Ignore",
@@ -903,6 +910,9 @@ export function tally(
     .map(([, zh, en]) => (lang === "zh" ? zh : en))
     .join(" · ");
 }
+
+/** "12 行". */
+export const linesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 行` : `${n} ${n === 1 ? "line" : "lines"}`);
 
 export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);
 

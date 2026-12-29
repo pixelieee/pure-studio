@@ -261,10 +261,14 @@ test("a task reaches its own pages only", async () => {
   const two = await agentOf();
   await assert.rejects(two.use("browser_read"), /No page is open/);
   await assert.rejects(two.use("browser_read", { tab }), /There is no tab/);
-  await assert.rejects(two.use("browser_open", { url: at("/two"), tab }), /There is no tab/);
   await openByHand("/mine");
   assert.match(await two.use("browser_read"), /^tab: web \d+, the user's$[\s\S]*heading "\/mine"/m);
   await assert.rejects(one.use("browser_read", { tab: "web 1" }), /There is no tab/);
+  // To open a page the tab may be gone, as after the window was closed: it opens in one of its own.
+  const opened = await two.use("browser_open", { url: at("/two"), tab });
+  const [, own] = /^tab: (agent \d+)\./m.exec(opened);
+  assert.notEqual(own, tab);
+  assert.match(await one.use("browser_read", { tab }), /\/form/);
 });
 
 test("nothing is taken from the user while an agent opens, clicks, types and takes pictures", async (t) => {

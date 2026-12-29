@@ -2,6 +2,10 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Shape } from "../../shared/board.ts";
 
+/** Around it, in px of the window, and what the tools take that stand below a page without interaction: as in `across` (view.ts),
+ *  so that it stays in its place when one is turned to the other. */
+const [EDGE, FOOT] = [16, 72];
+
 /** As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id. */
 export function OnePage({
   page,
@@ -44,7 +48,9 @@ export function OnePage({
     window.addEventListener("message", hear);
     return () => window.removeEventListener("message", hear);
   }, []);
-  const scale = size ? Math.min(1, size.w / page.w) : 1;
+  const scale = size ? Math.min(1, (size.w - 2 * EDGE) / page.w) : 1;
+  // Not taller than it was made: a page of its own colour that goes on below what it shows looks as if something were missing.
+  const height = size ? Math.min(page.h, (size.h - 2 * EDGE) / scale) : 0;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape leaves it from wherever the keys are
     <div
@@ -63,7 +69,13 @@ export function OnePage({
             title={page.text || page.id}
             sandbox="allow-scripts allow-forms"
             src={address}
-            style={{ width: page.w, height: size.h / scale, transform: `scale(${scale})`, left: (size.w - page.w * scale) / 2 }}
+            style={{
+              width: page.w,
+              height,
+              transform: `scale(${scale})`,
+              left: (size.w - page.w * scale) / 2,
+              top: Math.max(EDGE, (size.h - FOOT - height * scale) / 2),
+            }}
           />
         )}
       </div>

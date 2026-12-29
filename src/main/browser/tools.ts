@@ -143,11 +143,12 @@ class Browser {
     }
   };
 
-  private async open(call: Call, url: string, tab: string | undefined, signal: AbortSignal, keep: boolean): Promise<Content[]> {
+  /** `wanted`: a tab that is gone, as after the window was closed, is no reason to fail: the page opens as without a name. */
+  private async open(call: Call, url: string, wanted: string | undefined, signal: AbortSignal, keep: boolean): Promise<Content[]> {
     const address = addressOf(url);
     if (!address) throw new Error("Only http and https addresses can be opened here, such as localhost:3000 or https://example.com.");
     const tabs = this.pages.of(this.task);
-    if (tab !== undefined && tab !== "new" && !tabs.some((t) => t.id === tab)) throw new Error(this.noTab(tab));
+    const tab = wanted === "new" || tabs.some((t) => t.id === wanted) ? wanted : undefined;
     const own = tabs.filter((t) => t.now.led);
     const at = tab === "new" ? undefined : (tab ?? own.find((t) => t.now.url === address)?.id ?? own.find((t) => t.id === this.mine)?.id);
     if (!at && own.length >= TABS) throw new Error(`You have ${own.length} tabs already: use one of them. ${this.named(own)}`);

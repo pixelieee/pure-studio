@@ -160,3 +160,35 @@ test("pages stand in rows, and over the whole width the board has the height of 
   await app.key("l", 2);
   await app.is("document.activeElement.id", "message");
 });
+
+test("to browse picks nothing: the board is moved, and a page that can be used is used, until another tool is taken", async () => {
+  await start(`browse! ${JSON.stringify([["board_edit", { shapes: [page("one", 0), { ...page("rest", 560), html: "<b>Still</b>" }] }]])}`);
+  await app.see(".end");
+  await app.until("the pages to be there", () => app.run(`!!${frame("rest")}?.contentDocument?.querySelector('b')`));
+  const tool = (name) => app.click(`.board-tools [aria-label='${name}']`);
+  await tool("浏览");
+  const marks = "document.querySelectorAll('.board .chosen, .near-part, .the-part, .board .frame').length";
+  const still = await middle("rest", "b");
+  await click(still);
+  await app.is(marks, 0);
+  await app.is("document.querySelectorAll('iframe.works').length", 0);
+  // Over a page, and over nothing, it is the board that moves; the page stays where it is on it.
+  const was = await box(".a-page iframe[title='Page rest']");
+  await mouse("mousePressed", ...still);
+  await mouse("mouseMoved", still[0] + 30, still[1] + 40, { button: "left", buttons: 1 });
+  await app.is(marks, 0);
+  await mouse("mouseReleased", still[0] + 30, still[1] + 40);
+  const is = await box(".a-page iframe[title='Page rest']");
+  assert.deepEqual([is.x - was.x, is.y - was.y].map(Math.round), [30, 40]);
+  // Nothing on it was changed by that.
+  await app.is("document.querySelector('.board-tools [aria-label=\"撤销\"]').disabled", true);
+  await app.key("Escape");
+  await app.is("document.querySelector('.board-tools [aria-label=\"浏览\"]').ariaPressed", "true");
+  const button = await middle("one", "button");
+  await click(button);
+  await app.see("iframe.works[title='Page one']");
+  await app.is(marks, 0);
+  await app.key("v");
+  await click(await middle("rest", "b"));
+  await app.see(".the-part > i");
+});

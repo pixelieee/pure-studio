@@ -123,6 +123,8 @@
 }
 .page-head {
   flex: none;
+  box-sizing: border-box;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -144,6 +146,24 @@
   flex: none;
   color: var(--ink3);
   font-size: 12.5px;
+}
+.page-turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-right: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* In a narrow pane its name says more than what kind it is. */
+@container board (max-width: 440px) {
+  .page-head small {
+    display: none;
+  }
+}
+.page-turn .menu {
+  width: 220px;
 }
 .leads-back {
   min-width: 0;
@@ -239,6 +259,24 @@ rect.chosen {
   fill: none;
   stroke: var(--acc);
   stroke-width: 1.3;
+}
+/* Clicked on in the conversation. It goes after 1.6 s (board/asked.ts). */
+.asked-for {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 3;
+  pointer-events: none;
+  animation: asked-for 0.8s 2 both;
+}
+@keyframes asked-for {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  60% {
+    opacity: 1;
+  }
 }
 .corner-of {
   fill: var(--bg);

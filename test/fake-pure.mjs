@@ -296,6 +296,16 @@ function prompt(content, images = []) {
     return done();
   }
   // The list is written, and a long file after it in the same reply is not yet.
+  // A page of the board that is being written, and then a connection that breaks.
+  if (content.includes("slow page")) {
+    say({ type: "thinking", delta: "先想好布局，然后写页面。" });
+    const html = Array.from({ length: 40 }, (_, i) => `<p>第 ${i + 1} 段</p>`).join("\n");
+    const input = JSON.stringify({ shapes: [{ id: "home", kind: "page", text: "主界面", html }] });
+    for (let i = 0; i < input.length; i += 7)
+      say({ type: "call_writing", name: "mcp__pure_studio_board__board_edit", delta: input.slice(i, i + 7) });
+    if (content.includes("breaks")) say({ type: "retry", reason: "retrying (2/11) after cannot connect" });
+    return;
+  }
   if (content.includes("still writing"))
     return say({ type: "call_written", name: "checklist", input: { steps: [{ text: "先写页面", status: "active" }] } });
   if (content.startsWith("alive ")) {
