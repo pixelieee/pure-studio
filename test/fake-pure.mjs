@@ -299,7 +299,9 @@ function prompt(content, images = []) {
   // The list is written, and a long file after it in the same reply is not yet.
   // A page of the board that is being written, and then a connection that breaks.
   if (content.includes("slow page")) {
-    say({ type: "thinking", delta: "先想好布局，然后写页面。" });
+    // With words of its own right before the call no thought or step stands at the end.
+    if (content.includes("said")) text("我先画主界面。");
+    else say({ type: "thinking", delta: "先想好布局，然后写页面。" });
     const html = Array.from({ length: 40 }, (_, i) => `<p>第 ${i + 1} 段</p>`).join("\n");
     const input = JSON.stringify({ shapes: [{ id: "home", kind: "page", text: "主界面", html }] });
     for (let i = 0; i < input.length; i += 7)

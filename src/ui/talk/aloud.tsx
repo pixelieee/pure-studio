@@ -1,5 +1,5 @@
-// What the agent thinks or writes at this moment, below the line that says so: the last lines of it, as they come. All of it is in
-// the row that the line opens.
+// What the agent thinks or writes at this moment, below its row in the opened list: the last lines of it, as they come. The row
+// opens all of it. While the list is closed none of it is shown: loose lines without a frame look like a fault.
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useWords } from "../context.ts";
 import type { Word } from "../words.ts";

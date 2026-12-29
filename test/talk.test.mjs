@@ -551,19 +551,27 @@ test("a card stays inside a small window, with its buttons and the message box i
   }
 });
 
-test("what the agent thinks is seen while it thinks, and gives way to the whole of it on a click", async () => {
+/** The clock of the page goes on by so much, for good until it is put right with 0. */
+const later = (ms) => app.run(`{ window.clock ??= Date.now; Date.now = () => window.clock() + ${ms}; }`);
+
+test("what the agent thinks is seen in the opened list while it thinks, and gives way to the whole of it on a click", async () => {
   await start("think");
-  await app.see(".aloud", "再盖上读到的值");
+  await app.see(".now", "思考中");
+  await later(3000);
+  await app.see(".now", "已用");
+  // Closed there is the line only: nothing hangs below it.
+  await app.is("document.querySelectorAll('.aloud, .going > :not(.now-and)').length", 0);
+  await later(0);
+  await app.click(".now");
+  await app.see(".sofar .aloud", "再盖上读到的值");
   // The last lines are those in sight.
   await app.is(
     "(({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight < 2)(document.querySelector('.aloud'))",
     true,
   );
   await app.is("document.querySelector('.aloud').textContent.includes('`')", false);
-  await app.click(".aloud");
-  // In the list too it is seen as it comes, below its row, until all of it is opened.
+  // It is seen as it comes, below its row, until all of it is opened.
   await app.see(".sofar .step", "思考");
-  await app.see(".sofar .aloud", "再盖上读到的值");
   await app.is("document.querySelectorAll('.aloud').length", 1);
   await app.click(".sofar .step", "思考");
   await app.gone(".aloud");
@@ -575,7 +583,7 @@ test("a long call is seen while it is written, and a connection that broke is no
   await app.see(".now", "正在写入白板");
   await app.see(".now", "主界面");
   await app.see(".now .time", "40 行");
-  await app.see(".aloud.mono", "<p>第 40 段</p>");
+  await app.gone(".aloud");
   await app.click(".now");
   await app.see(".sofar .step", "先想好布局");
   // In the list it is a row like the others, with what is written below it, and nothing hangs below the box.
@@ -586,23 +594,25 @@ test("a long call is seen while it is written, and a connection that broke is no
   await app.see(".sofar pre", "<p>第 1 段</p>");
   await app.key("Escape");
   await app.see(".item:last-child .note", "已停止");
+  // Also right after words of the agent, when nothing else stands in the list yet.
+  await start("slow page, said");
+  await app.see(".now .time", "40 行");
+  await app.click(".now");
+  await app.see(".sofar .aloud.mono", "第 40 段");
+  await app.click(".now");
+  await app.gone(".sofar");
+  await app.key("Escape");
+  await app.gone(".now");
   await start("slow page breaks");
   await app.see(".now", "正在重新连接");
   await app.gone(".aloud");
 });
 
-/** The clock of the page goes on by so much, for good until it is put right with 0. */
-const later = (ms) => app.run(`{ window.clock ??= Date.now; Date.now = () => window.clock() + ${ms}; }`);
-
-test("what a command prints is seen while it runs, without opening it, and how long it has run", async () => {
+test("what a command prints is seen in the opened list while it runs, and how long it has run", async () => {
   await start("silent");
   await app.see(".now", "跑解析器的测试");
-  await app.see(".aloud[aria-label=输出]", "ok 2 - no file");
-  // It is not there twice, not even while the list opens.
-  await app.is(
-    "(document.querySelector('.now').click(), new Promise(requestAnimationFrame).then(() => document.querySelectorAll('.aloud').length))",
-    1,
-  );
+  await app.gone(".aloud");
+  await app.click(".now");
   await app.see(".sofar .aloud[aria-label=输出]", "ok 2 - no file");
   await later(20_000);
   await app.see(".now", "本步 2");
