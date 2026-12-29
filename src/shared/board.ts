@@ -1,5 +1,7 @@
 // The board of a conversation: what is drawn on it, as plain data that a person moves about and an agent reads and writes.
 // Pure functions. Places and sizes are px of the board, whatever the zoom.
+import { nameOf, shapesIn } from "./board-call.ts";
+import { begunAt, followed, holderOf } from "./program.ts";
 
 export interface Point {
   x: number;
@@ -15,8 +17,9 @@ export type Shape =
   /** A remark, on a slip of paper. */
   | { id: string; kind: "note"; x: number; y: number; text: string }
   | { id: string; kind: "arrow"; from: End; to: End; text: string }
-  /** What a screen of a program looks like: a whole page of HTML, `text` its name. */
-  | { id: string; kind: "page"; x: number; y: number; w: number; h: number; text: string; html: string }
+  /** What a screen of a program looks like: a whole page of HTML, `text` its name. With `of` it shows the program of that page,
+   *  begun at the screen `start`; its `html` follows (program.ts). */
+  | { id: string; kind: "page"; x: number; y: number; w: number; h: number; text: string; html: string; of?: string; start?: string }
   /** Drawn by hand. */
   | { id: string; kind: "pen"; points: Point[] };
 
@@ -222,7 +225,9 @@ export function toldOf(board: Board): string {
       const r = roomOf(board, s)!;
       const html =
         s.kind === "page"
-          ? `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}`
+          ? s.of !== undefined
+            ? `, the program of ${s.of} begun at ${JSON.stringify(s.start)}`
+            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}`
           : "";
       return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}`;
     })
@@ -248,7 +253,10 @@ export function shapeFrom(v: unknown): Shape | null {
     // Half a page is none: one that is too long is not cut.
     case "page":
       return at && num(v.w) && num(v.h) && typeof v.html === "string" && v.html.trim() && v.html.length <= MOST.html
-        ? { id, kind: "page", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text, html: v.html }
+        ? {
+            ...{ id, kind: "page", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text, html: v.html },
+            ...(typeof v.of === "string" && { of: v.of, start: typeof v.start === "string" ? v.start.slice(0, 80) : "" }),
+          }
         : null;
     case "text":
     case "note":
@@ -288,7 +296,7 @@ export function changed(board: Board, { put, remove }: BoardChange): Board {
     return other ?? s;
   });
   const next = [...all, ...news.values()];
-  return remove.length ? without(next, new Set(remove)) : next;
+  return followed(remove.length ? without(next, new Set(remove)) : next);
 }
 
 /** A page with some of its HTML replaced. Each `old` has to be there once, so that nothing else changes. */
@@ -318,17 +326,33 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
     return id as string;
   });
   const put: Shape[] = [];
-  for (const v of list(given.shapes, "shapes")) {
+  const shapes = list(shapesIn(given), "shapes");
+  // Not taken for done: a page that is written into the wrong place would be lost without a word.
+  if (!shapes.length && !remove.length)
+    throw new Error('Nothing was drawn: what is new or changed goes into the list "shapes", and ids to take away into "remove".');
+  for (const v of shapes) {
     const said = isObject(v) ? v : {};
     const there = board.find((s) => s.id === said.id);
     const end = (e: unknown) => (typeof e === "string" ? { on: e } : e);
     const ends = { ...("from" in said && { from: end(said.from) }), ...("to" in said && { to: end(said.to) }) };
     const usual = there ? {} : said.kind === "box" ? USUAL : said.kind === "page" ? SCREEN : {};
     const all: Record<string, unknown> = { ...usual, ...there, ...said, ...ends };
-    if (there?.kind === "page" && "replace" in said) all.html = replaced(there.html, said.replace);
     if (all.kind === "page") {
+      if (typeof said.of === "string") {
+        const is = changed(board, { put, remove });
+        const of = is.find((s) => s.id === said.of);
+        const holder = of?.kind === "page" ? holderOf(is, of) : undefined;
+        if (!holder || holder.id === said.id)
+          throw new Error('"of" has to be the id of another page on the board, the one that holds the program.');
+        all.of = holder.id;
+        all.html = begunAt(holder.html, String(all.start ?? ""));
+      } else if (there?.kind === "page" && there.of !== undefined) {
+        if ("replace" in said) throw new Error(`${there.id} shows the program of ${there.of}: change it there.`);
+        if ("html" in said) delete all.of;
+      } else if (there?.kind === "page" && "replace" in said) all.html = replaced(there.html, said.replace);
       if (typeof all.html === "string" && all.html.length > MOST.html)
         throw new Error(`A page holds ${MOST.html} characters of HTML at most.`);
+      if (!there) all.text = nameOf(all);
       const [w, h] = [Number(all.w), Number(all.h)];
       // An agent says well what belongs together, and reckons distances badly.
       if (!there) {

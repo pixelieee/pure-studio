@@ -96,7 +96,9 @@ A screen on the board is a page: a whole HTML document that the agent writes, sh
 without the network. The agent changes one by replacing a few words of it, and leaves out where it goes: the app puts it beside
 what is there. A double click, or the button at its name, shows it by itself: the board shows it as wide as there is room
 (`src/ui/board/alone.ts`), with the same tools. One that works is used with the pointer that browses, and runs at an address of its
-own (`src/ui/board/runs.ts`). A link in it to another page shows that one in the same place, also where the page is seen by itself or
+own (`src/ui/board/runs.ts`). The screens of one program are one page with one set of data (`src/shared/program.ts`): its script switches
+between them, and the other pages show the same program begun at another screen (`of` and `start`). There is one copy of the code, so
+a change shows in all of them. A link to a page that is a program of its own shows that one in the same place, also where the page is seen by itself or
 a script sets the address, with a button that leads back step by step, and the board stays where it is; with any other tool it is seen as it is at that moment, and its parts can be picked. A static page,
 without a script, a field or a link to another page, has nothing to run. The arrow keys turn to the page before and after. To browse
 (`src/ui/board/tools.tsx`) is the pointer that picks nothing. What is clicked on in the conversation is gone to, with a frame

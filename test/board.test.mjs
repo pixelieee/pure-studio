@@ -114,6 +114,7 @@ test("a change by the agent: what it leaves out stays, and what can't be is said
   assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "d", kind: "arrow", from: "a", to: "z" }] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { shapes: [arrow("d", "a", "b")], remove: ["b"] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { remove: ["z"] }), /no shape "z"/);
+  assert.throws(() => changeFrom(BOARD, { page: "<p>one</p>" }), /Nothing was drawn/, "what goes to no place is not taken for done");
 });
 
 const page = (id, more = {}) => ({ id, kind: "page", html: "<p>one</p><p>two</p>", ...more });
@@ -167,6 +168,13 @@ test("a page: as large as a window, beside what is there, and told by its name a
   assert.deepEqual(placeFor([], 1, 1), { x: 0, y: 0 });
   assert.deepEqual(boardFrom(JSON.parse(JSON.stringify(one))), one);
   assert.deepEqual(boardFrom([{ ...one[0], html: "" }]), []);
+});
+
+test("a page has a name whatever the agent left out, and is not lost when it stands beside the list", () => {
+  const names = (given) => changeFrom([], given).put.map((s) => s.text);
+  assert.deepEqual(names({ shapes: [page("home", { html: "<title>My &amp; yours</title><p>one" })] }), ["My & yours"]);
+  assert.deepEqual(names({ shapes: [page("home"), { id: "found", kind: "page", of: "home", start: "search" }] }), ["home", "search"]);
+  assert.deepEqual(names(page("home", { text: "Home" })), ["Home"], "a single one without the list around it");
 });
 
 test("a page is changed by a few words, each found once, and stays where it is", () => {

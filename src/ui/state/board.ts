@@ -1,5 +1,6 @@
 // The board of each task: what is on it, the steps back and forward, and keeping it with the conversation.
 import { type Board, type BoardChange, changed } from "../../shared/board.ts";
+import { followed } from "../../shared/program.ts";
 import { put as inFront, putAside, tabOf } from "../pane/tabs.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, openTab, paneOf, setPane } from "./view.ts";
@@ -51,7 +52,7 @@ const sketched = (a: Board, b: Board): boolean => {
 /** Another board. `goes`: it goes on with the step before, as a shape does that is still dragged. */
 export const draw = (id: string, f: (board: Board) => Board, goes = false): void =>
   put(id, (d) => {
-    const now = f(d.now);
+    const now = followed(f(d.now));
     if (now === d.now) return d;
     return goes ? { ...d, now } : { ...d, now, past: [...d.past.slice(1 - MOST), d.now], next: [] };
   });
