@@ -141,13 +141,16 @@ export interface Thread {
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
-  /** The user has stopped the task that began then. */
-  halted?: number;
+  /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
+  halted?: boolean;
   next: number;
 }
 
 /** Whether the user has stopped what still runs. */
-export const halting = (t: Thread): boolean => t.running && t.halted === t.began;
+export const halting = (t: Thread): boolean => t.running && !!t.halted;
+
+/** The user stops what runs. */
+export const halt = (t: Thread): Thread => ({ ...t, halted: true });
 
 /** A message on its way to the agent. */
 export interface Waiting {
@@ -455,7 +458,7 @@ function stop(t: Thread, time: number): Thread {
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "stopped" as const } : s)) }
       : i;
   });
-  return putDown({ ...t, items, asks: [], running: false });
+  return putDown({ ...t, items, asks: [], running: false, halted: false });
 }
 
 /** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */

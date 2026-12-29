@@ -4,7 +4,7 @@ import { boardText } from "../src/shared/picked.ts";
 import { noticeOf } from "../src/ui/state/notices.ts";
 import { asked, leftOver, replied, unanswered } from "../src/ui/talk/asides.ts";
 import { besidePictures, partsOf, unquoted, withPictures, withQuotes } from "../src/ui/talk/quotes.ts";
-import { answered, apply, EMPTY, ended, sent, titleOf, turns, unsent } from "../src/ui/talk/thread.ts";
+import { answered, apply, EMPTY, ended, halt, halting, sent, titleOf, turns, unsent } from "../src/ui/talk/thread.ts";
 import { transcript } from "../src/ui/talk/transcript.ts";
 import { clock, tally } from "../src/ui/words.ts";
 
@@ -34,6 +34,16 @@ test("text pieces join; tool calls between texts gather in one fold", () => {
     ["hi", "ab", ["x.ts", "ls"], "c"],
   );
   assert.equal(new Set(t.items.map((i) => i.id)).size, 4);
+});
+
+test("a stop is remembered also when the agent tells only then that it has begun, and not beyond the end", () => {
+  const stopped = halt(sent(EMPTY, "go"));
+  assert.equal(halting(stopped), true);
+  const begun = apply(stopped, [ev(user("go"), "agent", 5), ev(call("1", "shell", { command: "npm test" }), "agent", 6)]);
+  assert.equal(halting(begun), true);
+  const over = apply(begun, [ev({ type: "done", stopReason: "interrupted" }, "agent", 7)]);
+  assert.equal(halting(over), false);
+  assert.equal(halting(apply(sent(over, "again"), [ev(user("again"), "agent", 8)])), false);
 });
 
 test("a note that pure adds for the model is not shown as the user's words", () => {
