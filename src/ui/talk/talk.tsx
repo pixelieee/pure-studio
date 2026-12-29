@@ -12,11 +12,12 @@ import { Unfolded, useFollow } from "./follow.ts";
 import { HintCard } from "./hint.tsx";
 import { Look } from "./look.tsx";
 import { isNews, useBegin, useNews } from "./news-line.tsx";
-import { isEnd, Now } from "./now.tsx";
+import { atEnd, isEnd, Now } from "./now.tsx";
 import { Pending } from "./pending.tsx";
 import { Quoting, Said } from "./quote.tsx";
 import { Rail } from "./rail.tsx";
 import { Asides } from "./reply.tsx";
+import { useRisen } from "./risen.ts";
 import { leadTo } from "./spot.ts";
 import { Standing } from "./standing.tsx";
 import { type Thread, turns } from "./thread.ts";
@@ -79,6 +80,9 @@ export const Talk = memo(function Talk({
   const column = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(0);
   const [opened, setOpened] = useState(0);
+  const tray = useRef<HTMLDivElement>(null);
+  const series = running ? atEnd(items) : null;
+  const risen = useRisen(series?.id ?? 0, series?.run ?? [], tray);
   /** Turns are in order, so the one at the top is found by halving. */
   const look = () => {
     if (follow.pinned()) return setHere(all.length - 1); // at the end the last one counts, however short
@@ -171,6 +175,7 @@ export const Talk = memo(function Talk({
                     last={i === all.length - 1}
                     unfold={unfold}
                     below={running && !asks.length && i === all.length - 1}
+                    risen={i === all.length - 1 ? risen : 0}
                     opened={i === all.length - 1 ? opened : 0}
                     news={i === newIn ? news : 0}
                   />
@@ -186,9 +191,9 @@ export const Talk = memo(function Talk({
             ))}
           {running && <Asides asides={asides} due={<Pending task={name} />} />}
           {running && (
-            <div className="tray">
+            <div className="tray" ref={tray}>
               <Standing items={items.slice(from)} />
-              {!asks.length && <Now thread={thread} workers={workers} opened={opened} setOpened={setOpened} />}
+              {!asks.length && <Now thread={thread} workers={workers} risen={risen} opened={opened} setOpened={setOpened} />}
             </div>
           )}
           <Motion on={!!uses} kind="grow">

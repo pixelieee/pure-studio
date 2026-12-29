@@ -8,7 +8,8 @@ import { duration, linesOf } from "../words.ts";
 import { Aloud } from "./aloud.tsx";
 import { ranFor } from "./held.ts";
 import { Look } from "./look.tsx";
-import { type Part, parts } from "./parts.ts";
+import { parts, type Quiet, type Words } from "./parts.ts";
+import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
 import { told } from "./verbs.ts";
@@ -16,6 +17,9 @@ import { long, writtenAs } from "./writes.ts";
 
 /** A thought that still goes on is told by the line at the end, not by one that sums up what is over. */
 export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
+
+/** A thought of which nothing is told has no row. */
+export const worded = (i: Item): boolean => i.kind !== "thought" || !!i.text;
 
 /** Between two quick steps there is a moment of thought: what is said stays long enough to be read. */
 const HOLD_MS = 500;
@@ -75,15 +79,26 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
 /** The task that runs is what came after the end of the one before; a message sent into it does not divide it. */
 export const isEnd = (i: Item): boolean => i.kind === "end" || (i.kind === "note" && i.note !== "retry");
 
-/** `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. */
+/** The series of thoughts and steps that the running task has at its end, if it ends in one. */
+export function atEnd(items: readonly Item[]): { id: number; run: (Quiet | Words)[] } | null {
+  const end = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
+  return end?.run ? { id: end.id, run: end.run.filter(worded) } : null;
+}
+
+/**
+ * `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. `risen`: so many
+ * rows of it stand above the plan already.
+ */
 export function Now({
   thread,
   workers,
+  risen,
   opened,
   setOpened,
 }: {
   thread: Thread;
   workers: number;
+  risen: number;
   opened: number;
   setOpened: (id: number) => void;
 }): ReactNode {
@@ -94,8 +109,8 @@ export function Now({
     return () => clearInterval(timer);
   }, []);
   const { items } = thread;
-  const series: Part | undefined = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
-  const run = series?.run?.filter((i) => i.kind !== "thought" || i.text) ?? [];
+  const series = atEnd(items);
+  const run = cutAfter(series?.run ?? [], risen)[1];
   const steps = run.flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const end = items.at(-1);
   const step = runningOf(end);

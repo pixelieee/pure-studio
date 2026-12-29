@@ -1,6 +1,6 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
@@ -281,42 +281,26 @@ function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
   );
 }
 
-/** So many rows of what runs are shown; those before are one line. */
-const RECENT = 6;
-
-/** The latest of a series that goes on. What the user has open stays where it is until they close it. `writes`: its next step. */
-export function Latest({ items, writes }: { items: (Quiet | Words)[]; writes: Writes | null }): ReactNode {
-  const { lang } = useWords();
-  const box = useRef<HTMLDivElement>(null);
-  const [all, setAll] = useState(false);
-  const rows = [...rowsOf(items, true), ...(writes ? [<Writing key={`writes ${writes.index}`} writes={writes} />] : [])];
-  // One alone needs no line that stands for it.
-  const over = rows.length > RECENT + 1 ? rows.length - RECENT : 0;
-  const [from, setFrom] = useState(over);
-  useEffect(() => {
-    if (!box.current?.querySelector('.recent [aria-expanded="true"]')) setFrom(over);
-  }, [over]);
-  return (
-    <div className="sofar boxed" ref={box}>
-      {from > 0 && (
-        <div>
-          <button type="button" className="step" onClick={() => setAll(!all)} aria-expanded={all}>
-            <Icon name="more" size={15} />
-            <span>{lang === "zh" ? `前面 ${from} 步` : `${from} earlier steps`}</span>
-            <Icon name="next" size={14} />
-          </button>
-        </div>
-      )}
-      {all && rows.slice(0, from)}
-      <div className="recent">{rows.slice(from)}</div>
+/** The latest of a series that goes on; those before have risen (risen.ts). `writes`: its next step. */
+export const Latest = ({ items, writes }: { items: (Quiet | Words)[]; writes: Writes | null }): ReactNode => (
+  <div className="sofar boxed">
+    <div className="recent">
+      {rowsOf(items, true)}
+      {writes && <Writing key={`writes ${writes.index}`} writes={writes} />}
     </div>
-  );
-}
+  </div>
+);
 
 /** Thoughts and steps one after the other: one line that says what they were, and all of them on a click. */
 export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boolean }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(unfold);
+  const [asked, setAsked] = useState(unfold);
+  // It may take in the list that the user has open.
+  if (unfold !== asked) {
+    setAsked(unfold);
+    if (unfold) setOpen(true);
+  }
   // What is under way is told by the line at the end, or by the question.
   const over = items.flatMap((i) => (i.kind === "steps" ? past(i.steps) : []));
   const thoughts = items.filter((i) => i.kind === "thought");
