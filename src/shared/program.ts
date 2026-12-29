@@ -52,6 +52,15 @@ export function apart(board: Board): string[] {
   });
 }
 
+/** The pages whose script calls up a box of the browser. A frame of ours shows none: the call returns at once, and nothing happens. */
+export const boxed = (board: Board): string[] =>
+  board.flatMap((s) => {
+    if (s.kind !== "page" || s.of !== undefined) return [];
+    const calls = [...s.html.matchAll(/(?<![\w$.-]|function\s)(?:window\.)?(alert|confirm|prompt)\s*\(/g)].map((m) => m[1]!);
+    // One that the page has made itself is no box of the browser.
+    return calls.some((name) => !new RegExp(`function\\s+${name}\\b|\\b${name}\\s*=[^=]`).test(s.html)) ? [s.id] : [];
+  });
+
 /** The pages with a program of which the board shows one screen only, whether it has others or not. */
 export const single = (board: Board): string[] =>
   board.flatMap((s) =>

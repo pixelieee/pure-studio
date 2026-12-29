@@ -1,7 +1,7 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
 import { type BoardChange, changeFrom, isStill, toldOf } from "../shared/board.ts";
 import type { BoardTool } from "../shared/board-tools.ts";
-import { apart, single } from "../shared/program.ts";
+import { apart, boxed, single } from "../shared/program.ts";
 import type { Boards, Whose } from "./boards.ts";
 import type { Runs, ToolInfo } from "./browser/server.ts";
 
@@ -51,7 +51,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out, with of as high as that page. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",
+              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. `alert`, `confirm` and `prompt` do nothing there: ask in the page itself. Its scripts run once the user tries it. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",
             ),
             of: text("Of a page, instead of html: the id of the page whose program it shows. What changes there changes here."),
             start: text("With of: the screen it begins at, by the name that the script knows, such as today."),
@@ -91,6 +91,10 @@ export const boardOf =
     const lacks = still.length
       ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`.`
       : "";
+    const asks = change?.put.some((s) => s.kind === "page") ? boxed(board) : [];
+    const boxes = asks.length
+      ? `\n\nThe script calls alert, confirm or prompt in: ${asks.join(", ")}. The board shows no such box, so what waits for it does nothing. Ask or tell in the page itself: a form, a dialog of its own, or a line.`
+      : "";
     const split = change?.put.some((s) => s.kind === "page") ? apart(board) : [];
     const parts = split.length
       ? `\n\nThese lead to pages with a program of their own: ${split.join(", ")}. The user leaves the page there, and what they did is not known in the next one. Screens of one program belong in one page: put them there, let its script switch between them, and set the others with \`of\` and \`start\`.`
@@ -99,7 +103,7 @@ export const boardOf =
     const others = alone.length
       ? `\n\nThe board shows one screen only of: ${alone.join(", ")}. If its program has others that are not seen there, the user should see them too: once it is done, set each beside it by \`of\`, \`start\` and its name in \`text\`, without \`html\`. The script has to begin at \`document.documentElement.dataset.start\` for that, and to fill each: a detail begins with an example open.`
       : "";
-    return told(toldOf(board) + lacks + parts + others);
+    return told(toldOf(board) + lacks + boxes + parts + others);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

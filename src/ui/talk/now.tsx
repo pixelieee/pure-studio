@@ -5,7 +5,6 @@ import { useWords } from "../context.ts";
 import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration, linesOf } from "../words.ts";
-import { Aloud } from "./aloud.tsx";
 import { ranFor } from "./held.ts";
 import { Look } from "./look.tsx";
 import { parts, type Quiet, type Words } from "./parts.ts";
@@ -20,6 +19,9 @@ export const settled = (i: Item): boolean => i.kind !== "thought" || i.took > 0;
 
 /** A thought of which nothing is told has no row. */
 export const worded = (i: Item): boolean => i.kind !== "thought" || !!i.text;
+
+/** Stands for a series that has not begun: only a call is being written, after words of the agent. */
+const COMING = -1;
 
 /** Between two quick steps there is a moment of thought: what is said stays long enough to be read. */
 const HOLD_MS = 500;
@@ -46,9 +48,6 @@ const runningOf = (end: Thread["items"][number] | undefined): Step | undefined =
 
 /** So long after its last words the main agent only waits for its workers. */
 const QUIET_MS = 1500;
-
-/** A thought that is over sooner is not shown while it goes on: it would only flash by. */
-const BRIEF_MS = 700;
 
 /** After so long without a word of the model the line says that it is waited for: else what stands still looks dead. */
 const SILENT_MS = 5000;
@@ -100,7 +99,7 @@ export function atEnd(items: readonly Item[]): { id: number; run: (Quiet | Words
 }
 
 /**
- * `opened`: the series, by its number, that the user has open. It stays open when words of the agent end it. `risen`: so many
+ * `opened`: the series, by its number, that the user has open, or COMING. It stays open when words of the agent end it. `risen`: so many
  * rows of it stand above the plan already.
  */
 export function Now({
@@ -128,11 +127,14 @@ export function Now({
   const steps = run.flatMap((i) => (i.kind === "steps" ? i.steps : []));
   const end = items.at(-1);
   const step = runningOf(end);
-  const thinks = end?.kind === "thought" && !end.took && end.text.trim() ? end : null;
   const writes = !step && telling(thread.writes) ? thread.writes : null;
-  /** What a command has printed so far. */
-  const prints = step?.output.trim() ? step : null;
-  const open = run.length > 0 && opened === series!.id;
+  const can = run.length > 0 || long(writes ?? undefined);
+  const id = series?.id ?? COMING;
+  const open = can && (opened === id || opened === COMING);
+  // What was opened before the series began is that series.
+  useEffect(() => {
+    if (opened === COMING && id !== COMING) setOpened(id);
+  }, [opened, id, setOpened]);
   const doing = useDoing(thread, workers);
   const took = duration(ranFor(thread, thread.began, now), lang);
   const silent = useSilence(thread, workers);
@@ -142,7 +144,7 @@ export function Now({
   return (
     <div className="going">
       <div className="now-and">
-        <button type="button" className="now" disabled={!run.length} aria-expanded={open} onClick={() => setOpened(open ? 0 : series!.id)}>
+        <button type="button" className="now" disabled={!can} aria-expanded={open} onClick={() => setOpened(open ? 0 : id)}>
           <Beat />
           <span key={label} className={step?.title === label ? "shine ink cut" : "shine ink"} data-text={label}>
             {label}
@@ -163,27 +165,13 @@ export function Now({
           )}
           {/* All of the task, not only what the word before it says. */}
           {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
-          {run.length > 0 && <Icon name="next" size={14} />}
+          {can && <Icon name="next" size={14} />}
         </button>
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
       <Motion on={open} kind="grow">
         <Latest items={run} writes={writes} />
       </Motion>
-      {/* In the list it stands below its own row: it goes from here at once, so that it is not there twice. */}
-      {!open && (
-        <>
-          <Motion on={!!thinks && now - thinks.began >= BRIEF_MS} kind="grow">
-            {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
-          </Motion>
-          <Motion on={!!prints} kind="grow">
-            {prints && <Aloud key={prints.id} text={prints.output} code label="输出" open={() => setOpened(series!.id)} />}
-          </Motion>
-          <Motion on={long(writes ?? undefined)} kind="grow">
-            {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
-          </Motion>
-        </>
-      )}
     </div>
   );
 }
