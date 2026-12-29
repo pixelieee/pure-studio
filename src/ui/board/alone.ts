@@ -1,5 +1,5 @@
-// A page without interaction that is looked at by itself: the board shows it as wide as there is room, so that all that can be
-// done with a page on the board can be done with it there, and shows what it showed before when that is over.
+// A page that is looked at by itself: the board shows it as wide as there is room, so that all that can be done with a page on the
+// board can be done with it there, and shows what it showed before when that is over.
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { type Board, roomOfAll } from "../../shared/board.ts";
 import type { Page } from "./pick.ts";

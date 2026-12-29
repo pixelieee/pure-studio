@@ -159,7 +159,7 @@ test("an agent that needs the page waits until the user has pointed", async () =
   await app.click(toolbar);
   await app.is(pressed, "true");
   const count = await app.run("document.querySelectorAll('.quotes > div').length");
-  await app.type('browse! [["browser_tabs",{}],["browser_read",{"tab":1}]]');
+  await app.type('browse! [["browser_read",{}]]');
   await app.key("Enter");
   await app.see(".now", "");
   await new Promise((r) => setTimeout(r, 700));

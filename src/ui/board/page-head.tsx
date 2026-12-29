@@ -1,18 +1,24 @@
-// What stands over a page that is looked at by itself: the way back, its name, the pages beside it, and what a page without interaction lacks.
+// What stands over a page that is looked at by itself: the way back, its name, the pages beside it, and for one that works a new
+// start, for one without interaction what it lacks.
 import { type ReactNode, useEffect, useRef } from "react";
 import { isStill } from "../../shared/board.ts";
 import { useWords } from "../context.ts";
+import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { SavePage } from "./page-bar.tsx";
 import type { Page } from "./pick.ts";
 
-/** `all`: the pages as they are read, `look` leads to one of them. `enliven`: has the agent add interaction to this page, or to all that have none; `more`: there are others. */
+/** `all`: the pages as they are read, `look` leads to one of them. `enliven`: has the agent add interaction to this page, or to all that have none; `more`: there are others.
+ *  `holds`: one that works stands still now, for another tool than the one to use it with. `again` starts it anew. */
 export function PageHead({
   page,
   all,
   look,
   back,
   more,
+  holds,
+  again,
   enliven,
 }: {
   page: Page;
@@ -20,6 +26,8 @@ export function PageHead({
   look: (id: string) => void;
   back: () => void;
   more: boolean;
+  holds: boolean;
+  again: () => void;
   enliven?: (all: boolean) => void;
 }): ReactNode {
   const { t } = useWords();
@@ -33,8 +41,13 @@ export function PageHead({
         <Icon name="back" size={15} />
         <span className="cut">{page.text || t("网页")}</span>
       </button>
-      {still && <small>{t("静态页面")}</small>}
+      {(still || holds) && <small>{t(still ? "静态页面" : "已暂停")}</small>}
       <span className="fill" />
+      {!still && (
+        <button type="button" className="round" aria-label={t("重新运行")} title={t("重新运行")} onClick={again}>
+          <PaneIcon name="reload" size={15} />
+        </button>
+      )}
       {all.length > 1 && (
         <div className="page-turn">
           <IconButton name="back" size={15} label={`${t("上一页")}  ←`} off={at < 1} onClick={() => look(all[at - 1]!.id)} />
@@ -56,6 +69,7 @@ export function PageHead({
           <IconButton name="next" size={15} label={`${t("下一页")}  →`} off={at === all.length - 1} onClick={() => look(all[at + 1]!.id)} />
         </div>
       )}
+      <SavePage page={page} />
       {still &&
         enliven &&
         (more ? (

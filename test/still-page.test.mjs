@@ -25,7 +25,7 @@ test("a page that is only a look can't be run: it is named so, and the agent can
   // The board is over the whole width then, with the conversation out of sight.
   await app.click(".widen");
   await app.click(".page-name [aria-label='单独查看 Live']");
-  await app.see(".one-page .leads-back", "Live");
+  await app.see(".page-head .leads-back", "Live");
   await app.is("!!document.querySelector('.page-head small')", false);
   await app.click(".leads-back");
   await app.click(".page-name [aria-label='单独查看 Home']");
@@ -103,16 +103,16 @@ test("pages follow each other as they are read on the board, and then the board 
   await app.is("document.querySelector('.page-turn [aria-label^=上一页]').disabled", true);
   // The second one runs, the third is only a look again. They stand in the same place, and are as tall as they were made.
   const place =
-    "(({ x, y, width, height }) => [x, y, width, height].map(Math.round).join())(document.querySelector('.board .one-page iframe, .board .a-page iframe').getBoundingClientRect())";
+    "(({ x, y, width, height }) => [x, y, width, height].map(Math.round).join())(document.querySelector('.board .a-page iframe').getBoundingClientRect())";
   const first = await app.run(place);
   await app.click(".page-turn [aria-label^=下一页]");
-  await app.see(".one-page .leads-back", "Second");
-  await app.see(".one-page iframe");
+  await app.see(".page-head .leads-back", "Second");
+  await app.see(".a-page iframe.works");
   await app.is(
-    "document.querySelector('.one-page iframe').getBoundingClientRect().height / document.querySelector('.one-page iframe').getBoundingClientRect().width",
+    "document.querySelector('.a-page iframe.works').getBoundingClientRect().height / document.querySelector('.a-page iframe.works').getBoundingClientRect().width",
     0.8,
   );
-  assert.equal(await app.run(place.replace(", .board .a-page iframe", "")), first);
+  assert.equal(await app.run(place), first);
   await app.key("ArrowRight");
   await app.see(".board > .page-head .leads-back", "Third");
   await app.is("document.querySelector('.page-turn [aria-label^=下一页]').disabled", true);

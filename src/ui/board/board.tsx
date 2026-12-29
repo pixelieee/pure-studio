@@ -22,29 +22,26 @@ import {
   type Shape,
   type Board as Shapes,
   shapeAt,
-  toldOf,
   USUAL,
   without,
 } from "../../shared/board.ts";
-import { boardText } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
-import { again, back, draw, drawnOf, keep, loadBoard, takeSketch } from "../state/board.ts";
-import { quoteBoard, say, unquoteBoard } from "../state/messages.ts";
-import { state as now, type Task } from "../state/state.ts";
+import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
+import { say } from "../state/messages.ts";
+import type { Task } from "../state/state.ts";
 import { toMessage } from "../state/view.ts";
 import { toWork } from "../words.ts";
 import { useAlone } from "./alone.ts";
 import { useAsked } from "./asked.ts";
-import { OnePage } from "./one-page.tsx";
 import { PageBar, RunMenu } from "./page-bar.tsx";
 import { PageHead } from "./page-head.tsx";
 import { placeOf, ThePart } from "./part.tsx";
 import { changedPart, elementOf, type Page, type Part, partAt } from "./pick.ts";
-import { pictureOf } from "./picture.ts";
 import { useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
+import { useSketched } from "./sketched.ts";
 import { TOOLS, type Tool, Tools } from "./tools.tsx";
 import { byWheel, FIRST, fitted, inRows, inWindow, onBoard, type View, zoomed } from "./view.ts";
 import { Writes } from "./writes.tsx";
@@ -67,7 +64,7 @@ type Deed =
   | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
 
 /** What has a use of the pointer of its own. */
-const OURS = ".board-tools, .page-name :is(button, .menu), .one-page, .page-head, .part-acts, .remark, textarea";
+const OURS = ".board-tools, .page-name :is(button, .menu), .page-head, .part-acts, .remark, textarea";
 
 const isLine = (s: Shape): boolean => s.kind === "arrow" || s.kind === "pen";
 
@@ -93,13 +90,13 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   /** The part of a page that was clicked on, and the one under the pointer. */
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
-  const { runs, run, stop } = useRuns(id, board, box);
+  const { runs, run, stop } = useRuns(id, board, box, alone, (one) => (one ? look(one) : leave()));
   const pages = inRows(board.filter((s) => s.kind === "page"));
   const page = pages.find((s) => s.id === alone);
-  /** It has nothing to run: it is looked at on the board itself, where its parts can be picked. */
-  const flat = page && isStill(page.html) ? page : undefined;
   /** What is there to be seen. */
-  const there = flat ? board.filter((s) => s.kind !== "page" || s === flat) : board;
+  const there = page ? board.filter((s) => s.kind !== "page" || s === page) : board;
+  /** The tool from before a page that can be used was looked at by itself. */
+  const had = useRef<Tool | null>(null);
   // The pointer can be faster than the drawing: what it does is known at once, and drawn as soon as may be.
   const doing = useRef<Deed | null>(null);
   const [frame, setFrame] = useState<{ at: Point; to: Point } | null>(null);
@@ -126,18 +123,23 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useLayoutEffect(() => {
     if (on && !view && board.length) fit();
   }, [on, !!board.length]);
-  const busy = () => !!doing.current || !!writes || !!flat;
-  useShown({ on, drew, board, box, view, setView, busy, alone: !!flat });
-  useAlone(flat, box, view, setView, board);
+  const busy = () => !!doing.current || !!writes || !!page;
+  useShown({ on, drew, board, box, view, setView, busy, alone: !!page });
+  useAlone(page, box, view, setView, board);
   const look = (one: string) => {
     setPart(null);
     setNear(null);
     setChosen(new Set());
-    stop(one);
+    if (tool !== "use" && pages.some((s) => s.id === one && !isStill(s.html))) {
+      had.current ??= tool;
+      setTool("use");
+    }
     setAlone(one);
   };
   const lit = useAsked({ on, asked, alone: !!page, look: (one) => (one ? look(one) : leave()), board, box, view, setView, busy });
   const leave = () => {
+    if (had.current && tool === "use") setTool(had.current);
+    had.current = null;
     setPart(null);
     setAlone("");
     box.current?.focus();
@@ -152,7 +154,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => {
-      if ((e.target as Element).closest(".board-tools, .one-page, .page-head")) return;
+      if ((e.target as Element).closest(".board-tools, .page-head")) return;
       e.preventDefault();
       const was = seen.current;
       const { left, top } = el.getBoundingClientRect();
@@ -180,7 +182,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   };
   const partUnder = (p: Point): Part | null => {
     const s = under(p);
-    const drawn = s?.kind === "page" && !runs[s.id] && drawnIn(s.id);
+    const drawn = s?.kind === "page" && drawnIn(s.id);
     return drawn ? partAt(s, drawn, p) : null;
   };
   const write = (one: string) => {
@@ -224,7 +226,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         return setDeed({ does: "frame", at: p, to: p });
       }
       // It stays where it is while it is looked at by itself, and a click picks a part of it.
-      if (s === flat) {
+      if (s === page) {
         setChosen(new Set());
         return setDeed({ does: "move", at: p, was: board, ids: new Set([s.id]), goes: false });
       }
@@ -274,7 +276,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const far = Math.hypot(p.x - deed.at.x, p.y - deed.at.y) * v.scale;
     if (!deed.goes && far < 4) return;
     if (deed.does === "move")
-      return flat && deed.ids.has(flat.id) ? undefined : put((was) => moved(was, deed.ids, p.x - deed.at.x, p.y - deed.at.y));
+      return page && deed.ids.has(page.id) ? undefined : put((was) => moved(was, deed.ids, p.x - deed.at.x, p.y - deed.at.y));
     const { at: from } = deed;
     if (tool === "box")
       put((was) => [
@@ -313,7 +315,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (deed.does === "pan") {
       const s = under(onBoard(v, deed.at));
       const goes = Math.hypot(v.x - deed.was.x, v.y - deed.was.y) * v.scale >= 4;
-      if (tool === "use" && !goes && s?.kind === "page" && !isStill(s.html)) run(s.id);
+      if (tool === "use" && !goes && s?.kind === "page" && !isStill(s.html) && !runs[s.id]) run(s.id);
       return;
     }
     if (deed.does === "frame") {
@@ -346,7 +348,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const p = at(e);
     const s = under(p);
     if (s?.kind === "page") {
-      return s === flat || runs[s.id] ? undefined : look(s.id);
+      return s === page || (tool === "use" && runs[s.id]) ? undefined : look(s.id);
     }
     if (tool === "use") return;
     if (s && s.kind !== "pen") return write(s.id);
@@ -378,7 +380,6 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       const to = pages[pages.indexOf(page) + turn];
       return does(() => to && look(to.id));
     }
-    if ((e.target as Element).closest(".one-page")) return;
     if (mod && e.key.toLowerCase() === "z") return does(() => (e.shiftKey ? again(id) : back(id)));
     if (mod && e.key.toLowerCase() === "y") return does(() => again(id));
     if (mod && e.key.toLowerCase() === "a") return does(() => (take("select"), setChosen(new Set(board.map((s) => s.id)))));
@@ -401,7 +402,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         setTool("select");
         setChosen(new Set());
       });
-    if (flat && e.key === "Escape") return does(leave);
+    if (page && e.key === "Escape") return does(leave);
     const one = chosen.size === 1 && board.find((s) => chosen.has(s.id));
     if (e.key === "Enter" && one && one.kind !== "pen") return does(() => write(one.id));
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -415,20 +416,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setPart(next);
     box.current?.focus();
   };
-  // What the user sketched goes along with the next message, where it can be taken out.
-  const { mine } = drawnOf(task);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: after a sketch, as the board is then
-  useEffect(() => {
-    if (!mine) return;
-    const { open } = now;
-    const timer = setTimeout(async () => {
-      if (!takeSketch(id)) return;
-      if (board.every((s) => s.kind === "page")) return unquoteBoard(open);
-      const picture = await pictureOf(board, drawing.current!).catch(() => null);
-      await quoteBoard(open, boardText(t("白板"), toldOf(board)), picture);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [mine]);
+  useSketched(task, board, drawing);
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;
   const text = board.find((s) => s.id === writes);
   const still = pages.filter((s) => isStill(s.html));
@@ -452,12 +440,14 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       look={look}
       back={leave}
       more={still.length > 1}
+      holds={tool !== "use"}
+      again={() => run(page.id)}
       {...(begun && { enliven: (all) => enliven(all ? still : [page]) })}
     />
   );
   /** Where a part is, as long as the page is the one it was found in and is drawn. */
   const found = (one: Part | null) => {
-    const of = one && !runs[one.page] && board.find((s) => s.id === one.page);
+    const of = one && board.find((s) => s.id === one.page);
     if (!one || !of || of.kind !== "page" || of.html !== one.html) return null;
     const drawn = drawnIn(of.id);
     return drawn && elementOf(drawn, one.path) ? { page: of, part: one, drawn } : null;
@@ -483,9 +473,13 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       <svg aria-label={t("白板")} role="img">
         <g transform={`scale(${v.scale}) translate(${-v.x} ${-v.y})`}>
           <g ref={drawing}>
-            {[...there.filter((s) => s.kind === "arrow"), ...there.filter((s) => s.kind !== "arrow")].map((s) => (
-              <ShapeView key={s.id} board={board} shape={s} writes={s.id === writes} runs={runs[s.id] ?? 0} />
-            ))}
+            {[...board.filter((s) => s.kind === "arrow"), ...board.filter((s) => s.kind !== "arrow")].map((s) => {
+              const away = !there.includes(s);
+              // One that runs goes on out of sight.
+              if (away && !runs[s.id]) return null;
+              const how = { runs: runs[s.id] ?? 0, holds: tool !== "use", away };
+              return <ShapeView key={s.id} board={board} shape={s} writes={s.id === writes} {...how} />;
+            })}
           </g>
           {board.map(
             (s) =>
@@ -535,14 +529,17 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       </svg>
       {pages.map(
         (s) =>
-          !flat &&
+          !page &&
           s.id !== writes && (
             <PageBar
               key={s.id}
               page={s}
               view={v}
               runs={!!runs[s.id]}
-              run={() => run(s.id)}
+              run={() => {
+                take("use");
+                run(s.id);
+              }}
               stop={() => stop(s.id)}
               whole={() => look(s.id)}
             />
@@ -555,6 +552,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         <ThePart
           key={clicked.part.path.join()}
           {...clicked}
+          held={!!runs[clicked.page.id]}
           view={v}
           pick={setPart}
           change={(html, next) => rewrite(clicked.page.id, html, next)}
@@ -573,12 +571,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         {works.length > 1 && <span className="split" />}
         {works.length > 1 && <RunMenu pages={works} pick={look} />}
       </Tools>
-      {page &&
-        (flat ? (
-          head(page)
-        ) : (
-          <OnePage key={page.id} page={page} head={head(page)} go={(id) => pages.some((o) => o.id === id) && look(id)} back={leave} />
-        ))}
+      {page && head(page)}
     </div>
   );
 }

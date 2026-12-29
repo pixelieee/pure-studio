@@ -21,6 +21,15 @@ export async function branchesOf(cwd: string): Promise<Branches> {
   return { ...now, names: [...names.filter(mine), ...names.filter((b) => !mine(b))] };
 }
 
+/** The page at GitHub of what a remote's address names, or "". A name or a key in the address is not in it. */
+export const pageAt = (address: string): string => {
+  const [, name] =
+    /^(?:https:\/\/(?:[^@/]*@)?|ssh:\/\/git@|git@)github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/i.exec(address.trim()) ?? [];
+  return name ? `https://github.com/${name}` : "";
+};
+
+export const pageOf = async (cwd: string): Promise<string> => pageAt(await gitIn(cwd)(["remote", "get-url", "origin"]).catch(() => ""));
+
 /** Go to a branch, or with `make` to a new one that begins here. Changes that are not committed come along, or git refuses. */
 export async function switchBranch(cwd: string, name: string, make: boolean): Promise<Switched> {
   const git = gitIn(cwd);

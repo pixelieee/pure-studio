@@ -1,11 +1,11 @@
 // The part of a page that was clicked on: a line around it, and what can be done with it.
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 import { useWords } from "../context.ts";
 import { quote } from "../state/messages.ts";
 import { state as now } from "../state/state.ts";
 import { toMessage } from "../state/view.ts";
 import { REMARK, Remark } from "../talk/remark.tsx";
-import { changedPart, elementOf, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";
+import { changedPart, elementOf, isWritten, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";
 import { pieceOf } from "./picture.ts";
 import { inWindow, type View } from "./view.ts";
 
@@ -30,6 +30,7 @@ export function ThePart({
   page,
   part,
   drawn,
+  held,
   view,
   pick,
   change,
@@ -38,6 +39,8 @@ export function ThePart({
   page: Page;
   part: Part;
   drawn: Document;
+  /** It has run: what is seen is how it looks now, and may stand nowhere in its HTML. */
+  held: boolean;
   view: View;
   pick: (part: Part) => void;
   /** The page has other HTML now. `part`: what is chosen in it. */
@@ -47,6 +50,7 @@ export function ThePart({
   const { t } = useWords();
   const [does, setDoes] = useState<"" | "remark" | "words">("");
   const e = elementOf(drawn, part.path);
+  const written = useMemo(() => !held || (!!e && isWritten(part, e)), [held, part, e]);
   if (!e) return null;
   const room = placeOf(page, e, view);
   const words = wordsOf(e);
@@ -54,7 +58,10 @@ export function ThePart({
   const said = async (what: string) => {
     const { open } = now;
     const { x, y, width, height } = e.getBoundingClientRect();
-    const picture = await pieceOf(page, { x, y, w: width, h: height }).catch(() => "");
+    const seen = held ? { ...page, html: drawn.documentElement.outerHTML } : page;
+    // A picture of the page begins at its top.
+    const moved = held && drawn.querySelector("[data-held-at]");
+    const picture = moved ? "" : await pieceOf(seen, { x, y, w: width, h: height }).catch(() => "");
     quote(open, { text: quoteOf(page, e), words: what, ...(picture && { picture }) });
     leave();
     toMessage();
@@ -92,7 +99,7 @@ export function ThePart({
           <button type="button" onClick={() => setDoes("remark")}>
             {t("添加评论")}
           </button>
-          {words !== null && (
+          {written && words !== null && (
             <button type="button" onClick={() => setDoes("words")}>
               {t("编辑文字")}
             </button>
@@ -102,17 +109,19 @@ export function ThePart({
               {t("选中外层")}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() =>
-              change(
-                changedPart(part, (it) => it.remove()),
-                null,
-              )
-            }
-          >
-            {t("删除")}
-          </button>
+          {written && (
+            <button
+              type="button"
+              onClick={() =>
+                change(
+                  changedPart(part, (it) => it.remove()),
+                  null,
+                )
+              }
+            >
+              {t("删除")}
+            </button>
+          )}
         </div>
       )}
       {does === "remark" && (
