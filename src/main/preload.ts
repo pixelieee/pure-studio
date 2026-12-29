@@ -13,6 +13,7 @@ const bridge: Bridge = {
   otherAgents: () => ipcRenderer.invoke("otherAgents"),
   agentStanding: (id) => ipcRenderer.invoke("agentStanding", id),
   signInAgent: (id) => ipcRenderer.invoke("signInAgent", id),
+  signOutAgent: (id) => ipcRenderer.invoke("signOutAgent", id),
   stopSignIn: (id) => ipcRenderer.send("stopSignIn", id),
   guestTasks: (project) => ipcRenderer.invoke("guestTasks", project),
   send: (task, message) => ipcRenderer.send("send", task, message),

@@ -15,6 +15,7 @@ export const maker = (id, name, like = "", more = {}) => {
     version: run("--version"),
     status: { args: run("status") },
     signIn: { method: "browser" },
+    signOut: { args: run("logout") },
     modes: { default: "ask", plan: "plan", auto: "auto" },
     ...more,
   };

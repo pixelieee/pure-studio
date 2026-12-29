@@ -368,6 +368,7 @@ handle("start", (task, dir, reads, guest) => {
 handle("otherAgents", () => makers.list());
 handle("agentStanding", (id) => makers.standing(text(id)));
 handle("signInAgent", (id) => makers.signIn(text(id)));
+handle("signOutAgent", (id) => makers.signOut(text(id)));
 ipcMain.on("stopSignIn", (e, id) => e.senderFrame === window?.webContents.mainFrame && makers.stopSigning(text(id)));
 handle("guestTasks", (dir) => guests.in(project(dir)));
 handle("ask", (task, m) => running().ask(text(task), message(m)));

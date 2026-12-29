@@ -24,6 +24,11 @@ if (command === "status") {
   console.log(isSigned() ? "Signed in as somebody@example.com" : "Not signed in");
   process.exit(isSigned() ? 0 : 1);
 }
+if (command === "logout") {
+  if (like.has("stays")) process.exit(3);
+  fs.rmSync(signed, { force: true });
+  process.exit(0);
+}
 if (command === "login") {
   fs.writeFileSync(signed, "");
   process.exit(0);

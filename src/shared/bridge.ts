@@ -322,6 +322,9 @@ export interface Bridge {
   agentStanding(id: string): Promise<Standing>;
   /** Starts its maker's own sign-in; ends when that is over, however it went. */
   signInAgent(id: string): Promise<void>;
+  /** Has its maker's own program sign out, for all that use it on this computer; ends when that is over. */
+  signOutAgent(id: string): Promise<void>;
+  /** Stops either. */
   stopSignIn(id: string): void;
   /** The conversations that this app had with them in a project. */
   guestTasks(project: string): Promise<SessionMeta[]>;

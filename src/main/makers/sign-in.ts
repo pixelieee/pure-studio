@@ -45,6 +45,20 @@ export function byCommand(start: Start, cwd: string): Signing {
   return { done: done.then(() => {}), stop: () => child && kill(child) };
 }
 
+/** By a command that ends by itself. What it prints may name the account and is not passed on. */
+export function outByCommand(start: Start, cwd: string): Signing {
+  let child: ChildProcess | undefined;
+  const done = run(start, cwd, undefined, (c) => {
+    child = c;
+  });
+  return {
+    done: done.then(({ code }) => {
+      if (code !== 0) throw new Error(code === null ? "did not sign out" : `did not sign out (exit code ${code})`);
+    }),
+    stop: () => child && kill(child),
+  };
+}
+
 /** The arguments of cmd.exe that give a program a window of its own and wait until that is closed. */
 export function inWindow(title: string, { command, args }: Start): string {
   // `start` takes what is in the first quotes for the title. Nothing here is from the user or an agent.

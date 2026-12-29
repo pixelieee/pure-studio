@@ -12,7 +12,7 @@ import type { Speak } from "../guests/speech.ts";
 import { standingOf } from "./ask.ts";
 import { cleanEnv, type Found, findProgram, type Machine } from "./find.ts";
 import type { Maker, Protocol } from "./records.ts";
-import { byCommand, byMethod, byWindow, type Signing } from "./sign-in.ts";
+import { byCommand, byMethod, byWindow, outByCommand, type Signing } from "./sign-in.ts";
 
 export interface Place {
   machine: Machine;
@@ -43,14 +43,18 @@ export class Makers {
   list(): OtherAgent[] {
     return this.#all.map((maker) => {
       const { id, name, page } = maker;
-      const { signIn, program } = maker;
-      const typed = "asks" in signIn && this.#place.machine.platform !== "win32" && [program.name, ...signIn.args].join(" ");
+      const { signIn, signOut, program } = maker;
+      const byHand = (way: object, args: string[] = []) =>
+        "asks" in way && this.#place.machine.platform !== "win32" && [program.name, ...args].join(" ");
+      const typed = "args" in signIn && byHand(signIn, signIn.args);
+      const typedOut = byHand(signOut, signOut.args);
       return {
         id,
         name,
         page,
         found: !!this.#find(maker),
         ...(typed && { typed }),
+        ...(typedOut && { typedOut }),
       };
     });
   }
@@ -62,17 +66,39 @@ export class Makers {
   }
 
   /** Start its own sign-in; ends when that has. */
-  async signIn(id: string): Promise<void> {
+  signIn(id: string): Promise<void> {
     const maker = this.#maker(id);
-    this.stopSigning(id);
     const { signIn } = maker;
-    const { folder, version, aside, machine } = this.#place;
-    const signing =
+    const { folder, version } = this.#place;
+    return this.#until(id, () =>
       "method" in signIn
         ? byMethod(this.#start(maker, maker.talk.args, maker.env), folder, version, signIn.method)
-        : signIn.asks && !aside && machine.platform === "win32"
+        : signIn.asks && this.#shows()
           ? byWindow(maker.name, this.#start(maker, signIn.args), folder)
-          : byCommand(this.#start(maker, signIn.args), folder);
+          : byCommand(this.#start(maker, signIn.args), folder),
+    );
+  }
+
+  /** Have it sign out, which counts for all that use this program; ends when that is over. */
+  signOut(id: string): Promise<void> {
+    const maker = this.#maker(id);
+    const { signOut } = maker;
+    const { folder } = this.#place;
+    return this.#until(id, () => {
+      const start = this.#start(maker, signOut.args);
+      return signOut.asks && this.#shows() ? byWindow(maker.name, start, folder) : outByCommand(start, folder);
+    });
+  }
+
+  /** Whether a command that asks can get a window of its own. */
+  #shows(): boolean {
+    return !this.#place.aside && this.#place.machine.platform === "win32";
+  }
+
+  /** One at a time of each maker: the one before is stopped. */
+  async #until(id: string, begin: () => Signing): Promise<void> {
+    this.stopSigning(id);
+    const signing = begin();
     this.#signing.set(id, signing);
     try {
       await signing.done;
