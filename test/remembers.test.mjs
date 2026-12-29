@@ -119,7 +119,7 @@ test("a line is added, and one that is there already is refused in words", async
   await app.is(rows(), ["# Notes", "port 4000", "by hand", "use tabs", "no semicolons"]);
   await write("no semicolons");
   await app.key("Enter");
-  await app.see(".add-name .bad", "已经记过了");
+  await app.see(".add-name .bad", "已有相同的记忆");
   await app.key("Escape");
   await app.is("[...document.querySelectorAll('.add-name input')].map((i) => i.value)", ["", ""]);
   await app.see("h1", "记忆");

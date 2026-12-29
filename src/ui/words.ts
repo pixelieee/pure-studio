@@ -636,7 +636,7 @@ const EN = {
   "已保存，不改就留空": "Saved; leave empty to keep it",
   "添加 MCP 服务器": "Add an MCP server",
   "说明文档里的 JSON 配置可以直接粘贴到这里。": "You can paste the JSON configuration from its README here.",
-  已有同名的服务器: "This name is taken",
+  名称已被使用: "This name is taken",
   连接方式: "Connection",
   运行命令: "Run a command",
   连接网址: "Connect to a URL",

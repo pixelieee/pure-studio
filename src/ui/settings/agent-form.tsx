@@ -64,7 +64,7 @@ export function AgentForm({
       <label className="field">
         <span>
           {t("名称")}
-          {doubled && <em>{t("已有同名的服务器")}</em>}
+          {doubled && <em>{t("名称已被使用")}</em>}
         </span>
         <input
           className="mono"

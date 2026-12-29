@@ -35,7 +35,7 @@ test("a server is added by hand, changed without its key being shown, switched a
   await app.click("h2 button", "添加");
   await app.is("document.querySelector('.writing .main').disabled", true);
   await write("名称", "github");
-  await app.see(".writing em", "已有同名的服务器");
+  await app.see(".writing em", "名称已被使用");
   await write("名称", "files");
   await write("命令", "npx -y files 'C:\\\\my folder'");
   await write("名称", "files");

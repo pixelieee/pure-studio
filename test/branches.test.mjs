@@ -147,7 +147,7 @@ test("the branch beside the project opens a list; a click goes there, a name tha
     await app.is("document.activeElement.placeholder", "搜索或新建分支");
     await app.call("Input.insertText", { text: "main" });
     await app.key("Enter");
-    await app.see(".menu:popover-open .hint", "没提交的改动会被覆盖");
+    await app.see(".menu:popover-open .hint", "未提交的改动会被覆盖");
     await app.key("a", 2);
     await app.call("Input.insertText", { text: "fix/my list" });
     await app.gone(".menu:popover-open .hint");

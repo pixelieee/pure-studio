@@ -102,5 +102,5 @@ test("what is copied from a menu is said, and also when it could not be", async 
   await app.gone(".copied p");
   await app.run("window.refuses = true");
   await copy();
-  await app.see(".copied", "没能复制");
+  await app.see(".copied", "复制失败");
 });
