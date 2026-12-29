@@ -40,7 +40,7 @@ test("an opened page works: what is clicked answers, and a link leads to another
   await draw([
     [
       "home",
-      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a><button style="top:180px" onclick="location.hash = '#detail'">Go</button>${feels("home")}`,
+      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a><button style="top:180px" onclick="location.hash = '#detail'">Go</button><a style="top:240px" href="#third">Third</a>${feels("home")}`,
     ],
     [
       "detail",
@@ -49,6 +49,10 @@ test("an opened page works: what is clicked answers, and a link leads to another
     ["third", TOP],
   ]);
   await app.see(".end");
+  // The pages are first run out of sight, one after the other, to see how they look. A frame that comes or goes can take a click away.
+  await app.until("their first looks", () =>
+    app.run("new Promise((r) => setTimeout(() => r(!document.querySelector('.first-look')), 300))"),
+  );
   await app.click(".page-name [aria-label='单独查看 home']");
   await app.see(".a-page iframe.works");
   // It may take a moment to be there.
@@ -59,6 +63,15 @@ test("an opened page works: what is clicked answers, and a link leads to another
   await reach("home");
   await click(100, 25);
   await app.is("heard.includes('clicked null')", true);
+  // Escape leads back also while the page that it led to is still on its way.
+  const comes = app.run(
+    "new Promise((r) => { const n = document.querySelectorAll('.board iframe.works').length; const o = new MutationObserver(() => document.querySelectorAll('.board iframe.works').length > n && (o.disconnect(), r(true))); o.observe(document.body, { subtree: true, childList: true }); })",
+  );
+  await click(100, 265);
+  await comes;
+  await app.key("Escape");
+  await app.see(".page-head .leads-back[title^=回到白板]", "home");
+  await reach("home");
   await click(100, 145);
   const seen = "[document.querySelector('.board > svg g').getAttribute('transform'), document.querySelector('iframe.works').src].join()";
   const before = await app.run(seen);
