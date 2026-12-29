@@ -44,6 +44,7 @@
   font: 400 var(--codesize) / var(--codeline) var(--mono);
 }
 .deal .doing {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;

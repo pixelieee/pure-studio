@@ -772,7 +772,6 @@ const EN = {
   今天: "Today",
   审查: "Review",
   "让另一个 agent 检查这些改动，它只读文件": "Another agent checks these changes; it only reads files",
-  正在审查: "Reviewing",
   审查没有发现问题: "The review found no problems",
   审查失败: "The review failed",
   审查没有给出结果: "The review gave no result",
@@ -921,3 +920,9 @@ export const toWork = (names: readonly string[], lang: "zh" | "en"): string =>
   lang === "zh"
     ? `为白板上的${names.map((n) => `「${n}」`).join("")}添加交互：可点击的控件都要有响应，面板可以打开和关闭，通往其他页面的入口设为链接。先直接做出最基本的一版，再完善细节。`
     : `Add interaction to ${names.map((n) => `“${n}”`).join(", ")} on the board: what looks like a control has to react, panels open and close, and what leads to another page links there. Begin with the plainest version that works, then add to it.`;
+
+/** What the review of so many files is doing: the file it reads, when there is one. */
+export const reviewing = (files: number, reads: string | undefined, lang: "zh" | "en"): string => {
+  if (reads) return lang === "zh" ? `正在审查，读取 ${reads}` : `Reviewing, reading ${reads}`;
+  return lang === "zh" ? `正在审查 ${files} 个文件的改动` : `Reviewing changes in ${files} ${files === 1 ? "file" : "files"}`;
+};

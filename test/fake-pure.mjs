@@ -128,7 +128,7 @@ function save() {
 function look(content) {
   running = true;
   say({ type: "user", content });
-  if (content.includes("HOLD")) return;
+  if (content.includes("HOLD")) return say({ type: "tool_call", id: "r1", name: "read", input: { path: "src/list.txt" } });
   let path = "";
   const found = [];
   for (const line of content.split("\n")) {

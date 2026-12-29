@@ -82,6 +82,7 @@
   position: relative;
   flex: none;
   margin-left: auto;
+  padding: 1px; /* for the line around the last one */
   display: flex;
   align-items: center;
   gap: 4px;
@@ -106,7 +107,7 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .glance:hover > img {
-  box-shadow: 0 0 0 2px var(--acc);
+  box-shadow: 0 0 0 1px var(--ink3);
 }
 /* The arrow is there for who points at the row. */
 .step > .over,

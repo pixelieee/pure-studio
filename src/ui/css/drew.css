@@ -17,7 +17,7 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .small-page:hover {
-  box-shadow: 0 0 0 2px var(--acc);
+  box-shadow: 0 0 0 1px var(--ink3);
 }
 .small-page svg {
   display: block;
