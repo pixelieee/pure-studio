@@ -8,7 +8,7 @@ const BOARD = "mcp__pure_studio_board__board_edit";
 /** As it comes in pieces of `size` letters. */
 const written = (tool, json, size) => {
   let w;
-  for (let i = 0; i < json.length; i += size) w = writeOn(w, tool, json.slice(i, i + size));
+  for (let i = 0; i < json.length; i += size) w = writeOn(w, 0, tool, json.slice(i, i + size));
   return w;
 };
 const zh = translator("zh");
@@ -42,4 +42,14 @@ test("a file is told by its path; a short call is not shown, and one of another 
   assert.equal(long(written("write", '{"path":"a.ts","content":"a"}', 4)), false);
   assert.equal(long(undefined), false);
   assert.deepEqual(writtenAs(written("shell", JSON.stringify({ command: "x".repeat(400) }), 9), zh), ["准备下一步", ""]);
+});
+
+test("of two files that are written at the same time the later one is followed, and they do not mix", () => {
+  const [one, two] = ["a", "b"].map((name) => JSON.stringify({ path: `${name}.ts`, content: `${name}\n`.repeat(9) }));
+  let w;
+  for (let i = 0; i < one.length; i += 5) {
+    w = writeOn(w, 0, "write", one.slice(i, i + 5));
+    w = writeOn(w, 1, "write", two.slice(i, i + 5));
+  }
+  assert.deepEqual([w.what, w.text], ["b.ts", "b\n".repeat(9)]);
 });

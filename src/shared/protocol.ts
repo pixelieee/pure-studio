@@ -45,8 +45,8 @@ export type AgentEvent =
   | { type: "user"; content: string | Block[]; steer?: boolean }
   | { type: "thinking" | "text"; delta: string }
   | { type: "tool_call"; id: string; name: string; input: Record<string, unknown> }
-  /** A piece of the arguments of a call that is being written: JSON that is not whole. */
-  | { type: "call_writing"; name: string; delta: string }
+  /** A piece of the arguments of a call that is being written: JSON that is not whole. `index`: which call of the reply. */
+  | { type: "call_writing"; index: number; name: string; delta: string }
   /** A call is written, and the rest of the reply still comes: to be seen, not done yet. It follows as `tool_call`. */
   | { type: "call_written"; name: string; input: Record<string, unknown> }
   /** Of a guest: a call turned out to be another one, or got what it lacked. */

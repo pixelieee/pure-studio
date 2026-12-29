@@ -302,7 +302,7 @@ function prompt(content, images = []) {
     const html = Array.from({ length: 40 }, (_, i) => `<p>第 ${i + 1} 段</p>`).join("\n");
     const input = JSON.stringify({ shapes: [{ id: "home", kind: "page", text: "主界面", html }] });
     for (let i = 0; i < input.length; i += 7)
-      say({ type: "call_writing", name: "mcp__pure_studio_board__board_edit", delta: input.slice(i, i + 7) });
+      say({ type: "call_writing", index: 0, name: "mcp__pure_studio_board__board_edit", delta: input.slice(i, i + 7) });
     if (content.includes("breaks")) say({ type: "retry", reason: "retrying (2/11) after cannot connect" });
     return;
   }
