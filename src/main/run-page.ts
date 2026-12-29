@@ -19,19 +19,27 @@ const RULES = [
 ].join("; ");
 
 /**
- * Its links: one to `#id` that is not in the page leads to that page of the board, any other nowhere. Escape goes back,
+ * Its links, and what its scripts set as the address: `#id` that is not in the page leads to that page of the board, any other nowhere. Escape goes back,
  * unless the page has a use for it. A turn of the wheel that nothing in it scrolls by is told, so that the board can move. And it
  * says how it looks at this moment when the window asks: what was typed and scrolled is in that HTML too. The window decides on
  * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
+const leads = (to) => parent.postMessage({ page: to.slice(1) }, "*");
 addEventListener("click", (e) => {
   const to = e.target instanceof Element && e.target.closest("a[href]")?.getAttribute("href");
   if (typeof to !== "string" || e.defaultPrevented) return;
   if (!to.startsWith("#")) return e.preventDefault();
   if (to === "#" || document.getElementById(to.slice(1))) return;
   e.preventDefault();
-  parent.postMessage({ page: to.slice(1) }, "*");
+  leads(to);
+});
+addEventListener("hashchange", () => {
+  const to = location.hash;
+  if (to.length < 2 || document.getElementById(to.slice(1))) return;
+  // Else a script that sets the same one again would change nothing.
+  history.replaceState(null, "", "#");
+  leads(to);
 });
 addEventListener("keydown", (e) => e.key === "Escape" && !e.defaultPrevented && parent.postMessage({ back: true }, "*"));
 addEventListener("wheel", (e) => {
