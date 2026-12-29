@@ -104,6 +104,11 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
   await app.is("document.querySelectorAll('.one-page').length", 0);
   // It is out of the window's reach now, and has the pointer.
   await app.is(`${frame("home")}.contentDocument`, null);
+  // While it is loaded a double click may still reach the board: what runs goes on, right there.
+  await app.run(`((f, { x, y }) => f.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: x + 9, clientY: y + 9 })))(
+    document.querySelector("iframe.works"), document.querySelector("iframe.works").getBoundingClientRect())`);
+  await app.run("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+  await app.is("[document.querySelectorAll('iframe.works').length, document.querySelectorAll('.one-page').length].join()", "1,0");
   const address = `${frame("home")}?.getAttribute('src')`;
   const first = await app.run(address);
   await app.click(".page-name [aria-label='重新运行 Page home']");

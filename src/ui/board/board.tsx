@@ -339,7 +339,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const p = at(e);
     const s = under(p);
     if (s?.kind === "page") {
-      return s === flat ? undefined : look(s.id);
+      return s === flat || runs[s.id] ? undefined : look(s.id);
     }
     if (s && s.kind !== "pen") return write(s.id);
     if (s) return;
