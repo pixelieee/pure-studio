@@ -90,9 +90,9 @@ test("a part of a page is clicked on: what is said about it goes with the messag
   await app.see(".mine, .item", "taller");
 });
 
-test("a page runs where it is, begins again and ends; a link in it leads to the other one, which runs then", async () => {
+test("a page runs where it is, begins again and ends; a link in it shows the other one in its place", async () => {
   await start(
-    `browse! ${JSON.stringify([["board_edit", { shapes: [page("home", 0, '<a href="#more" style="position:absolute;left:0;top:300px;width:300px;height:80px">more</a>'), page("more", 560)] }]])}`,
+    `browse! ${JSON.stringify([["board_edit", { shapes: [page("home", 0, '<a href="#more" style="position:absolute;left:0;top:300px;width:300px;height:80px">more</a>'), page("more", 560, '<a href="#home" style="position:absolute;left:0;top:300px;width:300px;height:80px">home</a>')] }]])}`,
   );
   await app.see(".end");
   const at = async (id, x, y) => {
@@ -113,11 +113,32 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
   const first = await app.run(address);
   await app.click(".page-name [aria-label='重新运行 Page home']");
   await app.until("another start", async () => ![first, undefined, null].includes(await app.run(address)));
-  await app.until("the link to lead there", async () => {
-    await click(await at("home", 100, 340));
-    return app.run("!!document.querySelector('iframe.works[title=\"Page more\"]')");
+  const shown = `[...document.querySelectorAll("iframe.works")].filter((f) => f.checkVisibility({ visibilityProperty: true })).map((f) => f.closest("foreignObject").id + ": " + f.title).join()`;
+  const place = await at("home", 100, 340);
+  const from = await app.run("document.querySelector('.board > svg g').getAttribute('transform')");
+  await app.until("the link to show the other one there", async () => {
+    await click(place);
+    return (await app.run(shown)) === "page of home: Page more";
   });
-  for (const id of ["home", "more"]) await app.click(`.page-name [aria-label='停止 Page ${id}']`);
+  await app.see(".page-name[data-of=home] .cut", "Page more");
+  // The board stays where it is, the other page's own place is as it was, and the first one goes on behind it.
+  await app.is("document.querySelector('.board > svg g').getAttribute('transform')", from);
+  await app.is("document.querySelectorAll('.page-name[data-of=more] [aria-label^=停止]').length", 0);
+  const before = await app.run(address);
+  await app.until("the way back", async () => {
+    await click(place);
+    return (await app.run(shown)) === "page of home: Page home";
+  });
+  await app.is(address, before);
+  // The button above it leads back as well.
+  await app.until("the other one once more", async () => {
+    await click(place);
+    return (await app.run(shown)) === "page of home: Page more";
+  });
+  await app.click(".page-name [aria-label='返回 Page home']");
+  await app.is(shown, "page of home: Page home");
+  await app.is("document.querySelectorAll('.page-name [aria-label^=返回]').length", 0);
+  await app.click(".page-name [aria-label='停止 Page home']");
   await app.gone("iframe.works");
   // One is picked from the list, and seen by itself.
   await app.click(".board-tools [aria-label='选择要运行的页面']");

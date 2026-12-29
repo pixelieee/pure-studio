@@ -38,7 +38,7 @@ import { PageBar, RunMenu } from "./page-bar.tsx";
 import { PageHead } from "./page-head.tsx";
 import { placeOf, ThePart } from "./part.tsx";
 import { changedPart, elementOf, type Page, type Part, partAt } from "./pick.ts";
-import { useRuns } from "./runs.ts";
+import { nameOf, useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
 import { useSketched } from "./sketched.ts";
@@ -90,7 +90,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   /** The part of a page that was clicked on, and the one under the pointer. */
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
-  const { runs, run, stop } = useRuns(id, board, box, alone, (one) => (one ? look(one) : leave()));
+  const { runs, trails, run, leadBack, stop } = useRuns(board, box, alone, (one) => (one ? look(one) : leave()));
   const pages = inRows(board.filter((s) => s.kind === "page"));
   const page = pages.find((s) => s.id === alone);
   /** What is there to be seen. */
@@ -477,7 +477,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               const away = !there.includes(s);
               // One that runs goes on out of sight.
               if (away && !runs[s.id]) return null;
-              const how = { runs: runs[s.id] ?? 0, holds: tool !== "use", away };
+              const how = { runs: runs[s.id] ?? 0, trail: trails[s.id], holds: tool !== "use", away };
               return <ShapeView key={s.id} board={board} shape={s} writes={s.id === writes} {...how} />;
             })}
           </g>
@@ -536,10 +536,12 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               page={s}
               view={v}
               runs={!!runs[s.id]}
+              leads={tool === "use" ? nameOf(board, trails[s.id]?.at) : ""}
               run={() => {
                 take("use");
                 run(s.id);
               }}
+              back={() => leadBack(s.id)}
               stop={() => stop(s.id)}
               whole={() => look(s.id)}
             />

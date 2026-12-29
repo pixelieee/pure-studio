@@ -162,6 +162,12 @@
   display: grid;
   height: 100%;
 }
+/* It goes on, and nothing in it can be reached. */
+.a-page .runs.is-away {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
 .a-page .runs iframe {
   grid-area: 1 / 1;
   background: #fff;
