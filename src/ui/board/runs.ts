@@ -4,11 +4,11 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { type Board, isStill } from "../../shared/board.ts";
 import { PAGE } from "./shapes.tsx";
 
-/** Where a page that runs has led to: the pages that were shown in its place, itself not among them, and which one is there now;
- *  "" for itself. All of them go on, so that each is as it was left. */
+/** Where a page that runs has led to. `been`: the pages that were shown in its place, itself not among them. All of them go on, so
+ *  that each is as it was left. `way`: those that led to one another, the last one is there now; with none it is the page itself. */
 export interface Trail {
   been: readonly string[];
-  at: string;
+  way: readonly string[];
 }
 
 /** What a page of the board is called, "" for none. */
@@ -17,19 +17,18 @@ export function nameOf(board: Board, id: string | undefined): string {
   return page?.kind === "page" ? page.text || page.id : "";
 }
 
-/** `alone`: the page that is looked at by itself, or "". It runs for so long, if there is something in it to run; `look`
- *  turns to another one, or to none. The answer: `runs` tells of each page that runs which start it is. */
+/** `alone`: the page that is looked at by itself, or "". It runs for so long, if there is something in it to run; `leave` ends that. The answer: `runs` tells of each page that runs which start it is. */
 export function useRuns(
   board: Board,
   box: RefObject<HTMLElement | null>,
   alone: string,
-  look: (id: string) => void,
+  leave: () => void,
 ): {
   runs: Readonly<Record<string, number>>;
   trails: Readonly<Record<string, Trail>>;
   run: (id: string) => void;
-  /** Shows the page itself again, where it has led to another. */
-  leadBack: (id: string) => void;
+  /** Shows the one before again, where it has led to another; `all`: the page itself. */
+  leadBack: (id: string, all?: boolean) => void;
   stop: (id: string) => void;
 } {
   const [runs, setRuns] = useState<Readonly<Record<string, number>>>({});
@@ -45,9 +44,10 @@ export function useRuns(
     setRuns(({ [id]: _, ...rest }) => rest);
     home(id);
   };
-  const leadBack = (id: string) => setTrails((all) => (all[id] ? { ...all, [id]: { ...all[id], at: "" } } : all));
-  const now = useRef({ board, runs, trails, run, leadBack, stop, alone, look });
-  now.current = { board, runs, trails, run, leadBack, stop, alone, look };
+  const leadBack = (id: string, whole = false) =>
+    setTrails((all) => (all[id] ? { ...all, [id]: { ...all[id], way: whole ? [] : all[id].way.slice(0, -1) } } : all));
+  const now = useRef({ board, runs, trails, run, leadBack, stop, alone, leave });
+  now.current = { board, runs, trails, run, leadBack, stop, alone, leave };
   const works = board.some((s) => s.id === alone && s.kind === "page" && !isStill(s.html));
   useEffect(() => {
     const { runs, run } = now.current;
@@ -64,16 +64,20 @@ export function useRuns(
       const frame = [...frames].find((f) => f.contentWindow === e.source);
       const from = frame?.closest("foreignObject")?.id.slice(PAGE.length);
       if (!frame || from === undefined) return;
-      const { board, trails, leadBack, stop, alone, look } = now.current;
+      const { board, trails, leadBack, stop, alone, leave } = now.current;
       if ("page" in e.data) {
         const { page } = e.data;
         const to = board.find((s) => s.kind === "page" && s.id === page);
         if (!to) return;
-        if (alone) return look(to.id);
-        const at = to.id === from ? "" : to.id;
         setTrails((all) => {
-          const been = all[from]?.been ?? [];
-          return { ...all, [from]: { at, been: !at || been.includes(at) ? been : [...been, at] } };
+          const { been, way } = all[from] ?? { been: [], way: [] };
+          if (to.id === from) return { ...all, [from]: { been, way: [] } };
+          // One that is on the way already is gone back to.
+          const at = way.indexOf(to.id);
+          return {
+            ...all,
+            [from]: { been: been.includes(to.id) ? been : [...been, to.id], way: at < 0 ? [...way, to.id] : way.slice(0, at + 1) },
+          };
         });
       } else if ("wheel" in e.data) {
         const w = e.data.wheel as Partial<Record<"deltaX" | "deltaY" | "clientX" | "clientY" | "ctrlKey" | "shiftKey", unknown>> | null;
@@ -86,8 +90,8 @@ export function useRuns(
           new WheelEvent("wheel", { deltaX, deltaY, ...place, ctrlKey: !!w?.ctrlKey, shiftKey: !!w?.shiftKey, cancelable: true }),
         );
       } else if ("back" in e.data) {
-        if (alone) return look("");
-        if (trails[from]?.at) return leadBack(from);
+        if (trails[from]?.way.length) return leadBack(from);
+        if (alone) return leave();
         stop(from);
         box.current?.focus();
       }

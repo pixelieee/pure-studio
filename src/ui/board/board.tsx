@@ -90,9 +90,11 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   /** The part of a page that was clicked on, and the one under the pointer. */
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
-  const { runs, trails, run, leadBack, stop } = useRuns(board, box, alone, (one) => (one ? look(one) : leave()));
+  const { runs, trails, run, leadBack, stop } = useRuns(board, box, alone, () => leave());
   const pages = inRows(board.filter((s) => s.kind === "page"));
   const page = pages.find((s) => s.id === alone);
+  /** Where it has led to. */
+  const led = tool === "use" ? pages.find((s) => s.id === trails[alone]?.way.at(-1)) : undefined;
   /** What is there to be seen. */
   const there = page ? board.filter((s) => s.kind !== "page" || s === page) : board;
   /** The tool from before a page that can be used was looked at by itself. */
@@ -130,6 +132,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setPart(null);
     setNear(null);
     setChosen(new Set());
+    leadBack(one, true);
     if (tool !== "use" && pages.some((s) => s.id === one && !isStill(s.html))) {
       had.current ??= tool;
       setTool("use");
@@ -377,7 +380,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const mod = e.ctrlKey || e.metaKey;
     const turn = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (page && turn && !part && !mod && !e.altKey && !e.shiftKey) {
-      const to = pages[pages.indexOf(page) + turn];
+      const to = pages[pages.indexOf(led ?? page) + turn];
       return does(() => to && look(to.id));
     }
     if (mod && e.key.toLowerCase() === "z") return does(() => (e.shiftKey ? again(id) : back(id)));
@@ -402,7 +405,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         setTool("select");
         setChosen(new Set());
       });
-    if (page && e.key === "Escape") return does(leave);
+    if (page && e.key === "Escape") return does(led ? () => leadBack(page.id) : leave);
     const one = chosen.size === 1 && board.find((s) => chosen.has(s.id));
     if (e.key === "Enter" && one && one.kind !== "pen") return does(() => write(one.id));
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -435,14 +438,15 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   };
   const head = (page: Page) => (
     <PageHead
-      page={page}
+      page={led ?? page}
       all={pages}
       look={look}
-      back={leave}
+      back={led ? () => leadBack(page.id) : leave}
+      backTo={led ? nameOf(board, trails[page.id]?.way.at(-2) ?? page.id) : ""}
       more={still.length > 1}
       holds={tool !== "use"}
       again={() => run(page.id)}
-      {...(begun && { enliven: (all) => enliven(all ? still : [page]) })}
+      {...(begun && { enliven: (all) => enliven(all ? still : [led ?? page]) })}
     />
   );
   /** Where a part is, as long as the page is the one it was found in and is drawn. */
@@ -536,7 +540,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               page={s}
               view={v}
               runs={!!runs[s.id]}
-              leads={tool === "use" ? nameOf(board, trails[s.id]?.at) : ""}
+              leads={tool === "use" ? nameOf(board, trails[s.id]?.way.at(-1)) : ""}
               run={() => {
                 take("use");
                 run(s.id);

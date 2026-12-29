@@ -63,7 +63,20 @@ function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
  * than the one to use it with. Then it is seen as it is at this moment, without scripts, so that its parts can be picked like those
  * of a page at rest; it waits below that, and goes on from there afterwards.
  */
-function Running({ title, html, holds, away }: { title: string; html: string; holds: boolean; away: boolean }): ReactNode {
+function Running({
+  title,
+  html,
+  holds,
+  away,
+  keys,
+}: {
+  title: string;
+  html: string;
+  holds: boolean;
+  away: boolean;
+  /** It came in the place of another one, and has the keyboard as that had. */
+  keys: boolean;
+}): ReactNode {
   const [address, setAddress] = useState("");
   const [now, setNow] = useState("");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -89,6 +102,9 @@ function Running({ title, html, holds, away }: { title: string; html: string; ho
       on = false;
     };
   }, [html]);
+  useEffect(() => {
+    if (keys && address) frame.current?.focus({ preventScroll: true });
+  }, [keys, address]);
   return (
     address && (
       <div className={away ? "runs is-away" : "runs"} inert={away}>
@@ -156,10 +172,17 @@ export const ShapeView = memo(function ShapeView({
               // Where a page has led to is shown in its place. With another tool it is itself again: what is picked is of this page.
               [s.id, ...(trail?.been ?? [])].map((id) => {
                 const it = board.find((o) => o.id === id);
-                const here = holds || !board.some((o) => o.id === trail?.at) ? s.id : trail?.at;
+                const here = holds || !board.some((o) => o.id === trail?.way.at(-1)) ? s.id : trail?.way.at(-1);
                 return (
                   it?.kind === "page" && (
-                    <Running key={`${runs} ${id}`} title={it.text || id} html={it.html} holds={holds && id === s.id} away={id !== here} />
+                    <Running
+                      key={`${runs} ${id}`}
+                      title={it.text || id}
+                      html={it.html}
+                      holds={holds && id === s.id}
+                      away={id !== here}
+                      keys={!!trail && !holds && id === here}
+                    />
                   )
                 );
               })

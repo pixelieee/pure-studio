@@ -16,6 +16,7 @@ export function PageHead({
   all,
   look,
   back,
+  backTo,
   more,
   holds,
   again,
@@ -25,6 +26,8 @@ export function PageHead({
   all: readonly Page[];
   look: (id: string) => void;
   back: () => void;
+  /** The page that led to this one, and that `back` shows again; "" for the board. */
+  backTo: string;
   more: boolean;
   holds: boolean;
   again: () => void;
@@ -37,7 +40,13 @@ export function PageHead({
   const at = all.findIndex((s) => s.id === page.id);
   return (
     <header className="page-head">
-      <button ref={button} type="button" className="leads-back" title={`${t("回到白板")}  Esc`} onClick={back}>
+      <button
+        ref={button}
+        type="button"
+        className="leads-back"
+        title={`${backTo ? `${t("返回")} ${backTo}` : t("回到白板")}  Esc`}
+        onClick={back}
+      >
         <Icon name="back" size={15} />
         <span className="cut">{page.text || t("网页")}</span>
       </button>

@@ -27,9 +27,10 @@ const mouse = async (x, y, ...types) => {
 };
 const click = (x, y) => mouse(x, y, "mousePressed", "mouseReleased");
 /** Says that the mouse gets to this page. */
-const feels = (name) => `<script>addEventListener("mousemove", () => parent.postMessage("${name} feels it", "*"), { once: true })</script>`;
+const feels = (name) => `<script>addEventListener("mousemove", () => parent.postMessage("${name} feels it", "*"))</script>`;
 /** A page that is drawn is not at once one that the mouse gets to, and a click before that is lost: it is moved until then. */
 const reach = async (name) => {
+  await app.run("heard.length = 0");
   for (let x = 90; !(await app.run(`heard.includes("${name} feels it")`)); x = 190 - x) await mouse(x, 25, "mouseMoved");
 };
 const TOP = "<style>body{margin:0}button,a,form{position:absolute;left:0;width:200px;height:50px;display:block}</style>";
@@ -39,9 +40,13 @@ test("an opened page works: what is clicked answers, and a link leads to another
   await draw([
     [
       "home",
-      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a>${feels("home")}`,
+      `${TOP}<button style="top:0" onclick="parent.postMessage('clicked ' + origin, '*')">Add</button><a style="top:60px" href="#detail">Open</a><a style="top:120px" href="https://pure.test/">Out</a><button style="top:180px" onclick="location.hash = '#detail'">Go</button>${feels("home")}`,
     ],
-    ["detail", `${TOP}<form style="top:0" onsubmit="parent.postMessage('sent', '*')"><button>Save</button></form>${feels("detail")}`],
+    [
+      "detail",
+      `${TOP}<form style="top:0" onsubmit="parent.postMessage('sent', '*')"><button>Save</button></form><a style="top:60px" href="#third">On</a>${feels("detail")}`,
+    ],
+    ["third", TOP],
   ]);
   await app.see(".end");
   await app.click(".page-name [aria-label='单独查看 home']");
@@ -55,13 +60,43 @@ test("an opened page works: what is clicked answers, and a link leads to another
   await click(100, 25);
   await app.is("heard.includes('clicked null')", true);
   await click(100, 145);
+  const seen = "[document.querySelector('.board > svg g').getAttribute('transform'), document.querySelector('iframe.works').src].join()";
+  const before = await app.run(seen);
   await click(100, 85);
   await app.see(".page-head .leads-back", "detail");
   await reach("detail");
   await click(100, 25);
   await app.is("heard.includes('sent')", true);
   await app.see(".page-head .leads-back", "detail");
-  // The keys are in the page now, and Escape leads back all the same.
+  await app.see(".page-turn", "2 / 3");
+  // The board shows the same place, and the first page goes on behind it. The keys are in the page now, and Escape leads back.
+  await app.is(seen, before);
+  // One step at a time.
+  await reach("detail");
+  await click(100, 85);
+  await app.see(".page-head .leads-back[title^='返回 detail']", "third");
+  await app.key("Escape");
+  await app.see(".page-head .leads-back[title^='返回 home']", "detail");
+  await app.key("Escape");
+  await app.see(".page-head .leads-back", "home");
+  await app.is(seen, before);
+  // A script that sets the address leads there as well, each time.
+  for (let i = 0; i < 2; i++) {
+    await reach("home");
+    await click(100, 205);
+    await app.see(".page-head .leads-back", "detail");
+    await app.click(".page-head .leads-back[title^='返回 home']");
+    await app.see(".page-head .leads-back[title^=回到白板]", "home");
+  }
+  await reach("home");
+  await click(100, 85);
+  await app.see(".page-head .leads-back", "detail");
+  // The page before the one that is shown is the first one itself.
+  await app.click(".page-turn [aria-label^=上一页]");
+  await app.see(".page-head .leads-back", "home");
+  await app.is(seen, before);
+  await reach("home");
+  await click(100, 25);
   await app.key("Escape");
   await app.gone(".page-head");
 });
