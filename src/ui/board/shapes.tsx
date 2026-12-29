@@ -58,6 +58,8 @@ function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
     [e.scrollTop, e.scrollLeft] = e.getAttribute("data-held-at")!.split(" ").map(Number) as [number, number];
 }
 
+const boardOf = (frame: HTMLElement | null) => frame?.closest<HTMLElement>(".board");
+
 /**
  * A page that runs right on the board: at an address of its own, from which it reaches nothing. `holds`: another tool is taken
  * than the one to use it with. Then it is seen as it is at this moment, without scripts, so that its parts can be picked like those
@@ -102,9 +104,21 @@ function Running({
       on = false;
     };
   }, [html]);
+  // A key that comes while the page still loads would be lost in it: until then the board has the keyboard, and knows Escape too.
+  const loaded = useRef({ address: "", times: 0 });
   useEffect(() => {
-    if (keys && address) frame.current?.focus({ preventScroll: true });
+    if (!keys || !address) return;
+    (loaded.current.address === address && loaded.current.times > 1 ? frame.current : boardOf(frame.current))?.focus({
+      preventScroll: true,
+    });
   }, [keys, address]);
+  const load = () => {
+    // The first one only waits for its size (run-page.ts).
+    loaded.current = { address, times: loaded.current.address === address ? loaded.current.times + 1 : 1 };
+    ask();
+    if (keys && loaded.current.times > 1 && document.activeElement === boardOf(frame.current))
+      frame.current?.focus({ preventScroll: true });
+  };
   return (
     address && (
       <div className={away ? "runs is-away" : "runs"} inert={away}>
@@ -115,7 +129,7 @@ function Running({
           title={title}
           sandbox="allow-scripts allow-forms"
           src={address}
-          onLoad={ask}
+          onLoad={load}
           inert={holds}
         />
         {now && <iframe title={title} sandbox="allow-same-origin" srcDoc={now} tabIndex={-1} onLoad={scrolled} />}
