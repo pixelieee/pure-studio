@@ -1,5 +1,5 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
-import { type BoardChange, changeFrom, toldOf } from "../shared/board.ts";
+import { type BoardChange, changeFrom, isStill, toldOf } from "../shared/board.ts";
 import type { BoardTool } from "../shared/board-tools.ts";
 import type { Boards, Whose } from "./boards.ts";
 import type { Runs, ToolInfo } from "./browser/server.ts";
@@ -50,7 +50,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it, and a link to #id of another page leads there. Make what looks like a control work. On the board it is drawn as it is before any script, so write its first state out as HTML.",
+              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it, and a link to #id of another page leads there. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",
             ),
             replace: {
               type: "array",
@@ -83,7 +83,12 @@ export const boardOf =
     let change: BoardChange | undefined;
     const board = await boards.edit(await whose(), (is) => (change = changeFrom(is, input)));
     if (change) tell(change);
-    return told(toldOf(board));
+    const still = change?.put.flatMap((s) => (s.kind === "page" && isStill(s.html) ? s.id : [])) ?? [];
+    // The model hears of it before the user finds out.
+    const lacks = still.length
+      ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`, and links to the other pages.`
+      : "";
+    return told(toldOf(board) + lacks);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

@@ -364,6 +364,7 @@ const EN = {
   已停止: "Stopped",
   没有开始: "Did not start",
   "已达上限，任务停止": "Reached a limit and stopped here",
+  "一次回复写得太长，没写完就停了": "One reply grew too long and was cut off here",
   未继续: "Did not go on",
   尚未接入模型服务: "No model service is set up",
   密钥无效或没有权限: "The model service did not accept the key",
@@ -714,6 +715,9 @@ const EN = {
   重来: "Start again",
   单独看: "By itself",
   挑一页来试: "Try a page",
+  "这一页只有样子，点了没反应": "This page is only a look, a click does nothing",
+  让这一页能用: "Make it work",
+  全部都做: "Make all work",
   存为图片: "Save as a picture",
   存为网页: "Save as a web page",
   这一页没法画成图片: "This page can't be drawn as a picture",
@@ -901,3 +905,9 @@ export function tally(
 }
 
 export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);
+
+/** What the agent is asked when pages of the board, by their names, are only a look. */
+export const toWork = (names: readonly string[], lang: "zh" | "en"): string =>
+  lang === "zh"
+    ? `把白板上的${names.map((n) => `「${n}」`).join("")}做成能用的：看着能点的都要有反应，面板要能打开和关上，该去别的页面的就链接过去。先直接做出最基本的一版，再补细节。`
+    : `Make ${names.map((n) => `“${n}”`).join(", ")} on the board work: what looks like a control has to react, panels open and close, and what leads to another page links there. Begin with the plainest version that works, then add to it.`;

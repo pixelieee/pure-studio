@@ -1,18 +1,25 @@
 // One page of the board by itself, over all of the board: it runs, so what it shows can be tried.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Shape } from "../../shared/board.ts";
+import { isStill, type Shape } from "../../shared/board.ts";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 
-/** As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id. */
+/**
+ * As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id.
+ * `enliven`: has the agent make this page work, or all that are only a look; `more`: there are others.
+ */
 export function OnePage({
   page,
   back,
   go,
+  more,
+  enliven,
 }: {
   page: Extract<Shape, { kind: "page" }>;
   back: () => void;
   go: (id: string) => void;
+  more: boolean;
+  enliven?: (all: boolean) => void;
 }): ReactNode {
   const { t } = useWords();
   const room = useRef<HTMLDivElement>(null);
@@ -58,10 +65,27 @@ export function OnePage({
         back();
       }}
     >
-      <button ref={button} type="button" className="leads-back" title={`${t("回到白板")}  Esc`} onClick={back}>
-        <Icon name="back" size={15} />
-        <span className="cut">{page.text || t("网页")}</span>
-      </button>
+      <header>
+        <button ref={button} type="button" className="leads-back" title={`${t("回到白板")}  Esc`} onClick={back}>
+          <Icon name="back" size={15} />
+          <span className="cut">{page.text || t("网页")}</span>
+        </button>
+        {isStill(page.html) && (
+          <p>
+            <span className="cut">{t("这一页只有样子，点了没反应")}</span>
+            {enliven && (
+              <button type="button" onClick={() => enliven(false)}>
+                {t("让这一页能用")}
+              </button>
+            )}
+            {enliven && more && (
+              <button type="button" onClick={() => enliven(true)}>
+                {t("全部都做")}
+              </button>
+            )}
+          </p>
+        )}
+      </header>
       <div ref={room}>
         {size && address && (
           <iframe

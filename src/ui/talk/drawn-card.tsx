@@ -2,6 +2,7 @@
 import { type ReactNode, useEffect } from "react";
 import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
+import { Icon } from "../parts/icons.tsx";
 import { loadBoard, openBoard } from "../state/board.ts";
 import { atHand, usePart } from "../state/state.ts";
 import { pagesOf } from "../words.ts";
@@ -23,32 +24,27 @@ export function DrawnCard({ names }: { names: string[] }): ReactNode {
   useEffect(() => void (task && loadBoard(task)), [task]);
   // As they are now: one that was drawn over since is shown as it became, and one that was removed is not.
   const pages = (task?.board?.now ?? []).flatMap((s) => (s.kind === "page" && names.includes(s.text) ? [s] : []));
+  const [one] = pages;
   return (
     <section className="drew" aria-label={t("白板")}>
-      <div className="sum">
-        <PaneIcon name="board" />
-        <span>{t("白板")}</span>
-        {pages.length > 0 && <span className="how-many">{pagesOf(pages.length, lang)}</span>}
-        <span className="fill" />
-        <button type="button" className="plain" onClick={() => openBoard(names)}>
-          {t("打开")}
+      {pages.slice(0, SHOWN).map((s) => (
+        <button key={s.id} type="button" className="small-page" title={s.text} aria-label={s.text} onClick={() => openBoard([s.text])}>
+          {/* As on the board: no scripts, no network, no pointer. */}
+          <svg viewBox={`0 0 ${s.w} ${s.h}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+            <foreignObject width={s.w} height={s.h}>
+              <iframe key={s.html} title={s.text} sandbox="" srcDoc={s.html} tabIndex={-1} />
+            </foreignObject>
+          </svg>
         </button>
-      </div>
-      {pages.length > 0 && (
-        <div className="small-pages">
-          {pages.slice(0, SHOWN).map((s) => (
-            <button key={s.id} type="button" onClick={() => openBoard([s.text])}>
-              {/* As on the board: no scripts, no network, no pointer. */}
-              <svg viewBox={`0 0 ${s.w} ${s.h}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-                <foreignObject width={s.w} height={s.h}>
-                  <iframe key={s.html} title={s.text} sandbox="" srcDoc={s.html} tabIndex={-1} />
-                </foreignObject>
-              </svg>
-              <span className="cut">{s.text}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      ))}
+      <button type="button" className="to-board" onClick={() => openBoard(names)}>
+        {!one && <PaneIcon name="board" />}
+        <span>
+          <span className="cut">{pages.length === 1 ? one!.text : t("白板")}</span>
+          {one && <small>{pages.length === 1 ? t("白板") : pagesOf(pages.length, lang)}</small>}
+        </span>
+        <Icon name="next" size={14} />
+      </button>
     </section>
   );
 }

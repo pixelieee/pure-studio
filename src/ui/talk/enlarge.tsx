@@ -3,16 +3,18 @@ import { type ReactNode, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { Gallery, type Seen } from "./gallery.tsx";
 
-/** `turned`: it is shown whole now, or no more. */
+/** `turned`: it is shown whole now, or no more. `away`: it is not seen here, only among the others. */
 export function Enlarge({
   src,
   className,
   turned,
+  away,
   children,
 }: {
   src: string;
   className: string;
   turned?: (whole: boolean) => void;
+  away?: boolean;
   children: ReactNode;
 }): ReactNode {
   const { t } = useWords();
@@ -26,12 +28,16 @@ export function Enlarge({
         className={className}
         title={t("放大")}
         data-enlarges
+        hidden={away}
         onClick={({ currentTarget }) => {
-          const all = [...(currentTarget.closest(".talk, .say")?.querySelectorAll("[data-enlarges]") ?? [currentTarget])];
-          setAmong({
-            all: all.map((b) => ({ src: b.querySelector("img")?.src ?? "", onWhite: !!b.closest(".svg") })),
-            own: all.indexOf(currentTarget),
-          });
+          const places = [...(currentTarget.closest(".talk, .say")?.querySelectorAll("[data-enlarges]") ?? [currentTarget])];
+          // One that a line shows in small may be in what the line has opened too.
+          const all = new Map<string, Seen>();
+          for (const b of places) {
+            const { src = "" } = b.querySelector("img") ?? {};
+            if (!all.has(src)) all.set(src, { src, onWhite: !!b.closest(".svg") });
+          }
+          setAmong({ all: [...all.values()], own: [...all.keys()].indexOf(currentTarget.querySelector("img")?.src ?? "") });
           whole.current?.showModal();
           turned?.(true);
         }}

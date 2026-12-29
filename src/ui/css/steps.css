@@ -69,7 +69,17 @@
 .step:has(> .tinies) {
   width: 100%;
 }
+.run:has(> .tinies) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.run:has(> .tinies) > .grow {
+  grid-column: 1 / -1;
+}
+/* They stand on the row, which opens where there is none. */
 .tinies {
+  position: relative;
   flex: none;
   margin-left: auto;
   display: flex;
@@ -77,12 +87,26 @@
   gap: 4px;
   font-size: 12.5px;
 }
-.tinies > img {
+.glance {
+  color: var(--ink3);
+  border-radius: 4px;
+}
+.glance[hidden] {
+  display: none;
+}
+.glance:hover {
+  color: var(--ink);
+}
+.glance > img:not([hidden]) {
+  display: block;
   width: 34px;
   height: 22px;
   border-radius: 4px;
   object-fit: cover;
   box-shadow: 0 0 0 1px var(--line);
+}
+.glance:hover > img {
+  box-shadow: 0 0 0 2px var(--acc);
 }
 /* The arrow is there for who points at the row. */
 .step > .over,

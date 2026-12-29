@@ -299,12 +299,17 @@ test("what was drawn is in the conversation as one card, which leads to the boar
   await app.see(".end");
   const card = "[...document.querySelectorAll('.item')].at(-1).querySelectorAll('.drew')";
   await app.is(`${card}.length`, 1);
-  await app.is(`[...${card}[0].querySelectorAll('.small-pages .cut')].map((e) => e.textContent).join()`, "one,two");
+  await app.is(`[...${card}[0].querySelectorAll('.small-page')].map((e) => e.ariaLabel).join()`, "one,two");
+  // It is as wide as what is in it, and lower than two lines of text and its edge.
+  await app.is(
+    `((e) => e.getBoundingClientRect().right - e.lastElementChild.getBoundingClientRect().right < 10 && e.offsetHeight < 70)(${card}[0])`,
+    true,
+  );
   const away = async () => {
     await app.click("[aria-label='关闭 白板'], .tab[data-on] [aria-label^=关闭]");
     await app.gone(".board");
   };
-  for (const way of ["'.drew .plain'", "'.small-pages > button'"]) {
+  for (const way of ["'.to-board'", "'.small-page'"]) {
     await away();
     await app.run(`[...document.querySelectorAll(${way})].at(-1).click()`);
     await app.see(".board .page-name", "two");

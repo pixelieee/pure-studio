@@ -144,7 +144,7 @@
 }
 .beheld {
   position: absolute;
-  inset: 52px;
+  inset: 52px 56px 76px;
   cursor: grab;
 }
 .beheld:active {
@@ -161,16 +161,19 @@
   border-radius: 8px;
   user-select: none;
 }
+/* Where the tools of the board are. At the top right the system has the buttons of the window. */
 .beheld-tools {
   position: absolute;
-  right: 12px;
-  top: 10px;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--bg);
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow: var(--shade);
   color: var(--ink2);
   font-size: 13px;
   font-variant-numeric: tabular-nums;

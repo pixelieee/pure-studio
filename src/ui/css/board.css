@@ -121,11 +121,37 @@
   background: #fff;
   color-scheme: light;
 }
-.leads-back {
-  align-self: flex-start;
-  max-width: calc(100% - 16px);
+.one-page > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+}
+.one-page p {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink3);
+  font-size: 12.5px;
+}
+.one-page p > button {
+  flex: none;
   height: 28px;
-  margin: 4px 8px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--hov);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.one-page p > button:hover {
+  background: var(--here);
+}
+.leads-back {
+  min-width: 0;
+  height: 28px;
   padding: 0 10px 0 7px;
   display: flex;
   align-items: center;

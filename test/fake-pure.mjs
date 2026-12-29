@@ -228,6 +228,18 @@ function prompt(content, images = []) {
     }, 25);
     return;
   }
+  if (content.includes("five looks")) {
+    // One picture, each time with another byte after its end.
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    for (const n of [1, 2, 3, 4, 5]) {
+      const data = Buffer.from([...Buffer.from(png, "base64"), n]).toString("base64");
+      const output = [{ type: "image", source: { type: "base64", media_type: "image/png", data } }];
+      say({ type: "tool_call", id: `l${n}`, name: "screenshot", input: { url: "localhost" } });
+      say({ type: "tool_result", id: `l${n}`, name: "screenshot", output, isError: false });
+    }
+    text("看过了。");
+    return done();
+  }
   if (content.includes("shot")) {
     say({ type: "tool_call", id: "s1", name: "screenshot", input: { url: "localhost" } });
     say({ type: "tool_result", id: "s1", name: "screenshot", output: seen, isError: false });

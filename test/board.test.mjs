@@ -10,6 +10,7 @@ import {
   boardFrom,
   changed,
   changeFrom,
+  isStill,
   linesOf,
   moved,
   nextId,
@@ -117,10 +118,24 @@ test("a change by the agent: what it leaves out stays, and what can't be is said
 
 const page = (id, more = {}) => ({ id, kind: "page", html: "<p>one</p><p>two</p>", ...more });
 
+test("a page is only a look without a script, a field or a link to another page", () => {
+  for (const html of ["<button>Add</button>", '<a href="https://pure.test/">Out</a>', '<div class="on">one=1</div>', '<a href="#">Top</a>'])
+    assert.equal(isStill(html), true, html);
+  for (const html of [
+    "<script>x()</script>",
+    '<button onclick="x()">Add</button>',
+    '<a class="card" href="#detail">Open</a>',
+    "<a href=#detail>Open</a>",
+    "<input>",
+    "<details><summary>More</summary></details>",
+  ])
+    assert.equal(isStill(html), false, html);
+});
+
 test("a page: as large as a window, beside what is there, and told by its name and not by its HTML", () => {
   const draw = (board, ...shapes) => changed(board, changeFrom(board, { shapes }));
   const one = draw([], page("home", { text: "Home" }));
-  assert.equal(toldOf(one), 'home: page "Home" at 0, 0, 1280×800, 20 characters of HTML');
+  assert.equal(toldOf(one), 'home: page "Home" at 0, 0, 1280×800, 20 characters of HTML, only a look: a click in it does nothing');
   const places = (board) => board.map((s) => [s.x, s.y]);
   // Three in a row, then the next one, also when they come in one call and with places of the agent's own.
   assert.deepEqual(places(draw(one, page("b", { x: 0, y: 810 }), page("c", { x: 9, y: 9 }), page("d"), page("e"))), [
@@ -181,7 +196,11 @@ test("the tools: they draw on the board of their own conversation, and the windo
     assert.equal(heard.length, 1);
     assert.equal(await say("board_read"), 'a: box "A" at 0, 0, 160×72');
     assert.deepEqual(await boards.read(of("other")), []);
-    await say("board_edit", { shapes: [page("home")] });
+    // The model hears at once of a page in which a click does nothing.
+    assert.match(await say("board_edit", { shapes: [page("home")] }), /\n\nA click does nothing yet in: home\./);
+    const live = { id: "home", replace: [{ old: "<p>one</p>", new: "<input>" }] };
+    assert.doesNotMatch(await say("board_edit", { shapes: [live] }), /nothing/);
+    await say("board_edit", { shapes: [{ id: "home", replace: [{ old: "<input>", new: "<p>one</p>" }] }] });
     assert.equal(await say("board_read", { page: "home" }), "<p>one</p><p>two</p>");
     await assert.rejects(say("board_read", { page: "a" }), /no page "a"/);
   } finally {

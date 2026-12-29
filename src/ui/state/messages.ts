@@ -7,7 +7,7 @@ import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withPictures, withQuotes } from "../talk/quotes.ts";
-import { type Ask, answered, EMPTY, ended, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
+import { type Ask, answered, EMPTY, ended, halt, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { stay, takeChosen } from "./chosen.ts";
 import { mark, marked } from "./marks.ts";
@@ -281,7 +281,7 @@ export const interrupt = (): void => {
   } else if (id) {
     // Not before the message that may still be on its way.
     void marked(id).then(() => window.studio.send(id, { type: "interrupt" }));
-    change(id, (t) => ({ ...t, thread: { ...t.thread, halted: t.thread.began } }));
+    change(id, (t) => ({ ...t, thread: halt(t.thread) }));
   }
 };
 

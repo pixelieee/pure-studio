@@ -1,5 +1,6 @@
 // What stands above a page on the board: its name, and what can be done with it. It runs right where it is.
 import type { ReactNode } from "react";
+import { isStill } from "../../shared/board.ts";
 import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -52,9 +53,11 @@ export function PageBar({
           </button>
         </>
       ) : (
-        <button type="button" {...act(t("试用"))} onClick={run}>
-          <Icon name="play" size={14} />
-        </button>
+        !isStill(page.html) && (
+          <button type="button" {...act(t("试用"))} onClick={run}>
+            <Icon name="play" size={14} />
+          </button>
+        )
       )}
       <button type="button" {...act(t("单独看"))} onClick={whole}>
         <PaneIcon name="wide" size={15} />
