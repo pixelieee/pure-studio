@@ -16,6 +16,8 @@ const rows = "[...document.querySelectorAll('.sofar .step')].map((e) => e.textCo
 
 test("a stop is seen at once, also while the agent has not stopped yet, and can be said again", async () => {
   await start("wait, late stop");
+  // Before the agent has the message a stop takes that back, and there is nothing to wait for.
+  await app.see(".now", "npm test");
   await app.click(".send[aria-label=停止]");
   await app.see(".now", "正在停止");
   await app.see(".send[aria-label=正在停止]");
@@ -25,7 +27,7 @@ test("a stop is seen at once, also while the agent has not stopped yet, and can 
   // The next one that runs has not been stopped.
   await app.type("wait");
   await app.key("Enter");
-  await app.see(".send[aria-label=停止]");
+  await app.see(".now", "npm test");
   await app.is("document.querySelector('.now').textContent.includes('正在停止')", false);
   await app.click(".send[aria-label=停止]");
   await app.gone(".now");
