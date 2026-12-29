@@ -69,21 +69,11 @@ test("boxes with words, an arrow that holds on to them, and back again", async (
   await app.key("y", 2);
 });
 
-test("a sketch goes into the message by itself, as one picture, and the agent gets words with it", async () => {
-  await app.see(".say .thumb");
-  await app.is("document.querySelectorAll('.quotes, .say .thumb').length", 1);
-  // Taken out nothing of it is left, until more is drawn.
-  await app.click(".say .thumbs .round");
-  await app.gone(".say .thumbs");
+test("a sketch goes along with what is said next, as one picture and words for the agent; the message box shows nothing of it", async () => {
+  await app.is("document.querySelectorAll('.quotes, .say .thumbs').length", 0);
   await app.is("document.querySelector('.send').disabled", true);
-  await app.run("document.querySelector('.board').focus()");
-  await app.key("z", 2);
-  await app.key("y", 2);
-  await app.see(".say .thumb");
-  await app.is("document.querySelectorAll('form .thumbs .thumb, .foot .thumbs .thumb').length", 1);
   await app.type("which one");
   await app.key("Enter");
-  await app.gone(".say .thumbs");
   await app.is("[...document.querySelectorAll('.mine')].at(-1).innerText", "which one");
   await app.until("the end", () => app.run("document.querySelectorAll('.end').length === 2"));
   assert.equal(await app.run("document.querySelectorAll('.talk .thumb').length"), 1);
@@ -237,17 +227,19 @@ test("a page of the agent's is a real one that runs nothing on the board: it tak
   await app.is("document.querySelectorAll('.board .corner-of').length", 4);
   // By itself it fills the board, and Escape leads back.
   await app.click(".page-name [aria-label='单独查看 首页']");
-  await app.see(".one-page .leads-back", "首页");
+  await app.see(".page-head .leads-back", "首页");
   await app.key("Escape");
-  await app.gone(".one-page");
+  await app.gone(".page-head");
   // What the agent made it can read itself; once the user draws on it, its colour is in the picture that goes with the message.
   await app.is("document.querySelectorAll('.say .thumb').length", 0);
   await tool("画笔");
   await drag([x - box0[0], y - box0[1] + 40], [x - box0[0] + 40, y - box0[1] + 50]);
-  await app.see("form .thumb img, .foot .thumb img");
+  await app.type("see it");
+  await app.key("Enter");
+  await app.see(".talk .mine .thumb img, .talk .item .thumb img");
   await app.is(
     `(async () => {
-      const img = document.querySelector("form .thumb img, .foot .thumb img");
+      const img = [...document.querySelectorAll(".talk .thumb img")].at(-1);
       await img.decode();
       const c = document.createElement("canvas");
       [c.width, c.height] = [img.naturalWidth, img.naturalHeight];

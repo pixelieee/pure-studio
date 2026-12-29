@@ -206,6 +206,10 @@ const EN = {
   复制对话: "Copy conversation",
   打开所在文件夹: "Open folder",
   复制路径: "Copy path",
+  复制分支名: "Copy branch name",
+  "保存失败，请重试": "Not saved. Try again",
+  在终端中打开: "Open in terminal",
+  "在 GitHub 上打开": "Open on GitHub",
   移除图片: "Remove picture",
   图片: "Pictures",
   图片或文件: "Pictures or files",
@@ -722,8 +726,8 @@ const EN = {
   添加交互: "Add interaction",
   全部静态页面: "All static pages",
   当前页面: "This page",
-  存为图片: "Save as a picture",
-  存为网页: "Save as a web page",
+  已暂停: "Paused",
+  "网页文件（.html）": "Web page (.html)",
   无法将这个页面存为图片: "This page can't be drawn as a picture",
   删除评论: "Delete comment",
   全部撤销: "Undo all",
@@ -914,6 +918,9 @@ export function tally(
 export const linesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 行` : `${n} ${n === 1 ? "line" : "lines"}`);
 
 export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);
+
+/** What a picture will be, by its size in px. */
+export const pictureOf = (size: string, lang: "zh" | "en"): string => (lang === "zh" ? `${size} 像素（.png）` : `${size} px (.png)`);
 
 /** What the agent is asked when pages of the board, by their names, are only a look. */
 export const toWork = (names: readonly string[], lang: "zh" | "en"): string =>

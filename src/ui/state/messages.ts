@@ -30,6 +30,14 @@ export async function quoteBoard(task: string | null, text: string, drawn: File 
   setQuotes(task, (all) => [...all.filter((q) => !isBoard(q.text)), { text, words: "", ...(picture && { picture }) }]);
 }
 
+/** Takes along what was just sketched, where that is not done yet. */
+let coming: (() => Promise<void>) | null = null;
+let waiting = false;
+/** What is sent from now on waits for this first; null: there is nothing to wait for. */
+export const beforeSending = (take: (() => Promise<void>) | null): void => {
+  coming = take;
+};
+
 /** Nothing is on the board any more that has to be shown. */
 export const unquoteBoard = (task: string | null): void => setQuotes(task, (all) => all.filter((q) => !isBoard(q.text)));
 
@@ -89,13 +97,21 @@ async function deliver(
 
 /** Send what is typed: to the task in front, or as the first message of a new one. */
 export async function submit(): Promise<void> {
+  if (waiting) return;
+  if (coming) {
+    waiting = true;
+    await coming().finally(() => {
+      waiting = false;
+    });
+  }
   const now = front(state);
   if (now && !now.guest && /^\/btw(\s|$)/.test(now.draft)) return askBeside(now);
   const words = (now ? now.draft : state.draft).trim();
   const { quotes } = now ?? state;
   const text = withQuotes(quotes, words);
   const pictures = withPictures(quotes, (now ?? state).pictures);
-  if (!text && !pictures.length) return;
+  const board = quotes.filter((q) => isBoard(q.text));
+  if (!words && board.length === quotes.length && !(now ?? state).pictures.length) return;
   if (now) {
     makeWay();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });

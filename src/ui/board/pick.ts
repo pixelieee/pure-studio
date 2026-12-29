@@ -1,5 +1,5 @@
-// A part of a page on the board: which one lies at a place, what it is called, and the page with that part changed. No
-// script of the page has run there, so what is seen is what its HTML says, and a part is found in both by the same way down.
+// A part of a page on the board: which one lies at a place, what it is called, and the page with that part changed. Where no
+// script of the page has run, what is seen is what its HTML says, and a part is found in both by the same way down.
 import type { Point, Shape } from "../../shared/board.ts";
 import { partText } from "../../shared/picked.ts";
 
@@ -44,6 +44,12 @@ export function changedPart({ html, path }: Part, f: (e: Element) => void): stri
   const e = elementOf(page, path);
   if (e) f(e);
   return `${page.doctype ? "<!doctype html>\n" : ""}${page.documentElement.outerHTML}`;
+}
+
+/** Whether this element of the page as it looks after it has run is the one that its HTML has there. */
+export function isWritten({ html, path }: Part, e: Element): boolean {
+  const was = elementOf(new DOMParser().parseFromString(html, "text/html"), path);
+  return !!was && was.localName === e.localName && was.className === e.className && was.textContent === e.textContent;
 }
 
 const named = (e: Element): string => [e.localName, ...e.classList].slice(0, 3).join(".");

@@ -121,15 +121,30 @@ function Choices({
   );
 }
 
-/** Nothing where there is no repository. Without a branch it is the commit. */
-export function Branch({ project }: { project: string }): ReactNode {
-  const { t } = useWords();
+/** The branches of a project as far as they are known, and the way to read them again. */
+function useBranches(project: string): { all: Branches | null | undefined; look: () => Promise<Branches | null> } {
   const [, drawn] = useState("");
   const look = useCallback(async () => {
     const all = await read(project);
     drawn(JSON.stringify(all));
     return all;
   }, [project]);
+  return { all: known.get(project), look };
+}
+
+/** The field and the branches alone, for a menu that is there already. */
+export function BranchChoices({ project, close }: { project: string; close: () => void }): ReactNode {
+  const { all, look } = useBranches(project);
+  useEffect(() => {
+    void look();
+  }, [look]);
+  return all ? <Choices project={project} all={all} look={look} close={close} /> : null;
+}
+
+/** Nothing where there is no repository. Without a branch it is the commit. */
+export function Branch({ project }: { project: string }): ReactNode {
+  const { t } = useWords();
+  const { all, look } = useBranches(project);
   useEffect(() => {
     void look();
     // Whoever comes back to the window may have changed it elsewhere.
@@ -146,7 +161,6 @@ export function Branch({ project }: { project: string }): ReactNode {
       removeEventListener("focus", look);
     };
   }, [look]);
-  const all = known.get(project);
   if (!all) return null;
   return (
     <Menu

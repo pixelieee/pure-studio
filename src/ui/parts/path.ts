@@ -9,6 +9,12 @@ export const nearName = (path: string): string => path.split(/[\\/]/).filter(Boo
 /** Where the file or folder lies. */
 export const folderOf = (path: string): string => path.replace(/(?<=.)[\\/][^\\/]+[\\/]?$/, "");
 
+/** The path of something in the project from there, with `/`; one that lies elsewhere stays as it is. */
+export function inProject(path: string, project: string): string {
+  const [all, root] = [path, project].map((p) => p.replaceAll("\\", "/")) as [string, string];
+  return all.toLowerCase().startsWith(`${root.toLowerCase()}/`) ? all.slice(root.length + 1) : all.replace(/^\.\//, "");
+}
+
 /** For one of several projects of the same name: as much of the folder it lies in as tells it from the others, else "". */
 export function folderApart(path: string, projects: readonly string[]): string {
   const same = projects.filter((p) => p !== path && baseName(p) === baseName(path));

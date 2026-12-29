@@ -10,30 +10,36 @@ import { hintOf } from "../keys.ts";
 import { Kind } from "../pane/file-name.tsx";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import type { Tab } from "../pane/tabs.ts";
+import { copyAndSay } from "../parts/copied.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
+import { Entry, Menu } from "../parts/menu.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
+import { BranchChoices } from "../start/branch.tsx";
 import { drawnOf, loadBoard, openBoard } from "../state/board.ts";
 import { set, type Task } from "../state/state.ts";
 import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration, pagesOf } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
+import { FolderMenu } from "./folder-menu.tsx";
 import { isPicture, Thumbnail } from "./thumb.tsx";
+import { useWritten } from "./written.ts";
 
 /** Files shown before the user asks for the rest. */
 const MOST = 5;
 
 type Terminal = Extract<Tab, { kind: "terminal" }>;
 
-/** One thing of a part: a click does what is obvious for it. `end` stops it, where it runs. */
+/** One thing of a part: a click does what is obvious for it, or opens its `menu`. `end` stops it, where it runs. */
 function Row({
   icon,
   name,
   note,
   hint,
   open,
+  menu,
   end,
 }: {
   icon: ReactNode;
@@ -41,6 +47,7 @@ function Row({
   note?: ReactNode;
   hint?: string;
   open?: () => void;
+  menu?: (close: () => void) => ReactNode;
   end?: { label: string; stop: () => void };
 }): ReactNode {
   const inside = (
@@ -52,7 +59,11 @@ function Row({
   );
   return (
     <div className="fact" title={hint}>
-      {open ? (
+      {menu ? (
+        <Menu label={hint ?? name} text={inside}>
+          {menu}
+        </Menu>
+      ) : open ? (
         <button type="button" onClick={open}>
           {inside}
         </button>
@@ -88,9 +99,28 @@ function Place({ task, about, leave }: { task: Task; about: About; leave: (then:
         icon={<Icon name="folder" />}
         name={where}
         hint={task.project}
-        open={leave(() => void window.studio.reveal(task.project).catch(() => {}))}
+        menu={() => <FolderMenu project={task.project} leave={leave} />}
       />
-      {about.branch && <Row icon={<PaneIcon name="branch" />} name={about.branch} />}
+      {about.branch && (
+        <Row
+          icon={<PaneIcon name="branch" />}
+          name={about.branch}
+          menu={(close) => (
+            <>
+              <BranchChoices project={task.project} close={close} />
+              <hr />
+              <Entry
+                icon="copy"
+                name={t("复制分支名")}
+                pick={() => {
+                  close();
+                  void copyAndSay(about.branch);
+                }}
+              />
+            </>
+          )}
+        />
+      )}
       {about.files.length > 0 && (
         <Row
           icon={<Icon name="file" />}
@@ -127,8 +157,11 @@ function Made({ task, files, leave }: { task: Task; files: FileChange[]; leave: 
   useEffect(() => void loadBoard(task), [task]);
   const drawn = drawnOf(task).now;
   const pages = drawn.filter((s) => s.kind === "page").length;
-  // What is new comes before what was there already.
-  const here = files.filter((f) => f.is && !f.repository).sort((a, b) => Number(a.was) - Number(b.was));
+  const written = useWritten(task);
+  // What is new comes before what was there already, and that before what was written before this window was opened.
+  const known = files.filter((f) => f.is && !f.repository).sort((a, b) => Number(a.was) - Number(b.was));
+  const old = written.filter((path) => !known.some((f) => f.path.toLowerCase() === path.toLowerCase()));
+  const here = [...known, ...old.map((path) => ({ path, id: "" }))];
   const more = here.length - MOST;
   if (!here.length && !drawn.length) return null;
   return (
@@ -263,7 +296,8 @@ function OverCorner({ task }: { task: Task }): ReactNode {
       role="dialog"
       aria-label={t("概览")}
       className="menu overview scroll"
-      onBeforeToggle={(e) => setOpen(e.newState === "open")}
+      // Not when it is a menu inside of it.
+      onBeforeToggle={(e) => e.target === e.currentTarget && setOpen(e.newState === "open")}
     >
       {open && <Card task={task} close={() => document.getElementById(CARD)?.hidePopover()} />}
     </div>

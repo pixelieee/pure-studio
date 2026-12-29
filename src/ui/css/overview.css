@@ -49,6 +49,15 @@
   color: var(--ink);
   font-size: inherit;
 }
+/* One that opens a menu says so at its end. */
+.fact > .pick > .icon:last-child {
+  margin-left: auto;
+  color: var(--ink3);
+}
+.fact > .menu {
+  position-area: bottom span-left;
+  transform-origin: top right;
+}
 /* As wide as the other signs, so that all names begin in one line. */
 .fact .kind {
   margin: 0 -2px;

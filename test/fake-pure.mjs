@@ -161,9 +161,10 @@ function prompt(content, images = []) {
     text(`照 ${content.slice("/skill:".length)} 的步骤做完了。`);
     return done();
   }
-  if (content.startsWith("browse")) {
+  const [asked] = /(?<=^|\n\n)browse.*$/s.exec(content) ?? [];
+  if (asked && /^(browse|> )/.test(content)) {
     const allowed = () => new Promise((resolve) => (after = resolve));
-    return void browse(say, content, allowed, state.mode === "plan").then(() => {
+    return void browse(say, asked, allowed, state.mode === "plan").then(() => {
       text("看过了。");
       done();
     });

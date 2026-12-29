@@ -134,7 +134,7 @@ header .cut {
 .slim > .slide > nav {
   padding-top: 8px;
 }
-/* That something was copied, under the title bar for a moment. */
+/* That something was copied or saved, under the title bar for a moment. */
 .copied {
   position: absolute;
   z-index: 3;
@@ -143,6 +143,11 @@ header .cut {
   display: grid;
   justify-items: center;
   pointer-events: none;
+}
+/* What is saved comes from the pane: below its tabs and its bar, clear of both. */
+.copied.at-pane {
+  top: 92px;
+  inset-inline: auto 20px;
 }
 .copied p {
   margin: 0;
@@ -155,6 +160,14 @@ header .cut {
   box-shadow: var(--shade);
   font-size: 13px;
   line-height: 20px;
+}
+.copied .cut {
+  max-width: 320px;
+}
+.copied button {
+  margin-left: 5px;
+  color: var(--acc);
+  pointer-events: auto;
 }
 /* The title goes before the ways back and forward, which have their keys. */
 @media (max-width: 599px) {

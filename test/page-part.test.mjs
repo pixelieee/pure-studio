@@ -101,14 +101,14 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
   };
   await app.click(".page-name [aria-label='运行页面 Page home']");
   await app.see("iframe.works[title='Page home']");
-  await app.is("document.querySelectorAll('.one-page').length", 0);
+  await app.is("document.querySelectorAll('.page-head').length", 0);
   // It is out of the window's reach now, and has the pointer.
   await app.is(`${frame("home")}.contentDocument`, null);
   // While it is loaded a double click may still reach the board: what runs goes on, right there.
   await app.run(`((f, { x, y }) => f.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: x + 9, clientY: y + 9 })))(
     document.querySelector("iframe.works"), document.querySelector("iframe.works").getBoundingClientRect())`);
   await app.run("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
-  await app.is("[document.querySelectorAll('iframe.works').length, document.querySelectorAll('.one-page').length].join()", "1,0");
+  await app.is("[document.querySelectorAll('iframe.works').length, document.querySelectorAll('.page-head').length].join()", "1,0");
   const address = `${frame("home")}?.getAttribute('src')`;
   const first = await app.run(address);
   await app.click(".page-name [aria-label='重新运行 Page home']");
@@ -122,9 +122,9 @@ test("a page runs where it is, begins again and ends; a link in it leads to the 
   // One is picked from the list, and seen by itself.
   await app.click(".board-tools [aria-label='选择要运行的页面']");
   await app.click(".board-tools .menu .entry", "Page more");
-  await app.see(".one-page .leads-back", "Page more");
+  await app.see(".page-head .leads-back", "Page more");
   await app.click(".leads-back");
-  await app.gone(".one-page");
+  await app.gone(".page-head");
 });
 
 test("what a page is saved as: the menu is under its button, and the web page is the HTML as it is", async () => {
@@ -135,14 +135,25 @@ test("what a page is saved as: the menu is under its button, and the web page is
     Math.abs(menu.y + menu.height - button.y) < 12 && menu.x < button.x + button.width && menu.x + menu.width > button.x,
     `it is beside it: ${JSON.stringify([menu, button])}`,
   );
-  await app.run(`window.saved = []; HTMLAnchorElement.prototype.click = function () { saved.push([this.download, this.href]); }`);
-  await app.click(".page-name .menu:popover-open .entry", "存为网页");
+  await app.run(
+    `window.saved = []; window.before = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { saved.push([this.download, this.href]); }`,
+  );
+  await app.click(".page-name .menu:popover-open .entry", "HTML");
   await app.is("saved[0]?.[0]", "Page home.html");
   assert.match(decodeURIComponent(await app.run("saved[0][1]")), /^data:text\/html;charset=utf-8,<style>.*<b>Sort home<\/b>/);
   await app.click(".page-name [aria-label='保存 Page home']");
-  await app.click(".page-name .menu:popover-open .entry", "存为图片");
-  await app.is("saved[1]?.[0]", "Page home.png");
+  await app.click(".page-name .menu:popover-open .entry", "PNG 2×");
+  await app.is("saved[1]?.[0]", "Page home@2x.png");
   await app.is("(async () => { const i = new Image(); i.src = saved[1][1]; await i.decode(); return i.naturalWidth; })()", 1000);
+});
+
+test("what was saved is said by its name, with a way to where it is", async () => {
+  await app.run(
+    `(() => { const a = document.createElement("a"); a.href = "data:text/plain,x"; a.download = "a page.html"; before.call(a); })()`,
+  );
+  await app.see(".copied", "已保存 a page.html");
+  await app.click(".copied button", "在文件夹中显示");
+  await app.gone(".copied p");
 });
 
 test("pages stand in rows, and over the whole width the board has the height of the window and is drawn larger", async () => {

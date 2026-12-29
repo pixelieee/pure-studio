@@ -1,5 +1,5 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
-import { memo, type ReactNode, useEffect, useState } from "react";
+import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
 
 let pen: CanvasRenderingContext2D | null | undefined;
@@ -44,15 +44,45 @@ function head([from, to]: readonly [Point, Point]): string {
 /** What the frame of a page is called, before the name of the shape. */
 export const PAGE = "page of ";
 
-/** What a page on the board shows, once it is there; null while it runs, as it is out of reach then. */
+/** What a page on the board shows, once it is there; null while it is used, as it is out of reach then. */
 export const drawnIn = (id: string): Document | null => {
-  const page = document.getElementById(PAGE + id)?.querySelector("iframe")?.contentDocument;
+  const page = document.getElementById(PAGE + id)?.querySelector<HTMLIFrameElement>("iframe:not(.works)")?.contentDocument;
   return page?.body?.childNodes.length ? page : null;
 };
 
-/** A page that runs right on the board: at an address of its own, from which it reaches nothing. */
-function Running({ title, html }: { title: string; html: string }): ReactNode {
+/** A page says no more than this, in characters, about how it looks. */
+const MOST = 4_000_000;
+
+/** Where its parts were scrolled to. */
+function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
+  for (const e of currentTarget.contentDocument?.querySelectorAll("[data-held-at]") ?? [])
+    [e.scrollTop, e.scrollLeft] = e.getAttribute("data-held-at")!.split(" ").map(Number) as [number, number];
+}
+
+/**
+ * A page that runs right on the board: at an address of its own, from which it reaches nothing. `holds`: another tool is taken
+ * than the one to use it with. Then it is seen as it is at this moment, without scripts, so that its parts can be picked like those
+ * of a page at rest; it waits below that, and goes on from there afterwards.
+ */
+function Running({ title, html, holds }: { title: string; html: string; holds: boolean }): ReactNode {
   const [address, setAddress] = useState("");
+  const [now, setNow] = useState("");
+  const frame = useRef<HTMLIFrameElement>(null);
+  const ask = useCallback(() => holds && frame.current?.contentWindow?.postMessage({ hold: true }, "*"), [holds]);
+  useEffect(() => {
+    setNow("");
+    if (!holds) return;
+    // What the page says may be anything: it is shown as any page at rest is.
+    const hear = (e: MessageEvent<unknown>) => {
+      if (!frame.current || e.source !== frame.current.contentWindow || typeof e.data !== "object" || !e.data) return;
+      if (!("now" in e.data) || typeof e.data.now !== "string" || e.data.now.length > MOST) return;
+      removeEventListener("message", hear);
+      setNow(e.data.now);
+    };
+    addEventListener("message", hear);
+    ask();
+    return () => removeEventListener("message", hear);
+  }, [holds, ask]);
   useEffect(() => {
     let on = true;
     void window.studio.runPage(html).then((a) => on && setAddress(a));
@@ -60,20 +90,41 @@ function Running({ title, html }: { title: string; html: string }): ReactNode {
       on = false;
     };
   }, [html]);
-  return address && <iframe key={address} className="works" title={title} sandbox="allow-scripts allow-forms" src={address} />;
+  return (
+    address && (
+      <div className="runs">
+        <iframe
+          key={address}
+          ref={frame}
+          className="works"
+          title={title}
+          sandbox="allow-scripts allow-forms"
+          src={address}
+          onLoad={ask}
+          inert={holds}
+        />
+        {now && <iframe title={title} sandbox="allow-same-origin" srcDoc={now} tabIndex={-1} onLoad={scrolled} />}
+      </div>
+    )
+  );
 }
 
-/** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest. */
+/** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest.
+ *  `holds`: as it runs, it can't be used now. `away`: it is not to be seen, and goes on. */
 export const ShapeView = memo(function ShapeView({
   board,
   shape: s,
   writes,
   runs = 0,
+  holds = false,
+  away = false,
 }: {
   board: Board;
   shape: Shape;
   writes: boolean;
   runs?: number;
+  holds?: boolean;
+  away?: boolean;
 }): ReactNode {
   const room = roomOf(board, s, measure);
   if (!room) return null;
@@ -89,14 +140,14 @@ export const ShapeView = memo(function ShapeView({
     }
     case "page":
       return (
-        <g className="a-page">
+        <g className="a-page" display={away ? "none" : undefined}>
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
           {/* At rest it has no scripts and no network, and the pointer stays with the board. It is of the window's own origin, so
               that the window can tell which part of it lies where: never let it have scripts there. Other HTML gets a frame of its
               own: a loaded one that is given other HTML can stay blank here, beside another page. */}
           <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
             {runs ? (
-              <Running key={runs} title={s.text || s.id} html={s.html} />
+              <Running key={runs} title={s.text || s.id} html={s.html} holds={holds} />
             ) : (
               <iframe key={s.html} title={s.text || s.id} sandbox="allow-same-origin" srcDoc={s.html} tabIndex={-1} />
             )}

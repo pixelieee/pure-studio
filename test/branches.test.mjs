@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { branchesOf, switchBranch } from "../src/main/branches.ts";
+import { branchesOf, pageAt, switchBranch } from "../src/main/branches.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
@@ -169,4 +169,23 @@ test("the branch beside the project opens a list; a click goes there, a name tha
   } finally {
     await app.close();
   }
+});
+
+test("the page of a repository is told only for one at GitHub, and without what else its address holds", () => {
+  const page = "https://github.com/some/thing";
+  for (const from of [
+    "https://github.com/some/thing.git",
+    "https://me:secret@github.com/some/thing",
+    "git@github.com:some/thing.git",
+    "ssh://git@github.com/some/thing",
+  ])
+    assert.equal(pageAt(`${from}\n`), page);
+  for (const from of [
+    "",
+    "https://example.com/some/thing.git",
+    "https://github.com.example.com/a/b",
+    "C:/work/thing",
+    "https://example.com/github.com/a/b",
+  ])
+    assert.equal(pageAt(from), "");
 });

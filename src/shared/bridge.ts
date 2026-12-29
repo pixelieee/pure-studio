@@ -342,6 +342,8 @@ export interface Bridge {
   aboutCommit(project: string, files: string[], since?: string): Promise<AboutCommit>;
   /** The local branches of a project: where it is, then the one worked on last. Rejects where there is no repository. */
   branches(project: string): Promise<Branches>;
+  /** The page of its repository at GitHub, or "" where it has none. */
+  pageOf(project: string): Promise<string>;
   /** Go to a branch, with `make` to a new one that begins here. */
   switchBranch(project: string, name: string, make: boolean): Promise<Switched>;
   /** Commit exactly the changes that were shown. The repository's hooks run, which may take its time. */
@@ -354,6 +356,10 @@ export interface Bridge {
   reveal(project: string, file?: string): Promise<void>;
   /** Show something of the user's own, such as a skill, where it is. Only inside their home folder. */
   revealOwn(file: string): Promise<void>;
+  /** A file of the window's was saved where the user wanted it: its name, or "" when that failed. */
+  onSaved(listener: (name: string) => void): () => void;
+  /** Show the last one of those in its folder. */
+  revealSaved(): Promise<void>;
   /** Start a shell in a project, under a name of the window's; one that has the name goes. What it writes arrives through onShell. */
   openShell(shell: string, project: string, cols: number, rows: number): Promise<void>;
   writeShell(shell: string, text: string): void;

@@ -29,7 +29,14 @@ export function useAbout({ id, project, live, guest, thread }: Task): About {
   const others = !!guest;
   const place = others ? `others in ${project}` : project;
   const [about, setAbout] = useState(known.get(place) ?? NOTHING);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` is when, not what
+  const [times, setTimes] = useState(0);
+  // Another branch may be there by then, also one that was chosen in this window.
+  useEffect(() => {
+    const again = () => setTimes((n) => n + 1);
+    addEventListener("focus", again);
+    return () => removeEventListener("focus", again);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` and `times` are when, not what
   useEffect(() => {
     let current = true;
     // Its own process knows what it is connected to. One that rests is not started for this.
@@ -61,6 +68,6 @@ export function useAbout({ id, project, live, guest, thread }: Task): About {
     return () => {
       current = false;
     };
-  }, [id, project, place, live, others, running]);
+  }, [id, project, place, live, others, running, times]);
   return about;
 }

@@ -14,7 +14,7 @@ const draw = (pages) =>
 const said = "window.heard ??= (addEventListener('message', (e) => heard.push(e.data)), [])";
 /** A click into the frame, `x` and `y` from its corner. */
 const click = async (x, y) => {
-  const at = await app.run("(({ x, y }) => [x, y])(document.querySelector('.one-page iframe').getBoundingClientRect())");
+  const at = await app.run("(({ x, y }) => [x, y])(document.querySelector('.a-page iframe.works').getBoundingClientRect())");
   for (const type of ["mousePressed", "mouseReleased"])
     await app.call("Input.dispatchMouseEvent", { type, x: at[0] + x, y: at[1] + y, button: "left", clickCount: 1 });
 };
@@ -31,21 +31,21 @@ test("an opened page works: what is clicked answers, and a link leads to another
   ]);
   await app.see(".end");
   await app.click(".page-name [aria-label='单独查看 home']");
-  await app.see(".one-page iframe");
+  await app.see(".a-page iframe.works");
   // It may take a moment to be there.
   await app.is(
-    "new Promise((r) => setTimeout(r, 0)).then(() => document.querySelector('.one-page iframe').src.startsWith('pure-page:'))",
+    "new Promise((r) => setTimeout(r, 0)).then(() => document.querySelector('.a-page iframe.works').src.startsWith('pure-page:'))",
     true,
   );
   while (!(await app.run("heard.includes('clicked null')"))) await click(100, 25);
   await click(100, 145);
   await click(100, 85);
-  await app.see(".one-page .leads-back", "detail");
+  await app.see(".page-head .leads-back", "detail");
   while (!(await app.run("heard.includes('sent')"))) await click(100, 25);
-  await app.see(".one-page .leads-back", "detail");
+  await app.see(".page-head .leads-back", "detail");
   // The keys are in the page now, and Escape leads back all the same.
   await app.key("Escape");
-  await app.gone(".one-page");
+  await app.gone(".page-head");
 });
 
 test("neither a page on the board nor an opened one reaches anything outside", async () => {
@@ -88,7 +88,7 @@ test("neither a page on the board nor an opened one reaches anything outside", a
     );
     assert.ok(heard.includes("fetch:no") && heard.includes("window:no") && heard.includes("bridge:undefined"), heard.join());
     assert.deepEqual(calls, []);
-    await app.see(".one-page .leads-back", "leaks");
+    await app.see(".page-head .leads-back", "leaks");
   } finally {
     server.close();
     udp.close();
@@ -146,4 +146,66 @@ test("a picture leaves the keyboard and the scroll to the reader until they clic
   );
   await app.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: -200 });
   await app.is(`document.querySelector('.talk.scroll').scrollTop < ${top}`, true);
+});
+
+test("one that works has the tools of the board too: with another tool it stands still as it is, its parts can be picked, and it goes on from there", async () => {
+  await app.run(said);
+  await app.run("heard.length = 0");
+  await draw([
+    [
+      "count",
+      `${TOP}<p id="n" style="position:absolute;top:80px;margin:0">0</p><input style="position:absolute;top:120px;width:200px"><button style="top:0" onclick="n.textContent = +n.textContent + 1; parent.postMessage('is ' + n.textContent, '*')">Add</button>`,
+    ],
+    ["rest", "<b>Still</b>"],
+  ]);
+  await app.see(".end");
+  const tool = (name) => app.click(`.board-tools [aria-label='${name}']`);
+  const pressed = "document.querySelector('.board-tools [aria-pressed=true]').ariaLabel";
+  await tool("选择图形");
+  await app.click(".page-name [aria-label='单独查看 count']");
+  await app.see(".a-page iframe.works");
+  await app.is(pressed, "浏览");
+  while (!(await app.run("heard.includes('is 1')"))) await click(100, 25);
+  const times = await app.run("heard.filter((h) => /^is /.test(h)).length");
+  // The page is drawn smaller than it is.
+  const by = await app.run("document.querySelector('.a-page iframe.works').getBoundingClientRect().width / 500");
+  await click(100 * by, 130 * by);
+  await app.call("Input.insertText", { text: "typed" });
+  await app.gone(".page-head small");
+  await tool("选择图形");
+  await app.see(".page-head small", "已暂停");
+  // How it looks now is seen, and no script runs in that.
+  const now = "document.querySelector('.a-page iframe:not(.works)')";
+  await app.is(`${now}?.contentDocument?.getElementById("n")?.textContent`, String(times));
+  await app.is(`[${now}.contentDocument.querySelector("input").value, ${now}.sandbox.value].join()`, "typed,allow-same-origin");
+  await click(4 * by, 90 * by);
+  await app.see(".part-acts", "添加评论");
+  // What its HTML has not is not to be changed there; what it has is.
+  await app.is("document.querySelector('.part-acts').innerText.includes('编辑文字')", false);
+  await app.key("Escape");
+  await click(100, 25);
+  await app.see(".part-acts", "编辑文字");
+  await app.is("heard.filter((h) => /^is /.test(h)).length", times);
+  await tool("浏览");
+  await app.gone(".page-head small");
+  await app.is(now, null);
+  while (!(await app.run(`heard.includes("is ${times + 1}")`))) await click(100, 25);
+  // Back on the board there is the tool from before.
+  await app.click(".leads-back");
+  await app.gone(".a-page iframe.works");
+  await app.is(pressed, "选择图形");
+});
+
+test("the wheel over one that runs moves the board where nothing in the page scrolls by it", async () => {
+  await draw([["tall", `<style>body{margin:0}div{height:60px;overflow:auto}p{height:200px}</style><button onclick="1">Go</button>`]]);
+  await app.see(".end");
+  await app.click(".page-name [aria-label='单独查看 tall']");
+  await app.see(".a-page iframe.works");
+  const ground = "document.querySelector('.board > svg > g').getAttribute('transform')";
+  const was = await app.run(ground);
+  await app.until("the board to move", async () => {
+    const at = await app.run("(({ x, y }) => [x, y])(document.querySelector('.a-page iframe.works').getBoundingClientRect())");
+    await app.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: at[0] + 100, y: at[1] + 100, deltaX: 0, deltaY: 60 });
+    return (await app.run(ground)) !== was;
+  });
 });

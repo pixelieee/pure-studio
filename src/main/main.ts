@@ -28,7 +28,7 @@ import { agentLaunch } from "./agent-launch.ts";
 import { Asks } from "./asks.ts";
 import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board-tools.ts";
 import { Boards } from "./boards.ts";
-import { branchesOf, switchBranch } from "./branches.ts";
+import { branchesOf, pageOf, switchBranch } from "./branches.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
 import { Lending } from "./browser/lending.ts";
@@ -380,6 +380,11 @@ handle("reveal", async (dir, name) => {
   if (name === undefined) await shell.openPath(place);
   else shell.showItemInFolder(place);
 });
+/** The last file that the window saved, where the user wanted it. */
+let lastSaved = "";
+handle("revealSaved", () => {
+  if (lastSaved && !aside) shell.showItemInFolder(lastSaved);
+});
 handle("revealOwn", async (name) => {
   const place = await placeIn(os.homedir(), text(name));
   if (!aside) shell.showItemInFolder(place);
@@ -420,6 +425,7 @@ handle("aboutCommit", (dir, files, since) => {
   return aboutCommit(project(dir), snapshots, files.map(text), snapshot(since));
 });
 handle("branches", (dir) => branchesOf(project(dir)));
+handle("pageOf", (dir) => pageOf(project(dir)));
 handle("switchBranch", (dir, name, make) => switchBranch(project(dir), text(name), make === true));
 // Not in turn: hooks may run for minutes, and a task elsewhere is not to wait for them.
 handle("commit", (dir, files, words, since) => {
@@ -587,6 +593,14 @@ void app.whenReady().then(async () => {
   ];
   Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate(mac) : null);
   await closeOff(session.defaultSession);
+  session.defaultSession.on("will-download", (_e, item) => {
+    if (aside) item.setSavePath(path.join(app.getPath("userData"), item.getFilename()));
+    item.once("done", (_, state) => {
+      if (state === "cancelled") return;
+      lastSaved = state === "completed" ? item.getSavePath() : "";
+      window?.webContents.send("saved", lastSaved && path.basename(lastSaved));
+    });
+  });
   // Before the first agent starts. Without it they work all the same, but have no page to use.
   const lent = await lendComputer().catch(() => undefined);
   await Promise.allSettled([server.listen(), boardServer.listen(), lent?.listen()]);

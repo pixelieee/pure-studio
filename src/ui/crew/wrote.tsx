@@ -2,17 +2,11 @@
 import type { ReactNode } from "react";
 import { Kind } from "../pane/file-name.tsx";
 import { Mark } from "../parts/mark.tsx";
-import { baseName, folderOf } from "../parts/path.ts";
+import { baseName, folderOf, inProject } from "../parts/path.ts";
 import { openFile } from "../state/view.ts";
 import type { Worker } from "./swarm.ts";
 
 const CHANGES = ["edit", "write", "delete", "move"];
-
-/** The path in the project, with `/`. */
-function inProject(path: string, project: string): string {
-  const [all, root] = [path, project].map((p) => p.replaceAll("\\", "/")) as [string, string];
-  return all.toLowerCase().startsWith(`${root.toLowerCase()}/`) ? all.slice(root.length + 1) : all.replace(/^\.\//, "");
-}
 
 /** The files by their paths in the project, the latest last, each with the names of those who changed it. */
 export function wroteBy(workers: readonly Worker[], project: string): Map<string, string[]> {

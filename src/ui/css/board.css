@@ -98,42 +98,16 @@
   background: var(--hov);
   color: var(--ink);
 }
-/* One page by itself (board/one-page.tsx). */
-.one-page {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--up);
-  cursor: default;
-}
-.one-page > div {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.one-page iframe {
-  position: absolute;
-  top: 0;
-  transform-origin: 0 0;
-  border: 0;
-  background: #fff;
-  color-scheme: light;
-}
+/* What stands over one page by itself (board/page-head.tsx). */
 .page-head {
-  flex: none;
+  position: absolute;
+  inset: 0 0 auto;
   box-sizing: border-box;
   height: 40px;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-}
-/* Over the board that shows the page. */
-.board > .page-head {
-  position: absolute;
-  inset: 0 0 auto;
   background: var(--up);
   cursor: default;
 }
@@ -180,9 +154,17 @@
   background: var(--hov);
   color: var(--ink);
 }
-/* It is used where it is. */
-.a-page iframe.works {
+/* It is used where it is. With another tool it is seen as it is then, over the one that waits. */
+.board.is-use .a-page iframe.works {
   pointer-events: auto;
+}
+.a-page .runs {
+  display: grid;
+  height: 100%;
+}
+.a-page .runs iframe {
+  grid-area: 1 / 1;
+  background: #fff;
 }
 .near-part,
 .the-part > i {

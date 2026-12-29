@@ -18,7 +18,7 @@ export function useShown(p: {
   view: View | null;
   setView: (v: View) => void;
   busy: () => boolean;
-  /** A page without interaction is looked at by itself. */
+  /** A page is looked at by itself. */
   alone: boolean;
 }): void {
   const { on, drew, box } = p;

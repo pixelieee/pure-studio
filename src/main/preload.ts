@@ -19,12 +19,19 @@ const bridge: Bridge = {
   ask: (task, message) => ipcRenderer.invoke("ask", task, message),
   stop: (task) => ipcRenderer.invoke("stop", task),
   revealOwn: (file) => ipcRenderer.invoke("revealOwn", file),
+  revealSaved: () => ipcRenderer.invoke("revealSaved"),
+  onSaved: (listener) => {
+    const on = (_: unknown, name: string) => listener(name);
+    ipcRenderer.on("saved", on);
+    return () => ipcRenderer.off("saved", on);
+  },
   mark: (project) => ipcRenderer.invoke("mark", project),
   changes: (project, since) => ipcRenderer.invoke("changes", project, ...(since ? [since] : [])),
   undo: (project, shown, since) => ipcRenderer.invoke("undo", project, shown, ...(since ? [since] : [])),
   takeBack: (project, back) => ipcRenderer.invoke("takeBack", project, back),
   aboutCommit: (project, files, since) => ipcRenderer.invoke("aboutCommit", project, files, since),
   branches: (project) => ipcRenderer.invoke("branches", project),
+  pageOf: (project) => ipcRenderer.invoke("pageOf", project),
   switchBranch: (project, name, make) => ipcRenderer.invoke("switchBranch", project, name, make),
   commit: (project, shown, message, since) => ipcRenderer.invoke("commit", project, shown, message, since),
   list: (project, folder) => ipcRenderer.invoke("list", project, folder),

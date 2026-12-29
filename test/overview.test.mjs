@@ -29,6 +29,23 @@ test("outside of a repository there is only the place, with what the agent reads
   await app.key("Escape");
 });
 
+test("a file that the task wrote is there without a repository too, and no more once it is deleted", async () => {
+  put("notes.md", "a\n");
+  await start("rewrite in notes.md");
+  await app.click(".ask button", "允许一次");
+  await app.see(".end");
+  await app.click("header .glance");
+  await app.see(`${card} .fact button`, "notes.md");
+  await app.is(parts, "环境,产出");
+  await app.key("Escape");
+  await app.gone(card);
+  fs.rmSync(path.join(project, "notes.md"));
+  await app.click("header .glance");
+  await app.see(`${card} .fact`, "指令文件");
+  await app.is(parts, "环境");
+  await app.key("Escape");
+});
+
 test("what the task made comes first, five of it, and opens as a tab; its changes are one row", async () => {
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: project });
   put(".gitignore", "store\nmark\n");
@@ -71,6 +88,29 @@ test("a picture that the task made is its own sign", async () => {
   await app.see(".end");
   await app.click("header .glance");
   await app.see(`${card} .fact:has(.tiny)`, "dot.png");
+  await app.key("Escape");
+});
+
+test("the folder and the branch open menus: the page of the repository, and another branch, which the card shows then", async () => {
+  const git = (...args) => execFileSync("git", args, { cwd: project });
+  git("remote", "add", "origin", "https://github.com/some/thing.git");
+  git("branch", "second");
+  await start("which branch");
+  await app.see(".end");
+  await app.click("header .glance");
+  await app.click(`${card} .fact button`, path.basename(project));
+  const menu = `${card} .menu:popover-open`;
+  for (const does of ["打开文件夹", "在终端中打开", "在 GitHub 上打开", "复制路径"]) await app.see(`${menu} .entry`, does);
+  await app.click(`${menu} .entry`, "复制路径");
+  await app.see(".copied", "已复制");
+  await app.gone(card);
+  await app.click("header .glance");
+  await app.click(`${card} .fact button`, "main");
+  await app.see(`${menu} .entry`, "复制分支名");
+  await app.click(`${menu} .entry`, "second");
+  await app.gone(menu);
+  await app.see(`${card} .fact`, "second");
+  assert.equal(String(git("rev-parse", "--abbrev-ref", "HEAD")).trim(), "second");
   await app.key("Escape");
 });
 

@@ -20,7 +20,9 @@ const RULES = [
 
 /**
  * Its links: one to `#id` that is not in the page leads to that page of the board, any other nowhere. Escape goes back,
- * unless the page has a use for it. The window decides on both (ui/board/one-page.tsx).
+ * unless the page has a use for it. A turn of the wheel that nothing in it scrolls by is told, so that the board can move. And it
+ * says how it looks at this moment when the window asks: what was typed and scrolled is in that HTML too. The window decides on
+ * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
 addEventListener("click", (e) => {
@@ -32,6 +34,45 @@ addEventListener("click", (e) => {
   parent.postMessage({ page: to.slice(1) }, "*");
 });
 addEventListener("keydown", (e) => e.key === "Escape" && !e.defaultPrevented && parent.postMessage({ back: true }, "*"));
+addEventListener("wheel", (e) => {
+  if (e.defaultPrevented) return;
+  const goes = (at) => {
+    const [y, x] = [e.deltaY, e.deltaX];
+    const { overflowY } = getComputedStyle(at);
+    const own = at === document.scrollingElement ? overflowY !== "hidden" : /auto|scroll/.test(overflowY);
+    return own && (y < 0 ? at.scrollTop > 0 : y > 0 ? at.scrollTop + at.clientHeight < at.scrollHeight - 1 : x !== 0 && at.scrollWidth > at.clientWidth);
+  };
+  if (!e.ctrlKey) for (let at = e.target; at instanceof Element; at = at.parentElement) if (goes(at)) return;
+  parent.postMessage({ wheel: { deltaX: e.deltaX, deltaY: e.deltaY, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey } }, "*");
+}, { passive: true });
+addEventListener("message", (e) => {
+  if (e.source !== parent || !e.data?.hold) return;
+  const all = (root) => [root, ...root.querySelectorAll("*")];
+  const copy = document.documentElement.cloneNode(true);
+  const its = all(copy);
+  all(document.documentElement).forEach((e, i) => {
+    const c = its[i];
+    if (e instanceof HTMLInputElement && e.type !== "password" && e.type !== "file") {
+      c.setAttribute("value", e.value);
+      c.toggleAttribute("checked", e.checked);
+    } else if (e instanceof HTMLTextAreaElement) c.textContent = e.value;
+    else if (e instanceof HTMLOptionElement) c.toggleAttribute("selected", e.selected);
+    else if (e instanceof HTMLCanvasElement) {
+      const { width, height } = e.getBoundingClientRect();
+      const image = document.createElement("img");
+      for (const { name, value } of e.attributes) if (name !== "width" && name !== "height") image.setAttribute(name, value);
+      image.src = e.toDataURL();
+      image.style.width = width + "px";
+      image.style.height = height + "px";
+      c.replaceWith(image);
+    }
+    if (e.scrollTop || e.scrollLeft) c.setAttribute("data-held-at", e.scrollTop + " " + e.scrollLeft);
+  });
+  const rests = document.createElement("style");
+  rests.textContent = "*,::before,::after{animation-delay:-99s!important;animation-play-state:paused!important;transition:none!important}";
+  copy.querySelector("head")?.append(rests);
+  parent.postMessage({ now: (document.doctype ? "<!doctype html>" : "") + copy.outerHTML }, "*");
+});
 </script>`;
 
 /** Before the app is ready: Chromium learns of new kinds of addresses only then. */
