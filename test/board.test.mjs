@@ -170,6 +170,25 @@ test("a page: as large as a window, beside what is there, and told by its name a
   assert.deepEqual(boardFrom([{ ...one[0], html: "" }]), []);
 });
 
+test("another screen of a program is as large as its first, so that no gap is left, and is a page without being called one", () => {
+  const phone = page("app", { w: 390, h: 844 });
+  const more = [
+    { id: "add", of: "app", start: "add", beside: "app" },
+    { id: "stats", kind: "page", of: "add", start: "stats", beside: "add" },
+    { id: "wide", of: "app", start: "wide", w: 800 },
+  ];
+  const { put } = changeFrom([], { shapes: [phone, ...more] });
+  assert.deepEqual(
+    put.map((s) => [s.kind, s.x, s.w, s.h]),
+    [
+      ["page", 0, 390, 844],
+      ["page", 510, 390, 844],
+      ["page", 1020, 390, 844],
+      ["page", 1530, 800, 844],
+    ],
+  );
+});
+
 test("a page has a name whatever the agent left out, and is not lost when it stands beside the list", () => {
   const names = (given) => changeFrom([], given).put.map((s) => s.text);
   assert.deepEqual(names({ shapes: [page("home", { html: "<title>My &amp; yours</title><p>one" })] }), ["My & yours"]);

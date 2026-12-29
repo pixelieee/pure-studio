@@ -47,8 +47,8 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             below: text(
               "Of a new page: the id of the page it goes under, such as the same screen in dark, or the first of another group. Without either, pages follow each other in rows. The distances are ours.",
             ),
-            w: { type: "number", description: "Of a box 160, of a page 1280 if left out. A phone is 390." },
-            h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
+            w: { type: "number", description: "Of a box 160, of a page 1280 if left out, with of as wide as that page. A phone is 390." },
+            h: { type: "number", description: "Of a box 72, of a page 800 if left out, with of as high as that page. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
               "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",

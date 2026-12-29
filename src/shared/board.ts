@@ -345,6 +345,8 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
         if (!holder || holder.id === said.id)
           throw new Error('"of" has to be the id of another page on the board, the one that holds the program.');
         all.of = holder.id;
+        // One program has one size: a phone's other screens are not a computer's.
+        if (!there) Object.assign(all, { w: said.w ?? holder.w, h: said.h ?? holder.h });
         all.html = begunAt(holder.html, String(all.start ?? ""));
       } else if (there?.kind === "page" && there.of !== undefined) {
         if ("replace" in said) throw new Error(`${there.id} shows the program of ${there.of}: change it there.`);
