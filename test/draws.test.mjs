@@ -236,7 +236,7 @@ test("a page of the agent's is a real one that runs nothing on the board: it tak
   await app.is(`${at} !== "0,0,400,300"`, true);
   await app.is("document.querySelectorAll('.board .corner-of').length", 4);
   // By itself it fills the board, and Escape leads back.
-  await app.click(".page-name [aria-label='单独看 首页']");
+  await app.click(".page-name [aria-label='单独查看 首页']");
   await app.see(".one-page .leads-back", "首页");
   await app.key("Escape");
   await app.gone(".one-page");

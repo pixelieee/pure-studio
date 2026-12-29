@@ -75,21 +75,21 @@ test("comments stay with their lines and go out together, also while the task ru
   // The keys reach every line too; Escape leaves nothing behind.
   await app.run("document.querySelectorAll('.mark-line')[1].focus()");
   await app.key("ArrowDown");
-  await app.is("document.activeElement.getAttribute('aria-label')", "第 3 行，写评论");
+  await app.is("document.activeElement.getAttribute('aria-label')", "第 3 行，添加评论");
   // The page moved under a pointer at rest, which says that it is over a line now.
   await app.run(`[...document.querySelectorAll('.lines [data-at]')].find((l) => l.textContent.includes("items.reduce"))
     .dispatchEvent(new PointerEvent("pointerover", { bubbles: true }))`);
   await app.key("ArrowUp");
   await app.key("ArrowUp");
-  await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，写评论");
+  await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，添加评论");
   await app.key("ArrowUp");
-  await app.is("document.activeElement.getAttribute('aria-label')", "第 1 行，写评论");
+  await app.is("document.activeElement.getAttribute('aria-label')", "第 1 行，添加评论");
   await app.key("ArrowDown");
   await app.click(".mark-line:focus");
   await app.see(".comment textarea:focus");
   await app.key("Escape");
   await app.gone(".comment textarea");
-  await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，写评论");
+  await app.is("document.activeElement.getAttribute('aria-label')", "第 2 行，添加评论");
   await app.is("document.querySelectorAll('.comment').length", 1);
 
   // Half written, it is still there after another tab; and the line has moved meanwhile.

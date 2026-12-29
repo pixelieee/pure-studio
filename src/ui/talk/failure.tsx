@@ -26,7 +26,7 @@ const ofProcess = (note: Note): boolean => note.note === "ended" || note.note ==
 const headOf = ({ note, detail }: Note): Word => {
   if (note === "ended") return "pure 意外退出";
   if (note !== "unstarted") return "出错了";
-  return detail.startsWith(NO_FOLDER) ? "找不到项目的文件夹" : "任务没能启动";
+  return detail.startsWith(NO_FOLDER) ? "找不到项目的文件夹" : "任务启动失败";
 };
 
 /** `note` is a failure of the model service or of the agent's process. */

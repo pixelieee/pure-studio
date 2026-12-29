@@ -70,8 +70,8 @@ export const failureIn = (message: string, t: T): string => {
 
 const TROUBLES: Record<Trouble, Word> = {
   signIn: "还没有登录",
-  reopen: "它不能接着以前的对话",
-  gone: "它那里已经没有这个对话",
+  reopen: "它无法继续以前的对话",
+  gone: "该 agent 中已没有这个对话",
   missing: "没有找到这个程序",
   asks: "它在这里不能设为手动批准",
 };

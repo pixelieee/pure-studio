@@ -97,7 +97,7 @@ function Model({
       {model.efforts.map((e) => (
         <Entry key={e} name={t(EFFORTS[e])} on={e === effort} pick={() => pick(e)} />
       ))}
-      <p className="hint">{t("越高想得越久，用量也越多")}</p>
+      <p className="hint">{t("强度越高，思考越久，用量越大")}</p>
     </More>
   );
 }

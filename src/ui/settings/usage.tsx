@@ -147,7 +147,7 @@ export function UsagePage({ state }: { state: State }): ReactNode {
         </Group>
       )}
       {tasks.length > 0 && (
-        <Group title={t("用得最多的任务")}>
+        <Group title={t("用量最高的任务")}>
           {tasks.map((task) => {
             const meta = savedAs(task.id);
             const lost = gone.includes(task.id);

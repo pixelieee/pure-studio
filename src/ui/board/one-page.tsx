@@ -1,29 +1,20 @@
 // One page of the board by itself, over all of the board: it runs, so what it shows can be tried.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isStill, type Shape } from "../../shared/board.ts";
-import { useWords } from "../context.ts";
-import { Icon } from "../parts/icons.tsx";
+import type { Shape } from "../../shared/board.ts";
 
-/**
- * As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id.
- * `enliven`: has the agent make this page work, or all that are only a look; `more`: there are others.
- */
+/** As wide as it was made for, and smaller where there is less room. `go`: a link in it leads to another page, by its id. */
 export function OnePage({
   page,
   back,
   go,
-  more,
-  enliven,
+  head,
 }: {
   page: Extract<Shape, { kind: "page" }>;
   back: () => void;
   go: (id: string) => void;
-  more: boolean;
-  enliven?: (all: boolean) => void;
+  head: ReactNode;
 }): ReactNode {
-  const { t } = useWords();
   const room = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [address, setAddress] = useState("");
@@ -34,7 +25,6 @@ export function OnePage({
     watch.observe(room.current!);
     return () => watch.disconnect();
   }, []);
-  useEffect(() => button.current?.focus(), []);
   useEffect(() => {
     let on = true;
     void window.studio.runPage(page.html).then((a) => on && setAddress(a));
@@ -65,27 +55,7 @@ export function OnePage({
         back();
       }}
     >
-      <header>
-        <button ref={button} type="button" className="leads-back" title={`${t("回到白板")}  Esc`} onClick={back}>
-          <Icon name="back" size={15} />
-          <span className="cut">{page.text || t("网页")}</span>
-        </button>
-        {isStill(page.html) && (
-          <p>
-            <span className="cut">{t("这一页只有样子，点了没反应")}</span>
-            {enliven && (
-              <button type="button" onClick={() => enliven(false)}>
-                {t("让这一页能用")}
-              </button>
-            )}
-            {enliven && more && (
-              <button type="button" onClick={() => enliven(true)}>
-                {t("全部都做")}
-              </button>
-            )}
-          </p>
-        )}
-      </header>
+      {head}
       <div ref={room}>
         {size && address && (
           <iframe

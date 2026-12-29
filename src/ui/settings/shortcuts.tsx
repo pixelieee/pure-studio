@@ -108,7 +108,7 @@ function Row({ k, keys }: { k: Shortcut; keys: Settings["keys"] }): ReactNode {
             {textOf(asked.chord)} {asked.why}
           </small>
         ) : (
-          listens !== null && <small>{t("Esc 取消，Backspace 去掉快捷键")}</small>
+          listens !== null && <small>{t("Esc 取消，Backspace 移除快捷键")}</small>
         )}
       </span>
       <span className="right">
@@ -134,7 +134,7 @@ function Row({ k, keys }: { k: Shortcut; keys: Settings["keys"] }): ReactNode {
           {rows.map((chord, i) => (
             <span key={i}>
               {listens === null && chord && (
-                <IconButton className="quiet" name="x" label={t("去掉快捷键")} onClick={() => give(keys, k, without(i))} />
+                <IconButton className="quiet" name="x" label={t("移除快捷键")} onClick={() => give(keys, k, without(i))} />
               )}
               <button
                 type="button"

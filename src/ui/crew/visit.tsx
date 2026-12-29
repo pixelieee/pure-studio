@@ -86,7 +86,7 @@ function Tell({ task, name, enter }: { task: Task; name: string; enter: "send" |
       <div className="bar">
         {(trouble || !works) && (
           <span className="trouble cut" role="alert" title={trouble}>
-            {trouble || t("它已经结束，收不到消息了")}
+            {trouble || t("它已结束，无法接收消息")}
           </span>
         )}
         <span className="fill" />

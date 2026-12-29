@@ -27,10 +27,10 @@ const NOTES: Record<Note, Word> = {
   retry: "网络不稳，正在重试",
   interrupted: "已停止",
   limit: "已达上限，任务停止",
-  cut: "一次回复写得太长，没写完就停了",
+  cut: "单次回复超出长度上限，任务已停止",
   refused: "未继续",
   ended: "pure 意外退出",
-  unstarted: "任务没能启动",
+  unstarted: "任务启动失败",
 };
 
 const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): ReactNode {

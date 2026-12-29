@@ -147,9 +147,9 @@ test("a shortcut can have several keys: one more is added, each can be taken awa
     await app.is(caps("搜索"), "Ctrl+K");
     await app.is(caps("改名"), "F2+Ctrl+G");
     await app.is(`!!${row("搜索")}.querySelector('[aria-label=恢复默认]')`, false);
-    await click("改名", "去掉快捷键");
+    await click("改名", "移除快捷键");
     await app.is(caps("改名"), "Ctrl+G");
-    await click("改名", "去掉快捷键");
+    await click("改名", "移除快捷键");
     await app.see(".setting", "改名没有快捷键");
     await click("搜索", "再加一组快捷键");
     await app.key("g", 2);

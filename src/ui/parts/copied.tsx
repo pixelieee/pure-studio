@@ -39,7 +39,7 @@ export function CopiedNote(): ReactNode {
       <Motion on={!!now} kind="float">
         <p>
           <Icon name={last === "done" ? "ok" : "alert"} size={15} />
-          {t(last === "done" ? "已复制" : "没能复制，请再试一次")}
+          {t(last === "done" ? "已复制" : "复制失败，请重试")}
         </p>
       </Motion>
     </div>

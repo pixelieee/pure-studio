@@ -165,8 +165,8 @@ export function Commented({
             type="button"
             className={mark.seen ? "mark-line seen" : "mark-line"}
             style={{ top: mark.top }}
-            aria-label={lang === "zh" ? `第 ${row.line} 行，${t("写评论")}` : `Line ${row.line}, write a comment`}
-            title={t("写评论")}
+            aria-label={lang === "zh" ? `第 ${row.line} 行，${t("添加评论")}` : `Line ${row.line}, write a comment`}
+            title={t("添加评论")}
             onFocus={(e: FocusEvent) => move(i, mark.seen && e.currentTarget.matches(":hover"))}
             onKeyDown={key}
             onClick={() => openNote({ path, ...(row as Omit<Line, "path">) })}

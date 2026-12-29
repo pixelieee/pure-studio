@@ -9,7 +9,7 @@ import type { Turn } from "./thread.ts";
 const FEW = 3;
 const MOST = 200;
 /** Pictures in a row, as many as the card is wide. */
-const SHOWN = 4;
+const SHOWN = 3;
 
 /** Markdown as one plain line. */
 const plain = (text: string) =>
@@ -55,6 +55,7 @@ const Card = memo(
               // biome-ignore lint/suspicious/noArrayIndexKey: they never change places
               <img key={i} src={src} alt="" />
             ))}
+            {turn.user.pictures.length > SHOWN && `+${turn.user.pictures.length - SHOWN}`}
           </i>
         )}
         {words && <b>{words}</b>}

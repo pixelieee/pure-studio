@@ -44,3 +44,12 @@ export function fitted(room: Box, w: number, h: number, foot = 72, edge = 32): V
   const scale = Math.max(LEAST, Math.min(1, (w - 2 * edge) / Math.max(1, room.w), (h - foot - 2 * edge) / Math.max(1, room.h)));
   return { x: room.x + room.w / 2 - w / 2 / scale, y: room.y + room.h / 2 - (h - foot) / 2 / scale, scale };
 }
+
+/** What stands above a page that is looked at by itself, in px of the window. */
+const HEAD = 36;
+
+/** One page as wide as there is room, not larger than it is, from its top on. */
+export function across(room: Box, w: number, edge = 16): View {
+  const scale = Math.max(LEAST, Math.min(1, (w - 2 * edge) / Math.max(1, room.w)));
+  return { x: room.x + room.w / 2 - w / 2 / scale, y: room.y - (HEAD + edge) / scale, scale };
+}

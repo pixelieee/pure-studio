@@ -112,7 +112,7 @@ test("a window that the system does not let come up is told on the button, for a
   await work([MAIL, look("w2")], true);
   await app.click(".ask .once");
   await app.click(".program .hold button", "显示窗口");
-  await app.see(".program .hold button", "没能显示");
+  await app.see(".program .hold button", "未能显示");
   await app.see(".program .hold button", "显示窗口");
   await app.click(".program .hold button", "停止");
   await app.gone(".program");

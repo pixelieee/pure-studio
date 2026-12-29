@@ -121,33 +121,29 @@
   background: #fff;
   color-scheme: light;
 }
-.one-page > header {
+.page-head {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 6px;
   padding: 4px 8px;
 }
-.one-page p {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* Over the board that shows the page. */
+.board > .page-head {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--up);
+  cursor: default;
+}
+.page-head .menu {
+  width: 180px;
+  transform-origin: top right;
+  position-area: bottom span-left;
+}
+.page-head small {
+  flex: none;
   color: var(--ink3);
   font-size: 12.5px;
-}
-.one-page p > button {
-  flex: none;
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 8px;
-  background: var(--hov);
-  color: var(--ink);
-  font-size: 12.5px;
-}
-.one-page p > button:hover {
-  background: var(--here);
 }
 .leads-back {
   min-width: 0;

@@ -4,4 +4,4 @@ import { state } from "../state/state.ts";
 import { langOf, translator } from "../words.ts";
 
 export const gitSays = (why: string): string =>
-  why === GIT_UNSTARTED ? translator(langOf(state.boot))("电脑太忙，git 没能启动，请稍后再试") : why;
+  why === GIT_UNSTARTED ? translator(langOf(state.boot))("系统繁忙，git 未能启动，请稍后再试") : why;

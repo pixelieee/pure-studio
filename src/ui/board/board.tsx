@@ -30,14 +30,15 @@ import { boardText } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { PaneIcon, type PaneIconName } from "../pane/pane-icons.tsx";
-import { Entry, Menu } from "../parts/menu.tsx";
 import { again, back, draw, drawnOf, keep, loadBoard, takeSketch } from "../state/board.ts";
 import { quoteBoard, say, unquoteBoard } from "../state/messages.ts";
 import { state as now, type Task } from "../state/state.ts";
 import { toMessage } from "../state/view.ts";
 import { toWork, type Word } from "../words.ts";
+import { useAlone } from "./alone.ts";
 import { OnePage } from "./one-page.tsx";
-import { PageBar } from "./page-bar.tsx";
+import { PageBar, RunMenu } from "./page-bar.tsx";
+import { PageHead } from "./page-head.tsx";
 import { placeOf, ThePart } from "./part.tsx";
 import { changedPart, elementOf, type Page, type Part, partAt } from "./pick.ts";
 import { pictureOf } from "./picture.ts";
@@ -74,7 +75,7 @@ type Deed =
   | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
 
 /** What has a use of the pointer of its own. */
-const OURS = ".board-tools, .page-name :is(button, .menu), .one-page, .part-acts, .remark, textarea";
+const OURS = ".board-tools, .page-name :is(button, .menu), .one-page, .page-head, .part-acts, .remark, textarea";
 
 const isLine = (s: Shape): boolean => s.kind === "arrow" || s.kind === "pen";
 
@@ -101,6 +102,12 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
   const { runs, run, stop } = useRuns(id, board, box);
+  const pages = board.filter((s) => s.kind === "page");
+  const page = pages.find((s) => s.id === alone);
+  /** It has nothing to run: it is looked at on the board itself, where its parts can be picked. */
+  const flat = page && isStill(page.html) ? page : undefined;
+  /** What is there to be seen. */
+  const there = flat ? board.filter((s) => s.kind !== "page" || s === flat) : board;
   // The pointer can be faster than the drawing: what it does is known at once, and drawn as soon as may be.
   const doing = useRef<Deed | null>(null);
   const [frame, setFrame] = useState<{ at: Point; to: Point } | null>(null);
@@ -127,7 +134,20 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useLayoutEffect(() => {
     if (on && !view && board.length) fit();
   }, [on, !!board.length]);
-  useShown({ on, drew, board, box, view, setView, busy: () => !!doing.current || !!writes });
+  useShown({ on, drew, board, box, view, setView, busy: () => !!doing.current || !!writes || !!flat });
+  useAlone(flat, box, view, setView);
+  const look = (one: string) => {
+    setPart(null);
+    setNear(null);
+    setChosen(new Set());
+    stop(one);
+    setAlone(one);
+  };
+  const leave = () => {
+    setPart(null);
+    setAlone("");
+    box.current?.focus();
+  };
   useEffect(() => {
     if (on) box.current?.focus();
   }, [on]);
@@ -138,7 +158,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => {
-      if ((e.target as Element).closest(".board-tools, .one-page")) return;
+      if ((e.target as Element).closest(".board-tools, .one-page, .page-head")) return;
       e.preventDefault();
       const was = seen.current;
       const { left, top } = el.getBoundingClientRect();
@@ -154,7 +174,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     return { x: e.clientX - left, y: e.clientY - top };
   };
   const at = (e: { clientX: number; clientY: number }) => onBoard(v, pointOf(e));
-  const under = (p: Point) => shapeAt(board, p, REACH / v.scale, measure);
+  const under = (p: Point) => shapeAt(there, p, REACH / v.scale, measure);
   const endAt = (p: Point, not = ""): End => {
     const s = shapeAt(
       board.filter((o) => o.kind !== "arrow" && o.kind !== "pen" && o.id !== not),
@@ -203,6 +223,11 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         if (!e.shiftKey) setChosen(new Set());
         return setDeed({ does: "frame", at: p, to: p });
       }
+      // It stays where it is while it is looked at by itself, and a click picks a part of it.
+      if (s === flat) {
+        setChosen(new Set());
+        return setDeed({ does: "move", at: p, was: board, ids: new Set([s.id]), goes: false });
+      }
       const ids = e.shiftKey
         ? new Set(chosen.has(s.id) ? [...chosen].filter((c) => c !== s.id) : [...chosen, s.id])
         : chosen.has(s.id)
@@ -247,7 +272,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     }
     const far = Math.hypot(p.x - deed.at.x, p.y - deed.at.y) * v.scale;
     if (!deed.goes && far < 4) return;
-    if (deed.does === "move") return put((was) => moved(was, deed.ids, p.x - deed.at.x, p.y - deed.at.y));
+    if (deed.does === "move")
+      return flat && deed.ids.has(flat.id) ? undefined : put((was) => moved(was, deed.ids, p.x - deed.at.x, p.y - deed.at.y));
     const { at: from } = deed;
     if (tool === "box")
       put((was) => [
@@ -313,8 +339,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     const p = at(e);
     const s = under(p);
     if (s?.kind === "page") {
-      setPart(null);
-      return setAlone(s.id);
+      return s === flat || runs[s.id] ? undefined : look(s.id);
     }
     if (s && s.kind !== "pen") return write(s.id);
     if (s) return;
@@ -333,7 +358,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (text !== s.text) draw(id, (is) => is.map((o) => (o.id === one ? ({ ...o, text } as Shape) : o)), !s.text);
   };
   const key = (e: ReactKey) => {
-    if ((e.target as Element).closest("textarea, .one-page")) return;
+    if ((e.target as Element).closest("textarea, .one-page, .page-head .menu")) return;
     const does = (f: () => void) => {
       e.preventDefault();
       e.stopPropagation();
@@ -346,7 +371,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (mod || e.altKey) return;
     if (e.key === " " && e.target === box.current) return does(() => setSpace(true));
     if (part && e.key === "Escape") return does(() => setPart(null));
-    if ((e.key === "Delete" || e.key === "Backspace") && chosen.size)
+    if ((e.key === "Delete" || e.key === "Backspace") && (chosen.size || part))
       return does(() => {
         if (part)
           return rewrite(
@@ -362,6 +387,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         setTool("select");
         setChosen(new Set());
       });
+    if (flat && e.key === "Escape") return does(leave);
     const one = chosen.size === 1 && board.find((s) => chosen.has(s.id));
     if (e.key === "Enter" && one && one.kind !== "pen") return does(() => write(one.id));
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -391,8 +417,6 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   }, [mine]);
   const only = chosen.size === 1 ? board.find((s) => chosen.has(s.id)) : undefined;
   const text = board.find((s) => s.id === writes);
-  const pages = board.filter((s) => s.kind === "page");
-  const page = pages.find((s) => s.id === alone);
   const still = pages.filter((s) => isStill(s.html));
   const works = pages.filter((s) => !isStill(s.html));
   const enliven = (which: readonly Page[]) => {
@@ -407,6 +431,9 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setAlone("");
     toMessage();
   };
+  const head = (page: Page) => (
+    <PageHead page={page} back={leave} more={still.length > 1} {...(begun && { enliven: (all) => enliven(all ? still : [page]) })} />
+  );
   /** Where a part is, as long as the page is the one it was found in and is drawn. */
   const found = (one: Part | null) => {
     const of = one && !runs[one.page] && board.find((s) => s.id === one.page);
@@ -435,7 +462,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       <svg aria-label={t("白板")} role="img">
         <g transform={`scale(${v.scale}) translate(${-v.x} ${-v.y})`}>
           <g ref={drawing}>
-            {[...board.filter((s) => s.kind === "arrow"), ...board.filter((s) => s.kind !== "arrow")].map((s) => (
+            {[...there.filter((s) => s.kind === "arrow"), ...there.filter((s) => s.kind !== "arrow")].map((s) => (
               <ShapeView key={s.id} board={board} shape={s} writes={s.id === writes} runs={runs[s.id] ?? 0} />
             ))}
           </g>
@@ -480,6 +507,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       </svg>
       {pages.map(
         (s) =>
+          !flat &&
           s.id !== writes && (
             <PageBar
               key={s.id}
@@ -488,7 +516,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               runs={!!runs[s.id]}
               run={() => run(s.id)}
               stop={() => stop(s.id)}
-              whole={() => setAlone(s.id)}
+              whole={() => look(s.id)}
             />
           ),
       )}
@@ -543,40 +571,18 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         >
           <PaneIcon name="forth" />
         </button>
-        <button type="button" className="scale" title={t("看到全部")} onClick={fit}>
+        <button type="button" className="scale" title={t("适应窗口")} onClick={fit}>
           {Math.round(v.scale * 100)}%
         </button>
         {works.length > 1 && <span className="split" />}
-        {works.length > 1 && (
-          <Menu label={t("挑一页来试")} icon="play" bare>
-            {(close) =>
-              works.map((s) => (
-                <Entry
-                  key={s.id}
-                  name={s.text || s.id}
-                  pick={() => {
-                    close();
-                    setAlone(s.id);
-                  }}
-                />
-              ))
-            }
-          </Menu>
-        )}
+        {works.length > 1 && <RunMenu pages={works} pick={look} />}
       </div>
-      {page && (
-        <OnePage
-          key={page.id}
-          page={page}
-          more={still.length > 1}
-          {...(begun && { enliven: (all) => enliven(all ? still : [page]) })}
-          go={(id) => board.some((o) => o.id === id && o.kind === "page") && setAlone(id)}
-          back={() => {
-            setAlone("");
-            box.current?.focus();
-          }}
-        />
-      )}
+      {page &&
+        (flat ? (
+          head(page)
+        ) : (
+          <OnePage key={page.id} page={page} head={head(page)} go={(id) => pages.some((o) => o.id === id) && look(id)} back={leave} />
+        ))}
     </div>
   );
 }

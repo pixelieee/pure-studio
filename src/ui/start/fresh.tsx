@@ -17,8 +17,8 @@ import { Sea } from "./word.tsx";
 
 /** Ways to begin. A click writes one into the message box; it is not sent. */
 const IDEAS: [Word, IconName][] = [
-  ["带我看懂这个项目", "book"],
-  ["审查还没提交的改动", "eye"],
+  ["介绍这个项目的结构", "book"],
+  ["审查未提交的改动", "eye"],
   ["找一个不稳定的测试，查清原因", "find"],
 ];
 

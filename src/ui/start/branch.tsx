@@ -15,7 +15,7 @@ const known = new Map<string, Branches | null>();
 const REFUSED: Record<Exclude<Switched["kind"], "done" | "failed">, Word> = {
   name: "分支不能叫这个名字",
   taken: "已经有同名的分支",
-  unsaved: "没提交的改动会被覆盖，先提交再切换",
+  unsaved: "未提交的改动会被覆盖，请先提交再切换",
 };
 
 /** Asks git again. What it says is known from then on, also when nobody waits for it. */

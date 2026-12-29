@@ -44,10 +44,13 @@ export function Enlarge({
       >
         {children}
       </button>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes it */}
       <dialog
         ref={whole}
         className="whole"
         aria-label={t("图")}
+        // Beside the picture and its tools is the window behind it.
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         onClose={() => {
           setAmong(null);
           turned?.(false);

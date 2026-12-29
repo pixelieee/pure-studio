@@ -30,10 +30,10 @@ export const memoryOf = (task: Task): Promise<Memory> => tell(task.project, { ty
 
 /** Why pure did not write a line down, where the user can do something about it. */
 const REFUSED: [RegExp, Word][] = [
-  [/ is full\./, "记不下了，先移除几条不再需要的。"],
-  [/ says that already/, "已经记过了。"],
+  [/ is full\./, "记忆已满，请先移除不再需要的内容。"],
+  [/ says that already/, "已有相同的记忆。"],
   [/ or another secret,/, "看起来是密钥或密码，不能记。"],
-  [/ characters; one fact/, "太长了，一次只记一件事。"],
+  [/ characters; one fact/, "内容过长，每条只记一件事。"],
 ];
 const refusal = (why: string): string => {
   const known = REFUSED.find(([said]) => said.test(why))?.[1];

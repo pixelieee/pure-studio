@@ -140,7 +140,22 @@
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: var(--bg);
+  /* The window stays in sight behind it, as behind the settings. */
+  background: none;
+  color: var(--ink);
+}
+.whole,
+.whole::backdrop {
+  transition: opacity var(--open) var(--state);
+}
+.whole::backdrop {
+  background: var(--veil);
+}
+@starting-style {
+  .whole[open],
+  .whole[open]::backdrop {
+    opacity: 0;
+  }
 }
 .beheld {
   position: absolute;
@@ -159,6 +174,8 @@
   top: 50%;
   max-width: none;
   border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shade);
   user-select: none;
 }
 /* Where the tools of the board are. At the top right the system has the buttons of the window. */
@@ -195,7 +212,11 @@
   position: absolute;
   top: calc(50% - 18px);
   border-radius: 10px;
-  background: var(--bg);
+  background: var(--raise);
+  box-shadow: var(--shade);
+}
+.beheld-turn:empty {
+  display: none;
 }
 .beheld-turn.is-left {
   left: 10px;

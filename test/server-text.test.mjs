@@ -56,10 +56,10 @@ test("only what changed is sent, and a value that is saved is never sent back em
 test("why a server does not run is said in plain words", () => {
   const cases = {
     'the script run.cmd needs "node", which is not on PATH': "找不到这个命令，可能还没有安装",
-    "connecting timed out after 30 s": "等了很久没有回应",
+    "connecting timed out after 30 s": "等待超时，没有回应",
     "Error POSTing to endpoint (HTTP 401)": "密钥无效或没有权限",
-    "fetch failed": "连不上这个地址",
-    "MCP error -32000: Connection closed": "启动后自己退出了",
+    "fetch failed": "无法连接到这个地址",
+    "MCP error -32000: Connection closed": "启动后意外退出",
   };
   for (const [error, says] of Object.entries(cases)) assert.equal(troubleOf(error), says, error);
   assert.equal(troubleOf("something of its own"), null);

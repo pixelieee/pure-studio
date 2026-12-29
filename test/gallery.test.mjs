@@ -97,3 +97,23 @@ test("a small picture opens on a click, on the line of a series and on that of a
   await app.is(count, "1 / 5");
   await app.key("Escape");
 });
+
+test("the window stays in sight behind a picture, and a click beside the picture leads back to it", async () => {
+  await start("five looks");
+  await app.see(".end");
+  for (const [x, y] of [
+    [20, 20],
+    [300, 300],
+  ]) {
+    await app.click(".run .glance");
+    await app.see(".whole[open] .beheld-count", "1 / 5");
+    await app.is("getComputedStyle(document.querySelector('.whole[open]')).backgroundColor", "rgba(0, 0, 0, 0)");
+    await app.is(
+      "/^rgba\\(.*, 0\\.\\d+\\)$/.test(getComputedStyle(document.querySelector('.whole[open]'), '::backdrop').backgroundColor)",
+      true,
+    );
+    for (const type of ["mousePressed", "mouseReleased"])
+      await app.call("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
+    await app.gone(".whole[open]");
+  }
+});

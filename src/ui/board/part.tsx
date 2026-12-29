@@ -90,16 +90,16 @@ export function ThePart({
       {does === "" && (
         <div className="part-acts" role="toolbar" aria-label={t("页面里的这一块")} style={beside}>
           <button type="button" onClick={() => setDoes("remark")}>
-            {t("写评论")}
+            {t("添加评论")}
           </button>
           {words !== null && (
             <button type="button" onClick={() => setDoes("words")}>
-              {t("改文字")}
+              {t("编辑文字")}
             </button>
           )}
           {around && (
             <button type="button" onClick={() => pick(around)}>
-              {t("选外层")}
+              {t("选中外层")}
             </button>
           )}
           <button
@@ -123,7 +123,7 @@ export function ThePart({
           // biome-ignore lint/a11y/noAutofocus: the user has just asked for it
           autoFocus
           className="part-words"
-          aria-label={t("改文字")}
+          aria-label={t("编辑文字")}
           rows={Math.min(5, words!.split("\n").length)}
           defaultValue={words!.trim()}
           onFocus={(f) => f.target.select()}
