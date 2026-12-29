@@ -6,6 +6,8 @@ import { drawnAs } from "./on-board.ts";
 import { verbOf } from "./verbs.ts";
 
 export interface Writes {
+  /** Which call of the reply it is. */
+  index: number;
   tool: string;
   /** The name of the page, or the path of the file, once it is there. */
   what: string;
@@ -26,11 +28,13 @@ const PLAIN: Record<string, string> = { n: "\n", t: "\t", r: "", b: "", f: "" };
 /** A call that is shorter than this is there before one could read it. */
 const LONG = 300;
 
-export function writeOn(was: Writes | undefined, tool: string, delta: string): Writes {
+/** The next piece. Of calls that come at the same time, the one that began last is followed. */
+export function writeOn(was: Writes | undefined, index: number, tool: string, delta: string): Writes {
+  if (was && index < was.index) return was;
   const w: Writes =
-    was?.tool === tool
-      ? { ...was, at: { ...was.at } }
-      : { tool, what: "", text: "", lines: 0, changes: false, at: { inside: false, escape: "", key: "", last: "" } };
+    was?.index === index
+      ? { ...was, tool, at: { ...was.at } }
+      : { index, tool, what: "", text: "", lines: 0, changes: false, at: { inside: false, escape: "", key: "", last: "" } };
   const { at } = w;
   const put = (letter: string) => {
     at.last += letter;

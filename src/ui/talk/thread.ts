@@ -374,7 +374,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     case "text":
       return end?.kind === "text" ? swapLast(t, { ...end, text: end.text + e.delta }) : add(t, { kind: "text", text: e.delta });
     case "call_writing":
-      return { ...t, writes: writeOn(t.writes, e.name, e.delta) };
+      return { ...t, writes: writeOn(t.writes, e.index, e.name, e.delta) };
     case "call_written": {
       // Only the list: it is there to be seen while a long call after it is still being written.
       const todos = e.name === "checklist" ? todosOf(e.input) : null;
