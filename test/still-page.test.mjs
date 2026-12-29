@@ -46,7 +46,7 @@ test("a page that is only a look can't be run: it is named so, and the agent can
   await app.click(".page-name [aria-label='单独查看 Menu']");
   await app.click(".page-head .pick", "添加交互");
   await app.click(".menu:popover-open .entry", "全部静态页面");
-  await app.is(`${last}.includes("「Home」「Menu」添加交互")`, true);
+  await app.is(`${last}.includes("「Home」「Menu」做成一个可以完整使用的应用")`, true);
 });
 
 test("a page without interaction is looked at on the board itself: its parts are picked there, and it stays where it is", async () => {

@@ -1,6 +1,7 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
 import { type BoardChange, changeFrom, isStill, toldOf } from "../shared/board.ts";
 import type { BoardTool } from "../shared/board-tools.ts";
+import { apart, single } from "../shared/program.ts";
 import type { Boards, Whose } from "./boards.ts";
 import type { Runs, ToolInfo } from "./browser/server.ts";
 
@@ -27,7 +28,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
   tool(
     "board_edit",
     "Draw on the board",
-    "Draw on that board, unasked too, whenever what you plan or explain has a look or a shape: a screen, a flow, how parts belong together. What a screen looks like is a page, real HTML and CSS as it would ship, not boxes. One page a call, the main screen first and under 10,000 characters: until the call is written the user sees nothing. Details come by `replace`, other screens as further pages. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer. A page is no mere picture: with “运行页面” (“Run the page”) above it, or a double click, the user runs it right there and clicks through it. Never tell them that it cannot be used, or that it has to be exported for that; if something in it does nothing, make it work with a script.",
+    "Draw on that board, unasked too, whenever what you plan or explain has a look or a shape: a screen, a flow, how parts belong together. What a screen looks like is a page, real HTML and CSS as it would ship, not boxes. One page a call, the main screen first and under 10,000 characters: until the call is written the user sees nothing. Details come by `replace`. Begin here, not with a draft in a file. The screens of one program are one page, never pages that link to each other: it holds them all with one set of data, and its script switches between them, so that what is done in one shows in the others and the user never leaves the page. Once it works, set its other screens beside it with `of`, `start` and a name in `text`: the same program, begun there. Only what shares nothing, such as two variants, is a page of its own. Leave about 80 px between boxes, as arrows are straight lines from edge to edge. Returns the board. The user has the drawing before them: do not draw it again in your answer. A page is no mere picture: with “运行页面” (“Run the page”) above it, or a double click, the user runs it right there and clicks through it. Never tell them that it cannot be used, or that it has to be exported for that; if something in it does nothing, make it work with a script.",
     {
       shapes: {
         type: "array",
@@ -50,8 +51,10 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it, and a link to #id of another page leads there. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",
+              "Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. Its scripts run once the user tries it. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it is before any script, so write its first state out as HTML.",
             ),
+            of: text("Of a page, instead of html: the id of the page whose program it shows. What changes there changes here."),
+            start: text("With of: the screen it begins at, by the name that the script knows, such as today."),
             replace: {
               type: "array",
               description: "To change a page that is there, instead of all its html. Each old text has to be in it once.",
@@ -86,9 +89,17 @@ export const boardOf =
     const still = change?.put.flatMap((s) => (s.kind === "page" && isStill(s.html) ? s.id : [])) ?? [];
     // The model hears of it before the user finds out.
     const lacks = still.length
-      ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`, and links to the other pages.`
+      ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`.`
       : "";
-    return told(toldOf(board) + lacks);
+    const split = change?.put.some((s) => s.kind === "page") ? apart(board) : [];
+    const parts = split.length
+      ? `\n\nThese lead to pages with a program of their own: ${split.join(", ")}. The user leaves the page there, and what they did is not known in the next one. Screens of one program belong in one page: put them there, let its script switch between them, and set the others with \`of\` and \`start\`.`
+      : "";
+    const alone = change?.put.some((s) => s.kind === "page") ? single(board) : [];
+    const others = alone.length
+      ? `\n\nThe board shows one screen only of: ${alone.join(", ")}. If its program has others that are not seen there, the user should see them too: once it is done, set each beside it by \`of\`, \`start\` and its name in \`text\`, without \`html\`. The script has to begin at \`document.documentElement.dataset.start\` for that, and to fill each: a detail begins with an example open.`
+      : "";
+    return told(toldOf(board) + lacks + parts + others);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

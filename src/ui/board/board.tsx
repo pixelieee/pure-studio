@@ -25,6 +25,7 @@ import {
   USUAL,
   without,
 } from "../../shared/board.ts";
+import { own } from "../../shared/program.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
@@ -415,7 +416,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (other) does(() => take(other[0]));
   };
   const rewrite = (one: string, html: string, next: Part | null) => {
-    draw(id, (is) => is.map((s) => (s.id === one && s.kind === "page" ? { ...s, html } : s)));
+    draw(id, (is) => is.map((s) => (s.id === one && s.kind === "page" ? own(s, html) : s)));
     setPart(next);
     box.current?.focus();
   };

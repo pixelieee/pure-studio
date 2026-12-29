@@ -931,10 +931,16 @@ export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" 
 export const pictureOf = (size: string, lang: "zh" | "en"): string => (lang === "zh" ? `${size} 像素（.png）` : `${size} px (.png)`);
 
 /** What the agent is asked when pages of the board, by their names, are only a look. */
-export const toWork = (names: readonly string[], lang: "zh" | "en"): string =>
-  lang === "zh"
-    ? `为白板上的${names.map((n) => `「${n}」`).join("")}添加交互：可点击的控件都要有响应，面板可以打开和关闭，通往其他页面的入口设为链接。先直接做出最基本的一版，再完善细节。`
-    : `Add interaction to ${names.map((n) => `“${n}”`).join(", ")} on the board: what looks like a control has to react, panels open and close, and what leads to another page links there. Begin with the plainest version that works, then add to it.`;
+export const toWork = (names: readonly string[], lang: "zh" | "en"): string => {
+  const said = names.map((n) => (lang === "zh" ? `「${n}」` : `“${n}”`));
+  if (names.length > 1)
+    return lang === "zh"
+      ? `把白板上的${said.join("")}做成一个可以完整使用的应用：所有界面放在同一个页面里，共用一份数据，点击后在页面内切换，不跳转到其他页面；白板上仍保留每个界面。先直接做出最基本的一版，再完善细节。`
+      : `Make ${said.join(", ")} on the board one program that can be used whole: all screens in one page with one set of data, switching inside it and never leading to another page; keep each screen on the board. Begin with the plainest version that works, then add to it.`;
+  return lang === "zh"
+    ? `为白板上的${said[0]}添加交互：可点击的控件都要有响应，打开的面板和界面都在这个页面内显示，不跳转到其他页面。先直接做出最基本的一版，再完善细节。`
+    : `Add interaction to ${said[0]} on the board: what looks like a control has to react, and the panels and screens it opens show inside this page, never leading to another one. Begin with the plainest version that works, then add to it.`;
+};
 
 /** What the review of so many files is doing: the file it reads, when there is one. */
 export const reviewing = (files: number, reads: string | undefined, lang: "zh" | "en"): string => {

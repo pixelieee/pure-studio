@@ -31,4 +31,11 @@ test("a call on the board is told by what it does and the name of its page", () 
   assert.equal(drawnInAll(all, zh), "设计 主界面、任务详情");
   assert.equal(drawnInAll([drawnBy(...read(), {})], zh), "查看白板");
   assert.equal(drawnBy("mcp__github__board_edit", {}, {}), null);
+  assert.equal(
+    said(edit({ id: "today", kind: "page", html: "<title>Notes &amp; books</title><p>" })),
+    "设计 Notes & books",
+    "by its title",
+  );
+  assert.equal(said(edit({ id: "found", kind: "page", of: "today", start: "search" })), "设计 search", "a screen of that program");
+  assert.equal(said(edit({ id: "today", kind: "page", html: "<title>New</title>" })), "设计 Notes & books", "it keeps its name");
 });
