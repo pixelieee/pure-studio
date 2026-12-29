@@ -60,6 +60,8 @@ export function PageBar({
   page,
   view,
   runs,
+  leads,
+  back,
   run,
   stop,
   whole,
@@ -67,6 +69,10 @@ export function PageBar({
   page: Page;
   view: View;
   runs: boolean;
+  /** The name of the page that it has led to and that is shown in its place, or "". */
+  leads: string;
+  /** Shows the page itself again. */
+  back: () => void;
   /** Runs it, from its beginning if it runs already. */
   run: () => void;
   stop: () => void;
@@ -78,7 +84,14 @@ export function PageBar({
   const act = (what: string) => ({ "aria-label": `${what} ${name}`, title: what });
   return (
     <div className="page-name" data-of={page.id} style={{ left: x, top: y - NAMED, width: page.w * view.scale }}>
-      <span className="cut">{page.text}</span>
+      {leads && (
+        <button type="button" {...act(t("返回"))} onClick={back}>
+          <Icon name="back" size={14} />
+        </button>
+      )}
+      <span className="cut" title={leads && `${name} › ${leads}`}>
+        {leads || page.text}
+      </span>
       {runs ? (
         <>
           <button type="button" {...act(t("停止"))} onClick={stop}>

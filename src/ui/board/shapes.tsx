@@ -2,6 +2,7 @@
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
 import { MOST, useFirstLook } from "./first-look.ts";
+import type { Trail } from "./runs.ts";
 
 let pen: CanvasRenderingContext2D | null | undefined;
 /** As wide as the window draws it. */
@@ -62,7 +63,7 @@ function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
  * than the one to use it with. Then it is seen as it is at this moment, without scripts, so that its parts can be picked like those
  * of a page at rest; it waits below that, and goes on from there afterwards.
  */
-function Running({ title, html, holds }: { title: string; html: string; holds: boolean }): ReactNode {
+function Running({ title, html, holds, away }: { title: string; html: string; holds: boolean; away: boolean }): ReactNode {
   const [address, setAddress] = useState("");
   const [now, setNow] = useState("");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -90,7 +91,7 @@ function Running({ title, html, holds }: { title: string; html: string; holds: b
   }, [html]);
   return (
     address && (
-      <div className="runs">
+      <div className={away ? "runs is-away" : "runs"} inert={away}>
         <iframe
           key={address}
           ref={frame}
@@ -116,12 +117,13 @@ function AtRest({ page }: { page: Extract<Shape, { kind: "page" }> }): ReactNode
 }
 
 /** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest.
- *  `holds`: as it runs, it can't be used now. `away`: it is not to be seen, and goes on. */
+ *  `trail`: where it has led to since. `holds`: as it runs, it can't be used now. `away`: it is not to be seen, and goes on. */
 export const ShapeView = memo(function ShapeView({
   board,
   shape: s,
   writes,
   runs = 0,
+  trail,
   holds = false,
   away = false,
 }: {
@@ -129,6 +131,7 @@ export const ShapeView = memo(function ShapeView({
   shape: Shape;
   writes: boolean;
   runs?: number;
+  trail?: Trail;
   holds?: boolean;
   away?: boolean;
 }): ReactNode {
@@ -149,7 +152,20 @@ export const ShapeView = memo(function ShapeView({
         <g className="a-page" display={away ? "none" : undefined}>
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
           <foreignObject id={PAGE + s.id} x={s.x} y={s.y} width={s.w} height={s.h}>
-            {runs ? <Running key={runs} title={s.text || s.id} html={s.html} holds={holds} /> : <AtRest page={s} />}
+            {runs ? (
+              // Where a page has led to is shown in its place. With another tool it is itself again: what is picked is of this page.
+              [s.id, ...(trail?.been ?? [])].map((id) => {
+                const it = board.find((o) => o.id === id);
+                const here = holds || !board.some((o) => o.id === trail?.at) ? s.id : trail?.at;
+                return (
+                  it?.kind === "page" && (
+                    <Running key={`${runs} ${id}`} title={it.text || id} html={it.html} holds={holds && id === s.id} away={id !== here} />
+                  )
+                );
+              })
+            ) : (
+              <AtRest page={s} />
+            )}
           </foreignObject>
         </g>
       );
