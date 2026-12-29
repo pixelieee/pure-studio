@@ -6,6 +6,7 @@ import { Beat, Icon } from "../parts/icons.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { duration, linesOf } from "../words.ts";
 import { Aloud } from "./aloud.tsx";
+import { ranFor } from "./held.ts";
 import { Look } from "./look.tsx";
 import { type Part, parts } from "./parts.ts";
 import { Latest } from "./steps.tsx";
@@ -102,6 +103,7 @@ export function Now({
   const writes = !step && long(thread.writes) ? thread.writes : null;
   const open = run.length > 0 && opened === series!.id;
   const doing = useDoing(thread, workers);
+  const took = duration(ranFor(thread, thread.began, now), lang);
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
   return (
     <div className="going">
@@ -117,7 +119,8 @@ export function Now({
             </span>
           )}
           {writes && <span className="time">{linesOf(writes.lines, lang)}</span>}
-          {thread.began > 0 && <span className="time">{duration(now - thread.began, lang)}</span>}
+          {/* All of the task, not only what the word before it says. */}
+          {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
           {run.length > 0 && <Icon name="next" size={14} />}
         </button>
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
@@ -126,9 +129,9 @@ export function Now({
         {thinks && <Aloud key={thinks.id} text={thinks.text} open={() => setOpened(series!.id)} />}
       </Motion>
       <Motion on={open} kind="grow">
-        <Latest items={run} />
+        <Latest items={run} writes={writes} />
       </Motion>
-      <Motion on={!!writes} kind="grow">
+      <Motion on={!open && !!writes} kind="grow">
         {writes && <Aloud key={writes.what} text={writes.text} code open={() => run.length && setOpened(series!.id)} />}
       </Motion>
     </div>

@@ -578,7 +578,12 @@ test("a long call is seen while it is written, and a connection that broke is no
   await app.see(".aloud.mono", "<p>第 40 段</p>");
   await app.click(".now");
   await app.see(".sofar .step", "先想好布局");
-  await app.see(".aloud.mono", "第 40 段");
+  // In the list it is a row like the others, with what is written below it, and nothing hangs below the box.
+  await app.see(".sofar .step", "主界面");
+  await app.see(".sofar .aloud.mono", "第 40 段");
+  await app.gone(".going > :not(.now-and, :has(.sofar))");
+  await app.click(".sofar .step", "主界面");
+  await app.see(".sofar pre", "<p>第 1 段</p>");
   await app.key("Escape");
   await app.see(".item:last-child .note", "已停止");
   await start("slow page breaks");

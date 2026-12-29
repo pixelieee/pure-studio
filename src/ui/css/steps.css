@@ -145,6 +145,9 @@
 .boxed .opened {
   padding-bottom: 6px;
 }
+.boxed .aloud {
+  margin: 0 0 9px;
+}
 .boxed .thought {
   padding: 6px 0;
 }

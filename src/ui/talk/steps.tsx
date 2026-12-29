@@ -21,6 +21,7 @@ import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 import { iconOf } from "./tool-icon.ts";
 import { told } from "./verbs.ts";
+import { type Writes, writtenAs } from "./writes.ts";
 
 /** Tools whose step is about one file. */
 const ON_FILES = ["read", "edit", "write"];
@@ -228,6 +229,27 @@ function Thought({ text, took, live }: { text: string; took: number; live: boole
   );
 }
 
+/** The call that is being written: a row as the steps are, and below it the last lines, or all of it. */
+function Writing({ writes }: { writes: Writes }): ReactNode {
+  const { t } = useWords();
+  const [open, setOpen] = useState(false);
+  const [verb, what] = writtenAs(writes, t);
+  return (
+    <div>
+      <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Icon name={iconOf(writes.tool)} size={15} />
+        <span>{verb}</span>
+        <span className="mono cut">{baseName(what)}</span>
+        <Icon name="next" size={14} />
+      </button>
+      {!open && <Aloud code text={writes.text} open={() => setOpen(true)} />}
+      <Fold open={open}>
+        <pre className="thought unfolded mono">{writes.text}</pre>
+      </Fold>
+    </div>
+  );
+}
+
 /** What the agent said on the way, in the colour of its words. */
 const Remark = ({ text }: { text: string }): ReactNode => (
   <div className="thought passing">
@@ -262,12 +284,12 @@ function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
 /** So many rows of what runs are shown; those before are one line. */
 const RECENT = 6;
 
-/** The latest of a series that goes on. What the user has open stays where it is until they close it. */
-export function Latest({ items }: { items: (Quiet | Words)[] }): ReactNode {
+/** The latest of a series that goes on. What the user has open stays where it is until they close it. `writes`: its next step. */
+export function Latest({ items, writes }: { items: (Quiet | Words)[]; writes: Writes | null }): ReactNode {
   const { lang } = useWords();
   const box = useRef<HTMLDivElement>(null);
   const [all, setAll] = useState(false);
-  const rows = rowsOf(items, true);
+  const rows = [...rowsOf(items, true), ...(writes ? [<Writing key={`writes ${writes.index}`} writes={writes} />] : [])];
   // One alone needs no line that stands for it.
   const over = rows.length > RECENT + 1 ? rows.length - RECENT : 0;
   const [from, setFrom] = useState(over);
