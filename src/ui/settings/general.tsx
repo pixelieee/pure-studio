@@ -1,13 +1,15 @@
 // The page about the app itself: how it looks, how a message is sent, what it tells the user, and which version it is.
 import { type ReactNode, useState } from "react";
 import type { Notice, Proposal, Settings, Size } from "../../shared/bridge.ts";
+import type { Setting } from "../../shared/config.ts";
 import { useWords } from "../context.ts";
 import { textOf } from "../parts/press.ts";
 import { Sure } from "../parts/sure.tsx";
-import { save } from "../state/settings.ts";
+import { save, saveConfig } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
 import { CodeLook } from "./code-look.tsx";
+import { useOverruled } from "./config.tsx";
 import { SavedLogins } from "./logins.tsx";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
@@ -80,6 +82,21 @@ function PageData(): ReactNode {
   );
 }
 
+/** A setting of pure, which the commands of a terminal change too. */
+function Narrate({ narrate }: { narrate: Setting<boolean> }): ReactNode {
+  const { t } = useWords();
+  const overruled = useOverruled()(narrate);
+  return (
+    <Switch
+      name={t("及时回复")}
+      note={overruled || t("工作期间随时说明进展，对新任务生效")}
+      on={narrate.value}
+      fixed={!!overruled}
+      set={(on) => void saveConfig({ narrate: on ? null : false })}
+    />
+  );
+}
+
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
@@ -107,6 +124,7 @@ export function General({ state }: { state: State }): ReactNode {
           options={said(MEANWHILE)}
           pick={(v) => save({ meanwhile: v })}
         />
+        {state.config?.narrate && <Narrate narrate={state.config.narrate} />}
         <Switch name={t("完成后收起过程")} on={!unfold} set={(on) => save({ unfold: !on })} />
       </Group>
       <Group title={t("任务结束后建议")}>
