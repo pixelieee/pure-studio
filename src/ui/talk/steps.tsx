@@ -1,6 +1,7 @@
 // What the agent thought and did, set apart from its words: each has its icon in a column of its own, the text of it
 // stands in from the edge, and what a line opens hangs on a thin line below its icon.
 import { type ReactNode, useContext, useEffect, useState } from "react";
+import { boardTool } from "../../shared/board-tools.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { FileLink } from "../pane/file-name.tsx";
@@ -239,7 +240,8 @@ function Writing({ writes }: { writes: Writes }): ReactNode {
       <button type="button" className="step" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name={iconOf(writes.tool)} size={15} />
         <span>{verb}</span>
-        <span className="mono cut">{baseName(what)}</span>
+        <span className={boardTool(writes.tool) ? "cut" : "mono cut"}>{baseName(what)}</span>
+        <Spinner label={t("运行中")} />
         <Icon name="next" size={14} />
       </button>
       {!open && <Aloud code text={writes.text} open={() => setOpen(true)} />}

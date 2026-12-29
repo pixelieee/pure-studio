@@ -2,8 +2,6 @@
 // not whole yet; they are read letter by letter for what the call is about and for what is being written. Pure.
 import { boardTool } from "../../shared/board-tools.ts";
 import type { T } from "../words.ts";
-import { drawnAs } from "./on-board.ts";
-import { verbOf } from "./verbs.ts";
 
 export interface Writes {
   /** Which call of the reply it is. */
@@ -73,8 +71,10 @@ export function writeOn(was: Writes | undefined, index: number, tool: string, de
 /** Whether there is enough of it to be looked at. */
 export const long = (w: Writes | undefined): w is Writes => !!w && (w.lines > 8 || w.text.length > LONG);
 
-/** "设计 主界面", "写入 a.ts": as the step will be told of. */
-export function writtenAs(w: Writes, t: T): [verb: string, what: string] {
-  if (boardTool(w.tool)) return drawnAs({ does: w.changes ? "change" : "design", pages: w.what ? [w.what] : [] }, t);
-  return w.tool === "write" || w.tool === "edit" ? [t(verbOf(w.tool)), w.what] : [t("准备下一步"), ""];
+/** What the model does at this moment and to what: that it writes, and where, so that nobody has to guess it from the text. */
+export function writtenAs({ tool, what, changes }: Writes, t: T): [verb: string, what: string] {
+  if (boardTool(tool)) return [t(changes ? "正在修改白板" : "正在写入白板"), what];
+  if (tool === "write") return [t("正在写入文件"), what];
+  if (tool === "edit") return [t("正在编辑文件"), what];
+  return [t(tool === "shell" ? "正在编写命令" : "准备下一步"), ""];
 }

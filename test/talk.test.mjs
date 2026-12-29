@@ -572,7 +572,7 @@ test("what the agent thinks is seen while it thinks, and gives way to the whole 
 
 test("a long call is seen while it is written, and a connection that broke is no thought", async () => {
   await start("slow page");
-  await app.see(".now", "设计");
+  await app.see(".now", "正在写入白板");
   await app.see(".now", "主界面");
   await app.see(".now .time", "40 行");
   await app.see(".aloud.mono", "<p>第 40 段</p>");
@@ -589,6 +589,24 @@ test("a long call is seen while it is written, and a connection that broke is no
   await start("slow page breaks");
   await app.see(".now", "正在重新连接");
   await app.gone(".aloud");
+});
+
+test("when nothing comes from the model for a while the line says so, and not while a step runs", async () => {
+  const later = "{ const now = Date.now; Date.now = () => now() + 8000; }";
+  await start("slow page");
+  await app.see(".now .time", "40 行");
+  await app.is("document.querySelector('.now').textContent.includes('等待模型响应')", false);
+  await app.run(later);
+  await app.see(".now", "等待模型响应");
+  await app.key("Escape");
+  await app.see(".item:last-child .note", "已停止");
+  await start("wait");
+  await app.see(".now", "npm test");
+  await app.run(later);
+  await app.see(".now .time", "已用 1");
+  await app.is("document.querySelector('.now').textContent.includes('等待模型响应')", false);
+  await app.key("Escape");
+  await app.gone(".now");
 });
 
 test("a call of an MCP server shows all that it is given", async () => {

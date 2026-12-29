@@ -50,6 +50,20 @@ const QUIET_MS = 1500;
 /** A thought that is over sooner is not shown while it goes on: it would only flash by. */
 const BRIEF_MS = 700;
 
+/** After so long without a word of the model the line says that it is waited for: else what stands still looks dead. */
+const SILENT_MS = 5000;
+
+/** Since when nothing has come from the model, 0 while something else goes on: a step, a new connection, or its workers. */
+function useSilence({ items, writes }: Thread, workers: number): number {
+  const came = useRef(Date.now());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: whatever comes begins the time anew
+  useEffect(() => {
+    came.current = Date.now();
+  }, [items, writes]);
+  const end = items.at(-1);
+  return runningOf(end) || end?.kind === "note" || workers ? 0 : came.current;
+}
+
 /** What the agent does at this moment, as a verb and what it does it to. `workers`: so many still work for it. */
 export function useDoing({ items, writes }: Thread, workers = 0): [string, string] {
   const { t, lang } = useWords();
@@ -119,6 +133,8 @@ export function Now({
   const open = run.length > 0 && opened === series!.id;
   const doing = useDoing(thread, workers);
   const took = duration(ranFor(thread, thread.began, now), lang);
+  const silent = useSilence(thread, workers);
+  const waited = silent && !halting(thread) ? now - silent : 0;
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
   return (
     <div className="going">
@@ -133,7 +149,12 @@ export function Now({
               {what}
             </span>
           )}
-          {writes && <span className="time">{linesOf(writes.lines, lang)}</span>}
+          {writes && <span className="time">{(lang === "zh" ? "已写 " : "") + linesOf(writes.lines, lang)}</span>}
+          {waited >= SILENT_MS && (
+            <span className="time">
+              {lang === "zh" ? `等待模型响应 ${duration(waited, lang)}` : `waiting for the model for ${duration(waited, lang)}`}
+            </span>
+          )}
           {/* All of the task, not only what the word before it says. */}
           {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
           {run.length > 0 && <Icon name="next" size={14} />}

@@ -19,7 +19,7 @@ test("however it is cut into pieces, the name, the text and its lines are the sa
   for (const size of [1, 2, 3, 7, 1000]) {
     const w = written(BOARD, json, size);
     assert.deepEqual([w.what, w.text, w.lines], ['主"界面"', html, 4], `pieces of ${size}`);
-    assert.deepEqual(writtenAs(w, zh), ["设计", '主"界面"']);
+    assert.deepEqual(writtenAs(w, zh), ["正在写入白板", '主"界面"']);
   }
 });
 
@@ -32,16 +32,16 @@ test("of several pages it is the one that is written now, and a change is called
   });
   const w = written(BOARD, json, 5);
   assert.deepEqual([w.what, w.text], ["乙", "one\ntwo"]);
-  assert.deepEqual(writtenAs(w, zh), ["修改", "乙"]);
+  assert.deepEqual(writtenAs(w, zh), ["正在修改白板", "乙"]);
   assert.equal(w.lines, 4);
 });
 
 test("a file is told by its path; a short call is not shown, and one of another tool has no name", () => {
   const file = written("write", JSON.stringify({ path: "src/a.ts", content: "a\n".repeat(20) }), 4);
-  assert.deepEqual([...writtenAs(file, zh), long(file)], ["写入", "src/a.ts", true]);
+  assert.deepEqual([...writtenAs(file, zh), long(file)], ["正在写入文件", "src/a.ts", true]);
   assert.equal(long(written("write", '{"path":"a.ts","content":"a"}', 4)), false);
   assert.equal(long(undefined), false);
-  assert.deepEqual(writtenAs(written("shell", JSON.stringify({ command: "x".repeat(400) }), 9), zh), ["准备下一步", ""]);
+  assert.deepEqual(writtenAs(written("shell", JSON.stringify({ command: "x".repeat(400) }), 9), zh), ["正在编写命令", ""]);
 });
 
 test("of two files that are written at the same time the later one is followed, and they do not mix", () => {
