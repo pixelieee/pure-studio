@@ -21,6 +21,8 @@ export interface Config {
   "swarm.workers": Setting<number>;
   /** Absent in a pure that remembers nothing. */
   memory?: Setting<boolean>;
+  /** Whether the model is reminded to say what it does while it works. Absent in a pure that has no choice there. */
+  narrate?: Setting<boolean>;
 }
 
 /** New values by name; null goes back to the default. */

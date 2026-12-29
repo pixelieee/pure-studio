@@ -285,6 +285,8 @@ const EN = {
   上下文: "Context",
   自动压缩上下文: "Compact the context automatically",
   "快满时，把前面的对话总结成摘要": "When nearly full, sums up the earlier conversation",
+  及时回复: "Progress replies",
+  "工作期间随时说明进展，对新任务生效": "Says how it goes while it works; for new tasks",
   防止重复循环: "Stop repeated loops",
   "连续得到相同结果时先提醒，仍无变化则停止": "Warns it when results keep repeating, then stops it",
   "同时工作的 agent 上限": "Agents at work at once",

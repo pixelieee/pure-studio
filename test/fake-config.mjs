@@ -8,6 +8,7 @@ const config = {
   "compaction.auto": { value: true, source: "default" },
   repeatGuard: { value: { stopAt: 13 }, source: "default" },
   protectedPaths: { value: [], source: "default" },
+  narrate: { value: true, source: "default" },
   "swarm.workers": { value: 6, source: "environment", variable: "FAKE_WORKERS", user: 4 },
   ...(remembers && { memory: { value: true, source: "default" } }),
 };
