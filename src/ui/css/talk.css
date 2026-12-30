@@ -206,9 +206,6 @@
   gap: 6px;
   color: var(--ink3);
 }
-.thought.passing .prose {
-  color: var(--ink);
-}
 .thought .chip {
   background: var(--soft);
   color: inherit;

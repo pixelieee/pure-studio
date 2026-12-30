@@ -13,7 +13,7 @@ import { DrawnCard, drawnIn } from "./drawn-card.tsx";
 import { Failure, GoOn } from "./failure.tsx";
 import { NewsLine } from "./news-line.tsx";
 import { settled, worded } from "./now.tsx";
-import { folded, type Placed, parts } from "./parts.ts";
+import { folded, type Placed, parts, toldIn } from "./parts.ts";
 import { Plan } from "./plan.tsx";
 import { CopyButton, Prose } from "./prose.tsx";
 import { besidePictures } from "./quotes.ts";
@@ -111,7 +111,7 @@ interface TurnProps {
 const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
- * While it runs, all of it shows as it comes. Then passing remarks go into the lines of the steps, unless the reader has
+ * While it runs, all of it shows as it comes. Then what a new try had parted is one line of steps, unless the reader has
  * opened something meanwhile: what one looks at is not taken away. `live`: it is what the task works on now. `going`: it is part of
  * the task that runs, whose plan and workers stand below all of it (standing.tsx). `last`: no other comes after it. `unfold`:
  * nothing folds, and the lines stay open.
@@ -125,7 +125,7 @@ export const TurnView = memo(
     const all = parts(items);
     if (!kept && all.some((p) => p.id === opened)) setKept(true);
     const shown: Placed[] = going || kept ? all : folded(all);
-    const said = shown.flatMap((p) => (!p.away && p.item?.kind === "text" ? [p.item.text] : [])).join("\n\n");
+    const said = toldIn(items);
     // The plan and the workers stand above the last words, which tell what came of them.
     const words = shown.findLastIndex((p) => p.item?.kind === "text");
     const at = words < shown.length - 1 || words < 0 ? shown.length : words;

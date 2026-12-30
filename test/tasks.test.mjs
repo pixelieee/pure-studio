@@ -25,24 +25,26 @@ test("a task: the message, the question, the answer and the end", async () => {
   await app.is("document.querySelectorAll('nav .home').length", 0);
 });
 
-test("a fold names its file and how the last command went; in it a thought is told apart from what was said", async () => {
+test("a fold names its file and how the last command went; words and the thought before them stay beside it", async () => {
   await app.see(".run > .step", "编辑 config.ts");
   await app.see(".step .bad", "退出码 1");
-  await app.click(".run > .step", "编辑 config.ts");
-  // It is a row as the steps are, with its first words, and opens as they do.
+  // A thought alone is a row as the steps are, with its first words, and opens as they do.
   assert.equal(await app.run("!!document.querySelector('.thought.unfolded')"), false);
-  await app.click(".boxed .step", "先看它怎么读");
+  await app.click(".step", "先看它怎么读");
   await app.see(".thought.unfolded", "先看它怎么读");
   // One line of words takes the room of one line, and only the arrow of its row turns.
   await app.is(
     `(() => {
       const e = document.querySelector(".thought.unfolded"), row = e.closest(".grow").previousElementSibling;
       const turned = [...row.querySelectorAll(".icon")].map((i) => getComputedStyle(i).transform !== "none");
-      return [e.offsetHeight < 40, e.offsetWidth <= e.closest(".boxed").clientWidth, ...turned];
+      return [e.offsetHeight < 40, e.offsetWidth <= row.parentElement.offsetWidth, ...turned];
     })()`,
     [true, true, false, true],
   );
-  await app.see(".thought.passing", "先看一下现在怎么读配置");
+  await app.click(".run > .step", "编辑 config.ts");
+  await app.see(".boxed .step", "编辑");
+  await app.see(".prose", "先看一下现在怎么读配置");
+  await app.is("[...document.querySelectorAll('.boxed .prose')].some((e) => e.textContent.includes('先看一下现在怎么读配置'))", false);
 });
 
 test("mode and model are chosen in the message box, for this task and for the next one", async () => {

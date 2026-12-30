@@ -16,7 +16,7 @@ import { Aloud } from "./aloud.tsx";
 import { Enlarge } from "./enlarge.tsx";
 import { Fold, Wanted } from "./fold.tsx";
 import { langOf, linesRead, shellOf } from "./output.ts";
-import { beginning, type Quiet, type Words } from "./parts.ts";
+import { beginning, type Quiet } from "./parts.ts";
 import { CopyButton, Prose } from "./prose.tsx";
 import type { Step } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
@@ -253,13 +253,6 @@ function Writing({ writes }: { writes: Writes }): ReactNode {
   );
 }
 
-/** What the agent said on the way, in the colour of its words. */
-const Remark = ({ text }: { text: string }): ReactNode => (
-  <div className="thought passing">
-    <Prose text={text} />
-  </div>
-);
-
 /** Several kinds of steps have an icon of their own, so that it does not change with every step. */
 const sign = (steps: Step[]): IconName => {
   const icons = new Set(steps.map((s) => iconOf(s.tool)));
@@ -270,14 +263,12 @@ const sign = (steps: Step[]): IconName => {
 const past = (steps: Step[]): Step[] => steps.filter((s) => s.state !== "running" && s.tool !== "remember");
 
 /** A series, one row each. `running`: also what is under way. */
-function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
+function rowsOf(items: Quiet[], running = false): ReactNode[] {
   const those = (steps: Step[]) => (running ? steps.filter((s) => s.tool !== "remember") : past(steps));
   const files = items.flatMap((i) => (i.kind === "steps" ? those(i.steps).filter(onFile) : [])).map((s) => s.what);
   return items.flatMap((i) =>
     i.kind === "thought" ? (
       <Thought key={i.id} text={i.text} took={i.took} live={running && !i.took} />
-    ) : i.kind === "text" ? (
-      <Remark key={i.id} text={i.text} />
     ) : (
       those(i.steps).map((s) => <StepRow key={s.id} step={s} among={files} />)
     ),
@@ -285,7 +276,7 @@ function rowsOf(items: (Quiet | Words)[], running = false): ReactNode[] {
 }
 
 /** The latest of a series that goes on; those before have risen (risen.ts). `writes`: its next step. */
-export const Latest = ({ items, writes }: { items: (Quiet | Words)[]; writes: Writes | null }): ReactNode => (
+export const Latest = ({ items, writes }: { items: Quiet[]; writes: Writes | null }): ReactNode => (
   <div className="sofar boxed">
     <div className="recent">
       {rowsOf(items, true)}
@@ -295,7 +286,7 @@ export const Latest = ({ items, writes }: { items: (Quiet | Words)[]; writes: Wr
 );
 
 /** Thoughts and steps one after the other: one line that says what they were, and all of them on a click. */
-export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boolean }): ReactNode {
+export function Run({ items, unfold }: { items: Quiet[]; unfold: boolean }): ReactNode {
   const { t, lang } = useWords();
   const [open, setOpen] = useState(unfold);
   const [asked, setAsked] = useState(unfold);
@@ -308,10 +299,12 @@ export function Run({ items, unfold }: { items: (Quiet | Words)[]; unfold: boole
   const over = items.flatMap((i) => (i.kind === "steps" ? past(i.steps) : []));
   const thoughts = items.filter((i) => i.kind === "thought");
   if (!over.length && !thoughts.length) return null;
-  // One step needs no line above it that says there was one.
+  // One step, or one thought, needs no line above it that says there was one.
   const [one] = over;
   const last = over.at(-1);
   if (one && over.length === 1 && !thoughts.length && items.length === 1) return <StepRow step={one} />;
+  const [only] = thoughts;
+  if (only && items.length === 1) return <Thought text={only.text} took={only.took} live={false} />;
   const done =
     one && over.length === 1
       ? told(one, t)

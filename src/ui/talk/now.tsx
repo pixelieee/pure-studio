@@ -7,7 +7,7 @@ import { Motion } from "../parts/motion.tsx";
 import { duration, linesOf } from "../words.ts";
 import { ranFor } from "./held.ts";
 import { Look } from "./look.tsx";
-import { parts, type Quiet, type Words } from "./parts.ts";
+import { parts, type Quiet } from "./parts.ts";
 import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
@@ -93,7 +93,7 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
 export const isEnd = (i: Item): boolean => i.kind === "end" || (i.kind === "note" && i.note !== "retry");
 
 /** The series of thoughts and steps that the running task has at its end, if it ends in one. */
-export function atEnd(items: readonly Item[]): { id: number; run: (Quiet | Words)[] } | null {
+export function atEnd(items: readonly Item[]): { id: number; run: Quiet[] } | null {
   const end = parts(items.slice(items.findLastIndex(isEnd) + 1)).at(-1);
   return end?.run ? { id: end.id, run: end.run.filter(worded) } : null;
 }
