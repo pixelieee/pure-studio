@@ -33,19 +33,22 @@ test("words in the lines of steps are found, and folded ones open when one gets 
   await seek("运行 npm test");
   await app.is(here, "运行npm test");
   assert.equal(await app.run(opened), 0);
-  // A thought in a line that is closed.
+  // A thought that is closed.
   await seek("先看它怎么读");
   await app.is(tally, "1/1");
   await app.is(here, "先看它怎么读");
-  assert.equal(await app.run(opened), 2);
-  // What a tool gave back, in a step in that line; Enter does not go past the first.
-  await app.click(".run > .step");
+  assert.equal(await app.run(opened), 1);
+  // What a tool gave back, in a step in a line; Enter does not go past the first.
+  await app.key("Escape");
+  await app.gone(".within");
+  await app.click(".step[aria-expanded=true]", "思考");
   await app.is(opened, 0);
+  await app.key("f", 2);
   await seek("export const a = 1");
   await app.key("Enter");
   await app.is(here, "export const a = 1");
-  // The line and the step. The thought is still open too if the line had not quite folded when the search went there.
-  await app.is(`${opened} >= 2`, true);
+  // The line and the step.
+  await app.is(opened, 2);
   // As many places as before when all is open, or closed again.
   await seek("config");
   await app.is(`Number(${tally}.split("/")[1]) > 2`, true);

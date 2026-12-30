@@ -1,12 +1,11 @@
 // A turn as it is shown: the agent's words at their place, and between them its thoughts and steps, each series as one
-// line. When the turn is over, a passing remark ("now the tests") goes into the line of the steps it led to. Pure.
+// line. Words stay where they were said, also when the turn is over. Pure.
 import type { Item } from "./thread.ts";
 
 export type Quiet = Extract<Item, { kind: "thought" | "steps" }>;
-export type Words = Extract<Item, { kind: "text" }>;
 
-/** One place in a turn. `run`: a series of thoughts and steps, with the remarks that went into it. */
-export type Part = { id: number; item: Item; run?: never } | { id: number; run: (Quiet | Words)[]; item?: never };
+/** One place in a turn. `run`: a series of thoughts and steps. */
+export type Part = { id: number; item: Item; run?: never } | { id: number; run: Quiet[]; item?: never };
 /** `away`: it is part of the line above or below it now. */
 export type Placed = Part & { away?: true };
 
@@ -28,7 +27,7 @@ export function passing(text: string): boolean {
 }
 
 /** Whether a series goes on with this: one step of the agent's checklist does not run into the next. */
-const sameStep = (run: readonly (Quiet | Words)[], item: Quiet): boolean => run.findLast(quiet)?.of === item.of;
+const sameStep = (run: readonly Quiet[], item: Quiet): boolean => run.at(-1)?.of === item.of;
 
 /** Everything of a turn in its order, thoughts and steps that follow one another as one part. */
 export function parts(items: readonly Item[]): Part[] {
@@ -42,34 +41,29 @@ export function parts(items: readonly Item[]): Part[] {
   return out;
 }
 
-/** The parts of a turn that is over. The last words are the answer and stay, and so does all that is no remark. */
+/** The parts of a turn that is over: a new try between two series is told no more, and they are one. */
 export function folded(all: readonly Part[]): Placed[] {
   const out: Placed[] = [];
-  const last = all.findLastIndex((p) => p.item?.kind === "text");
-  /** The line that takes in what follows, and the remarks that wait for one. */
-  let run: (Quiet | Words)[] | null = null;
-  let waiting: Words[] = [];
-  all.forEach((p, i) => {
-    if (p.run) {
-      if (run && sameStep(run, p.run.find(quiet)!)) {
-        run.push(...waiting, ...p.run);
-        out.push({ ...p, away: true });
-      } else {
-        run = [...waiting, ...p.run];
-        out.push({ id: p.id, run });
-      }
-      waiting = [];
-      return;
-    }
-    const { item } = p;
-    if (item.kind === "text" && i !== last && passing(item.text) && all[i + 1]?.run) {
-      waiting.push(item);
+  /** The series that takes in what follows. */
+  let run: Quiet[] | null = null;
+  for (const p of all) {
+    if (p.run && run && sameStep(run, p.run[0]!)) {
+      run.push(...p.run);
       out.push({ ...p, away: true });
-    } else if (item.kind === "note" && item.note === "retry" && run) out.push({ ...p, away: true });
+    } else if (p.run) {
+      run = [...p.run];
+      out.push({ id: p.id, run });
+    } else if (p.item.kind === "note" && p.item.note === "retry" && run) out.push({ ...p, away: true });
     else {
       run = null;
       out.push(p);
     }
-  });
+  }
   return out;
+}
+
+/** What there is to copy of a turn: the answer and all that is meant for the user, without the remarks on the way. */
+export function toldIn(items: readonly Item[]): string {
+  const texts = items.flatMap((i) => (i.kind === "text" ? [i.text] : []));
+  return texts.filter((text, n) => n === texts.length - 1 || !passing(text)).join("\n\n");
 }

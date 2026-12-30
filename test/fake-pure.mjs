@@ -277,19 +277,21 @@ function prompt(content, images = []) {
   }
   if (content.includes("meanwhile")) {
     // The rest comes once the test has put a file there.
-    text("我先看一下。");
+    if (!content.includes("at first silent")) text("我先看一下。");
     const look = () => {
       say({ type: "tool_call", id: "m1", name: "read", input: { path: "a.ts" } });
       say({ type: "tool_result", id: "m1", name: "read", output: "a", isError: false });
     };
     if (content.includes("half")) look();
-    const wait = fs.watch(".", () => {
+    const come = () => {
       if (!fs.existsSync("come.txt")) return;
       wait.close();
       if (!content.includes("half")) look();
       for (let i = 0; i < (content.includes("much") ? 60 : 1); i++) text(`后来的第 ${i} 段。\n\n`);
       done();
-    });
+    };
+    const wait = fs.watch(".", come);
+    come(); // it may be there already
     return;
   }
   if (content.includes("long")) {

@@ -1,17 +1,17 @@
 // The steps of the running task that are over for a while: they leave the list at the end and join one line above the plan,
 // so that below it stands only what goes on. Else a long series without a word would all be below.
 import { type RefObject, useLayoutEffect, useState } from "react";
-import type { Quiet, Words } from "./parts.ts";
+import type { Quiet } from "./parts.ts";
 
-type Series = (Quiet | Words)[];
+type Series = Quiet[];
 
 /** So many rows stay in the list at the end. */
 const RECENT = 6;
 
 /** The rows of an item, each with whether it still goes on. */
-const rowsIn = (i: Quiet | Words): boolean[] => {
+const rowsIn = (i: Quiet): boolean[] => {
   if (i.kind === "steps") return i.steps.map((s) => s.state === "running");
-  return i.kind === "thought" ? [!i.took] : [false];
+  return [!i.took];
 };
 
 /** How many rows of a series have risen. One alone does not, and none that comes after a step that still runs. */
