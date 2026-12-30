@@ -351,7 +351,7 @@
 .say .thumbs > :is(:hover, :focus-within) > .round {
   opacity: 1;
 }
-/* The quotes of the message being written, each with its comment. */
+/* The quotes of the message being written, each with its comment beside it. */
 .quotes {
   flex: none;
   max-height: 240px;
@@ -363,18 +363,31 @@
 }
 .quotes > div {
   padding: 6px 4px 6px 10px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   border-radius: 10px;
   background: var(--hov);
   color: var(--ink3);
   font-size: 13.5px;
   line-height: 22px;
 }
+.quotes > div:has(img) {
+  align-items: center;
+}
+.quotes > div > .icon {
+  flex: none;
+  margin-top: 5px;
+}
+/* A long quote leaves the comment its half. */
+.quotes .cut {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  padding: 2px 0;
+}
 .quotes img {
-  grid-row: 1 / span 2;
+  flex: none;
   width: 44px;
   height: 44px;
   object-fit: contain;
@@ -383,7 +396,7 @@
 }
 /* It looks like what it is: a place to write in. */
 .quotes .words {
-  grid-area: 2 / 2;
+  flex: 0 1 auto;
   min-width: 0;
   padding: 2px 8px 2px 0;
   display: flex;
@@ -396,9 +409,6 @@
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.quotes button.words {
-  justify-self: start;
 }
 .quotes .words .icon {
   flex: none;
@@ -417,7 +427,8 @@
   color: var(--ink2);
 }
 .quotes textarea.words {
-  margin: 2px 0;
+  flex: 1;
+  margin: -1px 0;
   padding: 3px 8px;
   max-height: 110px;
   field-sizing: content;
@@ -427,7 +438,8 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .quotes .round {
-  grid-area: 1 / 3;
+  flex: none;
+  margin-left: auto;
   width: 26px;
   height: 26px;
 }

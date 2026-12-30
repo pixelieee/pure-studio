@@ -21,6 +21,9 @@ test("selected words go out with the comment written beside them", async () => {
   await app.gone(".remark");
   await app.see(".quotes .cut", "fake-1");
   await app.see(".quotes .words", "is this right?");
+  // The comment stands beside what it is about, in one row.
+  const top = (sel) => `Math.round(document.querySelector("${sel}").getBoundingClientRect().top)`;
+  assert.equal(await app.run(`${top(".quotes .words")} - ${top(".quotes .cut")}`), 0);
   // Escape leaves without a quote.
   await select();
   await app.click(".quote", "评论");
