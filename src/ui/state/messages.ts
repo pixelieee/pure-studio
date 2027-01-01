@@ -7,7 +7,7 @@ import { stopLook } from "../review/second-look.ts";
 import { asked, leftOver, replied, unanswered } from "../talk/asides.ts";
 import { forAgent, MOST, picturesOf } from "../talk/pictures.ts";
 import { type Quote, withPictures, withQuotes } from "../talk/quotes.ts";
-import { type Ask, answered, EMPTY, ended, halt, type Item, sent, takenBack, unsent } from "../talk/thread.ts";
+import { type Ask, answered, EMPTY, ended, halt, type Item, keptBack, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { stay, takeChosen } from "./chosen.ts";
 import { mark, marked } from "./marks.ts";
@@ -177,8 +177,13 @@ export async function begin(
 export async function say(task: Task, text: string, pictures: readonly string[], without: Partial<Task> = {}): Promise<void> {
   set({ trouble: "" });
   // The agent of another maker has no such way: what is said meanwhile waits its turn.
-  const waits = !!task.guest || silent || state.boot?.settings.meanwhile === "queue";
-  if (task.thread.running && !waits) return interject(task, text, pictures, without);
+  const queues = state.boot?.settings.meanwhile === "queue" && !task.guest;
+  // For ours a message that is sent goes into the task, so one that is to wait for its end stays here (see send-now.ts).
+  if (task.thread.running && queues) {
+    change(task.id, (t) => ({ ...t, ...without, thread: keptBack(t.thread, text, pictures) }));
+    return;
+  }
+  if (task.thread.running && !task.guest && !silent) return interject(task, text, pictures, without);
   if (!task.thread.running) mark(task);
   change(task.id, (t) => ({ ...t, ...without, thread: sent(t.thread, text, pictures) }));
   const failed = (why: string) => change(task.id, (t) => ({ ...t, thread: ended(t.thread, why, "unstarted") }));

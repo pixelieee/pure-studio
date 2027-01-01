@@ -109,8 +109,15 @@ test("a change by the agent: what it leaves out stays, and what can't be is said
   );
   assert.deepEqual(next[0], { ...BOARD[0], text: "Log in" });
   assert.deepEqual(next[1], { id: "c", kind: "box", x: 0, y: 200, w: 160, h: 72, text: "" });
-  assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "a", kind: "note" }] }), /no shape/);
-  assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "d", kind: "box" }] }), /no shape/);
+  assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "a", kind: "note" }] }), /"a" is a box and stays one/);
+  const refused = (shape, why) => assert.throws(() => changeFrom(BOARD, { shapes: [shape] }), { message: why });
+  refused({ id: "d", kind: "box" }, 'Shape "d": "x", "y" missing or no number.');
+  refused({ id: "d", x: 1, y: 2 }, 'Shape "d": "kind" is missing. It is one of "box", "page", "text", "note", "arrow", "pen".');
+  refused({ id: "d", kind: "circle" }, 'Shape "d": "kind" is "circle". It has to be one of "box", "page", "text", "note", "arrow", "pen".');
+  refused({ id: "d", kind: "arrow", from: "a" }, 'Shape "d": "to" missing.');
+  refused({ id: "d", kind: "pen", points: [] }, 'Shape "d": "points" has to be a list of two or more {x, y}.');
+  refused({ id: "d", kind: "page" }, 'Shape "d": "html" is missing or empty.');
+  refused("a box", "A shape is an object.");
   assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "d", kind: "arrow", from: "a", to: "z" }] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { shapes: [arrow("d", "a", "b")], remove: ["b"] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { remove: ["z"] }), /no shape "z"/);

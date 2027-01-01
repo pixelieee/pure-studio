@@ -163,6 +163,8 @@ export const halt = (t: Thread): Thread => ({ ...t, halted: true });
 export interface Waiting {
   /** The task is being stopped for it. */
   now?: true;
+  /** It is kept in the window until the task is over: the agent has not heard of it. */
+  held?: true;
   text: string;
   pictures: readonly string[];
 }
@@ -360,7 +362,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       const text = wordsOf(e.content);
       if (text === null) return { ...t, ...(t.running ? {} : fresh), running: true };
       const pictures = picturesIn(e.content);
-      const at = t.queued.findIndex((q) => q.text === text);
+      const at = t.queued.findIndex((q) => q.text === text && !q.held);
       const queued = at < 0 ? t.queued : t.queued.toSpliced(at, 1);
       const [rest, reply] = at < 0 ? takenIn(t, text) : [t, {}];
       const before = t.items.findLast((i) => i.kind === "user");
@@ -507,6 +509,15 @@ export function ended(t: Thread, why: string, note: "ended" | "unstarted" = "end
 
 /** Stopped before the message went out: it stays, as one that the agent never got. */
 export const takenBack = (t: Thread): Thread => add(ended(t, ""), { kind: "note", tone: "plain", note: "interrupted", detail: "" });
+
+/** The message waits in the window until the task is over. */
+export const keptBack = (t: Thread, text: string, pictures: readonly string[]): Thread => ({
+  ...t,
+  queued: [...t.queued, { text, pictures, held: true }],
+});
+
+/** The last turn came to its own end: it did not fail, and nobody and no limit stopped it. */
+export const cameToEnd = ({ items, running }: Thread): boolean => !running && items.at(-1)?.kind === "end" && items.at(-2)?.kind !== "note";
 
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string, pictures: readonly string[] = []): Thread => ({

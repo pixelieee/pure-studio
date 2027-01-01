@@ -124,6 +124,7 @@ test("the message box sends with the key of the user's choice, and a message may
   await app.see(".now");
   await app.type("which one");
   await app.key("Enter", 2);
+  await app.click(".awaits"); // it waits for the end of a task that has none
   await app.see(".prose", "fake-1");
   await app.is("document.querySelectorAll('.at-once').length", 0);
   await app.click("nav .row", "Settings");

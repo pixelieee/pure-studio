@@ -211,7 +211,9 @@ export const Talk = memo(function Talk({
               <Said message={q.text} />
             </p>
           ))}
-          {running && !!items.length && !!queued.length && !queued.some((q) => q.now) && <Pending task={name} />}
+          {!!items.length && !!queued.length && (running ? !queued.some((q) => q.now) : queued.some((q) => q.held)) && (
+            <Pending task={name} />
+          )}
         </div>
       </div>
       <Motion on={away} kind="float">
