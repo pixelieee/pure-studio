@@ -88,6 +88,25 @@ test("a setting is found by its name, here and with Ctrl+K, and the page leads t
   await app.see(".setting.sought", "Stay awake");
 });
 
+test("the name of a page and the button that closes it stay while the page goes on under them", async () => {
+  await app.click(".prefs nav .row", "Shortcuts");
+  await app.see(".prefs h1", "Shortcuts");
+  // What one finds in the middle of a thing, and where that is.
+  const at = (sel) =>
+    app.run(`(() => {
+      const e = document.querySelector("${sel}"), r = e.getBoundingClientRect();
+      const found = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { top: Math.round(r.top), seen: e.contains(found) };
+    })()`);
+  const was = await at(".prefs h1");
+  await app.run("document.querySelector('.prefs .page').scrollTop = 300");
+  await app.is("document.querySelector('.prefs .page').scrollTop", 300);
+  assert.deepEqual(await at(".prefs h1"), { top: was.top, seen: true });
+  assert.equal((await at(".prefs > div > .round")).seen, true);
+  await app.click(".prefs nav .row", "General");
+  await app.see(".prefs h1", "General");
+});
+
 test("the message box sends with the key of the user's choice, and a message may wait its turn", async () => {
   await app.click(".seg button", "Ctrl+Enter");
   await app.click(".seg button", "Queue");

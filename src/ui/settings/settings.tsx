@@ -134,22 +134,24 @@ export function Settings({ state, page }: { state: State; page: Page }): ReactNo
     sought();
   });
   return (
-    <div className="page scroll" key={page} ref={box}>
-      <div className="title-row">
+    <div className="sheet" key={page}>
+      <div className="top title-row">
         <h1>{t(name)}</h1>
         {byProject && <Projects state={state} />}
       </div>
-      {state.trouble && (
-        <p className="trouble" role="alert">
-          {toldPlainly(state.trouble, t)}
-        </p>
-      )}
-      {page === "general" && <General state={state} />}
-      {page === "keys" && <Shortcuts settings={state.boot!.settings} />}
-      {page === "archived" && <Archived state={state} />}
-      {older ? <p className="none">{t("这个版本的 pure 还没有这一项")}</p> : <OfAgent {...{ state, page, project, unread }} />}
-      {page === "models" && <Services state={state} />}
-      {page === "access" && <Access state={state} />}
+      <div className="page scroll" ref={box}>
+        {state.trouble && (
+          <p className="trouble" role="alert">
+            {toldPlainly(state.trouble, t)}
+          </p>
+        )}
+        {page === "general" && <General state={state} />}
+        {page === "keys" && <Shortcuts settings={state.boot!.settings} />}
+        {page === "archived" && <Archived state={state} />}
+        {older ? <p className="none">{t("这个版本的 pure 还没有这一项")}</p> : <OfAgent {...{ state, page, project, unread }} />}
+        {page === "models" && <Services state={state} />}
+        {page === "access" && <Access state={state} />}
+      </div>
     </div>
   );
 }
