@@ -1,6 +1,7 @@
 // The board of a conversation: what is drawn on it, as plain data that a person moves about and an agent reads and writes.
 // Pure functions. Places and sizes are px of the board, whatever the zoom.
 import { nameOf, shapesIn } from "./board-call.ts";
+import { lackOf } from "./lacks.ts";
 import { begunAt, followed, holderOf } from "./program.ts";
 
 export interface Point {
@@ -335,6 +336,8 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
     const there = board.find((s) => s.id === said.id);
     const end = (e: unknown) => (typeof e === "string" ? { on: e } : e);
     const ends = { ...("from" in said && { from: end(said.from) }), ...("to" in said && { to: end(said.to) }) };
+    if (there && (said.kind ?? there.kind) !== there.kind)
+      throw new Error(`"${there.id}" is a ${there.kind} and stays one. Another kind needs another id.`);
     const usual = there ? {} : said.kind === "box" ? USUAL : said.kind === "page" ? SCREEN : {};
     const all: Record<string, unknown> = { ...usual, ...there, ...said, ...ends };
     if (all.kind === "page") {
@@ -367,7 +370,7 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
       }
     }
     const shape = shapeFrom(all);
-    if (!shape || (there && there.kind !== shape.kind)) throw new Error(`This is no shape: ${JSON.stringify(v).slice(0, 200)}`);
+    if (!shape) throw new Error(lackOf(isObject(v) ? all : v));
     put.push(shape);
   }
   const next = changed(board, { put, remove });
