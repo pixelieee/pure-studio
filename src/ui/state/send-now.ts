@@ -1,5 +1,6 @@
-// A message that is not to wait for the step under way: the step is stopped, and the task goes on with the message.
-import type { Waiting } from "../talk/thread.ts";
+// When a waiting message goes out. One that is not to wait for the step under way: the step is stopped, and the task goes
+// on with the message. One that waits for the end of the task: after that, one at a time, each as a task of its own.
+import { cameToEnd, type Waiting } from "../talk/thread.ts";
 import { say } from "./messages.ts";
 import { change, taskOf } from "./state.ts";
 
@@ -10,7 +11,11 @@ const next = new Map<string, Waiting>();
  * what it has not taken in when it is stopped. Another maker's goes on with what is queued by itself. */
 export function sendNow(id: string): void {
   const task = taskOf(id);
-  if (!task?.thread.running || next.has(id)) return;
+  if (!task || next.has(id)) return;
+  if (!task.thread.running) {
+    sendHeld(id);
+    return;
+  }
   if (task.guest) {
     window.studio.send(id, { type: "interrupt" });
     return;
@@ -33,10 +38,24 @@ export function sendNow(id: string): void {
   window.studio.send(id, { type: "interrupt" });
 }
 
-/** The task has stopped: what it was stopped for goes out. */
+/** The first message that was kept until now goes out. */
+function sendHeld(id: string): void {
+  const one = taskOf(id)?.thread.queued.find((q) => q.held);
+  if (one) release(id, one);
+}
+
+/** The task has stopped: what it was stopped for goes out, or the next that waited for its end. After a failure or a stop
+ * by the user that one stays, until they send it. */
 export function stoppedFor(id: string): void {
   const one = next.get(id);
-  if (!next.delete(id) || !one || !taskOf(id)) return;
+  next.delete(id);
+  const task = taskOf(id);
+  if (!task) return;
+  if (one) release(id, one);
+  else if (cameToEnd(task.thread)) sendHeld(id);
+}
+
+function release(id: string, one: Waiting): void {
   change(id, (t) => ({ ...t, thread: { ...t.thread, queued: t.thread.queued.filter((q) => q !== one) } }));
   void say(taskOf(id)!, one.text, one.pictures);
 }
