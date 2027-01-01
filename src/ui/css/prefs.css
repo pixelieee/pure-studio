@@ -64,17 +64,39 @@
   border-right: 1px solid var(--soft);
   background: var(--shell);
 }
-.prefs .page {
+/* A page: its top stays, and a line parts it from what goes on under it. */
+.prefs .sheet {
+  flex: 1;
   min-width: 0;
-  padding: 26px 28px 48px;
+  display: flex;
+  flex-direction: column;
+  timeline-scope: --under-top;
 }
-.prefs .page h1 {
+.prefs .page {
+  min-height: 0;
+  padding: 0 28px 48px;
+  scroll-timeline: --under-top block;
+}
+/* At its right is room for the button that closes the box. */
+.prefs .top {
+  flex: none;
+  min-height: 58px;
+  padding: 0 60px 0 38px;
+  animation: part linear both;
+  animation-timeline: --under-top;
+  animation-range: 0 12px;
+}
+@keyframes part {
+  from {
+    box-shadow: 0 1px 0 transparent;
+  }
+  to {
+    box-shadow: 0 1px 0 var(--line);
+  }
+}
+.prefs .top h1 {
   font-size: 20px;
   line-height: 28px;
-}
-/* Room for the button that closes it. */
-.prefs .page > .title-row:first-child {
-  padding-right: 32px;
 }
 .prefs > div > .round {
   position: absolute;
@@ -104,6 +126,9 @@
     right: 0;
   }
   .prefs .page {
-    padding: 22px 18px 40px;
+    padding: 0 18px 40px;
+  }
+  .prefs .top {
+    padding-left: 28px;
   }
 }
