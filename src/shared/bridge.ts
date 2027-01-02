@@ -366,7 +366,7 @@ export interface Bridge {
   reveal(project: string, file?: string): Promise<void>;
   /** Show something of the user's own, such as a skill, where it is. Only inside their home folder. */
   revealOwn(file: string): Promise<void>;
-  /** A file of the window's was saved where the user wanted it: its name, or "" when that failed. */
+  /** A file or a folder of the window's was saved where the user wanted it: its name, or "" when that failed. */
   onSaved(listener: (name: string) => void): () => void;
   /** Show the last one of those in its folder. */
   revealSaved(): Promise<void>;
@@ -400,6 +400,10 @@ export interface Bridge {
   readBoard(task: string, session: string | null): Promise<Board>;
   /** Hold a page of the board, or a picture of an answer, ready to run. Gives the address to show it from. */
   runPage(html: string, apart?: boolean): Promise<string>;
+  /** Pictures of pages, as SVG, with their sizes in px: one PDF with a sheet for each. */
+  printPages(sheets: readonly { svg: string; w: number; h: number }[]): Promise<Uint8Array>;
+  /** Several files at once, as a folder of that name in one that the user picks. `onSaved` tells of it, and not when they pick none. */
+  saveFolder(name: string, files: readonly { name: string; data: string | Uint8Array }[]): Promise<void>;
   /** What is on the clipboard comes to where the keyboard is, as a `paste` event. */
   paste(): void;
   keepBoard(task: string, session: string | null, board: Board): Promise<void>;

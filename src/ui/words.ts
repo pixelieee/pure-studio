@@ -816,7 +816,12 @@ const EN = {
   当前页面: "This page",
   已暂停: "Paused",
   "网页文件（.html）": "Web page (.html)",
-  无法将这个页面存为图片: "This page can't be drawn as a picture",
+  "文字可选中，放大不失真（.pdf）": "Text can be selected, sharp at any size (.pdf)",
+  保存全部页面: "Save all pages",
+  "合成一个文件，每个页面一张": "One file, a sheet for each page",
+  "存为文件夹，每个页面一张图片": "A folder, a picture for each page",
+  "存为文件夹，页面之间可以跳转": "A folder, the pages lead to one another",
+  "正在准备文件…": "Preparing the files…",
   删除评论: "Delete comment",
   全部撤销: "Undo all",
   正在撤销: "Undoing",
@@ -1025,6 +1030,12 @@ export function tally(
 export const linesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 行` : `${n} ${n === 1 ? "line" : "lines"}`);
 
 export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" ? `${n} 个页面` : `${n} page${n === 1 ? "" : "s"}`);
+
+/** That nothing was saved. `name`: the page that can't be drawn, or "" when it was something else. */
+export const notDrawn = (name: string, lang: "zh" | "en"): string => {
+  if (!name) return lang === "zh" ? "无法生成文件，请重试" : "The file could not be made. Try again";
+  return lang === "zh" ? `无法将「${name}」绘制为图片` : `“${name}” can't be drawn as a picture`;
+};
 
 /** What a picture will be, by its size in px. */
 export const pictureOf = (size: string, lang: "zh" | "en"): string => (lang === "zh" ? `${size} 像素（.png）` : `${size} px (.png)`);

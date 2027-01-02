@@ -32,6 +32,7 @@ import { Boards } from "./board/board-store.ts";
 import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board/board-tools.ts";
 import { Comments } from "./board/comment-store.ts";
 import { COMMENT_TOOL, withComments } from "./board/comment-tools.ts";
+import { printPages } from "./board/print-pages.ts";
 import { announce, closeOff, keepPlace, runPage } from "./board/run-page.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
@@ -59,6 +60,7 @@ import { answerForSystem } from "./system/calls.ts";
 import { addTextMenu } from "./system/context-menu.ts";
 import { sealer } from "./system/encryption.ts";
 import { text } from "./system/input-checks.ts";
+import { saveFolder } from "./system/save-folder.ts";
 import { checkSettings, readSettings, writeSettings } from "./system/settings.ts";
 import { Shells, shellsOf } from "./system/shells.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./system/window-place.ts";
@@ -363,7 +365,7 @@ handle("reveal", async (dir, name) => {
   if (name === undefined) await shell.openPath(place);
   else shell.showItemInFolder(place);
 });
-/** The last file that the window saved, where the user wanted it. */
+/** The last file, or folder of files, that the window saved, where the user wanted it. */
 let lastSaved = "";
 handle("revealSaved", () => {
   if (lastSaved && !aside) shell.showItemInFolder(lastSaved);
@@ -379,6 +381,13 @@ handle("pickFolder", async (dir) => {
 });
 handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
 handle("runPage", runPage);
+handle("printPages", printPages);
+handle("saveFolder", async (name, files) => {
+  const into = aside ? app.getPath("userData") : await askFolder("createDirectory");
+  if (!into) return;
+  lastSaved = await saveFolder(into, name, files).catch(() => "");
+  window?.webContents.send("saved", lastSaved && path.basename(lastSaved));
+});
 handle("keepBoard", async (task, known, board) => boards.keep(await whose(task, known), board));
 handle("readComments", async (task, known) => comments.read(await whose(task, known)));
 handle("changeComments", async (task, known, deeds) => {

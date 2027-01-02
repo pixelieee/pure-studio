@@ -6,8 +6,8 @@ import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { SavePage } from "./page-bar.tsx";
 import type { Page } from "./pick.ts";
+import { SavePage } from "./saving/save-menu.tsx";
 
 /** `all`: the pages as they are read, `look` leads to one of them. `enliven`: has the agent add interaction to this page, or to all that have none; `more`: there are others.
  *  `holds`: one that works stands still now, for another tool than the one to use it with. `again` starts it anew. */

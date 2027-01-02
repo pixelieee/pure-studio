@@ -112,6 +112,9 @@ What the user says about a place on the board is pinned there (`src/ui/board/com
 (`src/main/board/comment-store.ts`). It goes to the agent with the next message, or stays for the user alone. A pin goes with the
 element it was put on, found again by what it is and says (`spot.ts`). The agent answers there and says what is done with a third tool
 (`src/main/board/comment-tools.ts`); it hears only of what was sent to it.
+A page is saved as a picture, a PDF or its HTML (`src/ui/board/saving/`), and all of them, in the order they are read, as one PDF, as
+pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
+(`src/main/board/print-pages.ts`), so its text is text.
 What can be done with what is chosen is one table (`src/ui/board/deeds.ts`), for the menu of a right click and for the keys: copy,
 duplicate, group, lock. What the user has locked stays as it is for the agent too.
 

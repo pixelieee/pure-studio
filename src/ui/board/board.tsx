@@ -50,6 +50,7 @@ import { ThePart } from "./part.tsx";
 import { covers, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
 import { Tweaks } from "./properties/tweaks.tsx";
 import { nameOf, useRuns } from "./runs.ts";
+import { SaveAll } from "./saving/save-menu.tsx";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
 import { useSketched } from "./sketched.ts";
@@ -71,7 +72,7 @@ type Deed =
 
 /** What has a use of the pointer of its own. */
 const OURS =
-  ".board-tools, .page-name :is(button, .menu), .page-head, .part-acts, .properties, .remark, .pin, .to-comments, .comment-list, textarea";
+  ".board-tools, .page-name :is(button, .menu), .page-head, .part-acts, .properties, .remark, .pin, .to-comments, .comment-list, .save-all, .save-all + .menu, textarea";
 
 const isLine = (s: Shape): boolean => s.kind === "arrow" || s.kind === "pen";
 
@@ -573,6 +574,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         />
       )}
       {tuned && !clicked && <Tweaks key={tuned.id} task={id} board={board} page={tuned} close={() => setTunes("")} />}
+      {pages.length > 1 && !page && !part && !tuned && <SaveAll pages={pages} title={task.title} />}
       {talk.layer}
       {text && text.kind !== "pen" && <Writes key={writes} board={board} shape={text} view={v} done={written} />}
       <Tools

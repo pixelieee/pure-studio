@@ -3,7 +3,7 @@
 import { protocol, type Session, type WebContents } from "electron";
 import { keyOf } from "../web/page-names.ts";
 
-const SCHEME = "pure-page";
+export const SCHEME = "pure-page";
 
 /** What the page may do, said with each answer: run what stands in it. */
 const RULES = [

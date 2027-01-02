@@ -5,56 +5,9 @@ import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
-import { set } from "../state/state.ts";
-import { pictureOf } from "../words.ts";
 import type { Page } from "./pick.ts";
-import { pageImage } from "./picture.ts";
+import { SavePage } from "./saving/save-menu.tsx";
 import { inWindow, NAMED, type View } from "./view.ts";
-
-/** Asks where to put it, as the system does. */
-async function save(name: string, address: string): Promise<void> {
-  const link = document.createElement("a");
-  link.href = address;
-  link.download = name.replace(/[\\/:*?"<>|]/g, " ").trim() || "page";
-  link.click();
-}
-
-const documentOf = (html: string): string => `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
-
-/** What a page can be saved as, each with what comes of it. */
-export function SavePage({ page, className = "" }: { page: Page; className?: string }): ReactNode {
-  const { t, lang } = useWords();
-  const name = page.text || page.id;
-  const picture = (scale: number) =>
-    void pageImage(page, scale).then(
-      (made) => save(`${name}@${scale}x.png`, made),
-      () => set({ trouble: t("无法将这个页面存为图片") }),
-    );
-  const size = (scale: number) => `${Math.ceil(page.w * scale)} × ${Math.ceil(page.h * scale)}`;
-  return (
-    <Menu label={`${t("保存")} ${name}`} icon="save" bare className={className}>
-      {(close) =>
-        (
-          [
-            ["PNG 1×", pictureOf(size(1), lang), () => picture(1)],
-            ["PNG 2×", pictureOf(size(2), lang), () => picture(2)],
-            ["HTML", t("网页文件（.html）"), () => void save(`${name}.html`, documentOf(page.html))],
-          ] as const
-        ).map(([kind, note, pick]) => (
-          <Entry
-            key={kind}
-            name={kind}
-            note={note}
-            pick={() => {
-              close();
-              pick();
-            }}
-          />
-        ))
-      }
-    </Menu>
-  );
-}
 
 export function PageBar({
   page,
