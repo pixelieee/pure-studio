@@ -1,0 +1,128 @@
+/* A document that is edited where it stands (pane/paper/edit). It looks as it does when it is read. */
+.is-edited {
+  /* The last line stays clear of the bar. */
+  padding-bottom: 120px;
+}
+.is-edited p {
+  white-space: break-spaces;
+}
+.is-edited .def {
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 20px;
+}
+.is-edited .def + .def {
+  margin-top: -10px;
+}
+.is-edited > .prose {
+  outline: none;
+  cursor: text;
+  position: relative;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+.is-edited [contenteditable="false"] {
+  white-space: normal;
+}
+.is-edited li {
+  position: relative;
+}
+.is-edited li.ticked > input {
+  position: absolute;
+  left: -22px;
+  top: 6px;
+  margin: 0;
+  cursor: default;
+}
+.is-edited li.ticked > div {
+  margin-top: 0;
+}
+.is-edited li > div > :not(:first-child) {
+  margin-top: 6px;
+}
+.is-edited pre {
+  white-space: pre;
+}
+.is-edited pre code {
+  font: inherit;
+}
+.is-edited .table :is(th, td) {
+  min-width: 32px;
+}
+.is-edited .selectedCell {
+  background: var(--here);
+}
+.is-edited .ProseMirror-selectednode {
+  outline: 2px solid var(--line);
+  border-radius: 6px;
+}
+.is-edited .ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+/* What the words are and how they look, where the board has its tools. */
+.format {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 16px);
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+}
+.format > .round {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.format > .round[aria-pressed="true"] {
+  background: var(--here);
+  color: var(--ink);
+}
+.format > .round > :is(b, i, s) {
+  font-size: 14px;
+  line-height: 20px;
+}
+.format [data-does="redo"] .icon {
+  scale: -1 1;
+}
+.format .split {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.format input {
+  width: 260px;
+  min-width: 0;
+  padding: 4px 8px;
+}
+/* In a narrow pane what has a key as well makes room. */
+@container reads (width < 480px) {
+  .format :is([data-does="undo"], [data-does="redo"], [data-does="del"]),
+  .format .split:has(+ [data-does="undo"]) {
+    display: none;
+  }
+}
+.clash {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.clash + .outline {
+  top: 70px;
+  max-height: calc(100% - 90px);
+}
+.clash > span {
+  flex: 1;
+}

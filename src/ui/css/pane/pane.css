@@ -196,6 +196,7 @@ main > .slide {
 }
 /* What a file shows, and over it the box that finds words in it. */
 .reads {
+  container: reads / inline-size;
   position: relative;
   flex: 1;
   min-height: 0;

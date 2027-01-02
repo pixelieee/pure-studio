@@ -10,12 +10,15 @@ export interface Head {
 const wordsOf = (parts: readonly Inline[]): string =>
   parts.map((p) => ("parts" in p ? wordsOf(p.parts) : p.kind === "br" ? " " : p.text)).join("");
 
-/** The headings of a document, in their order. */
-export function headsOf(text: string): Head[] {
-  const all = blocks(text).filter((b) => b.kind === "h");
+/** As they are listed: what is the largest here stands first. */
+export function listed(all: readonly Head[]): Head[] {
   const top = Math.min(...all.map((h) => h.level));
-  return all.map((h) => ({ level: Math.min(h.level - top + 1, 3), words: wordsOf(h.parts).trim() }));
+  return all.map((h) => ({ level: Math.min(h.level - top + 1, 3), words: h.words.trim() }));
 }
+
+/** The headings of a document, in their order. */
+export const headsOf = (text: string): Head[] =>
+  listed(blocks(text).flatMap((b) => (b.kind === "h" ? { level: b.level, words: wordsOf(b.parts) } : [])));
 
 /** A heading as a link of the same document names it. */
 export const slugOf = (words: string): string =>

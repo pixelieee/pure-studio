@@ -86,6 +86,9 @@ const reader = new Marked({
   },
 });
 
+/** Text as the library gives it: put together, what each was made of is the text again. For changing a document (pane/paper/edit). */
+export const tokensOf = (text: string): readonly Token[] => reader.lexer(text);
+
 /** Text to blocks. An unclosed code fence runs to the end, as it does while a reply streams in. */
 export function blocks(text: string): Block[] {
   try {

@@ -37,6 +37,7 @@ const bridge: Bridge = {
   commit: (project, shown, message, since) => ipcRenderer.invoke("commit", project, shown, message, since),
   list: (project, folder) => ipcRenderer.invoke("list", project, folder),
   read: (project, file) => ipcRenderer.invoke("read", project, file),
+  write: (project, file, was, text) => ipcRenderer.invoke("write", project, file, was, text),
   reveal: (project, file) => ipcRenderer.invoke("reveal", project, ...(file ? [file] : [])),
   openShell: (shell, project, cols, rows) => ipcRenderer.invoke("openShell", shell, project, cols, rows),
   writeShell: (shell, text) => ipcRenderer.send("shell", "write", shell, text),

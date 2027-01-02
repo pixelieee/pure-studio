@@ -7,6 +7,7 @@ import { aboutCommit, commit } from "./commit.ts";
 import { listFolder, nameOf, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import type { Undo } from "./undo.ts";
+import { writeText } from "./write-file.ts";
 
 /** Longer than any message; a command has room for this much. */
 const MAX_MESSAGE = 10_000;
@@ -32,6 +33,10 @@ export function answerForProjects({ handle }: Calls, { project, seen, snapshots,
   const finder = new Finder();
   handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
   handle("read", (dir, name) => readFile(seen(dir), text(name)));
+  handle("write", (dir, name, was, now) => {
+    const [cwd, file, before, after] = [project(dir), text(name), text(was), text(now)];
+    return inTurn(() => writeText(cwd, file, before, after));
+  });
   handle("pathOf", (dir, place) => nameOf(dir === "" ? "" : project(dir), text(place)));
   handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
   handle("mark", (dir) => {

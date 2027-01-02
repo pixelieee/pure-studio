@@ -185,6 +185,19 @@ Files that say "Pure" at the top have no React, no clock and no state, and are t
 
 pure works with your own API key. The app itself has no account and no sign-in.
 
+### Documents
+
+A Markdown file of the project is read in the pane as a document (`src/ui/pane/paper/`): headings in the margin, links and pictures
+of the project, tables over the window, comments on its words. It is edited there too (`paper/edit/`, with ProseMirror, loaded with the
+first document that is edited). The file is the only store:
+
+- `read.ts` keeps how each block, item and row stands in the file. `write.ts` gives that back letter for letter, and writes anew only
+  what was changed, so an edit is a change of its own lines in git.
+- `keeper.ts` writes 0.6 seconds after the last change, and only over the text that it was made from. When somebody else changed the file,
+  the user says which text stays.
+- `src/main/project/write-file.ts` keeps the line ends and the byte order mark, and refuses a file that is not UTF-8.
+- A worker's copy of the project is only read.
+
 ## Order of work
 
 1. Usable every day: tasks, changes, swarms, extensions, usage, speech. Built; in review.
