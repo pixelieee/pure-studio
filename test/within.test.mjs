@@ -11,6 +11,14 @@ const seek = async (words) => {
   await app.run("document.querySelector('#within').select()");
   await app.call("Input.insertText", { text: words });
 };
+/** Type and press Enter before the window has looked for the words. */
+const seekAtOnce = (words) =>
+  app.run(`(() => {
+    const field = document.querySelector("#within");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(words)});
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  })()`);
 const tally = "document.querySelector('.within .tally').textContent";
 /** The marked place, when it is in sight: its words, and what it stands in. */
 const here = `(() => {
@@ -44,8 +52,9 @@ test("words in the lines of steps are found, and folded ones open when one gets 
   await app.click(".step[aria-expanded=true]", "思考");
   await app.is(opened, 0);
   await app.key("f", 2);
-  await seek("export const a = 1");
-  await app.key("Enter");
+  await app.is(tally, "1/1");
+  // Enter comes before the words were looked for: it is meant for them, not for what was found last time.
+  await seekAtOnce("export const a = 1");
   await app.is(here, "export const a = 1");
   // The line and the step.
   await app.is(opened, 2);
