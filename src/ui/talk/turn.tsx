@@ -1,6 +1,5 @@
 // One thing asked and what came of it: the message, the work, the answer, and how it ended.
 import { memo, type ReactNode, useState } from "react";
-import type { FileChange } from "../../shared/bridge.ts";
 import { short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
@@ -22,7 +21,7 @@ import { besidePictures } from "./quotes.ts";
 import { Mine, Reply } from "./reply.tsx";
 import { cutAfter } from "./risen.ts";
 import { Run } from "./steps.tsx";
-import type { Item, Note, Turn } from "./thread.ts";
+import type { Item, Note, Touched, Turn } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 
 const NOTES: Record<Exclude<Note, "retry">, Word> = {
@@ -68,7 +67,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
 const SHOWN = 6;
 
 /** What the turn changed, at its end. */
-function Changed({ files, unlisted }: { files: FileChange[]; unlisted: number }): ReactNode {
+function Changed({ files, unlisted }: { files: readonly Touched[]; unlisted: number }): ReactNode {
   const { t, lang } = useWords();
   const all = files.length + unlisted;
   const more = all - Math.min(files.length, SHOWN);

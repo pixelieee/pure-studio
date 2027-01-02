@@ -5,7 +5,7 @@ import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
 import { callOf } from "./commands.ts";
-import { checkTests, firstMark, marks } from "./marks.ts";
+import { checkTests, finding, firstMark, marks } from "./marks.ts";
 import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
 import { save } from "./settings.ts";
@@ -105,8 +105,15 @@ const isSame = (a: Pane, b: Pane): boolean =>
     return id === other.id && path === other.path && committed === other.committed;
   });
 
-export async function load(task: Task, of = ofTask(task)): Promise<void> {
+export async function load(task: Task, chosen?: Pane["of"]): Promise<void> {
   const { id, project } = task;
+  const found = chosen ? undefined : finding(id);
+  if (found) {
+    reading = id;
+    await found;
+    return load(taskOf(id) ?? task);
+  }
+  const of = chosen ?? ofTask(task);
   wanted = of;
   reading = id;
   const mine = ++loads;

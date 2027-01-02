@@ -56,7 +56,10 @@ export type Item =
   | { kind: "packed"; id: number; before: number }
   /** What the user wrote to a worker, which ended without reading it. */
   | { kind: "unread"; id: number; worker: string; texts: string[] }
-  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[]; more?: number };
+  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: Touched[]; more?: number };
+
+/** What a turn did to a file, as its end tells it. */
+export type Touched = Pick<FileChange, "path" | "added" | "removed">;
 
 /** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
 export interface Mate {

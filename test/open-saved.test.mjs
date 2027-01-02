@@ -22,7 +22,7 @@ test("a saved conversation opens while no new process can answer, and asks as on
   // From here on a process that is started reads nothing.
   fs.rmSync(go);
   // What an earlier window kept of its times; the first is of a turn that was undone.
-  await app.run(`localStorage.setItem("times s1", '[["undone", 1000, 2000], ["整理导入顺序", 1000, 65000]]')`);
+  await app.run(`localStorage.setItem("times s1", '[["undone", 1000, 2000], ["整理导入顺序", 1000, 65000, [["src/a.ts", 3, 1]], 2]]')`);
   await app.click(".row", "整理导入顺序");
   await app.see(".mine", "整理导入顺序");
   await app.see('[aria-label="权限模式"]', "手动批准");
@@ -51,6 +51,9 @@ test("the turns of a saved conversation have their times again", async () => {
   await app.click(".row", "整理导入顺序");
   await app.see(".mine", "整理导入顺序");
   await app.is(`${times}.length`, 1);
+  await app.see(".changed", "3 个文件有改动+3−1");
+  await app.see(".changed .touched", "a.ts");
+  await app.see(".changed p", "还有 2 个");
   await app.is(`${times}[0].endsWith("用时 1 分 5 秒")`, true);
   await app.type("which one");
   await app.key("Enter");

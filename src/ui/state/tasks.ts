@@ -13,7 +13,8 @@ import { stopLook } from "../review/second-look.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
-import { firstMark, marks } from "./marks.ts";
+import { firstMark, markAgain, marks } from "./marks.ts";
+import { paneBefore } from "./panes.ts";
 import {
   ask,
   atHand,
@@ -323,6 +324,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
     // The user went elsewhere, and may have come back this way meanwhile.
     const wanted = state.opening === meta.id;
     if (state.tasks.some((t) => t.state?.session === meta.id)) return void window.studio.stop(id);
+    const pane = paneBefore(meta.id);
     set({
       tasks: [
         ...state.tasks,
@@ -340,10 +342,12 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
           quotes: [],
           pictures: [],
           files: null,
+          ...(pane && { pane }),
           tree: UNOPENED,
         },
       ],
     });
+    markAgain({ id, project }, meta.id);
     void measure(id);
     // Who opens one often opens the next: that finds a process waiting too.
     if (!meta.agent) void warm(project);

@@ -239,8 +239,10 @@ test("one that works has the tools of the board too: with another tool it stands
     return app.run("heard.includes('is 1')");
   });
   const times = await app.run("heard.filter((h) => /^is /.test(h)).length");
-  await click(100, 130);
-  await app.is("heard.includes('typing')", true);
+  await app.until("its field has the keyboard", async () => {
+    await click(100, 130);
+    return app.run("heard.includes('typing')");
+  });
   await app.call("Input.insertText", { text: "typed" });
   await app.gone(".page-head small");
   await tool("选择图形");
