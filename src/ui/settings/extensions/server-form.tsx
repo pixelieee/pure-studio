@@ -1,11 +1,11 @@
 // Writing an MCP server of the user's own: a command or an address, and what it needs to know.
-import { type ClipboardEvent, type FormEvent, type ReactNode, useId, useState } from "react";
+import { type ClipboardEvent, type ReactNode, useId, useState } from "react";
 import { useWords } from "../../context.ts";
 import { IconButton } from "../../parts/icons.tsx";
 import { Seg } from "../../parts/seg.tsx";
 import type { Word } from "../../words.ts";
-import { intoView, Trouble } from "./parts.tsx";
 import { type Draft, EMPTY, type Pair, readConfig, splitCommand } from "./server-text.ts";
+import { NameField, WritingForm } from "./writing-form.tsx";
 
 /** Names with values, a row each; there is always one empty row to type in. */
 function Pairs({ title, pairs, set }: { title: Word; pairs: readonly Pair[]; set: (pairs: Pair[]) => void }): ReactNode {
@@ -59,9 +59,6 @@ export function ServerForm({
 }): ReactNode {
   const { t, lang } = useWords();
   const [draft, setDraft] = useState<Draft>(was ?? EMPTY);
-  const [busy, setBusy] = useState(false);
-  /** Only what was refused here, not what went wrong before. */
-  const [tried, setTried] = useState(false);
   const [more, setMore] = useState(0);
   const id = useId();
   const put = (some: Partial<Draft>) => setDraft((d) => ({ ...d, ...some }));
@@ -76,48 +73,14 @@ export function ServerForm({
     setDraft({ ...found[0], name: was?.name ?? (found[0].name || draft.name) });
     setMore(found.length - 1);
   };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!ready || busy) return;
-    setBusy(true);
-    if (await save(draft)) return close();
-    setBusy(false);
-    setTried(true);
-  };
   return (
-    <form
-      ref={intoView}
-      className="form writing"
-      aria-label={was?.name ?? t("添加 MCP 服务器")}
-      onSubmit={(e) => void submit(e)}
-      onPaste={paste}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.stopPropagation();
-        close();
-      }}
-    >
+    <WritingForm label={was?.name ?? t("添加 MCP 服务器")} ready={ready} error={error} close={close} save={() => save(draft)} paste={paste}>
       {was ? (
         <span className="mono">{was.name}</span>
       ) : (
         <>
           <p className="hint">{t("说明文档里的 JSON 配置可以直接粘贴到这里。")}</p>
-          <label className="field">
-            <span>
-              {t("名称")}
-              {doubled && <em>{t("名称已被使用")}</em>}
-            </span>
-            <input
-              value={draft.name}
-              placeholder="github"
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={doubled || undefined}
-              // biome-ignore lint/a11y/noAutofocus: the user just asked for this form
-              autoFocus
-              onChange={(e) => put({ name: e.target.value })}
-            />
-          </label>
+          <NameField name={draft.name} doubled={doubled} example="github" set={(name) => put({ name })} />
         </>
       )}
       <Seg
@@ -148,15 +111,6 @@ export function ServerForm({
           {lang === "zh" ? `这段配置里还有 ${more} 个，请逐个添加。` : `The configuration has ${more} more; add them one by one.`}
         </p>
       )}
-      {tried && <Trouble>{error}</Trouble>}
-      <div className="buttons">
-        <button type="button" className="plain" onClick={close}>
-          {t("取消")}
-        </button>
-        <button type="submit" className="main" disabled={!ready || busy}>
-          {t("保存")}
-        </button>
-      </div>
-    </form>
+    </WritingForm>
   );
 }
