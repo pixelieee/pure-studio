@@ -8,6 +8,8 @@ export type Inline =
   | { kind: "strong" | "em" | "del"; parts: Inline[] }
   | { kind: "code"; text: string }
   | { kind: "link"; text: string; href: string }
+  /** Leads to something that is no page of the web: a file of the project, or a heading. `raw`: as it was written. */
+  | { kind: "near"; picture: boolean; text: string; href: string; raw: string }
   /** A line ends here. */
   | { kind: "br" };
 
@@ -163,8 +165,10 @@ function partsOf(tokens: readonly Token[]): Inline[] {
         break;
       case "link":
       case "image":
-        // What leads to no page of the web stays as it was written. Nothing is loaded for a picture: a link leads there.
+        // Nothing of the web is loaded for a picture: a link leads there. Another scheme than that stays as it was written.
         if (/^https?:\/\//i.test(t.href)) out.push({ kind: "link", text: wordsOf(t.tokens) || t.text || t.href, href: t.href });
+        else if (t.href && !/^(?![a-z]:[\\/])[a-z][a-z\d+.-]*:|^[\\/]{2}/i.test(t.href))
+          out.push({ kind: "near", picture: t.type === "image", text: wordsOf(t.tokens) || t.text, href: t.href, raw: t.raw });
         else say(t.raw);
         break;
       case "text":

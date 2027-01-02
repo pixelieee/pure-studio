@@ -4,9 +4,7 @@ import { type Block, blocks, type Inline } from "../talk/prose/markdown.ts";
 
 const COLON = /[:：]\s*$/;
 const wordsIn = (parts: readonly Inline[]): string =>
-  parts
-    .map((p) => (p.kind === "br" ? " " : p.kind === "text" || p.kind === "code" || p.kind === "link" ? p.text : wordsIn(p.parts)))
-    .join("");
+  parts.map((p) => (p.kind === "br" ? " " : "parts" in p ? wordsIn(p.parts) : p.text)).join("");
 
 /** The paragraphs of a text without its marks. Code and tables are left out, and so are words that only announce them. */
 function paragraphs(list: readonly Block[]): string[] {
