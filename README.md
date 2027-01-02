@@ -123,9 +123,11 @@ they are read (`src/ui/board/present/`). Each begins anew when it is turned to. 
 uses them itself; a click goes on where there is nothing to use. A page can have speaker notes, written by the agent or beside the page.
 Alt+F5 presents with them: the audience gets a window of its own (`src/main/board/stage-window.ts`), on another screen where there is
 one, and the app shows the notes, the next page and the time.
-A page is saved as a picture, a PDF or its HTML (`src/ui/board/saving/`), and all of them, in the order they are read, as one PDF, as
-pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
+A page is saved as a picture, a PDF, a PowerPoint file or its HTML (`src/ui/board/saving/`), and all of them, in the order they are
+read, as one PDF or PowerPoint file, as pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
 (`src/main/board/print-pages.ts`), so its text is text.
+In a PowerPoint file the plain text of a page is text that can be edited, over a picture of all the rest; its notes go along. Text that is
+turned, cut off or in a drawing stays in the picture. On a computer without the fonts of the page its lines may break elsewhere.
 What can be done with what is chosen is one table (`src/ui/board/deeds.ts`), for the menu of a right click and for the keys: copy,
 duplicate, group, lock. What the user has locked stays as it is for the agent too.
 

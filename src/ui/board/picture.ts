@@ -1,6 +1,7 @@
 // The board as a picture for a message: the drawing itself, with the colours that the window gives it.
 import { type Board, type Box, roomOfAll, type Shape } from "../../shared/board.ts";
 import { firstLook } from "./first-look.ts";
+import { laidOut } from "./laid-out.ts";
 import { measure, PAGE } from "./shapes.tsx";
 
 const LOOKS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "font-family", "font-size", "font-weight"];
@@ -23,19 +24,33 @@ const canvasOf = (w: number, h: number): CanvasRenderingContext2D => {
   return canvas.getContext("2d")!;
 };
 
-/** What a browser gives the outermost elements of a page, said here as they are not outermost in a picture. */
-const GROUND =
-  ":where(html){display:block;min-height:100vh;background:#fff;color:#000}:where(body){min-height:100vh;box-sizing:border-box}";
+/** What a browser gives the outermost element of a page, said here as it is not outermost in a picture. */
+const GROUND = ":where(html){display:flow-root;min-height:100vh;background:#fff;color:#000}";
+const GROUNDS = ["color", "image", "size", "position", "repeat", "origin", "clip"].map((n) => `background-${n}`);
+
+/** The ground of `body` is that of the whole page, where `html` has none: a browser paints it there, also around `body`. */
+function groundOf(drawn: Document): string {
+  const [html, body] = [drawn.documentElement, drawn.body].map((e) => drawn.defaultView!.getComputedStyle(e)) as [
+    CSSStyleDeclaration,
+    CSSStyleDeclaration,
+  ];
+  const none = (s: CSSStyleDeclaration) => s.backgroundImage === "none" && s.backgroundColor === "rgba(0, 0, 0, 0)";
+  if (!none(html) || none(body)) return "";
+  const is = GROUNDS.map((n) => `${n}:${body.getPropertyValue(n)}!important`).join(";");
+  return `html{${is}}body{background:none!important}`;
+}
 
 /** A page by itself as an SVG of its own: its styles reach nothing else, and `vh` is its own height. */
 export async function sheetOf(shape: Extract<Shape, { kind: "page" }>): Promise<string> {
   const { w, h } = shape;
-  const page = new DOMParser().parseFromString(await firstLook(shape), "text/html");
+  const look = await firstLook(shape);
+  const page = new DOMParser().parseFromString(look, "text/html");
   for (const e of page.querySelectorAll("script, link, meta, base")) e.remove();
   for (const s of page.querySelectorAll("style")) s.textContent = s.textContent.replace(/:root\b/g, "html");
   const ground = page.createElement("style");
   ground.textContent = GROUND;
   page.head.prepend(ground);
+  page.head.append(Object.assign(page.createElement("style"), { textContent: await laidOut(look, w, h, groundOf) }));
   const inner = new XMLSerializer().serializeToString(page.documentElement);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
 }

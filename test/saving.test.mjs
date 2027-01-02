@@ -40,7 +40,13 @@ test("one page as a PDF: a sheet of its size, with its text", async () => {
   const shapes = [
     page("home", "Start: 1/2", 0, HOME),
     page("more", "More", 500, MORE),
-    page("wide", "More", 1000, "<p>wide</p>", { w: 800 }),
+    page(
+      "wide",
+      "More",
+      1000,
+      "<style>body{background:#123456}h1{margin:40px 0 0;height:20px;background:#fff}</style><h1></h1><p>wide</p>",
+      { w: 800 },
+    ),
   ];
   await start(`browse! ${JSON.stringify([["board_edit", { shapes }]])}`);
   await app.see(".end");
@@ -65,6 +71,16 @@ test("all pages: one PDF in the order of the board, or a folder of pictures", as
   assert.deepEqual(fs.readdirSync(kept(title)).sort(), ["More 2.png", "More.png", "Start 1 2.png"]);
   const head = fs.readFileSync(kept(title, "More 2.png"));
   assert.deepEqual([head.readUInt32BE(16), head.readUInt32BE(20)], [1600, 600]);
+  // The ground of the body is that of the whole page, and all is where it is in the window.
+  const seen = await app.run(`(async () => {
+    const image = new Image();
+    image.src = "data:image/png;base64,${head.toString("base64")}";
+    await image.decode();
+    const on = Object.assign(document.createElement("canvas"), { width: 1600, height: 600 }).getContext("2d");
+    on.drawImage(image, 0, 0);
+    return [[0, 0], [100, 76], [100, 84], [10, 84], [100, 116], [100, 124], [1599, 599]].map(([x, y]) => on.getImageData(x, y, 1, 1).data[0]);
+  })()`);
+  assert.deepEqual(seen, [18, 18, 255, 18, 255, 18, 18]);
   // The folder that is there stays as it is.
   await pick(all, "HTML");
   await app.see(".copied", `已保存 ${title} 2`);
