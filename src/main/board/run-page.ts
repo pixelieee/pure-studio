@@ -25,6 +25,9 @@ const RULES = [
  * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
+// It is no part of the page: what is held of it has only what was made, and in this block no name of it is taken.
+{
+document.currentScript.remove();
 const leads = (to) => parent.postMessage({ page: to.slice(1) }, "*");
 addEventListener("click", (e) => {
   const to = e.target instanceof Element && e.target.closest("a[href]")?.getAttribute("href");
@@ -66,8 +69,17 @@ addEventListener("message", (e) => {
   for (const sheet of document.styleSheets) look(sheet.cssRules);
   last?.style.setProperty(name, value);
 });
-addEventListener("message", (e) => {
+addEventListener("message", async (e) => {
   if (e.source !== parent || !e.data?.hold) return;
+  // Numbers that count up are not to be held half-way: wait until nothing has changed for a moment, or for so long at most.
+  if (e.data.hold === "at rest") {
+    const from = performance.now();
+    let last = from;
+    const watch = new MutationObserver(() => (last = performance.now()));
+    watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    while (performance.now() - last < 300 && performance.now() - from < 1500) await new Promise((r) => setTimeout(r, 50));
+    watch.disconnect();
+  }
   const all = (root) => [root, ...root.querySelectorAll("*")];
   const copy = document.documentElement.cloneNode(true);
   const its = all(copy);
@@ -96,6 +108,7 @@ addEventListener("message", (e) => {
   copy.querySelector("head")?.append(rests);
   parent.postMessage({ now: (document.doctype ? "<!doctype html>" : "") + copy.outerHTML }, "*");
 });
+}
 </script>`;
 
 /** A frame in a process of its own may learn only after its scripts have run how large it is: a page that lays itself out by that
@@ -134,7 +147,11 @@ export function runPage(html: unknown, apart: unknown): string {
   return address;
 }
 
-/** What the window's own session lets through: nothing of it needs the network, and only the window itself may ask for a right. */
+export const letGo = (address: string): boolean => ready.delete(address);
+/** Whether a frame is at a page itself, and no longer at what comes before it. */
+export const isAt = (url: string): boolean => url.startsWith(`${SCHEME}:`) && url.endsWith(SIZED);
+
+/** What a session lets through, the window's own and that of pages that are only looked at: nothing of it needs the network, and only the window itself may ask for a right. */
 export async function closeOff(session: Session): Promise<void> {
   session.protocol.handle(SCHEME, ({ url }) => {
     const html = ready.get(url.replace(SIZED, ""));

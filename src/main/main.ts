@@ -35,6 +35,7 @@ import { COMMENT_TOOL, withComments } from "./board/comment-tools.ts";
 import { printPages } from "./board/print-pages.ts";
 import { readData } from "./board/read-data.ts";
 import { announce, closeOff, keepPlace, runPage } from "./board/run-page.ts";
+import { seePages } from "./board/see-pages.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
 import { Lending } from "./browser/lending.ts";
@@ -149,6 +150,7 @@ const own: Own[] = [
           () => whose(task),
           (change) => window?.webContents.send("boardNews", { task, change }),
           async (files) => readData(running().folderOf(task), files),
+          seePages,
         ),
         comments,
         () => whose(task),
