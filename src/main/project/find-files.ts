@@ -64,7 +64,7 @@ async function fromFolders(project: string): Promise<string[]> {
 }
 
 /** In the order in which they are offered where nothing else decides: changed ones, then the shortest path. */
-async function namesOf(project: string): Promise<string[]> {
+export async function namesOf(project: string): Promise<string[]> {
   const { all, changed } = await fromGit(project).catch(async () => ({ all: await fromFolders(project), changed: [] }));
   const first = new Set(changed);
   const rest = all.filter((f) => !first.has(f)).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));

@@ -103,6 +103,17 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
   ),
 ];
 
+/** The tools in a project whose screens look like this (main/project/project-look.ts). */
+export const boardToolsWith = (tools: readonly ToolInfo[], look: string): readonly ToolInfo[] =>
+  tools.map((t) =>
+    t.name === "board_edit"
+      ? {
+          ...t,
+          description: `${t.description}\n\nOther conversations see the files of the project, but not this board. What its DESIGN.md says of its look is told here in each of them.${look && `\n\n${look}`}`,
+        }
+      : t,
+  );
+
 /** The tools for one task. `whose`: the board as it is known now. `tell`: the window hears of each change. `read`: what is in files of its project.
  *  `see`: runs pages and says what they show. */
 export const boardOf =
