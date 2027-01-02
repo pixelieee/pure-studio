@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { onPath } from "../src/main/programs.ts";
+import { onPath } from "../src/main/system/find-program.ts";
 
 test("a program is found on PATH only, never in the folder one works in", () => {
   const all = () => true;

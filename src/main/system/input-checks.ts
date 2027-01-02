@@ -1,5 +1,5 @@
 // What the window sends is checked before it is used: each of these gives it back as what it has to be, or throws.
-import type { Shown } from "../shared/bridge.ts";
+import type { Shown } from "../../shared/bridge.ts";
 
 export const text = (v: unknown): string => {
   if (typeof v !== "string") throw new Error("expected text");

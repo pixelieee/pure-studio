@@ -2,7 +2,7 @@
 // touched, whatever the path says and wherever a link leads.
 import fs from "node:fs";
 import path from "node:path";
-import type { FileContent, Folder } from "../shared/bridge.ts";
+import type { FileContent, Folder } from "../../shared/bridge.ts";
 import { gitIn } from "./git.ts";
 
 /** Entries of one folder shown at most; the rest is only counted. */

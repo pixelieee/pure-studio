@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { after, test } from "node:test";
-import { Asks } from "../src/main/asks.ts";
+import { Asks } from "../src/main/agent/own-asks.ts";
 import { Lending } from "../src/main/browser/lending.ts";
 import { Once } from "../src/main/browser/once.ts";
 import { clientOf, refIn } from "./mcp-client.mjs";

@@ -1,7 +1,7 @@
 // Runs a page of the board, or a picture in an answer: each at an address of its own, where its scripts run but reach nothing.
 // It is of no site, so it has no storage and can't touch the window; what it may load is what it brings along.
 import { protocol, type Session, type WebContents } from "electron";
-import { keyOf } from "./page-names.ts";
+import { keyOf } from "../web/page-names.ts";
 
 const SCHEME = "pure-page";
 

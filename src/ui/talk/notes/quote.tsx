@@ -1,5 +1,5 @@
 // Quoting: select words in the conversation, press the button beside them, and say there what they are about. Both
-// wait above the message box, and go out with the next message (see quotes.ts).
+// wait above the message box, and go out with the next message (see quote-text.ts).
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { isBoard, shownOf } from "../../../shared/picked.ts";
 import { useWords } from "../../context.ts";

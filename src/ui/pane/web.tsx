@@ -1,5 +1,5 @@
 // A page of the web in a tab: its address and what is done with it. The page is not drawn here. The main process lays it
-// over the place that is kept free for it (main/pages.ts), and it hides whatever the window draws there: while a menu or
+// over the place that is kept free for it (main/web/pages.ts), and it hides whatever the window draws there: while a menu or
 // a dialog reaches over that place, a picture of the page stands in for it.
 import {
   type FocusEvent,

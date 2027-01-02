@@ -1,6 +1,6 @@
 // A tab of the user is theirs: an agent may look at it, and does anything more only when the user lends it the tab. And
 // nothing is done in a page that the user has in hand just then, whoever opened it.
-import type { Asks } from "../asks.ts";
+import type { Asks } from "../agent/own-asks.ts";
 import type { Call, Once } from "./once.ts";
 import { IN_HAND, theirs } from "./why-not.ts";
 

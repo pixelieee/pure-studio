@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Shells, shellEnv, shellsOf } from "../src/main/shells.ts";
+import { Shells, shellEnv, shellsOf } from "../src/main/system/shells.ts";
 
 test("the shell: the newer PowerShell where there is one, the user's own elsewhere", () => {
   const system = "C:\\Windows\\System32";

@@ -4,8 +4,8 @@ import { constants, type Dirent } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { FoundSkill, SkillSource } from "../shared/bridge.ts";
-import { headOf } from "../shared/skill-head.ts";
+import type { FoundSkill, SkillSource } from "../../shared/bridge.ts";
+import { headOf } from "../../shared/skill-head.ts";
 
 /** Where other agents keep the skills of their user, below the home folder. What is in ~/.agents the agent reads itself. */
 const PLACES: readonly [name: string, dir: string][] = [

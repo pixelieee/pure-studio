@@ -1,6 +1,6 @@
 // One `pure --rpc` process: starts it, splits its output into lines, matches replies to requests, ends it.
 import { type ChildProcess, spawn } from "node:child_process";
-import { type AgentLine, parseLine } from "../shared/protocol.ts";
+import { type AgentLine, parseLine } from "../../shared/protocol.ts";
 
 /** How long a process may take to finish after its input closed, before it is killed. */
 const GRACE = 5000;

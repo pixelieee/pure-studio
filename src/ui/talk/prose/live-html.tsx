@@ -1,5 +1,5 @@
 // A picture that moves and answers: HTML the agent wrote into its answer as a `live` block. It runs in a frame of its own,
-// where it reaches nothing (main/run-page.ts), and stands in the text as if it were part of it.
+// where it reaches nothing (main/board/run-page.ts), and stands in the text as if it were part of it.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Code } from "../../code/code.tsx";
 import { useWords } from "../../context.ts";

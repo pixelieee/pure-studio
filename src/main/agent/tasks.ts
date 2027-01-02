@@ -1,10 +1,10 @@
 // The running tasks: one process each, their lines handed on in batches so a fast reply costs one message per frame.
-import type { TaskNews } from "../shared/bridge.ts";
-import type { AgentLine } from "../shared/protocol.ts";
+import type { TaskNews } from "../../shared/bridge.ts";
+import type { AgentLine } from "../../shared/protocol.ts";
+import type { Given } from "../browser/access.ts";
 import type { Agent } from "./agent.ts";
-import { readerOf, withFlag } from "./agent-launch.ts";
-import { AgentProcess, type Launch } from "./agent-process.ts";
-import type { Given } from "./browser/access.ts";
+import { readerOf, withFlag } from "./launch.ts";
+import { AgentProcess, type Launch } from "./process.ts";
 
 const FRAME = 16;
 

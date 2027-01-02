@@ -1,5 +1,5 @@
 // The branches of a repository, and going to another one: what a terminal would do, and never more than that.
-import { type Branches, GIT_UNSTARTED, type Switched } from "../shared/bridge.ts";
+import { type Branches, GIT_UNSTARTED, type Switched } from "../../shared/bridge.ts";
 import { ALONE, placeOf } from "./commit.ts";
 import { gitIn, wordsOf } from "./git.ts";
 

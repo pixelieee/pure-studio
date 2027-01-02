@@ -3,8 +3,8 @@
 // listens at once, but takes its time for the name of a program, so those are asked for once.
 import { execFile } from "node:child_process";
 import path from "node:path";
-import type { LocalServer } from "../shared/bridge.ts";
-import { onPath } from "./programs.ts";
+import type { LocalServer } from "../../shared/bridge.ts";
+import { onPath } from "../system/find-program.ts";
 
 /** Who listens where, as the system tells it. */
 export interface Listener {

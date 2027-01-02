@@ -1,5 +1,5 @@
 // The tools with which an agent reads the board of its conversation and draws on it, by name: the main process serves them
-// (main/board-tools.ts), and the window puts what was done with them into words.
+// (main/board/board-tools.ts), and the window puts what was done with them into words.
 
 /** The MCP server that has them. */
 export const BOARD_SERVER = "pure_studio_board";

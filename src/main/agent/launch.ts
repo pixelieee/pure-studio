@@ -2,7 +2,7 @@
 // It runs on Electron's own Node, so nobody has to install Node.
 import fs from "node:fs";
 import path from "node:path";
-import type { Launch } from "./agent-process.ts";
+import type { Launch } from "./process.ts";
 
 /** What the model can count on in this window, as it can not see it. That it talks while it works is a setting of pure's, `narrate`. */
 const HERE =

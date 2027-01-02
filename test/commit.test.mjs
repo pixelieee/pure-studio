@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { changesOf, Snapshots } from "../src/main/changes.ts";
-import { aboutCommit, commit } from "../src/main/commit.ts";
+import { changesOf, Snapshots } from "../src/main/project/changes.ts";
+import { aboutCommit, commit } from "../src/main/project/commit.ts";
 import { clean } from "./clean.mjs";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-commit-"));

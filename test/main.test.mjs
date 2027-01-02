@@ -4,12 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { agentLaunch, readerOf } from "../src/main/agent-launch.ts";
-import { AgentProcess } from "../src/main/agent-process.ts";
-import { changesOf, readChanges, Snapshots } from "../src/main/changes.ts";
-import { forgetOld } from "../src/main/old-snapshots.ts";
-import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
-import { textMenu } from "../src/main/text-menu.ts";
+import { agentLaunch, readerOf } from "../src/main/agent/launch.ts";
+import { AgentProcess } from "../src/main/agent/process.ts";
+import { changesOf, readChanges, Snapshots } from "../src/main/project/changes.ts";
+import { forgetOld } from "../src/main/project/old-snapshots.ts";
+import { textMenu } from "../src/main/system/context-menu.ts";
+import { checkSettings, readSettings, writeSettings } from "../src/main/system/settings.ts";
 import { parseLine } from "../src/shared/protocol.ts";
 import { clean } from "./clean.mjs";
 

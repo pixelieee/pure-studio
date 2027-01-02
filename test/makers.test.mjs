@@ -4,13 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { Tasks } from "../src/main/agent/tasks.ts";
 import { Kept } from "../src/main/guests/kept.ts";
 import { signedIn, versionIn } from "../src/main/makers/ask.ts";
 import { cleanEnv, findProgram, here } from "../src/main/makers/find.ts";
 import { Makers } from "../src/main/makers/makers.ts";
 import { MAKERS } from "../src/main/makers/records.ts";
 import { inWindow } from "../src/main/makers/sign-in.ts";
-import { Tasks } from "../src/main/tasks.ts";
 import { clean } from "./clean.mjs";
 import { maker } from "./other-makers.mjs";
 

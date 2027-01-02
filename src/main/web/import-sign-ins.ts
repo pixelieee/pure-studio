@@ -1,7 +1,7 @@
 // Bringing the user's sign-ins from another browser into the web pages of the pane. What was read stays in this process:
 // the window hears the names of the sites, and says which of them the user chose.
 import type { Session } from "electron";
-import type { BroughtIn, SignInSite } from "../shared/bridge.ts";
+import type { BroughtIn, SignInSite } from "../../shared/bridge.ts";
 import type { SiteCookie } from "./cookie-file.ts";
 
 /** Each cookie with its site: the shortest host above it that has cookies too, so "a.example.com" is with "example.com". */

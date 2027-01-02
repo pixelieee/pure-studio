@@ -1,6 +1,6 @@
 // How Chromium's numbers and keys are called in the window: why a page did not open, and which keys were pressed.
-import type { PageAct, PageFailure } from "../shared/bridge.ts";
-import { chordOf, type KeyPress } from "../shared/keys.ts";
+import type { PageAct, PageFailure } from "../../shared/bridge.ts";
+import { chordOf, type KeyPress } from "../../shared/keys.ts";
 
 /** Why a page did not open, by Chromium's net error. Undefined when it was only stopped, or went elsewhere. */
 export function failureOf(code: number): PageFailure | undefined {

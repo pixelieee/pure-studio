@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fromLinux, fromMac, fromWindows, Names, pagesOf } from "../src/main/servers.ts";
-import { Visits } from "../src/main/visits.ts";
+import { fromLinux, fromMac, fromWindows, Names, pagesOf } from "../src/main/web/local-servers.ts";
+import { Visits } from "../src/main/web/visits.ts";
 import { offersOf } from "../src/ui/pane/web-offers.ts";
 import { clean } from "./clean.mjs";
 

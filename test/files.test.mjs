@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { listFolder, readFile } from "../src/main/files.ts";
+import { listFolder, readFile } from "../src/main/project/files.ts";
 import { clean } from "./clean.mjs";
 
 /** A project in a folder that also holds a file which is none of its business. */

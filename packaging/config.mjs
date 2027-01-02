@@ -27,7 +27,7 @@ export const configOf = ({ app, pure, licences, out, electron }) => ({
     { from: licences, to: "licences.txt" },
   ],
   electronFuses: {
-    // The agent runs on the Node inside, and pure starts the workers of a swarm the same way (agent-launch.ts). Who may
+    // The agent runs on the Node inside, and pure starts the workers of a swarm the same way (src/main/agent/launch.ts). Who may
     // set variables for the app can start any program, so the next one, which a company's certificates need, stays too.
     runAsNode: true,
     enableNodeOptionsEnvironmentVariable: true,

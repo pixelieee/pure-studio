@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { Finder, matching } from "../src/main/find-files.ts";
+import { Finder, matching } from "../src/main/project/find-files.ts";
 import { clean } from "./clean.mjs";
 
 function project(t) {

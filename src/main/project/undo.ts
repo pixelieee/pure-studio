@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { Shown, Undone } from "../shared/bridge.ts";
+import type { Shown, Undone } from "../../shared/bridge.ts";
 import { changesOf, listed, picked, type Snapshots, setIndex } from "./changes.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 

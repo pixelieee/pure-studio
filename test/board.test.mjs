@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { boardOf } from "../src/main/board-tools.ts";
-import { Boards } from "../src/main/boards.ts";
+import { Boards } from "../src/main/board/board-store.ts";
+import { boardOf } from "../src/main/board/board-tools.ts";
 import {
   boardFrom,
   changed,

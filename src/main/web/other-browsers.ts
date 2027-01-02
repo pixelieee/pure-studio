@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { profilesOf } from "./firefox.ts";
-import { onPath } from "./programs.ts";
+import { onPath } from "../system/find-program.ts";
+import { profilesOf } from "./firefox-cookies.ts";
 
 /** What the search looks at; tests give their own. */
 export interface Around {

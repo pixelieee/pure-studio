@@ -3,7 +3,7 @@
 // can't do it refuses like an older pure: "unknown type".
 import { troubleOf } from "../../shared/guests.ts";
 import type { AgentEvent, AgentLine, AgentState, ModelEntry } from "../../shared/protocol.ts";
-import type { Agent } from "../agent.ts";
+import type { Agent } from "../agent/agent.ts";
 import { asked } from "./calls.ts";
 import { about, effortOf, effortsOf, type Modes, modeOf, modesOf, nameFor } from "./choices.ts";
 import { type Conversation, type Kept, keyOf } from "./kept.ts";

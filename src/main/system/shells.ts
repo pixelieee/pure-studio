@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type IPty, spawn } from "node-pty";
-import type { ShellNews } from "../shared/bridge.ts";
+import type { ShellNews } from "../../shared/bridge.ts";
 
 type Env = Record<string, string | undefined>;
 
