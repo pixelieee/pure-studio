@@ -110,7 +110,10 @@ test("an empty text leaves nothing, and the board is kept with its conversation"
   const kept = path.join(app.data, "boards");
   await app.until(
     "the file",
-    () => fs.existsSync(kept) && fs.readdirSync(kept).some((f) => JSON.parse(fs.readFileSync(path.join(kept, f), "utf8")).length === 3),
+    () =>
+      fs.existsSync(kept) &&
+      // One that is still being written has another ending, and is gone a moment later.
+      fs.readdirSync(kept).some((f) => f.endsWith(".json") && JSON.parse(fs.readFileSync(path.join(kept, f), "utf8")).length === 3),
   );
 });
 
