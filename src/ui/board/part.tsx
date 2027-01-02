@@ -1,30 +1,18 @@
 // The part of a page that was clicked on: a line around it, and what can be done with it.
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 import { useWords } from "../context.ts";
+import { useKept } from "../pane/kept.ts";
 import { state as now } from "../state/state.ts";
 import { quote } from "../state/tasks/messages.ts";
 import { toMessage } from "../state/view.ts";
 import { REMARK, Remark } from "../talk/notes/comment-box.tsx";
-import { changedPart, elementOf, isWritten, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";
+import { changedPart, elementOf, outer, type Page, type Part, placeOf, quoteOf, spoken, wordsOf, writtenOf } from "./pick.ts";
 import { pieceOf } from "./picture.ts";
-import { inWindow, type View } from "./view.ts";
+import { Properties } from "./properties/properties.tsx";
+import type { View } from "./view.ts";
 
 /** Room for what stands above or below it, in px. */
 const BAR = 40;
-
-interface Room {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/** Where a part is, in px of the board's window. */
-export function placeOf(page: Page, e: Element, v: View): Room {
-  const r = e.getBoundingClientRect();
-  const { x, y } = inWindow(v, { x: page.x + r.x, y: page.y + r.y });
-  return { left: x, top: y, width: r.width * v.scale, height: r.height * v.scale };
-}
 
 export function ThePart({
   page,
@@ -34,6 +22,7 @@ export function ThePart({
   view,
   pick,
   change,
+  restyle,
   leave,
 }: {
   page: Page;
@@ -45,12 +34,16 @@ export function ThePart({
   pick: (part: Part) => void;
   /** The page has other HTML now. `part`: what is chosen in it. */
   change: (html: string, part: Part | null) => void;
+  /** Gives its program other HTML that shows already. `goes`: as a part of the step before. */
+  restyle: (html: string, goes: boolean) => void;
   leave: () => void;
 }): ReactNode {
   const { t } = useWords();
   const [does, setDoes] = useState<"" | "remark" | "words">("");
+  const [opens, setOpens] = useKept("properties of a part", false);
   const e = elementOf(drawn, part.path);
-  const written = useMemo(() => !held || (!!e && isWritten(part, e)), [held, part, e]);
+  const has = useMemo(() => (e ? writtenOf(part, e) : ""), [part, e]);
+  const written = has === "all";
   if (!e) return null;
   const room = placeOf(page, e, view);
   const words = wordsOf(e);
@@ -104,6 +97,9 @@ export function ThePart({
               {t("编辑文字")}
             </button>
           )}
+          <button type="button" aria-pressed={opens} onClick={() => setOpens(!opens)}>
+            {t("属性")}
+          </button>
           {around && (
             <button type="button" onClick={() => pick(around)}>
               {t("选中外层")}
@@ -123,6 +119,15 @@ export function ThePart({
             </button>
           )}
         </div>
+      )}
+      {opens && (
+        <Properties
+          {...{ page, part, drawn, held, view, restyle }}
+          written={!!has}
+          e={e as HTMLElement}
+          room={room}
+          close={() => setOpens(false)}
+        />
       )}
       {does === "remark" && (
         <Remark about={spoken(e) || `<${e.localName}>`} style={below} done={(what) => void said(what)} leave={() => setDoes("")} />

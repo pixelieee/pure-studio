@@ -1,0 +1,160 @@
+/* How a part of a page on the board looks (board/properties/properties.tsx). */
+.properties {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  box-sizing: border-box;
+  width: 236px;
+  max-height: calc(100% - 76px);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink2);
+  font-size: 13px;
+  cursor: default;
+}
+.properties.at-left {
+  right: auto;
+  left: 8px;
+}
+.board:has(> .page-head) .properties {
+  top: 48px;
+  max-height: calc(100% - 116px);
+}
+.properties > * {
+  flex: none;
+}
+.about-part {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.about-part > .cut {
+  flex: 1;
+}
+.about-part > .round {
+  width: 24px;
+  height: 24px;
+  margin: -2px -4px -2px 0;
+}
+.properties > p {
+  margin: 0;
+  color: var(--ink3);
+  line-height: 19px;
+}
+.properties > .seg button {
+  flex: 1;
+}
+.properties > div:not(.seg, .about-part) + div {
+  padding-top: 10px;
+  border-top: 1px solid var(--soft);
+}
+.property {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.property > input {
+  box-sizing: border-box;
+  width: 104px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: var(--pass);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.property > input:hover {
+  background: var(--hov);
+}
+.property > input:focus {
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0 0 3px var(--ring);
+}
+.property > .drags {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.property > .pick {
+  box-sizing: border-box;
+  width: 104px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  gap: 6px;
+  justify-content: space-between;
+  border-radius: 7px;
+  background: var(--pass);
+  font-variant-numeric: tabular-nums;
+}
+.property > .menu {
+  width: 196px;
+}
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.swatch.is-none {
+  background: linear-gradient(to top right, transparent 46%, var(--bad) 46%, var(--bad) 54%, transparent 54%);
+}
+.colours {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.swatches button {
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+}
+.swatches button:is(:hover, [aria-checked="true"]) {
+  background: var(--here);
+}
+.swatches .swatch {
+  width: 16px;
+  height: 16px;
+}
+.colours input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: var(--pass);
+  color: var(--ink);
+  font: inherit;
+}
+.colours input[type="color"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

@@ -73,6 +73,19 @@ export function firstLook(page: Page): Promise<string> {
   return look;
 }
 
+/** What a page looks like that was changed right where it is drawn, by the document that shows it. */
+const shows = new WeakMap<Document, string>();
+
+/** A page whose styles were changed in `drawn` too: it looks like that now, and neither runs for it nor is drawn anew. */
+export function looksLike(page: Page, drawn: Document): void {
+  const look = drawsItself(page.html) ? `${drawn.doctype ? "<!doctype html>\n" : ""}${drawn.documentElement.outerHTML}` : page.html;
+  if (look !== page.html) looks.set(keyOf(page), { look: Promise.resolve(look), is: look });
+  shows.set(drawn, look);
+}
+
+/** Whether this document shows that look, though it was loaded as another one. */
+export const isShown = (drawn: Document | null, look: string): boolean => !!drawn && shows.get(drawn) === look;
+
 /** The same for what is on screen: until it is known, its HTML as it is. */
 export function useFirstLook(page: Page): string {
   const [, setKnown] = useState("");
