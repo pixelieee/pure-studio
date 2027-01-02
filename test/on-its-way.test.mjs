@@ -35,8 +35,8 @@ const letGo = async () => {
   await app.until("the remembering", () => app.main("held.length > 0"));
   await app.main("held.splice(0).forEach((done) => done()), ''");
 };
-/** What the user said and the agent has, in its order. */
-const said = "[...document.querySelectorAll('.talk .mine:not(.waiting)')].map((e) => e.innerText).join('|')";
+/** What the user said and the agent has, in its order. Rows out of sight have no innerText. */
+const said = "[...document.querySelectorAll('.talk .mine:not(.waiting)')].map((e) => e.textContent).join('|')";
 
 test("the next one comes after it, and is answered", async () => {
   await say("which now");
@@ -65,4 +65,22 @@ test("what is sent at once then has the turn stopped, and nothing is said twice"
   await app.is("document.querySelectorAll('.talk .prose').length", 3);
   await app.gone(".now");
   assert.equal(await app.run(said), "which now|go on, wait|and the title|go on, wait for it|held which title");
+});
+
+test("it stands above what is said after it from the start: nothing moves away under the pointer once it is there", async () => {
+  await say("go on, wait here");
+  await app.see(".mine.waiting", "go on, wait here");
+  await say("held which place");
+  await app.see(".awaits", "立即发送");
+  // Where they are laid out: one that was just taken in still rises to its place.
+  const places = "[...document.querySelectorAll('.talk .mine, .awaits')].slice(-3).map((e) => `${e.innerText} ${e.offsetTop}`)";
+  const before = await app.run(places);
+  await letGo();
+  await app.is("document.querySelectorAll('.talk .mine.waiting').length", 0);
+  await app.see(".now", "npm test");
+  assert.deepEqual(await app.run(places), before);
+  assert.match(before.join(), /^go on, wait here .*,held which place .*,立即发送 /);
+  await app.click(".awaits", "立即发送");
+  await letGo();
+  await app.is("document.querySelectorAll('.talk .prose').length", 4);
 });
