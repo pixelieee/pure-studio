@@ -41,6 +41,7 @@ import { grown, loose, resized, within, withLock } from "./arrange.ts";
 import { useAsked } from "./asked.ts";
 import { useRoomBeside } from "./beside.ts";
 import { useComments } from "./comments/comments.tsx";
+import { useFresh } from "./data/data.ts";
 import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
@@ -94,6 +95,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
   const { runs, trails, run, leadBack, stop } = useRuns(board, box, alone, () => leave());
+  useFresh(board, task.thread.running);
   const pages = inRows(board.filter((s) => s.kind === "page"));
   const page = pages.find((s) => s.id === alone);
   /** Where it has led to. */

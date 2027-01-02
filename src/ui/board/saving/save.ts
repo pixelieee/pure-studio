@@ -3,6 +3,7 @@ import { fileName, fileNames } from "../../../shared/file-names.ts";
 import { sayWorks } from "../../parts/copied.tsx";
 import { set } from "../../state/state.ts";
 import { notDrawn } from "../../words.ts";
+import { withData } from "../data/data.ts";
 import type { Page } from "../pick.ts";
 import { pageImage, sheetOf } from "../picture.ts";
 import { linked } from "./linked.ts";
@@ -38,8 +39,9 @@ const drawn = <T>(page: Page, made: Promise<T>): Promise<T> =>
 export const savePicture = (page: Page, scale: number, lang: Lang): Promise<void> =>
   work(lang, async () => give(`${fileName(nameOf(page))}@${scale}x.png`, await drawn(page, pageImage(page, scale))));
 
-export function saveHtml(page: Page): void {
-  give(`${fileName(nameOf(page))}.html`, `data:text/html;charset=utf-8,${encodeURIComponent(page.html)}`);
+/** With its data in it, as it is now. */
+export async function saveHtml(page: Page): Promise<void> {
+  give(`${fileName(nameOf(page))}.html`, `data:text/html;charset=utf-8,${encodeURIComponent(await withData(page.html))}`);
 }
 
 /** One sheet for each page, in their order. */
@@ -70,8 +72,6 @@ export const savePictures = (pages: readonly Page[], name: string, lang: Lang): 
 export async function saveSite(pages: readonly Page[], name: string): Promise<void> {
   const names = fileNames(pages.map(nameOf));
   const fileOf = Object.fromEntries(pages.map((p, i) => [p.id, `${names[i]}.html`]));
-  await window.studio.saveFolder(
-    fileName(name),
-    pages.map((p) => ({ name: fileOf[p.id]!, data: linked(p, fileOf) })),
-  );
+  const files = pages.map(async (p) => ({ name: fileOf[p.id]!, data: linked({ ...p, html: await withData(p.html) }, fileOf) }));
+  await window.studio.saveFolder(fileName(name), await Promise.all(files));
 }

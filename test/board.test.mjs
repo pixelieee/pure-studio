@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Boards } from "../src/main/board/board-store.ts";
 import { boardOf } from "../src/main/board/board-tools.ts";
+import { readData } from "../src/main/board/read-data.ts";
 import {
   boardFrom,
   changed,
@@ -238,6 +239,7 @@ test("the tools: they draw on the board of their own conversation, and the windo
       boards,
       async () => of("mine"),
       (c) => heard.push(c),
+      (files) => readData(dir, files),
     );
     const say = async (name, input = {}) => (await run(name, input))[0].text;
     assert.equal(await say("board_read"), "The board is empty.");
@@ -256,6 +258,15 @@ test("the tools: they draw on the board of their own conversation, and the windo
     await say("board_edit", { shapes: [{ id: "home", replace: [{ old: "<input>", new: "<p>one</p>" }] }] });
     assert.equal(await say("board_read", { page: "home" }), "<p>one</p><p>two</p>");
     await assert.rejects(say("board_read", { page: "a" }), /no page "a"/);
+    // And what its data is, of a page that names files; what shows the same program says it no second time.
+    fs.writeFileSync(path.join(dir, "sales.csv"), "day,sum\n2026-01-01,5\n2026-01-02,7\n");
+    const named = (file) => `<script type="application/json" data-file="${file}"></script>`;
+    const shapes = [page("dash", { html: named("sales.csv") + named("no.csv") }), { id: "same", kind: "page", of: "dash", start: "x" }];
+    assert.match(
+      await say("board_edit", { shapes }),
+      /dash: page .*, data from sales\.csv, data from no\.csv\n[\s\S]*\n\ndash gets sales\.csv, 2 rows, the first: \{"day":"2026-01-01","sum":5\}\.\ndash gets an empty list for no\.csv: there is no such file/,
+    );
+    assert.equal((await say("board_read", { page: "dash" })).includes("2026"), false);
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -272,6 +283,7 @@ test("a page that the user has changed is not written over as a whole until the 
           boards,
           async () => whose,
           () => {},
+          async () => [],
         );
       const say = async (name, input = {}) => (await tools()(name, input))[0].text;
       const draw = (...shapes) => say("board_edit", { shapes });

@@ -2,6 +2,7 @@
 // Pure functions. Places and sizes are px of the board, whatever the zoom.
 import { nameOf, shapesIn } from "./board-call.ts";
 import { lackOf } from "./lacks.ts";
+import { filesOf } from "./page-data.ts";
 import { begunAt, followed, holderOf } from "./program.ts";
 import { placesOf, type Tweak, tweaksFor, tweaksFrom, tweaksTold } from "./tweaks.ts";
 
@@ -251,7 +252,11 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
         s.kind === "page"
           ? s.of !== undefined
             ? `, the program of ${s.of} begun at ${JSON.stringify(s.start)}`
-            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}${tweaksTold(s.html, s.tweaks)}`
+            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}${tweaksTold(s.html, s.tweaks)}${filesOf(
+                s.html,
+              )
+                .map((f) => `, data from ${f}`)
+                .join("")}`
           : "";
       return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}${locked}`;
     })

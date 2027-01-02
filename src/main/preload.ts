@@ -63,6 +63,7 @@ const bridge: Bridge = {
   lendOnce: (task, ask, page, url) => ipcRenderer.send("lendOnce", task, ask, page, url),
   pickOnPage: (page) => ipcRenderer.invoke("pickOnPage", page),
   readBoard: (task, session) => ipcRenderer.invoke("readBoard", task, session),
+  readData: (project, files) => ipcRenderer.invoke("readData", project, files),
   runPage: (html, apart) => ipcRenderer.invoke("runPage", html, apart),
   printPages: (sheets) => ipcRenderer.invoke("printPages", sheets),
   saveFolder: (name, files) => ipcRenderer.invoke("saveFolder", name, files),

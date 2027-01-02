@@ -818,6 +818,15 @@ const EN = {
   "网页文件（.html）": "Web page (.html)",
   "文字可选中，放大不失真（.pdf）": "Text can be selected, sharp at any size (.pdf)",
   保存全部页面: "Save all pages",
+  数据来源: "Data",
+  数据读取失败: "Data could not be read",
+  未在项目中找到此文件: "There is no such file in the project",
+  "文件超过 5 MB，无法读取": "The file is larger than 5 MB and can't be read",
+  文件内容无法解析: "The content of the file can't be read",
+  "仅支持 CSV、TSV 和 JSON 文件": "Only CSV, TSV and JSON files are read",
+  文件修改于: "Changed",
+  计算方式: "How it is calculated",
+  重新读取: "Read again",
   "合成一个文件，每个页面一张": "One file, a sheet for each page",
   "存为文件夹，每个页面一张图片": "A folder, a picture for each page",
   "存为文件夹，页面之间可以跳转": "A folder, the pages lead to one another",
@@ -1035,6 +1044,12 @@ export const pagesOf = (n: number, lang: "zh" | "en"): string => (lang === "zh" 
 export const notDrawn = (name: string, lang: "zh" | "en"): string => {
   if (!name) return lang === "zh" ? "无法生成文件，请重试" : "The file could not be made. Try again";
   return lang === "zh" ? `无法将「${name}」绘制为图片` : `“${name}” can't be drawn as a picture`;
+};
+
+/** How large a table is, or a list without columns. */
+export const sizeOfTable = (rows: number, columns: number, lang: "zh" | "en"): string => {
+  if (lang === "zh") return columns ? `${rows} 行 · ${columns} 列` : `${rows} 项`;
+  return columns ? `${rows} rows · ${columns} columns` : `${rows} items`;
 };
 
 /** What a picture will be, by its size in px. */

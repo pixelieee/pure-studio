@@ -5,6 +5,7 @@ import type { Comment, CommentDeed } from "./comments.ts";
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OtherAgent, Standing } from "./guests.ts";
 import type { OwnAskNews, TypedLogin } from "./own-asks.ts";
+import type { Source } from "./page-data.ts";
 import type { Picked } from "./picked.ts";
 import type { AgentLine, Effort, Mode, SessionMeta } from "./protocol.ts";
 
@@ -400,6 +401,8 @@ export interface Bridge {
   readBoard(task: string, session: string | null): Promise<Board>;
   /** Hold a page of the board, or a picture of an answer, ready to run. Gives the address to show it from. */
   runPage(html: string, apart?: boolean): Promise<string>;
+  /** What is in the files of a project that a page of the board names, in their order. */
+  readData(project: string, files: readonly string[]): Promise<Source[]>;
   /** Pictures of pages, as SVG, with their sizes in px: one PDF with a sheet for each. */
   printPages(sheets: readonly { svg: string; w: number; h: number }[]): Promise<Uint8Array>;
   /** Several files at once, as a folder of that name in one that the user picks. `onSaved` tells of it, and not when they pick none. */

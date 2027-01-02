@@ -5,6 +5,7 @@ import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { Sources } from "./data/sources.tsx";
 import type { Page } from "./pick.ts";
 import { SavePage } from "./saving/save-menu.tsx";
 import { inWindow, NAMED, type View } from "./view.ts";
@@ -74,6 +75,7 @@ export function PageBar({
           </button>
         )
       )}
+      <Sources page={page} again={runs ? run : undefined} />
       {!!page.tweaks?.length && !page.locked && (
         <button type="button" {...act(t("可调项"))} aria-pressed={tunes} onClick={tune}>
           <PaneIcon name="tune" size={15} />

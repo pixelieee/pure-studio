@@ -2,6 +2,7 @@
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
 import { isRead, othersIn, placesOf, sameBut, type Tweak, withValue } from "../../shared/tweaks.ts";
+import { withData } from "./data/data.ts";
 import { redrawn } from "./drawn.ts";
 import { isShown, MOST, useFirstLook } from "./first-look.ts";
 import type { Trail } from "./runs.ts";
@@ -129,7 +130,10 @@ function Running({
   }, [holds, ask]);
   useEffect(() => {
     let on = true;
-    void window.studio.runPage(begun).then((a) => on && setAddress(a));
+    // What is in its files may be another by now.
+    void withData(begun, true)
+      .then((html) => window.studio.runPage(html))
+      .then((a) => on && setAddress(a));
     return () => {
       on = false;
     };
