@@ -5,8 +5,8 @@ import type { Boot } from "../shared/bridge.ts";
 import { pageTool } from "../shared/browser.ts";
 import { computerTool } from "../shared/computer.ts";
 import { nameAmong } from "./parts/path.ts";
-import { type Drawn, drawnInAll } from "./talk/on-board.ts";
-import { calledBy, type Use } from "./talk/on-computer.ts";
+import { type Drawn, drawnInAll } from "./talk/labels/board-label.ts";
+import { calledBy, type Use } from "./talk/labels/computer-label.ts";
 
 const EN = {
   新任务: "New task",

@@ -447,7 +447,7 @@
 ::highlight(quoting) {
   background: color-mix(in srgb, var(--acc) 24%, transparent);
 }
-/* The card in which something is said about what one pointed at (talk/remark.tsx). */
+/* The card in which something is said about what one pointed at (talk/notes/comment-box.tsx). */
 .remark {
   position: absolute;
   z-index: 3;

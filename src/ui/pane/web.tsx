@@ -22,7 +22,7 @@ import { ALL_OVER, PART_OVER, useOver } from "../parts/over.ts";
 import { type State, usePart } from "../state/state.ts";
 import { tabInFront, toMessage } from "../state/view.ts";
 import { begin, isNew, pick, remarked, sendPicture, unsay, visit } from "../state/web.ts";
-import { REMARK, Remark } from "../talk/remark.tsx";
+import { REMARK, Remark } from "../talk/notes/comment-box.tsx";
 import type { Word } from "../words.ts";
 import { PaneIcon } from "./pane-icons.tsx";
 import { meantBy } from "./web-offers.ts";

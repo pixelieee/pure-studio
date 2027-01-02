@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glide } from "../src/ui/talk/follow.ts";
-import { onward } from "../src/ui/talk/steady.ts";
+import { onward } from "../src/ui/talk/prose/smooth-stream.ts";
+import { glide } from "../src/ui/talk/scroll/auto-scroll.ts";
 
 test("a burst of text comes out over several frames, and all of it", () => {
   const lengths = [];

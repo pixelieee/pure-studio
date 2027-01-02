@@ -10,7 +10,7 @@ import { Soon } from "../parts/soon.tsx";
 import { Sure } from "../parts/sure.tsx";
 import { checkService, dropService, loadProviders } from "../state/settings.ts";
 import { reason, type State } from "../state/state.ts";
-import { CHECKS } from "../talk/failures.ts";
+import { CHECKS } from "../talk/after/failure-text.ts";
 import type { Word } from "../words.ts";
 import { Dictation } from "./dictation.tsx";
 import { Trouble } from "./extensions/parts.tsx";

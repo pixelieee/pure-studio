@@ -1,5 +1,5 @@
 // The tools with which an agent uses the web tabs of its task, by name: the main process serves them (main/browser), and
-// the window puts what was done with them into words (ui/talk/on-page.ts).
+// the window puts what was done with them into words (ui/talk/labels/browser-label.ts).
 
 /** Our own MCP server, as pure knows it. Not a name that a server of the user's would have. */
 export const OWN_SERVER = "pure_studio";

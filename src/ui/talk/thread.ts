@@ -8,16 +8,16 @@ import type { OwnAsk } from "../../shared/own-asks.ts";
 import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protocol.ts";
 import { exact } from "../parts/exact.ts";
 import { changeOf, type Row } from "../review/diff.ts";
-import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
-import { ranFor, timed } from "./held.ts";
-import { drawnBy, type Named, withNames } from "./on-board.ts";
-import * as onComputer from "./on-computer.ts";
-import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
-import { picturesIn } from "./pictures.ts";
-import { keptOf, shellResult } from "./shell-result.ts";
-import { besideOf, type Step } from "./step.ts";
-import { type Todo, todosOf } from "./todos.ts";
-import { type Writes, writeOn } from "./writes.ts";
+import { type Todo, todosOf } from "./after/plan-items.ts";
+import { drawnBy, type Named, withNames } from "./labels/board-label.ts";
+import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./labels/browser-label.ts";
+import * as onComputer from "./labels/computer-label.ts";
+import { type Aside, putDown, saying, takenIn, wordsOf } from "./notes/side-questions.ts";
+import { picturesIn } from "./pictures/pictures.ts";
+import { keptOf, shellResult } from "./steps/shell-result.ts";
+import { besideOf, type Step } from "./steps/step.ts";
+import { type Writes, writeOn } from "./steps/streaming-call.ts";
+import { ranFor, timed } from "./steps/working-time.ts";
 
 export type { Step };
 

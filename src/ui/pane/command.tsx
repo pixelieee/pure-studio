@@ -7,8 +7,8 @@ import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
 import { callOf, stopCommand } from "../state/commands.ts";
 import { front, set, type Task, usePart } from "../state/state.ts";
-import { shellOf } from "../talk/output.ts";
-import { CopyButton } from "../talk/prose.tsx";
+import { CopyButton } from "../talk/prose/prose.tsx";
+import { shellOf } from "../talk/steps/output.ts";
 import { duration } from "../words.ts";
 import { useOnView } from "./on-view.ts";
 

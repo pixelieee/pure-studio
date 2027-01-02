@@ -1,7 +1,7 @@
 // Reading the end of a command from what pure tells the model.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { shellResult } from "../src/ui/talk/shell-result.ts";
+import { shellResult } from "../src/ui/talk/steps/shell-result.ts";
 
 test("what a command wrote comes without the headings that are for the model", () => {
   assert.deepEqual(shellResult("Exit code: 0\n\nstdout:\nhi\r\n"), { output: "hi\r\n", code: 0, killed: "" });

@@ -3,8 +3,8 @@ import { memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
-import { failureIn } from "../talk/failures.ts";
-import { Prose } from "../talk/prose.tsx";
+import { failureIn } from "../talk/after/failure-text.ts";
+import { Prose } from "../talk/prose/prose.tsx";
 import { clock } from "../words.ts";
 import { opening } from "./gist.ts";
 import type { Message } from "./swarm.ts";

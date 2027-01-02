@@ -1,6 +1,6 @@
 // Comments on lines of the changes: where each one stands in a diff, and how they go out together as one message.
 import type { FileChange } from "../../shared/bridge.ts";
-import { unquoted, withQuotes } from "../talk/quotes.ts";
+import { unquoted, withQuotes } from "../talk/notes/quote-text.ts";
 import { type Row, rows } from "./diff.ts";
 
 /** What a comment is about. The number counts in the new file, for a removed line in the old one. */

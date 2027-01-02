@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deedOf, learned, readable, toldOf, UNTOLD } from "../src/ui/talk/on-page.ts";
+import { deedOf, learned, readable, toldOf, UNTOLD } from "../src/ui/talk/labels/browser-label.ts";
+import { told } from "../src/ui/talk/labels/tool-label.ts";
 import { apply, EMPTY } from "../src/ui/talk/thread.ts";
-import { told } from "../src/ui/talk/verbs.ts";
 import { tally } from "../src/ui/words.ts";
 
 const t = (word) => word;

@@ -9,20 +9,20 @@ import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/count.tsx";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
-import { DrawnCard, drawnIn } from "./drawn-card.tsx";
-import { Failure, GoOn } from "./failure.tsx";
-import { retryIn } from "./failures.ts";
-import { NewsLine } from "./news-line.tsx";
-import { settled, worded } from "./now.tsx";
-import { folded, type Placed, parts, toldIn } from "./parts.ts";
-import { Plan } from "./plan.tsx";
-import { CopyButton, Prose } from "./prose.tsx";
-import { besidePictures } from "./quotes.ts";
-import { Mine, Reply } from "./reply.tsx";
-import { cutAfter } from "./risen.ts";
-import { Run } from "./steps.tsx";
+import { DrawnCard, drawnIn } from "./after/board-card.tsx";
+import { Failure, GoOn } from "./after/failure.tsx";
+import { retryIn } from "./after/failure-text.ts";
+import { Plan } from "./after/plan.tsx";
+import { besidePictures } from "./notes/quote-text.ts";
+import { Mine, Reply } from "./notes/side-answer.tsx";
+import { Thumbs } from "./pictures/thumbnails.tsx";
+import { CopyButton, Prose } from "./prose/prose.tsx";
+import { NewsLine } from "./scroll/unread-line.tsx";
+import { cutAfter } from "./steps/finished-steps.ts";
+import { settled, worded } from "./steps/running-line.tsx";
+import { Run } from "./steps/steps.tsx";
 import type { Item, Note, Touched, Turn } from "./thread.ts";
-import { Thumbs } from "./thumbs.tsx";
+import { folded, type Placed, parts, toldIn } from "./turn-parts.ts";
 
 const NOTES: Record<Exclude<Note, "retry">, Word> = {
   failed: "出错了",

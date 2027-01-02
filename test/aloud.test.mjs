@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leafOf } from "../src/ui/talk/leaf.ts";
+import { leafOf } from "../src/ui/talk/steps/thought-window.ts";
 
 test("a long thought is laid out from the beginning of a line, and from the same one while words come", () => {
   const line = `${"x".repeat(99)}\n`;

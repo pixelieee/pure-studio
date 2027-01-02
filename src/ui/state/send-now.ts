@@ -1,7 +1,7 @@
 // When a waiting message goes out. One that is not to wait for the step under way: the step is stopped, and the task goes
 // on with the message. One that waits for the end of the task: after that, one at a time, each as a task of its own, or as soon
 // as the task itself only waits, which can take long.
-import { forAgent } from "../talk/pictures.ts";
+import { forAgent } from "../talk/pictures/pictures.ts";
 import { cameToEnd, halting, letGo, type Waiting } from "../talk/thread.ts";
 import { arrived, say } from "./messages.ts";
 

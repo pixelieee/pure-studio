@@ -2,7 +2,7 @@
 // say again, to whom they like.
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
-import { CopyButton } from "../talk/prose.tsx";
+import { CopyButton } from "../talk/prose/prose.tsx";
 
 export function Unread({ worker, texts }: { worker: string; texts: readonly string[] }): ReactNode {
   const { lang } = useWords();

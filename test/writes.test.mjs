@@ -1,7 +1,7 @@
 // A long call is seen while the agent writes it, from pieces of JSON that is not whole.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { long, telling, writeOn, writtenAs } from "../src/ui/talk/writes.ts";
+import { long, telling, writeOn, writtenAs } from "../src/ui/talk/steps/streaming-call.ts";
 import { translator } from "../src/ui/words.ts";
 
 const BOARD = "mcp__pure_studio_board__board_edit";

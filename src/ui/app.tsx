@@ -48,8 +48,8 @@ import { atHand, front, needsKey, now, type State, set, type Task, useStore } fr
 import { doneNaming, newTask, rename } from "./state/tasks.ts";
 import { canGo, find, fitSide, go, isNarrow, openWorker, togglePane, toggleSide } from "./state/view.ts";
 import { countWaiting } from "./state/waiting.ts";
-import { Asks } from "./talk/asks.tsx";
-import { Behind } from "./talk/behind.tsx";
+import { Behind } from "./talk/after/covered-notice.tsx";
+import { Asks } from "./talk/cards/card-queue.tsx";
 import { Talk } from "./talk/talk.tsx";
 import { langOf, translator } from "./words.ts";
 

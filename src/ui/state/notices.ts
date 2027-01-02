@@ -1,6 +1,6 @@
 // When the user is told about a task while they look elsewhere: it waits for them, or it is over.
 import type { Notice } from "../../shared/bridge.ts";
-import { causeOf } from "../talk/failures.ts";
+import { causeOf } from "../talk/after/failure-text.ts";
 import type { Item, Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
 

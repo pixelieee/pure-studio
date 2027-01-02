@@ -1,5 +1,5 @@
 // The tools with which an agent uses the user's desktop programs, by name: the main process serves them (main/computer),
-// and the window puts what was done with them into words (ui/talk/on-computer.ts).
+// and the window puts what was done with them into words (ui/talk/labels/computer-label.ts).
 
 /** The MCP server that has them. It is not that of the web tabs, as here this app asks the user itself, and not pure. */
 export const COMPUTER_SERVER = "pure_studio_computer";

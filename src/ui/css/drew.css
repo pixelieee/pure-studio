@@ -1,4 +1,4 @@
-/* What a turn drew on the board (talk/drawn-card.tsx): as wide as what is in it, so that one page leaves no empty room. */
+/* What a turn drew on the board (talk/after/board-card.tsx): as wide as what is in it, so that one page leaves no empty room. */
 .drew {
   width: fit-content;
   max-width: 100%;

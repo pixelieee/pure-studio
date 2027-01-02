@@ -4,7 +4,7 @@ import { useWords } from "../context.ts";
 import { quote } from "../state/messages.ts";
 import { state as now } from "../state/state.ts";
 import { toMessage } from "../state/view.ts";
-import { REMARK, Remark } from "../talk/remark.tsx";
+import { REMARK, Remark } from "../talk/notes/comment-box.tsx";
 import { changedPart, elementOf, isWritten, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";
 import { pieceOf } from "./picture.ts";
 import { inWindow, type View } from "./view.ts";

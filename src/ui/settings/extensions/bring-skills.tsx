@@ -7,7 +7,7 @@ import { useWords } from "../../context.ts";
 import { Icon } from "../../parts/icons.tsx";
 import { Motion } from "../../parts/motion.tsx";
 import { reason } from "../../state/state.ts";
-import { Prose } from "../../talk/prose.tsx";
+import { Prose } from "../../talk/prose/prose.tsx";
 
 function One({ skill, chosen, choose }: { skill: FoundSkill; chosen: boolean; choose: (on: boolean) => void }): ReactNode {
   const { t, lang } = useWords();

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { shellResult } from "../src/ui/talk/shell-result.ts";
+import { told } from "../src/ui/talk/labels/tool-label.ts";
+import { shellResult } from "../src/ui/talk/steps/shell-result.ts";
 import { apply, EMPTY } from "../src/ui/talk/thread.ts";
-import { told } from "../src/ui/talk/verbs.ts";
 import { tally } from "../src/ui/words.ts";
 import { app, openShared, project, start } from "./shared.mjs";
 
