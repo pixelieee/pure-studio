@@ -42,6 +42,7 @@ import { useAsked } from "./asked.ts";
 import { useRoomBeside } from "./beside.ts";
 import { useComments } from "./comments/comments.tsx";
 import { useFresh } from "./data/data.ts";
+import type { Deed } from "./deed.ts";
 import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
@@ -49,6 +50,7 @@ import { PageBar, RunMenu } from "./page-bar.tsx";
 import { PageHead } from "./page-head.tsx";
 import { ThePart } from "./part.tsx";
 import { covers, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
+import { usePresent } from "./present/present.tsx";
 import { Tweaks } from "./properties/tweaks.tsx";
 import { nameOf, useRuns } from "./runs.ts";
 import { SaveAll } from "./saving/save-menu.tsx";
@@ -62,14 +64,6 @@ import { Writes } from "./writes.tsx";
 
 /** So far beside a line a click still means it, in px of the window. */
 const REACH = 6;
-/** What the pointer does while it is down. `was`: the board, or the view, as it was before. `one`: the shape that was taken hold of, and
- *  whether it `had` been chosen before. */
-type Deed =
-  | { does: "pan"; at: Point; was: View }
-  | { does: "move"; at: Point; was: Shapes; ids: ReadonlySet<string>; one: string; had: boolean; goes: boolean }
-  | { does: "size"; was: Shapes; id: string; fixed: Point; goes: boolean }
-  | { does: "frame"; at: Point; to: Point }
-  | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
 
 /** What has a use of the pointer of its own. */
 const OURS =
@@ -155,6 +149,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     setAlone("");
     box.current?.focus();
   };
+  const { present, stage } = usePresent(pages, (last) => (page ? look(last) : box.current?.focus()));
   useEffect(() => {
     if (on) box.current?.focus();
   }, [on]);
@@ -361,6 +356,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     chosen,
     setChosen,
     pick: setPart,
+    present,
     rewrite: (...page) => rewrite(...page),
   });
   const menu = (e: MouseEvent<HTMLElement>) => {
@@ -404,6 +400,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (mod && e.key.toLowerCase() === "z") return does(() => (e.shiftKey ? again(id) : back(id)));
     if (mod && e.key.toLowerCase() === "y") return does(() => again(id));
     const chord = chordIn(e.nativeEvent);
+    if (page && chord === "F5") return does(() => present((led ?? page).id));
     const deed = !page || part ? deeds().find((d) => d?.keys === chord) : undefined;
     if (deed)
       return does(() => {
@@ -471,6 +468,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       more={still.length > 1}
       holds={tool !== "use"}
       again={() => run(page.id)}
+      present={() => present((led ?? page).id)}
       tune={tuned ? () => setTunes("") : () => setTunes(page.id)}
       tunes={!!tuned}
       {...(begun && { enliven: (all) => enliven(all ? still : [led ?? page]) })}
@@ -591,6 +589,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         {works.length > 1 && <RunMenu pages={works} pick={look} />}
       </Tools>
       {page && head(page)}
+      {stage}
     </div>
   );
 }

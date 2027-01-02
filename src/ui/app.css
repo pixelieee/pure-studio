@@ -35,6 +35,7 @@
 @import "./css/properties.css";
 @import "./css/comments.css";
 @import "./css/sources.css";
+@import "./css/present.css";
 @import "./css/pane/files.css";
 @import "./css/review/commit.css";
 @import "./css/settings/rows.css";

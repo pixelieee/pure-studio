@@ -21,6 +21,7 @@ export function PageHead({
   more,
   holds,
   again,
+  present,
   tune,
   tunes,
   enliven,
@@ -34,6 +35,8 @@ export function PageHead({
   more: boolean;
   holds: boolean;
   again: () => void;
+  /** Shows it and those after it on the whole screen. */
+  present: () => void;
   /** Shows what can be set in it, or no longer, as `tunes` says. */
   tune: () => void;
   tunes: boolean;
@@ -90,6 +93,7 @@ export function PageHead({
           <IconButton name="next" size={15} label={`${t("下一页")}  →`} off={at === all.length - 1} onClick={() => look(all[at + 1]!.id)} />
         </div>
       )}
+      <IconButton name="present" size={15} label={`${t("放映")}  F5`} onClick={present} />
       <SavePage page={page} />
       {still &&
         enliven &&
