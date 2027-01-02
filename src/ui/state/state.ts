@@ -27,9 +27,9 @@ import type { Hint } from "../talk/after/next-step.ts";
 import type { Quote } from "../talk/notes/quote-text.ts";
 import { EMPTY, type Thread } from "../talk/thread.ts";
 import type { Word } from "../words.ts";
+import type { Chosen } from "./agents/chosen.ts";
+import type { Other } from "./agents/other-makers.ts";
 import type { Drawn } from "./board.ts";
-import type { Chosen } from "./chosen.ts";
-import type { Other } from "./guests.ts";
 import { follow as followed, type Trail } from "./trail.ts";
 
 declare global {

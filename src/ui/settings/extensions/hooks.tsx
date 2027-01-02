@@ -6,7 +6,7 @@ import { exactLine } from "../../parts/exact.ts";
 import { Entry, Menu } from "../../parts/menu.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
-import { useAgent } from "../agent.ts";
+import { useAgent } from "./ask-agent.ts";
 import { intoView, inWords, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 
 const EVENTS: Record<string, Word> = {

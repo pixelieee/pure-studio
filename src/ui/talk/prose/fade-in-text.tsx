@@ -1,7 +1,7 @@
 // Text that is being written: the newest words fade in where they stand. Nothing moves.
 import { type ReactNode, useRef } from "react";
 
-/** How long a piece stays an element of its own; the fade in css/steps.css (`.ink`) is shorter. */
+/** How long a piece stays an element of its own; the fade in css/talk/steps.css (`.ink`) is shorter. */
 const FRESH = 250;
 /** A piece longer than this did not come word by word; fading it would only delay it. */
 const BULK = 400;

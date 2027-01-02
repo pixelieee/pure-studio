@@ -1,6 +1,6 @@
 // From task to task without the mouse, in the order in which the sidebar shows them, also while it is closed.
 import { now } from "../state/state.ts";
-import { openSaved, show } from "../state/tasks.ts";
+import { openSaved, show } from "../state/tasks/tasks.ts";
 import { type Spot, shown } from "./side-order.ts";
 
 const enter = ({ project, task, meta }: Spot): void => {

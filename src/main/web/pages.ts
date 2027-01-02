@@ -25,7 +25,7 @@ const OPENING = 30_000;
 const HANDS = 5000;
 /** So long after a click or a key, in ms, a page may open another one, as in any browser. */
 const RECENT = 5000;
-/** The corners of a page, as its place in the window has them (css/web.css). */
+/** The corners of a page, as its place in the window has them (css/pane/web.css). */
 const ROUND = 8;
 
 export class Pages {

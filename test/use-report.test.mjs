@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { restAfter } from "../src/ui/settings/use-report.ts";
+import { restAfter } from "../src/ui/settings/usage/use-report.ts";
 import { app, openShared, project, start } from "./shared.mjs";
 
 openShared();

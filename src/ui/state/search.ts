@@ -1,7 +1,7 @@
 // Searching what was said in the conversations of every project, and the way to the place that was found.
-import { askAgent } from "./processes.ts";
+import { askAgent } from "./agents/processes.ts";
 import { set, state } from "./state.ts";
-import { openSaved } from "./tasks.ts";
+import { openSaved } from "./tasks/tasks.ts";
 
 /** A conversation in which one message has all the words: the newest that has them. */
 export interface TalkHit {

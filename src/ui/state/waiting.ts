@@ -1,6 +1,6 @@
 // What came with the project in front and waits for the user to approve it. Small marks lead to it; nothing is asked.
 import type { Hook, Server } from "../../shared/config.ts";
-import { askAgent } from "./processes.ts";
+import { askAgent } from "./agents/processes.ts";
 import { set, state } from "./state.ts";
 
 /** Ask anew: for another project, when the user comes back to the window, and after a change to the extensions. */

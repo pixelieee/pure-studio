@@ -1,7 +1,7 @@
 // The snapshot of a project before a message.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { finding, firstMark, mark, markAgain, marked } from "../src/ui/state/marks.ts";
+import { finding, firstMark, mark, markAgain, marked } from "../src/ui/state/tasks/marks.ts";
 
 test("a message waits until the project is remembered, also when that fails", async () => {
   const calls = [];

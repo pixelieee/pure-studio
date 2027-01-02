@@ -1,8 +1,8 @@
 // The part of a page that was clicked on: a line around it, and what can be done with it.
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 import { useWords } from "../context.ts";
-import { quote } from "../state/messages.ts";
 import { state as now } from "../state/state.ts";
+import { quote } from "../state/tasks/messages.ts";
 import { toMessage } from "../state/view.ts";
 import { REMARK, Remark } from "../talk/notes/comment-box.tsx";
 import { changedPart, elementOf, isWritten, outer, type Page, type Part, quoteOf, spoken, wordsOf } from "./pick.ts";

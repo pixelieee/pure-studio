@@ -1,8 +1,8 @@
 // What the user does with the changes in the pane.
 import type { AboutCommit, Committed, FileChange, Shown, Undone } from "../../shared/bridge.ts";
-import { firstMark } from "../state/marks.ts";
-import { begin, say } from "../state/messages.ts";
 import { type After, atHand, now, type Pane, reason, set, type Task } from "../state/state.ts";
+import { firstMark } from "../state/tasks/marks.ts";
+import { begin, say } from "../state/tasks/messages.ts";
 import { busy, makeWay, reread } from "../state/view.ts";
 import type { Word } from "../words.ts";
 import { gitSays } from "./git-says.ts";

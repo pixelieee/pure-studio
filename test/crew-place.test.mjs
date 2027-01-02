@@ -64,6 +64,6 @@ test("a drawing a little too high is made smaller, one much too high is not", ()
 });
 
 test("the button of the main agent is as wide as its place", () => {
-  const rule = /\.node:not\(\.card-of\) \{[^}]*\}/.exec(fs.readFileSync("src/ui/css/drops.css", "utf8"))[0];
+  const rule = /\.node:not\(\.card-of\) \{[^}]*\}/.exec(fs.readFileSync("src/ui/css/crew/drops.css", "utf8"))[0];
   assert.match(rule, new RegExp(`width: ${LEAD.size}px`));
 });

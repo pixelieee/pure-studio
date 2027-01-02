@@ -4,9 +4,9 @@ import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
 import type { UsageReport } from "../../shared/usage.ts";
 import { plainName } from "../parts/exact.ts";
-import { ask, stateOf } from "./calls.ts";
-import { chosenId } from "./chosen.ts";
-import { askAgent, atHand, awake, measure, renew, renewAll, sized, spare, warm } from "./processes.ts";
+import { ask, stateOf } from "./agents/calls.ts";
+import { chosenId } from "./agents/chosen.ts";
+import { askAgent, atHand, awake, measure, renew, renewAll, sized, spare, warm } from "./agents/processes.ts";
 import { agentAt, change, front, reason, restful, type State, set, state, taskOf } from "./state.ts";
 
 /** Draw everything one size larger or smaller. */

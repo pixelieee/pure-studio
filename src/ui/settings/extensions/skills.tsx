@@ -2,10 +2,10 @@
 import { type ReactNode, useState } from "react";
 import type { Skill } from "../../../shared/config.ts";
 import { useWords } from "../../context.ts";
-import { type } from "../../state/messages.ts";
-import { newTask } from "../../state/tasks.ts";
-import { useAgent } from "../agent.ts";
+import { type } from "../../state/tasks/messages.ts";
+import { newTask } from "../../state/tasks/tasks.ts";
 import { Reveal } from "../rows.tsx";
+import { useAgent } from "./ask-agent.ts";
 import { BringSkills } from "./bring-skills.tsx";
 import { Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 

@@ -2,7 +2,7 @@
 // one. A pure that can't do one of them does not offer it.
 import { configure, placeOf } from "../state/settings.ts";
 import { agentAt, front, restful, type State } from "../state/state.ts";
-import { archive, newTask, startNaming } from "../state/tasks.ts";
+import { archive, newTask, startNaming } from "../state/tasks/tasks.ts";
 import { review } from "../state/view.ts";
 import type { T } from "../words.ts";
 

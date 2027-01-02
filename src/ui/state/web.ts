@@ -5,8 +5,8 @@ import { drop, put, putAside, putBehind, tabOf } from "../pane/tabs.ts";
 import { webTab } from "../pane/web-tab.ts";
 import { picturesOf } from "../talk/pictures/pictures.ts";
 import { langOf, translator, type Word } from "../words.ts";
-import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
+import { addPictures, quote } from "./tasks/messages.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toMessage } from "./view.ts";
 
 /** Open an address in the pane, in the tab that shows it already or in a new one. */

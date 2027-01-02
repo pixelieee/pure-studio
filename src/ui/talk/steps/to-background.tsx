@@ -2,8 +2,8 @@
 import type { ReactNode } from "react";
 import { useWords } from "../../context.ts";
 import { Icon } from "../../parts/icons.tsx";
-import { moveOn } from "../../state/commands.ts";
 import { set, taskOf } from "../../state/state.ts";
+import { moveOn } from "../../state/tasks/background-commands.ts";
 
 /** Most commands are over before one could want it, and the line is to stay still for them: so long it takes, in ms. */
 const SOON_MS = 3000;
