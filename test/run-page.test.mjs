@@ -179,7 +179,10 @@ test("a picture in an answer runs where it stands, is as tall as it needs, and c
   await app.is("getComputedStyle([...document.querySelectorAll('.uttered')].at(-1)).borderTopWidth", "0px");
   const tall = "document.querySelector('.moving iframe').getBoundingClientRect().height";
   await app.is(tall, 120);
-  while (!(await app.run("heard.some((h) => /^n\\d/.test(h))"))) await pressIt();
+  await app.until("the page hears a press", async () => {
+    await pressIt();
+    return app.run("heard.some((h) => /^n\\d/.test(h))");
+  });
   await app.is(tall, 340);
   await app.is("heard.find((h) => /^n\\d/.test(h)).replace(/^n\\d+/, '')", "rgb(243, 243, 244)", "the colour of our text");
   await app.click(".moving [aria-label=源码]");
@@ -231,7 +234,10 @@ test("one that works has the tools of the board too: with another tool it stands
   await app.click(".page-name [aria-label='单独查看 count']");
   await app.see(".a-page iframe.works");
   await app.is(pressed, "浏览");
-  while (!(await app.run("heard.includes('is 1')"))) await click(100, 25);
+  await app.until("the picture hears a click", async () => {
+    await click(100, 25);
+    return app.run("heard.includes('is 1')");
+  });
   const times = await app.run("heard.filter((h) => /^is /.test(h)).length");
   await click(100, 130);
   await app.is("heard.includes('typing')", true);
@@ -254,7 +260,10 @@ test("one that works has the tools of the board too: with another tool it stands
   await tool("浏览");
   await app.gone(".page-head small");
   await app.is(now, null);
-  while (!(await app.run(`heard.includes("is ${times + 1}")`))) await click(100, 25);
+  await app.until("it hears the next click", async () => {
+    await click(100, 25);
+    return app.run(`heard.includes("is ${times + 1}")`);
+  });
   // Back on the board there is the tool from before.
   await app.click(".leads-back");
   await app.gone(".a-page iframe.works");
