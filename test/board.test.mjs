@@ -121,6 +121,22 @@ test("a change by the agent: what it leaves out stays, and what can't be is said
   assert.throws(() => changeFrom(BOARD, { shapes: [{ id: "d", kind: "arrow", from: "a", to: "z" }] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { shapes: [arrow("d", "a", "b")], remove: ["b"] }), /d has to join/);
   assert.throws(() => changeFrom(BOARD, { remove: ["z"] }), /no shape "z"/);
+  // A shape that is in one call twice has both changes: the second goes on from the first.
+  const page = { id: "p", kind: "page", html: "<h1>Hi</h1><p>small</p>" };
+  const twice = [
+    { id: "p", replace: [{ old: "Hi", new: "Hello" }] },
+    { id: "p", replace: [{ old: "small", new: "large" }] },
+  ];
+  for (const [board, shapes] of [
+    [changed([], changeFrom([], { shapes: [page] })), twice],
+    [[], [page, ...twice]],
+  ]) {
+    const { put } = changeFrom(board, { shapes });
+    assert.deepEqual(
+      put.map((s) => s.html),
+      ["<h1>Hello</h1><p>large</p>"],
+    );
+  }
   assert.throws(() => changeFrom(BOARD, { page: "<p>one</p>" }), /Nothing was drawn/, "what goes to no place is not taken for done");
 });
 

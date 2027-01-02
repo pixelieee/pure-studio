@@ -10,10 +10,16 @@ const number = { type: "number" };
 const END = { description: "The id of a shape, or a place {x, y}." };
 
 // Both count as looking: nothing of the project or the computer changes, so a plan can be drawn too, and nobody is asked.
-const tool = (name: BoardTool, title: string, description: string, properties: Record<string, unknown>): ToolInfo => ({
+export const tool = (
+  name: BoardTool,
+  title: string,
+  description: string,
+  properties: Record<string, unknown>,
+  required: readonly string[] = [],
+): ToolInfo => ({
   name,
   description,
-  inputSchema: { type: "object", properties },
+  inputSchema: { type: "object", properties, ...(required.length && { required }) },
   annotations: { title, readOnlyHint: true, openWorldHint: false },
 });
 

@@ -1,7 +1,6 @@
 // A part of a page on the board: which one lies at a place, what it is called, and the page with that part changed. Where no
 // script of the page has run, what is seen is what its HTML says, and a part is found in both by the same way down.
 import type { Point, Shape } from "../../shared/board.ts";
-import { partText } from "../../shared/picked.ts";
 import { inWindow, type View } from "./view.ts";
 
 export type Page = Extract<Shape, { kind: "page" }>;
@@ -11,6 +10,8 @@ export interface Part {
   page: string;
   html: string;
   path: readonly number[];
+  /** Where it was clicked on, in px of the page. */
+  at?: Point;
 }
 
 export function elementOf(page: Document, path: readonly number[]): Element | null {
@@ -30,7 +31,7 @@ export function partAt(page: Page, drawn: Document, p: Point): Part | null {
   // A drawing is one thing.
   const e = at?.closest("svg") ?? at;
   const path = e ? pathOf(e) : [];
-  return path.length > 1 ? { page: page.id, html: page.html, path } : null;
+  return path.length > 1 ? { page: page.id, html: page.html, path, at: { x: p.x - page.x, y: p.y - page.y } } : null;
 }
 
 /** The same part in the page as it is now; null where something else has come to its place. What a script makes stands in neither. */
@@ -93,14 +94,16 @@ const named = (e: Element): string => [e.localName, ...e.classList].slice(0, 3).
 // biome-ignore lint/performance/useDomNodeTextContent: the words of two lines are not one word
 export const spoken = (e: Element): string => (e as HTMLElement).innerText?.replace(/\s+/g, " ").trim() ?? "";
 
-/** The part as a quote in a message. */
-export function quoteOf(page: Page, e: Element): string {
-  const words = spoken(e);
+/** What the user reads of it. */
+export const partName = (page: Page, e: Element): string => `${page.text || page.id} · ${spoken(e).slice(0, 40) || `<${e.localName}>`}`;
+
+/** What the agent is told of it. */
+export function aboutPart(page: Page, e: Element): [what: string, value: string][] {
   const way: string[] = [];
   for (let at: Element | null = e; at && at.localName !== "body" && way.length < 4; at = at.parentElement) way.unshift(named(at));
-  return partText(`${page.text || page.id} · ${words ? words.slice(0, 40) : `<${e.localName}>`}`, [
+  return [
     ["page", page.id],
     ["element", way.join(" > ")],
     ["html", e.outerHTML.slice(0, 600)],
-  ]);
+  ];
 }

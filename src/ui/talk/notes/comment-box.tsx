@@ -17,16 +17,22 @@ export function Remark({
   was = "",
   style,
   writes,
+  does,
   done,
   leave,
+  children,
 }: {
   about: string;
   picture?: string | undefined;
   was?: string;
   style: CSSProperties;
   writes?: (words: string) => void;
+  /** What its button does; without that it puts the words into the message. */
+  does?: string;
   done: (words: string) => void;
   leave: () => void;
+  /** What stands below the field. */
+  children?: ReactNode;
 }): ReactNode {
   const { t } = useWords();
   const [words, setWords] = useState(was);
@@ -63,10 +69,11 @@ export function Remark({
           }}
           onKeyDown={key}
         />
-        <button type="button" className="send" aria-label={t("添加")} title={t("添加到消息")} onClick={() => done(words.trim())}>
+        <button type="button" className="send" aria-label={t("添加")} title={does ?? t("添加到消息")} onClick={() => done(words.trim())}>
           <Icon name="up" size={15} />
         </button>
       </div>
+      {children}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // What the window may ask of the main process, and nothing else: preload.ts exposes exactly this as `window.studio`.
 
 import type { Board, BoardChange } from "./board.ts";
+import type { Comment, CommentDeed } from "./comments.ts";
 import type { ComputerNews, ComputerPicture } from "./computer.ts";
 import type { OtherAgent, Standing } from "./guests.ts";
 import type { OwnAskNews, TypedLogin } from "./own-asks.ts";
@@ -404,6 +405,11 @@ export interface Bridge {
   keepBoard(task: string, session: string | null, board: Board): Promise<void>;
   /** The agent of a task has drawn on its board. */
   onBoard(listener: (news: { task: string; change: BoardChange }) => void): () => void;
+  /** What the user has said about places on the board, and what was answered. */
+  readComments(task: string, session: string | null): Promise<readonly Comment[]>;
+  changeComments(task: string, session: string | null, deeds: readonly CommentDeed[]): Promise<void>;
+  /** The agent of a task has answered there. */
+  onComments(listener: (news: { task: string; deeds: readonly CommentDeed[] }) => void): () => void;
   /** The addresses that were opened last, the last one first. */
   lastPages(): Promise<Visit[]>;
   /** The servers on this computer that may have a page to show. The system is asked each time. */

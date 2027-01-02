@@ -108,6 +108,10 @@ The rest of the style sheet stays as the agent wrote it, as it may look for that
 What the agent leaves the user to set, such as an accent colour or how close things stand, it names with the page (`tweaks`): each is a
 variable of `:root` or an attribute of the html tag, and its value stands there only (`src/shared/tweaks.ts`). A page that runs takes a new
 value and goes on. The page moves beside the card meanwhile (`src/ui/board/beside.ts`).
+What the user says about a place on the board is pinned there (`src/ui/board/comments/`) and kept in a file beside that of the board
+(`src/main/board/comment-store.ts`). It goes to the agent with the next message, or stays for the user alone. A pin goes with the
+element it was put on, found again by what it is and says (`spot.ts`). The agent answers there and says what is done with a third tool
+(`src/main/board/comment-tools.ts`); it hears only of what was sent to it.
 What can be done with what is chosen is one table (`src/ui/board/deeds.ts`), for the menu of a right click and for the keys: copy,
 duplicate, group, lock. What the user has locked stays as it is for the agent too.
 

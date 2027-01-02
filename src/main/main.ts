@@ -19,6 +19,7 @@ import { isLocal, isWeb } from "../shared/address.ts";
 import { BOARD_SERVER } from "../shared/board-tools.ts";
 import type { Boot, TaskNews } from "../shared/bridge.ts";
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
+import { deedsFrom } from "../shared/comments.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
 import { answerForAgents } from "./agent/calls.ts";
@@ -29,6 +30,8 @@ import { Skills } from "./agent/skills.ts";
 import { isOver, Tasks } from "./agent/tasks.ts";
 import { Boards } from "./board/board-store.ts";
 import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board/board-tools.ts";
+import { Comments } from "./board/comment-store.ts";
+import { COMMENT_TOOL, withComments } from "./board/comment-tools.ts";
 import { announce, closeOff, keepPlace, runPage } from "./board/run-page.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
@@ -118,8 +121,9 @@ const hiding = async (text: string): Promise<string> => {
 };
 const server = new ToolServer(TOOLS, hiding);
 const boards = new Boards(path.join(app.getPath("userData"), "boards"));
+const comments = new Comments(path.join(app.getPath("userData"), "comments"));
 const whose = whoseBoard(async (task) => tasks?.ask(task, { type: "state" }));
-const boardServer = new ToolServer(BOARD_TOOL_LIST, hiding);
+const boardServer = new ToolServer([...BOARD_TOOL_LIST, COMMENT_TOOL], hiding);
 // Whoever is started again gets another secret: what earlier runs left is of no use, and goes.
 const entries = path.join(app.getPath("userData"), "entries");
 const own: Own[] = [
@@ -136,10 +140,15 @@ const own: Own[] = [
     name: BOARD_SERVER,
     server: boardServer,
     begin: (task) =>
-      boardOf(
-        boards,
+      withComments(
+        boardOf(
+          boards,
+          () => whose(task),
+          (change) => window?.webContents.send("boardNews", { task, change }),
+        ),
+        comments,
         () => whose(task),
-        (change) => window?.webContents.send("boardNews", { task, change }),
+        (deeds) => window?.webContents.send("commentNews", { task, deeds }),
       ),
     autoApprove: "all",
   },
@@ -371,6 +380,10 @@ handle("pickFolder", async (dir) => {
 handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
 handle("runPage", runPage);
 handle("keepBoard", async (task, known, board) => boards.keep(await whose(task, known), board));
+handle("readComments", async (task, known) => comments.read(await whose(task, known)));
+handle("changeComments", async (task, known, deeds) => {
+  await comments.change(await whose(task, known), () => deedsFrom(deeds));
+});
 handle("openOutside", (url) => openOutside(text(url)));
 /** All that writes to a project has ended. */
 const settled = answerForProjects(calls, { project, seen, snapshots, undo });

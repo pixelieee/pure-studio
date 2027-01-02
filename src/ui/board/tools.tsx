@@ -6,7 +6,7 @@ import { Icon } from "../parts/icons.tsx";
 import type { Word } from "../words.ts";
 
 /** `use`: the pointer picks nothing. It moves the board, and a page that can be used is used. */
-export type Tool = "use" | "select" | "box" | "text" | "arrow" | "pen" | "note";
+export type Tool = "use" | "select" | "box" | "text" | "arrow" | "pen" | "note" | "comment";
 export const TOOLS: readonly [Tool, Word, key: string, PaneIconName | "hand"][] = [
   ["use", "浏览", "H", "hand"],
   ["select", "选择图形", "V", "cursor"],
@@ -15,6 +15,7 @@ export const TOOLS: readonly [Tool, Word, key: string, PaneIconName | "hand"][] 
   ["text", "文字", "T", "text"],
   ["pen", "画笔", "P", "scribble"],
   ["note", "便签", "N", "note"],
+  ["comment", "评论", "C", "comment"],
 ];
 
 /** `back`, `again`: there is no such step without them. `children`: what else there is. */

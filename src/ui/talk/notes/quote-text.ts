@@ -9,6 +9,8 @@ export interface Quote {
   words: string;
   /** What the text tells the agent of, as a data URL; of the board the user sees only this. */
   picture?: string;
+  /** The comment on the board that this is, by its id. */
+  comment?: string;
 }
 
 /**

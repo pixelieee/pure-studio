@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
+import type { Comment } from "../../shared/comments.ts";
 import type { ComputerNow } from "../../shared/computer.ts";
 import type { Config, Memory } from "../../shared/config.ts";
 import type { Place } from "../../shared/picked.ts";
@@ -49,6 +50,8 @@ export interface Past {
 export interface Task {
   past?: Past;
   board?: Drawn;
+  /** What was said about places on the board; absent until that is read. */
+  comments?: readonly Comment[];
   id: string;
   project: string;
   /** The agent of another maker does it; absent for pure. */

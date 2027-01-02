@@ -79,6 +79,7 @@ export const telling = (w: Writes | undefined): w is Writes => !!w && w.tool !==
 
 /** What the model does at this moment and to what: that it writes, and where, so that nobody has to guess it from the text. */
 export function writtenAs({ tool, what, changes }: Writes, t: T): [verb: string, what: string] {
+  if (boardTool(tool) === "board_comment") return [t("正在回复评论"), ""];
   if (boardTool(tool)) return [t(changes ? "正在修改白板" : "正在写入白板"), what];
   if (tool === "write") return [t("正在写入文件"), what];
   if (tool === "edit") return [t("正在编辑文件"), what];

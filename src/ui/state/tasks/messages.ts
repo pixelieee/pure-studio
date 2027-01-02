@@ -12,6 +12,7 @@ import { langOf, translator } from "../../words.ts";
 import { stateOf } from "../agents/calls.ts";
 import { stay, takeChosen } from "../agents/chosen.ts";
 import { awake, bringUp, nameless, sized, take } from "../agents/processes.ts";
+import { comment } from "../comments.ts";
 import { agentAt, atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "../state.ts";
 import { makeWay, uncover } from "../view.ts";
 import { mark, marked } from "./marks.ts";
@@ -43,10 +44,18 @@ export const beforeSending = (take: (() => Promise<void>) | null): void => {
 export const unquoteBoard = (task: string | null): void => setQuotes(task, (all) => all.filter((q) => !isBoard(q.text)));
 
 /** Write another comment on the words quoted at this place. */
-export const requote = (i: number, words: string): void =>
+export function requote(i: number, words: string): void {
+  const { comment: id } = (front(state) ?? state).quotes[i] ?? {};
+  const of = atHand(state);
+  // A comment on the board reads as it will be sent.
+  if (id && of) comment(of.id, { does: "reword", id, text: words });
   setQuotes(state.open, (all) => all.map((q, at) => (at === i ? { ...q, words } : q)));
+}
 
 export const unquote = (i: number): void => setQuotes(state.open, (all) => all.toSpliced(i, 1));
+
+/** That comment on the board does not go out. */
+export const unquoteComment = (task: string | null, id: string): void => setQuotes(task, (all) => all.filter((q) => q.comment !== id));
 
 function setQuotes(id: string | null, f: (all: Quote[]) => Quote[]): void {
   if (id) change(id, (t) => ({ ...t, quotes: f(t.quotes) }));
@@ -120,6 +129,9 @@ export async function submit(): Promise<void> {
   const pictures = withPictures(quotes, (now ?? state).pictures);
   const board = quotes.filter((q) => isBoard(q.text));
   if (!words && board.length === quotes.length && !(now ?? state).pictures.length) return;
+  const said = quotes.flatMap((q) => q.comment ?? []);
+  const of = atHand(state);
+  if (said.length && of) comment(of.id, { does: "sent", ids: said });
   if (now) {
     makeWay();
     return say(now, text, pictures, { draft: "", quotes: [], pictures: [] });

@@ -2,17 +2,14 @@
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
-import { state as now } from "../state/state.ts";
-import { quote } from "../state/tasks/messages.ts";
-import { toMessage } from "../state/view.ts";
-import { REMARK, Remark } from "../talk/notes/comment-box.tsx";
-import { changedPart, elementOf, outer, type Page, type Part, placeOf, quoteOf, spoken, wordsOf, writtenOf } from "./pick.ts";
-import { pieceOf } from "./picture.ts";
+import { changedPart, elementOf, outer, type Page, type Part, placeOf, wordsOf, writtenOf } from "./pick.ts";
 import { Properties } from "./properties/properties.tsx";
 import type { View } from "./view.ts";
 
 /** Room for what stands above or below it, in px. */
 const BAR = 40;
+/** So large is the field for its words at least, for finding its place. */
+const FIELD = { width: 340, height: 124 };
 
 export function ThePart({
   page,
@@ -23,7 +20,7 @@ export function ThePart({
   pick,
   change,
   restyle,
-  leave,
+  remark,
 }: {
   page: Page;
   part: Part;
@@ -36,10 +33,11 @@ export function ThePart({
   change: (html: string, part: Part | null) => void;
   /** Gives its program other HTML that shows already. `goes`: as a part of the step before. */
   restyle: (html: string, goes: boolean) => void;
-  leave: () => void;
+  /** The user wants to say something about it. */
+  remark: () => void;
 }): ReactNode {
   const { t } = useWords();
-  const [does, setDoes] = useState<"" | "remark" | "words">("");
+  const [does, setDoes] = useState<"" | "words">("");
   const [opens, setOpens] = useKept("properties of a part", false);
   const e = elementOf(drawn, part.path);
   const has = useMemo(() => (e ? writtenOf(part, e) : ""), [part, e]);
@@ -48,17 +46,6 @@ export function ThePart({
   const room = placeOf(page, e, view);
   const words = wordsOf(e);
   const around = outer(part);
-  const said = async (what: string) => {
-    const { open } = now;
-    const { x, y, width, height } = e.getBoundingClientRect();
-    const seen = held ? { ...page, html: drawn.documentElement.outerHTML } : page;
-    // A picture of the page begins at its top.
-    const moved = held && drawn.querySelector("[data-held-at]");
-    const picture = moved ? "" : await pieceOf(seen, { x, y, w: width, h: height }).catch(() => "");
-    quote(open, { text: quoteOf(page, e), words: what, ...(picture && { picture }) });
-    leave();
-    toMessage();
-  };
   const write = (key: KeyboardEvent<HTMLTextAreaElement>) => {
     if (key.nativeEvent.isComposing) return;
     if (key.key === "Escape") setDoes("");
@@ -80,16 +67,16 @@ export function ThePart({
     top: `min(${over > 8 ? over : Math.max(8, room.top + room.height + 8)}px, 100% - 110px)`,
   };
   const below = {
-    width: `min(${REMARK.width}px, 100% - 16px)`,
-    left: `clamp(8px, ${room.left}px, 100% - ${REMARK.width + 8}px)`,
-    top: `clamp(8px, ${room.top + room.height + 8}px, 100% - ${REMARK.height + 70}px)`,
+    width: `min(${FIELD.width}px, 100% - 16px)`,
+    left: `clamp(8px, ${room.left}px, 100% - ${FIELD.width + 8}px)`,
+    top: `clamp(8px, ${room.top + room.height + 8}px, 100% - ${FIELD.height + 70}px)`,
   };
   return (
     <div className="the-part">
       <i style={room} />
       {does === "" && (
         <div className="part-acts" role="toolbar" aria-label={t("页面里的这一块")} style={beside}>
-          <button type="button" onClick={() => setDoes("remark")}>
+          <button type="button" onClick={remark}>
             {t("添加评论")}
           </button>
           {written && words !== null && (
@@ -130,9 +117,6 @@ export function ThePart({
           room={room}
           close={() => setOpens(false)}
         />
-      )}
-      {does === "remark" && (
-        <Remark about={spoken(e) || `<${e.localName}>`} style={below} done={(what) => void said(what)} leave={() => setDoes("")} />
       )}
       {does === "words" && (
         <textarea
