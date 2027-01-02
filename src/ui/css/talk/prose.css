@@ -40,6 +40,19 @@
 .prose li::marker {
   color: var(--ink3);
 }
+.prose li.ticked {
+  list-style: none;
+}
+.prose li.ticked > input {
+  width: 14px;
+  height: 14px;
+  margin: 0 8px 0 -22px;
+  vertical-align: -2px;
+  accent-color: var(--acc);
+}
+.prose del {
+  color: var(--ink2);
+}
 .prose a {
   color: var(--acc);
   text-decoration: none;

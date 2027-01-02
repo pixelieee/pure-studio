@@ -1,174 +1,184 @@
-// The part of Markdown models write, as data: blocks, and inline parts inside them. Never HTML: the window makes
-// elements from this, so nothing a model writes can become markup.
+// The Markdown that models write, as data: blocks, and inline parts inside them. A library reads it; here are only what
+// Chinese text needs beyond the standard, and what the window makes of it. Never HTML: the window makes elements from
+// this, so nothing a model writes can become markup.
+import { Marked, type MarkedToken, type Token, Tokenizer, type Tokens } from "marked";
 
 export type Inline =
   | { kind: "text"; text: string }
-  | { kind: "strong" | "em"; parts: Inline[] }
+  | { kind: "strong" | "em" | "del"; parts: Inline[] }
   | { kind: "code"; text: string }
-  | { kind: "link"; text: string; href: string };
+  | { kind: "link"; text: string; href: string }
+  /** A line ends here. */
+  | { kind: "br" };
+
+/** `done`: an item that can be ticked, and whether it is. */
+export interface Item {
+  blocks: Block[];
+  done?: boolean;
+}
 
 export type Block =
   | { kind: "p"; parts: Inline[] }
   | { kind: "h"; level: number; parts: Inline[] }
-  | { kind: "list"; ordered: boolean; start: number; items: Block[][] }
+  | { kind: "list"; ordered: boolean; start: number; items: Item[] }
   /** `open`: its end has not come. */
   | { kind: "code"; lang: string; text: string; open?: true }
   | { kind: "quote"; blocks: Block[] }
-  | { kind: "table"; head: Inline[][]; rows: Inline[][][] }
+  | { kind: "table"; head: Inline[][]; rows: Inline[][][]; sides: ("left" | "center" | "right" | null)[] }
   | { kind: "rule" };
 
-const LINK = /\[([^\]\n]{1,500})\]\((https?:\/\/[^\s)]+)\)/y;
 // Chinese punctuation ends it: most often no space stands before it.
-const URL_ = /https?:\/\/[^\s<>()，。；、：！？（）【】《》「」『』“”‘’…]*[^\s<>()，。；、：！？（）【】《》「」『』“”‘’….,:;!?'"]/y;
-const at = (re: RegExp, text: string, i: number) => {
-  re.lastIndex = i;
-  return re.exec(text);
-};
-const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}_]/u.test(c);
-const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c);
+const ADDRESS =
+  /^(?:https?:\/\/|www\.)[^\s<>()，。；、：！？（）【】《》「」『』“”‘’…]*[^\s<>()，。；、：！？（）【】《》「」『』“”‘’….,:;!?'"*~]/;
+/** What stands below the names of a table. */
+const DASHES = /^[^\n]*\|[^\n]*\n *\|? *:?-/;
+/** Strong words, where the standard sees none: it wants a space or a mark outside of `**“so”**`, which Chinese has not. */
+const STRONG = /^\*\*(?![\s*])((?:[^*]|\*(?!\*))*[^\s*])\*\*(?!\*)/;
 
-/** Inline parts of a text. One pass: a mark with no partner is remembered, so it is searched for once. */
-export function inline(text: string): Inline[] {
-  const out: Inline[] = [];
-  const alone = new Set<string>(); // marks that have no partner from here on
-  let plain = "";
-  const push = (part: Inline) => {
-    if (plain) out.push({ kind: "text", text: plain });
-    plain = "";
-    out.push(part);
-  };
-  for (let i = 0; i < text.length; ) {
-    const c = text[i]!;
-    if (c === "`") {
-      let n = 1;
-      while (text[i + n] === "`") n++;
-      const mark = "`".repeat(n);
-      let end = alone.has(mark) ? -1 : text.indexOf(mark, i + n);
-      while (end >= 0 && text[end + n] === "`") {
-        while (text[end] === "`") end++;
-        end = text.indexOf(mark, end);
-      }
-      if (end < 0) {
-        alone.add(mark);
-        plain += mark;
-        i += n;
-      } else {
-        push({ kind: "code", text: text.slice(i + n, end).replace(/^ (.+) $/s, "$1") });
-        i = end + n;
-      }
-    } else if (c === "*") {
-      const mark = text[i + 1] === "*" ? "**" : "*";
-      const from = i + mark.length;
-      // One star opens only at the edge of a word, so 2*3 and packages/*/src stay as they are.
-      const opens = !isSpace(text[from]) && text[from] !== "*" && (mark === "**" || !(isWord(text[i - 1]) || text[i - 1] === "/"));
-      let end = opens && !alone.has(mark) ? text.indexOf(mark, from + 1) : -1;
-      if (end < 0 && opens) alone.add(mark);
-      if (end >= 0 && (isSpace(text[end - 1]) || (mark === "*" && (text[end + 1] === "*" || isWord(text[end + 1]))))) end = -1;
-      if (end < 0) {
-        plain += mark;
-        i = from;
-      } else {
-        push({ kind: mark === "**" ? "strong" : "em", parts: inline(text.slice(from, end)) });
-        i = end + mark.length;
-      }
-    } else {
-      const m = c === "[" ? at(LINK, text, i) : c === "h" ? at(URL_, text, i) : null;
-      if (m) {
-        push({ kind: "link", text: m[1] ?? m[0], href: m[2] ?? m[0] });
-        i += m[0].length;
-      } else {
-        plain += c;
-        i++;
-      }
-    }
-  }
-  if (plain) out.push({ kind: "text", text: plain });
-  return out;
-}
-
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
-const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)(.*)$/;
-const HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*$/;
-const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
-const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-const split = (row: string) =>
-  row
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split(/(?<!\\)\|/);
-const cells = (row: string) => split(row).map((c) => inline(c.trim().replace(/\\\|/g, "|")));
-/** Whether a table begins with this line, by the dashes of the next one. */
-const isTable = (line: string, next = "") => line.includes("|") && DASHES.test(next);
-/** One right below a text has to have as many dashes as names: there they may be a line of their own. */
-const cutsIn = (line: string, next = "") => isTable(line, next) && split(line).length === split(next).length;
+const standard = Tokenizer.prototype;
+const reader = new Marked({
+  gfm: true,
+  tokenizer: {
+    emStrong(text, masked, before = "") {
+      // The lines around the name in __init__ are no marks, nor are the stars of 2*3*4 and of packages/*/src.
+      const name = /^__[a-z]\w*__/i.exec(text)?.[0];
+      if (name) return { type: "text", raw: name, text: name, escaped: false } as unknown as Tokens.Strong;
+      if (/^\*(?!\*)/.test(text) && (/[a-z0-9/]/i.test(before) || /^\*[/.]/.test(text))) return undefined;
+      // In `masked` code and links are blotted out, so that no star in them counts.
+      const found = STRONG.exec(masked.slice(-text.length));
+      if (!found) return standard.emStrong.call(this, text, masked, before);
+      const raw = text.slice(0, found[0].length);
+      const inner = raw.slice(2, -2);
+      return { type: "strong", raw, text: inner, tokens: this.lexer.inlineTokens(inner) };
+    },
+    url(text) {
+      const found = ADDRESS.exec(text)?.[0];
+      if (!found) return /^(?:https?:|www\.)/.test(text) ? undefined : standard.url.call(this, text);
+      const href = found.startsWith("www.") ? `http://${found}` : found;
+      return { type: "link", raw: found, text: found, href, tokens: [{ type: "text", raw: found, text: found, escaped: false }] };
+    },
+    // The standard cuts a cell at a stroke in code too, and drops what is then too much for the row: `ln|z|` would be lost.
+    table(text) {
+      if (!DASHES.test(text)) return undefined;
+      const rows = text.slice(0, /\n[ \t]*(?:\n|$)/.exec(text)?.index ?? text.length);
+      const kept = rows.replace(/(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, (code) => code.replace(/(?<!\\)\|/g, "\\|"));
+      const found = standard.table.call(this, kept);
+      if (!found) return undefined;
+      const lines = found.raw.replace(/\n+$/, "").split("\n").length;
+      return { ...found, raw: rows.split("\n").slice(0, lines).join("\n") };
+    },
+    // One line alone stands for "about" in many texts.
+    del: (text) => (text.startsWith("~~") ? false : undefined),
+    // A note at the foot is no address that a link leads to.
+    def: (text) => (/^ {0,3}\[\^/.test(text) ? undefined : false),
+    // A star that is all there is yet begins strong words far more often than a list.
+    list: (text) => (/^ {0,3}\*\s*$/.test(text) ? undefined : false),
+    // Words with a single dash below are words, and the dash begins a list that is being written.
+    lheading: (text) => (/^[^\n]+(?:\n[^\n]+)*?\n {0,3}-{1,2} *(?:\n|$)/.test(text) ? undefined : false),
+    // Markup is text like any other, and what is in it is read on; only the end of a line counts.
+    html: () => undefined,
+    tag: (text) => {
+      const raw = /^<br ?\/?>/i.exec(text)?.[0];
+      return raw ? ({ type: "br", raw } as unknown as Tokens.Tag) : undefined;
+    },
+  },
+});
 
 /** Text to blocks. An unclosed code fence runs to the end, as it does while a reply streams in. */
-export function blocks(text: string, depth = 0): Block[] {
-  if (depth > 8) return [{ kind: "p", parts: [{ kind: "text", text }] }];
-  const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  const out: Block[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i]!;
-    const fence = FENCE.exec(line);
-    const head = HEAD.exec(line);
-    const item = ITEM.exec(line);
-    if (!line.trim()) i++;
-    else if (fence) {
-      const body: string[] = [];
-      for (i++; i < lines.length && !(lines[i]!.trim().startsWith(fence[1]!) && !lines[i]!.trim().slice(fence[1]!.length).trim()); i++)
-        body.push(lines[i]!);
-      const open = i++ >= lines.length;
-      out.push({ kind: "code", lang: fence[2]!, text: body.join("\n"), ...(open && { open }) });
-    } else if (head) {
-      out.push({ kind: "h", level: head[1]!.length, parts: inline(head[2]!) });
-      i++;
-    } else if (RULE.test(line)) {
-      out.push({ kind: "rule" });
-      i++;
-    } else if (/^ {0,3}>/.test(line)) {
-      const body: string[] = [];
-      for (; i < lines.length && /^ {0,3}>/.test(lines[i]!); i++) body.push(lines[i]!.replace(/^ {0,3}> ?/, ""));
-      out.push({ kind: "quote", blocks: blocks(body.join("\n"), depth + 1) });
-    } else if (item) {
-      const ordered = /\d/.test(item[2]!);
-      const items: Block[][] = [];
-      while (i < lines.length) {
-        const m = ITEM.exec(lines[i]!);
-        if (!m || /\d/.test(m[2]!) !== ordered) break;
-        const indent = m[1]!.length + m[2]!.length + Math.max(1, m[3]!.length);
-        const body = [m[4]!];
-        for (i++; i < lines.length; i++) {
-          const l = lines[i]!;
-          const deeper = l.length - l.trimStart().length >= Math.min(indent, 2);
-          if (l.trim() ? !deeper : !(lines[i + 1] ?? "").startsWith("  ")) break;
-          body.push(l.replace(new RegExp(`^ {0,${indent}}`), ""));
-        }
-        items.push(blocks(body.join("\n"), depth + 1));
-        while (i < lines.length && !lines[i]!.trim() && ITEM.test(lines[i + 1] ?? "")) i++;
-      }
-      out.push({ kind: "list", ordered, start: ordered ? Number.parseInt(item[2]!, 10) : 1, items });
-    } else if (isTable(line, lines[i + 1])) {
-      const head = cells(line);
-      const rows: Inline[][][] = [];
-      for (i += 2; i < lines.length && lines[i]!.includes("|"); i++) rows.push(cells(lines[i]!));
-      out.push({ kind: "table", head, rows });
-    } else {
-      const body = [line];
-      for (
-        i++;
-        i < lines.length &&
-        lines[i]!.trim() &&
-        !FENCE.test(lines[i]!) &&
-        !HEAD.test(lines[i]!) &&
-        !ITEM.test(lines[i]!) &&
-        !cutsIn(lines[i]!, lines[i + 1]) &&
-        !/^ {0,3}>/.test(lines[i]!);
-        i++
-      )
-        body.push(lines[i]!);
-      out.push({ kind: "p", parts: inline(body.join("\n")) });
+export function blocks(text: string): Block[] {
+  try {
+    return blocksOf(reader.lexer(text));
+  } catch {
+    // Nested deeper than anything that is meant.
+    return [{ kind: "p", parts: [{ kind: "text", text }] }];
+  }
+}
+
+const blocksOf = (tokens: readonly Token[]): Block[] => tokens.flatMap((t) => blockOf(t) ?? []);
+
+function blockOf(token: Token): Block | null {
+  const t = token as MarkedToken;
+  switch (t.type) {
+    case "space":
+    case "def":
+    case "checkbox":
+      return null;
+    case "heading":
+      return { kind: "h", level: t.depth, parts: partsOf(t.tokens) };
+    case "hr":
+      return { kind: "rule" };
+    case "blockquote":
+      return { kind: "quote", blocks: blocksOf(t.tokens) };
+    case "code": {
+      const open = t.codeBlockStyle !== "indented" && !ended(t.raw);
+      return { kind: "code", lang: /^[\w+#.-]*/.exec(t.lang ?? "")![0], text: t.text, ...(open && { open }) };
+    }
+    case "list":
+      return {
+        kind: "list",
+        ordered: t.ordered,
+        start: t.start || (t.ordered && t.start === 0 ? 0 : 1),
+        items: t.items.map((i) => ({ blocks: blocksOf(i.tokens), ...(i.task && { done: !!i.checked }) })),
+      };
+    case "table":
+      return {
+        kind: "table",
+        head: t.header.map((c) => partsOf(c.tokens)),
+        rows: t.rows.map((r) => r.map((c) => partsOf(c.tokens))),
+        sides: t.align,
+      };
+    default:
+      return { kind: "p", parts: partsOf("tokens" in t && t.tokens ? t.tokens : [t]) };
+  }
+}
+
+/** Whether the last line of a fence closes it. */
+function ended(raw: string): boolean {
+  const lines = raw.trimEnd().split("\n");
+  const mark = /^ *(`{3,}|~{3,})/.exec(lines[0]!)?.[1] ?? "";
+  const last = lines.at(-1)!.trim();
+  return lines.length > 1 && last.startsWith(mark) && !last.replaceAll(mark[0]!, "");
+}
+
+function partsOf(tokens: readonly Token[]): Inline[] {
+  const out: Inline[] = [];
+  const say = (text: string) => {
+    const before = out.at(-1);
+    if (before?.kind === "text") before.text += text;
+    else if (text) out.push({ kind: "text", text });
+  };
+  for (const token of tokens) {
+    const t = token as MarkedToken;
+    switch (t.type) {
+      case "strong":
+      case "em":
+      case "del":
+        out.push({ kind: t.type, parts: partsOf(t.tokens) });
+        break;
+      case "codespan":
+        out.push({ kind: "code", text: t.text });
+        break;
+      case "br":
+        out.push({ kind: "br" });
+        break;
+      case "link":
+      case "image":
+        // What leads to no page of the web stays as it was written. Nothing is loaded for a picture: a link leads there.
+        if (/^https?:\/\//i.test(t.href)) out.push({ kind: "link", text: wordsOf(t.tokens) || t.text || t.href, href: t.href });
+        else say(t.raw);
+        break;
+      case "text":
+        // A line of a list holds parts of its own.
+        if (t.tokens) for (const part of partsOf(t.tokens)) part.kind === "text" ? say(part.text) : out.push(part);
+        else say(t.text);
+        break;
+      default:
+        say("text" in t && t.type === "escape" ? t.text : t.raw);
     }
   }
   return out;
 }
+
+/** The words of parts, without their marks. */
+const wordsOf = (tokens: readonly Token[] = []): string =>
+  tokens.map((t) => ("tokens" in t && t.tokens?.length ? wordsOf(t.tokens) : "text" in t ? t.text : t.raw)).join("");

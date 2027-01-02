@@ -1,9 +1,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { changeOf, rows } from "../src/ui/review/diff.ts";
-import { blocks, inline } from "../src/ui/talk/prose/markdown.ts";
+import { blocks } from "../src/ui/talk/prose/markdown.ts";
 
-const plain = (parts) => parts.map((p) => p.text ?? plain(p.parts)).join("");
+/** The parts of a text that is one paragraph. */
+const inline = (text) => {
+  const all = blocks(text);
+  assert.deepEqual(
+    all.map((b) => b.kind),
+    ["p"],
+    text,
+  );
+  return all[0].parts;
+};
+const plain = (parts) => parts.map((p) => p.text ?? plain(p.parts ?? [])).join("");
+/** Parts in short: **strong**, _em_, ~del~, `code`, <link>, and ⏎ for the end of a line. */
+const brief = (parts) =>
+  parts
+    .map((p) => {
+      const within = p.parts ? brief(p.parts) : p.text;
+      return {
+        text: within,
+        strong: `**${within}**`,
+        em: `_${within}_`,
+        del: `~${within}~`,
+        code: `\`${within}\``,
+        link: `<${within}>`,
+        br: "⏎",
+      }[p.kind];
+    })
+    .join("");
 
 test("an address ends where Chinese punctuation begins", () => {
   for (const [text, url] of [
@@ -22,7 +48,7 @@ test("blocks: headings, lists in lists, code, quotes, tables", () => {
     b.map((x) => x.kind),
     ["h", "p", "list", "list", "code", "quote", "table"],
   );
-  assert.deepEqual([b[2].items.length, b[2].items[0][1].kind, b[3].ordered], [2, "list", true]);
+  assert.deepEqual([b[2].items.length, b[2].items[0].blocks[1].kind, b[3].ordered], [2, "list", true]);
   assert.equal(b[4].text, "const a = 1;\n\n- no");
   assert.equal(b[6].rows[0][1][0].kind, "code");
 });
@@ -35,9 +61,9 @@ test("a table may stand right below a text", () => {
   );
   assert.equal(b[0].parts[0].kind, "strong");
   assert.equal(b[1].rows.length, 2);
-  assert.deepEqual(
-    blocks("one\na | b\n---\nc").map((x) => x.kind),
-    ["p"],
+  assert.equal(
+    blocks("one\na | b\n---\nc").some((x) => x.kind === "table"),
+    false,
     "a line of dashes makes no table of a text with a stroke in it",
   );
 });
@@ -45,6 +71,17 @@ test("a table may stand right below a text", () => {
 test("an unclosed fence is code to the end, as while streaming", () => {
   const b = blocks("a\n```js\nlet x");
   assert.deepEqual([b[1].kind, b[1].text], ["code", "let x"]);
+});
+
+test("what is there already keeps its kind while the next words are written", () => {
+  const text = "Words\n\n**Strong** first\n\n- one\n- two\n\nlast words\n- three";
+  let was = [];
+  for (let i = 1; i <= text.length; i++) {
+    const now = blocks(text.slice(0, i)).map((b) => b.kind);
+    assert.deepEqual(now.slice(0, was.length), was, JSON.stringify(text.slice(0, i)));
+    was = now;
+  }
+  assert.deepEqual(was, ["p", "p", "list", "p", "list"]);
 });
 
 test("inline: strong, code, links; stars in code and in names stay", () => {
@@ -61,6 +98,72 @@ test("inline: strong, code, links; stars in code and in names stay", () => {
   ]);
 });
 
+test("strong words of Chinese text need no space around them", () => {
+  for (const text of [
+    "**注意：**后面",
+    "这是**“引号”**里",
+    "把**`code`**放",
+    "前**中（括号）**后 **重点** 和 **另外**。",
+    "**“甲”**和**“乙”**",
+  ])
+    assert.equal(brief(inline(text)), text);
+});
+
+test("what only looks like a mark stays: powers, patterns, names, and a single line for about", () => {
+  for (const text of [
+    "2*3*4 和 *.ts,*.js 和 src/*/x/*/y",
+    "__init__.py 和 snake_case_name",
+    "约 ~10~20 个，~30 个",
+    "x[^1]",
+    "[说明](./docs/a.md)",
+  ])
+    assert.deepEqual(inline(text), [{ kind: "text", text }]);
+});
+
+test("the rest of what models write: lines through words, both at once, escapes, ends of lines, links by name", () => {
+  for (const [text, is] of [
+    ["~~old~~ new", "~old~ new"],
+    ["***both***", "_**both**_"],
+    ["\\*not\\*", "*not*"],
+    ["one<br>two", "one⏎two"],
+    ["<https://a.dev>", "<https://a.dev>"],
+    ["__strong words__ and _it_", "**strong words** and _it_"],
+    ["![a picture](https://a.dev/b.png)", "<a picture>"],
+  ])
+    assert.equal(brief(inline(text)), is);
+  assert.deepEqual(blocks("see [a][1]\n\n[1]: https://a.dev")[0].parts[1], { kind: "link", text: "a", href: "https://a.dev" });
+  assert.deepEqual(
+    blocks("note[^1]\n\n[^1]: what it says").map((b) => plain(b.parts)),
+    ["note[^1]", "[^1]: what it says"],
+    "a note at the foot is not taken away",
+  );
+  assert.deepEqual([blocks("Title\n=====")[0].level, blocks("words\n-")[0].kind], [1, "p"]);
+});
+
+test("items that can be ticked say whether they are", () => {
+  const [list] = blocks("- [x] done\n- [ ] open\n- plain");
+  assert.deepEqual(
+    list.items.map((i) => [i.done, plain(i.blocks[0].parts)]),
+    [
+      [true, "done"],
+      [false, "open"],
+      [undefined, "plain"],
+    ],
+  );
+});
+
+test("a stroke in code does not cut a cell of a table, and nothing of the row is lost", () => {
+  const [table, after] = blocks("| a | b |\n|:--|--:|\n| smooth | `ln|z|` here |\n| x\\|y | 2 |\n\nafter");
+  assert.deepEqual(
+    table.rows.map((r) => r.map(brief)),
+    [
+      ["smooth", "`ln|z|` here"],
+      ["x|y", "2"],
+    ],
+  );
+  assert.deepEqual([table.sides, plain(after.parts)], [["left", "right"], "after"]);
+});
+
 test("only web links become links, and markup stays text", () => {
   assert.equal(
     inline("[x](javascript:alert(1))").some((p) => p.kind === "link"),
@@ -71,9 +174,10 @@ test("only web links become links, and markup stays text", () => {
 
 test("a long line of stars or backticks does not hang the parser", () => {
   const start = process.hrtime.bigint();
-  inline("*a ".repeat(4000));
-  inline("`".repeat(4000));
-  blocks("- ".repeat(2000));
+  for (const text of ["*a ", "**a*b", "`", "- ", "[a](", "~~a", "<a "]) blocks(text.repeat(4000));
+  // Nested deeper than can be read: it is there as it was written.
+  const deep = ">".repeat(20_000);
+  assert.ok(JSON.stringify(blocks(deep)).includes(">>>") || blocks(deep)[0].kind === "quote");
   assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 2000);
 });
 
