@@ -7,12 +7,9 @@ import {
   BrowserWindow,
   clipboard,
   dialog,
-  ipcMain,
   Menu,
   type MenuItemConstructorOptions,
-  Notification,
   nativeTheme,
-  powerSaveBlocker,
   screen,
   session,
   shell,
@@ -20,10 +17,11 @@ import {
 } from "electron";
 import { isLocal, isWeb } from "../shared/address.ts";
 import { BOARD_SERVER } from "../shared/board-tools.ts";
-import type { Boot, PageAct, PagePlace, TaskNews } from "../shared/bridge.ts";
+import type { Boot, TaskNews } from "../shared/bridge.ts";
 import { OWN_SERVER, type PageTool } from "../shared/browser.ts";
 import { COMPUTER_SERVER } from "../shared/computer.ts";
 import type { UsageReport } from "../shared/usage.ts";
+import { answerForAgents } from "./agent/calls.ts";
 import { CommandOutputs } from "./agent/command-output.ts";
 import { agentLaunch } from "./agent/launch.ts";
 import { Asks } from "./agent/own-asks.ts";
@@ -39,6 +37,7 @@ import { Once } from "./browser/once.ts";
 import { ToolServer } from "./browser/server.ts";
 import { TOOLS } from "./browser/tool-list.ts";
 import { browserOf } from "./browser/tools.ts";
+import { callsOf } from "./calls.ts";
 import { Computer } from "./computer/computer.ts";
 import { loadLibrary } from "./computer/library.ts";
 import { toolsOf } from "./computer/tools.ts";
@@ -47,34 +46,26 @@ import { identity } from "./identity.ts";
 import { here } from "./makers/find.ts";
 import { Makers } from "./makers/makers.ts";
 import { MAKERS } from "./makers/records.ts";
-import { branchesOf, pageOf, switchBranch } from "./project/branches.ts";
-import { readChanges, Snapshots } from "./project/changes.ts";
-import { aboutCommit, commit } from "./project/commit.ts";
-import { listFolder, nameOf, placeIn, readFile } from "./project/files.ts";
-import { Finder } from "./project/find-files.ts";
+import { answerForProjects } from "./project/calls.ts";
+import { Snapshots } from "./project/changes.ts";
+import { nameOf, placeIn } from "./project/files.ts";
 import { forgetOld } from "./project/old-snapshots.ts";
 import { Undo } from "./project/undo.ts";
 import { Copies } from "./project/worker-copies.ts";
+import { answerForSystem } from "./system/calls.ts";
 import { addTextMenu } from "./system/context-menu.ts";
 import { sealer } from "./system/encryption.ts";
-import { count, message, shown, snapshot, text } from "./system/input-checks.ts";
+import { text } from "./system/input-checks.ts";
 import { checkSettings, readSettings, writeSettings } from "./system/settings.ts";
 import { Shells, shellsOf } from "./system/shells.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./system/window-place.ts";
-import { cookiesIn } from "./web/cookie-file.ts";
-import { cookiesOf } from "./web/firefox-cookies.ts";
-import { SignIns } from "./web/import-sign-ins.ts";
-import { localServers } from "./web/local-servers.ts";
-import { closed, sources } from "./web/other-browsers.ts";
+import { answerForWeb } from "./web/calls.ts";
 import { Pages } from "./web/pages.ts";
-import { Logins, typedLogin } from "./web/saved-logins.ts";
+import { Logins } from "./web/saved-logins.ts";
 import { Visits } from "./web/visits.ts";
 
 const PAGE = path.join(import.meta.dirname, "index.html");
 const BAR = 44;
-/** Longer than any message; a command has room for this much. */
-const MAX_MESSAGE = 10_000;
-
 const me = identity(app.isPackaged, app.getPath("appData"), process.env);
 app.setPath("userData", me.data);
 /** One app for a data folder. A second one brings the first to the front, and touches nothing. */
@@ -208,15 +199,6 @@ async function lendComputer(): Promise<ToolServer | undefined> {
   own.push({ name: COMPUTER_SERVER, server: lent, begin: computer.begin, autoApprove: "all" });
   return lent;
 }
-/** Set while the computer is kept awake. */
-let blocker: number | null = null;
-function keepAwake(on: boolean): void {
-  if (on === (blocker !== null)) return;
-  if (blocker !== null) powerSaveBlocker.stop(blocker);
-  // The screen may go dark; only the work goes on.
-  blocker = on ? powerSaveBlocker.start("prevent-app-suspension") : null;
-}
-
 const colours = () =>
   nativeTheme.shouldUseDarkColors ? { color: "#1c1c1f", symbolColor: "#c8c8cc" } : { color: "#f7f7f8", symbolColor: "#47474c" };
 
@@ -289,7 +271,7 @@ function open(): void {
     window = null;
     shells.closeAll();
     pages.closeAll();
-    keepAwake(false);
+    letSleep();
   });
   keepPlace(window.webContents, (key) => pages.keyTaken(key));
   // Links to this computer open beside the task, those of the web in the browser.
@@ -307,13 +289,8 @@ const dress = () => {
 };
 nativeTheme.on("updated", dress);
 
-/** Answer calls from our own page only. Arguments are checked by each handler. */
-function handle(name: string, answer: (...args: unknown[]) => unknown): void {
-  ipcMain.handle(name, (e, ...args) => {
-    if (e.senderFrame !== window?.webContents.mainFrame) throw new Error("not allowed");
-    return answer(...args);
-  });
-}
+const calls = callsOf(() => window);
+const { handle } = calls;
 /** Projects that were removed since the app began: the window may put these back. */
 const removed = new Set<string>();
 /** Only folders the user picked: the window can't start an agent anywhere else. */
@@ -371,26 +348,6 @@ handle("adoptTask", async (agent, session, days, looks) => {
   const there = cwd && fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory() ? cwd : undefined;
   return looks === true ? (there ?? null) : adopt(there);
 });
-// Without a folder: only to set a key up, before the first project.
-handle("start", (task, dir, reads, guest) => {
-  const at = dir === "" ? app.getPath("userData") : project(dir);
-  if (!fs.existsSync(at)) throw new Error(`no such folder: ${at}`);
-  running().start(text(task), at, reads === true, guest === undefined ? "" : text(guest));
-});
-handle("otherAgents", () => makers.list());
-handle("agentStanding", (id) => makers.standing(text(id)));
-handle("signInAgent", (id) => makers.signIn(text(id)));
-handle("signOutAgent", (id) => makers.signOut(text(id)));
-ipcMain.on("stopSignIn", (e, id) => e.senderFrame === window?.webContents.mainFrame && makers.stopSigning(text(id)));
-handle("guestTasks", (dir) => guests.in(project(dir)));
-handle("ask", async (task, m) => {
-  const reply = await running().ask(text(task), message(m));
-  copies.listed(reply.workers);
-  return reply;
-});
-handle("stop", (task) => running().stop(text(task)));
-handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
-handle("read", (dir, name) => readFile(seen(dir), text(name)));
 handle("reveal", async (dir, name) => {
   const place = name === undefined ? seen(dir) : await placeIn(seen(dir), text(name));
   if (aside) return;
@@ -406,168 +363,42 @@ handle("revealOwn", async (name) => {
   const place = await placeIn(os.homedir(), text(name));
   if (!aside) shell.showItemInFolder(place);
 });
-/** What writes to a project, and what remembers how it is, one after the other. */
-let turn: Promise<unknown> = Promise.resolve();
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const mine = turn.then(work);
-  turn = mine.catch(() => {});
-  return mine;
-}
-handle("mark", (dir) => {
-  const cwd = project(dir);
-  return inTurn(() => snapshots.take(cwd));
-});
-handle("changes", (dir, since) => {
-  const mark = snapshot(since);
-  return mark ? snapshots.read(project(dir), mark) : readChanges(project(dir));
-});
-handle("undo", (dir, files, since) => {
-  const [cwd, picked, mark] = [project(dir), shown(files), snapshot(since)];
-  return inTurn(() => undo.undo(cwd, picked, mark));
-});
-handle("takeBack", (dir, back) => {
-  const [cwd, id] = [project(dir), text(back)];
-  return inTurn(() => undo.takeBack(cwd, id));
-});
-const finder = new Finder();
-handle("pathOf", (dir, place) => nameOf(dir === "" ? "" : project(dir), text(place)));
 handle("pickFolder", async (dir) => {
   const root = project(dir);
   const picked = !window || aside ? null : await dialog.showOpenDialog(window, { defaultPath: root, properties: ["openDirectory"] });
   return picked?.filePaths[0] ? nameOf(root, picked.filePaths[0]) : "";
 });
-handle("commandOutput", (task, id) => outputs.read(text(task), text(id)));
-handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
-handle("aboutCommit", (dir, files, since) => {
-  if (!Array.isArray(files)) throw new Error("expected files");
-  return aboutCommit(project(dir), snapshots, files.map(text), snapshot(since));
-});
-handle("branches", (dir) => branchesOf(project(dir)));
-handle("pageOf", (dir) => pageOf(project(dir)));
-handle("switchBranch", (dir, name, make) => switchBranch(project(dir), text(name), make === true));
-// Not in turn: hooks may run for minutes, and a task elsewhere is not to wait for them.
-handle("commit", (dir, files, words, since) => {
-  const message = text(words).trim();
-  if (!message || message.length > MAX_MESSAGE) throw new Error("expected a message");
-  return commit(project(dir), snapshots, shown(files), message, snapshot(since));
-});
-handle("openShell", (shell, dir, cols, rows) => shells.open(text(shell), project(dir), count(cols), count(rows)));
-ipcMain.on("shell", (e, what, shell, ...args) => {
-  if (e.senderFrame !== window?.webContents.mainFrame) return;
-  const id = text(shell);
-  if (what === "write") shells.write(id, text(args[0]));
-  else if (what === "size") shells.size(id, count(args[0]), count(args[1]));
-  else if (what === "drawn") shells.drawn(id, count(args[0]));
-  else if (what === "close") shells.close(id);
-});
-handle("goPage", (page, address, take, task) => pages.go(text(page), text(address), take === true, text(task)));
-/** From the pixels of the window's page to those of the screen: they differ by how large everything is drawn. */
-const place = (v: unknown): PagePlace => {
-  const at = message(v);
-  const [x, y, width, height] = ["x", "y", "width", "height"].map((k) => {
-    const n = at[k];
-    if (typeof n !== "number" || !Number.isFinite(n)) throw new Error("expected a place");
-    return Math.max(0, Math.round(n * settings.size));
-  });
-  return { x: x!, y: y!, width: width!, height: height! };
-};
-handle("placePage", (page, at) => pages.place(text(page), at === null ? null : place(at)));
-handle("picturePage", async (page) => {
-  await logins.load();
-  return (await pages.pictureToSend(text(page)))?.toPNG() ?? null;
-});
-handle("pickOnPage", (page) => logins.load().then(() => pages.pick(text(page))));
-// Not as a JPEG: that dulls the colours of letters, and the page would be seen to change.
-handle("stillPage", async (page) => (await pages.picture(text(page)))?.toDataURL() ?? null);
 handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
 handle("runPage", runPage);
 handle("keepBoard", async (task, known, board) => boards.keep(await whose(task, known), board));
-handle("lastPages", () => visits.list());
-handle("localServers", localServers);
-handle("clearPages", () => {
-  visits.clear();
-  return pages.clear();
-});
-const skills = new Skills(path.join(process.env.PURE_HOME || path.join(os.homedir(), ".pure"), "skills"), process.env.PURE_STUDIO_HOME);
-handle("skillSources", () => skills.sources());
-handle("findSkills", (source) => skills.find(source, askFolder));
-handle("bringSkills", (chosen) => skills.bring(Array.isArray(chosen) ? chosen.map(Number) : []));
-// The window names a browser by its place in the list, never by a folder.
-const signIns = new SignIns();
-handle("signInSources", () => ({ open: sources().map((s) => s.name), closed: closed() }));
-handle("readSignIns", (from) => {
-  const { browser, text: written } = message(from);
-  if (typeof written === "string") return signIns.hold(cookiesIn(written));
-  const source = sources()[Number(browser)];
-  if (!source) throw new Error("expected a browser");
-  return signIns.hold(cookiesOf(source.dir));
-});
-handle("bringSignIns", async (sites) => {
-  if (!Array.isArray(sites)) throw new Error("expected sites");
-  return pages.withNew(sites.map(text), (kept) => signIns.bring(sites.map(text), kept));
-});
-ipcMain.on("dropSignIns", (e) => e.senderFrame === window?.webContents.mainFrame && signIns.drop());
-handle("savedLogins", () => logins.list());
-handle("saveLogin", (login, password) => logins.save(text(message(login).site), text(message(login).name), text(password)));
-handle("dropLogin", (login) => logins.drop(text(message(login).site), text(message(login).name)));
 handle("openOutside", (url) => openOutside(text(url)));
-ipcMain.on("actPage", (e, page, what) => {
-  const acts: PageAct[] = ["back", "forward", "reload", "stop", "focus", "unpick", "close"];
-  if (e.senderFrame === window?.webContents.mainFrame && acts.includes(what)) pages.act(text(page), what);
+/** All that writes to a project has ended. */
+const settled = answerForProjects(calls, { project, seen, snapshots, undo });
+answerForWeb(calls, { pages, visits, logins, size: () => settings.size });
+answerForAgents(calls, {
+  tasks,
+  running,
+  project,
+  home: app.getPath("userData"),
+  copies,
+  outputs,
+  makers,
+  guests,
+  skills: new Skills(path.join(process.env.PURE_HOME || path.join(os.homedir(), ".pure"), "skills"), process.env.PURE_STUDIO_HOME),
+  askFolder,
+  asks,
+  once,
+  computer: () => computer,
 });
-ipcMain.on("answerAsk", (e, id, allow, why, chosen) => {
-  if (e.senderFrame !== window?.webContents.mainFrame) return;
-  asks.settle(text(id), { allow: allow === true, ...(why && { reason: text(why) }), ...(chosen && { chosen: text(chosen) }) });
-});
-ipcMain.on("typeLogin", (e, id, typed) => {
-  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: true, typed: typedLogin(typed) });
-});
-ipcMain.on("signInAlone", (e, id) => {
-  if (e.senderFrame === window?.webContents.mainFrame) asks.settle(text(id), { allow: false, alone: true });
-});
-ipcMain.on("lendOnce", (e, task, ask, page, url) => {
-  if (e.senderFrame === window?.webContents.mainFrame) once.yes(text(task), text(ask), text(page), text(url));
-});
-ipcMain.on("ownPage", (e, page, task) => {
-  if (e.senderFrame === window?.webContents.mainFrame) pages.own(text(page), text(task));
-});
-ipcMain.on("keepKeys", (e, keys) => {
-  if (e.senderFrame === window?.webContents.mainFrame && Array.isArray(keys)) pages.keys = new Set(keys.map(text));
-});
-ipcMain.on("send", (e, task, m) => {
-  if (e.senderFrame !== window?.webContents.mainFrame) return;
-  const { type } = message(m);
-  if (type === "interrupt") {
-    // Before the agent has heard of it: from now on nothing is done in any program.
-    computer?.stop(text(task));
-    asks.drop(text(task));
-  }
-  if (type === "prompt") computer?.goOn(text(task));
-  tasks?.send(text(task), message(m));
-});
-handle("showProgram", (task) => computer?.show(text(task)) ?? false);
-handle("pictureProgram", (task, since, side) => computer?.picture(text(task), text(since), count(side)) ?? null);
-
-ipcMain.on("keepAwake", (e, on) => {
-  if (e.senderFrame === window?.webContents.mainFrame) keepAwake(on === true);
-});
-
-/** What was told about each task and is still there: the next one takes its place. */
-const told = new Map<string, Notification>();
-ipcMain.on("notify", (e, task, about, title, body) => {
-  if (e.senderFrame !== window?.webContents.mainFrame || window?.isFocused()) return;
-  if (!settings.notify[about === "waiting" ? "waiting" : "over"]) return;
-  if (aside) return;
-  const id = text(task);
-  told.get(id)?.close();
-  const n = new Notification({ title: text(title).slice(0, 100), body: text(body).slice(0, 200), silent: true });
-  told.set(id, n);
-  n.on("close", () => told.get(id) === n && told.delete(id));
-  n.on("click", () => {
+const letSleep = answerForSystem(calls, {
+  shells,
+  project,
+  settings: () => settings,
+  quiet: () => aside || !!window?.isFocused(),
+  called: (task) => {
     front();
-    window?.webContents.send("called", id);
-  });
-  n.show();
+    window?.webContents.send("called", task);
+  },
 });
 
 function front(): void {
@@ -589,7 +420,7 @@ app.on("before-quit", (e) => {
   if (saved || !tasks) return;
   e.preventDefault();
   // An undo that has begun is finished too.
-  void Promise.all([tasks.stopAll(), turn]).finally(() => {
+  void Promise.all([tasks.stopAll(), settled()]).finally(() => {
     server.close();
     boardServer.close();
     computer?.close();
