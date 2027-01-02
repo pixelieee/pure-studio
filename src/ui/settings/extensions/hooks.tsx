@@ -1,5 +1,5 @@
 // The hooks: commands that run at fixed moments. The user's own can be added, switched and removed here.
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Hook } from "../../../shared/config.ts";
 import { useWords } from "../../context.ts";
 import { exactLine } from "../../parts/exact.ts";
@@ -7,7 +7,8 @@ import { Entry, Menu } from "../../parts/menu.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
 import { useAgent } from "./ask-agent.ts";
-import { intoView, inWords, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
+import { inWords, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
+import { WritingForm } from "./writing-form.tsx";
 
 const EVENTS: Record<string, Word> = {
   SessionStart: "对话开始时",
@@ -50,29 +51,12 @@ function HookForm({
   const [event, setEvent] = useState(was?.event ?? "PostToolUse");
   const [matcher, setMatcher] = useState(was?.matcher ?? "");
   const [command, setCommand] = useState(was ? inWords(was.command) : "");
-  const [busy, setBusy] = useState(false);
-  const [tried, setTried] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!command.trim() || busy) return;
-    setBusy(true);
+  const keep = () => {
     const some = ABOUT_TOOLS.includes(event) && matcher.trim();
-    if (await save({ event, command: command.trim(), ...(some && { matcher: some }), ...(was && kept(was)) })) return close();
-    setBusy(false);
-    setTried(true);
+    return save({ event, command: command.trim(), ...(some && { matcher: some }), ...(was && kept(was)) });
   };
   return (
-    <form
-      ref={intoView}
-      className="form writing"
-      aria-label={t("添加钩子")}
-      onSubmit={(e) => void submit(e)}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || (e.target as HTMLElement).closest(".menu")) return;
-        e.stopPropagation();
-        close();
-      }}
-    >
+    <WritingForm label={t("添加钩子")} ready={!!command.trim()} error={error} close={close} save={keep}>
       <div className="field">
         <span>{t("时机")}</span>
         <Menu label={t("时机")} text={EVENTS[event] ? t(EVENTS[event]) : event} className="plain">
@@ -115,16 +99,7 @@ function HookForm({
           onChange={(e) => setCommand(e.target.value)}
         />
       </label>
-      {tried && <Trouble>{error}</Trouble>}
-      <div className="buttons">
-        <button type="button" className="plain" onClick={close}>
-          {t("取消")}
-        </button>
-        <button type="submit" className="main" disabled={!command.trim() || busy}>
-          {t("保存")}
-        </button>
-      </div>
-    </form>
+    </WritingForm>
   );
 }
 
