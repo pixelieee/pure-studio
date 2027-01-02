@@ -35,3 +35,10 @@ export interface Step {
   /** Of a command that goes on in the background: its name there. */
   beside?: string;
 }
+
+/** What a call is about that looks at a command in the background, or stops it: what that one is for. "" for other calls. */
+export function besideOf(series: readonly { kind: string; steps?: Step[] }[], tool: string, { id }: Record<string, unknown>): string {
+  if (tool !== "shell_output" && tool !== "shell_stop") return "";
+  const began = series.flatMap((i) => i.steps ?? []).findLast((s) => s.beside === id);
+  return began?.title || began?.what || "";
+}

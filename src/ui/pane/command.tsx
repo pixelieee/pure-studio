@@ -71,7 +71,7 @@ export function Prints({ command }: { command: BackgroundCommand }): ReactNode {
   const output = useOutput(task, command);
   const box = useRef<HTMLPreElement>(null);
   const along = useRef(true);
-  const text = output?.text.trimEnd() ?? "";
+  const text = output?.text.replace(/^(?:[^\S\n]*\n)+/, "").trimEnd() ?? "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: what has come is below
   useLayoutEffect(() => {
     if (along.current && box.current) box.current.scrollTop = box.current.scrollHeight;

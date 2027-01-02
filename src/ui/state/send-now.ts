@@ -1,7 +1,7 @@
 // When a waiting message goes out. One that is not to wait for the step under way: the step is stopped, and the task goes
 // on with the message. One that waits for the end of the task: after that, one at a time, each as a task of its own.
 import { cameToEnd, type Waiting } from "../talk/thread.ts";
-import { say } from "./messages.ts";
+import { arrived, say } from "./messages.ts";
 import { change, taskOf } from "./state.ts";
 
 /** By task, what goes out as soon as it has stopped. */
@@ -35,8 +35,11 @@ export function sendNow(id: string): void {
   next.set(id, one);
   // An answer that is still on its way finds no message any more, and is let go.
   change(id, (t) => ({ ...t, thread: { ...t.thread, asides: t.thread.asides.filter((a) => !asides.includes(a)), queued: [one] } }));
-  // The commands in its background go on, with the one it waits for.
-  window.studio.send(id, { type: "interrupt", keep: true });
+  // Not before the message that it began with. The commands in its background go on, with the one it waits for.
+  void arrived(id).then(() => {
+    if (taskOf(id)?.thread.running) window.studio.send(id, { type: "interrupt", keep: true });
+    else stoppedFor(id);
+  });
 }
 
 /** The first message that was kept until now goes out. */

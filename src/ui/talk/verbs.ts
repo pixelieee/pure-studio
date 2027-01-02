@@ -14,6 +14,8 @@ const VERBS: Record<string, Word> = {
   delete: "删除",
   move: "移动",
   shell: "运行",
+  shell_output: "查看后台命令",
+  shell_stop: "停止后台命令",
   grep: "查找",
   glob: "查找",
   agent: "分给",
@@ -42,5 +44,7 @@ export function told(
   if (own) return [t(verbIn(own)), shortOf(step.what)];
   if (step.drawn) return drawnAs(step.drawn, t);
   const [, server, tool] = mcp(step.tool) ?? [];
-  return server ? [server, [tool, step.what].filter(Boolean).join(" · ")] : [t(verbOf(step.tool)), step.what || step.tool];
+  return server
+    ? [server, [tool, step.what].filter(Boolean).join(" · ")]
+    : [t(verbOf(step.tool)), step.what || (VERBS[step.tool] ? "" : step.tool)];
 }

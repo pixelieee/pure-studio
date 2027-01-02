@@ -4,6 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { shellResult } from "../src/ui/talk/shell-result.ts";
+import { apply, EMPTY } from "../src/ui/talk/thread.ts";
+import { told } from "../src/ui/talk/verbs.ts";
+import { tally } from "../src/ui/words.ts";
 import { app, openShared, project, start } from "./shared.mjs";
 
 openShared();
@@ -65,11 +68,27 @@ test("a service goes on while other tasks are used and when a message is sent at
   await app.click(".awaits", "立即发送");
   await app.see(".prose", "fake-1");
   await app.see(".step .fate", "后台运行中");
-  // The button that stops ends it too.
+  await app.gone(".now");
+  // The button that stops ends it too. Before the message has gone out it would only take that back.
   await app.type("go on, wait");
   await app.key("Enter");
+  await app.see(".now", "npm test");
   await app.click("button[aria-label='停止']");
   await app.see(".step .fate", "已停止");
+});
+
+test("what is sent at once stops the message before it, also when that one is only on its way", async () => {
+  await start("which now");
+  await app.see(".end");
+  for (const n of [1, 2, 3]) {
+    await app.type("go on, wait");
+    await app.key("Enter");
+    await app.type(`held which ${n}`);
+    await app.key("Enter");
+    await app.click(".awaits", "立即发送");
+    await app.is("document.querySelectorAll('.talk .prose').length", n + 1);
+    await app.gone(".now");
+  }
 });
 
 test("the output of a command is read by its task and its name only", async () => {
@@ -77,6 +96,29 @@ test("the output of a command is read by its task and its name only", async () =
     app.run(`window.studio.commandOutput(${JSON.stringify(task)}, ${JSON.stringify(id)}).then(() => "read", e => e.message)`);
   assert.match(await why("t1", "../x"), /no such output/);
   assert.match(await why("nobody", "sh-1aaa"), /no such output/);
+});
+
+test("a look at one, and its stop, say which command that is; where it is not known there is no name of a tool", () => {
+  const ev = (event) => ({ kind: "event", agent: "agent", time: 1, event });
+  const call = (id, name, input) => ev({ type: "tool_call", id, name, input });
+  const t = apply(EMPTY, [
+    ev({ type: "user", content: "go" }),
+    call("1", "shell", { command: "npm test", description: "运行测试", background: true }),
+    ev({ type: "tool_result", id: "1", name: "shell", output: "Running in the background as sh-7k2m. You get a notice.", isError: false }),
+    call("2", "shell_output", { id: "sh-7k2m", wait_seconds: 120 }),
+    call("3", "shell_stop", { id: "sh-7k2m" }),
+    call("4", "shell_output", { id: "sh-gone" }),
+  ]);
+  const { steps } = t.items.at(-1);
+  assert.deepEqual(
+    steps.map((s) =>
+      told(s, (w) => w)
+        .join(" ")
+        .trim(),
+    ),
+    ["运行测试", "查看后台命令 运行测试", "停止后台命令 运行测试", "查看后台命令"],
+  );
+  assert.equal(tally(steps.slice(1), "zh"), "查看后台命令 2 次 · 停止 1 条后台命令");
 });
 
 test("what pure tells the model of a command that goes on is read: its name, and what it has printed so far", () => {

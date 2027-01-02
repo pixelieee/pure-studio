@@ -15,7 +15,7 @@ import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
 import { keptOf, shellResult } from "./shell-result.ts";
-import type { Step } from "./step.ts";
+import { besideOf, type Step } from "./step.ts";
 import { type Todo, todosOf } from "./todos.ts";
 import { type Writes, writeOn } from "./writes.ts";
 
@@ -382,7 +382,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       const s: Step = {
         id: e.id,
         tool: e.name,
-        what: use ? use.program : whatOf(e.input, e.name),
+        what: use ? use.program : whatOf(e.input, e.name) || besideOf(t.items, e.name, e.input),
         state: "running",
         output: "",
         began: time,
