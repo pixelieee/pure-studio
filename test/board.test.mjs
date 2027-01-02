@@ -242,6 +242,53 @@ test("the tools: they draw on the board of their own conversation, and the windo
   }
 });
 
+test("a page that the user has changed is not written over as a whole until the agent has seen it", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boards-"));
+  try {
+    for (const whose of [of("mine"), { task: "t9", session: null }]) {
+      let boards = new Boards(dir);
+      const again = () => (whose.session ? new Boards(dir) : boards);
+      const tools = () =>
+        boardOf(
+          boards,
+          async () => whose,
+          () => {},
+        );
+      const say = async (name, input = {}) => (await tools()(name, input))[0].text;
+      const draw = (...shapes) => say("board_edit", { shapes });
+      await draw({ id: "home", kind: "page", html: "<p>one</p><p>two</p>" }, { id: "late", kind: "page", of: "home", start: "x" });
+      const byHand = async (from, to) =>
+        boards.keep(
+          whose,
+          (await boards.read(whose)).map((s) => (s.html ? { ...s, html: s.html.replace(from, to) } : s)),
+        );
+      // Its place alone is no change of it.
+      await boards.keep(
+        whose,
+        (await boards.read(whose)).map((s) => ({ ...s, x: s.x + 9 })),
+      );
+      await draw({ id: "home", html: "<p>one</p><p>2</p>" });
+      await byHand("one", "ONE");
+      boards = again();
+      assert.match(await say("board_read"), /home: .*, changed by the user since you last saw it\nlate: [^\n]*begun at "x"$/);
+      await assert.rejects(draw({ id: "home", html: "<p>new</p>" }), /The user has changed the page home by hand/);
+      // A few words of it can be changed, and it can be put elsewhere; it is still not known as a whole.
+      await draw({ id: "home", replace: [{ old: "<p>2</p>", new: "<p>3</p>" }] });
+      await draw({ id: "home", x: 40 });
+      await assert.rejects(draw({ id: "home", html: "<p>new</p>" }), /by hand/);
+      assert.equal(await say("board_read", { page: "home" }), "<p>ONE</p><p>3</p>");
+      assert.doesNotMatch(await draw({ id: "home", html: "<p>new</p>" }), /by the user/);
+      // What is changed back is as the agent knows it.
+      await byHand("new", "old");
+      await byHand("old", "new");
+      await draw({ id: "home", html: "<p>last</p>" });
+      assert.equal("known" in (await boards.read(whose))[0], false);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
 test("a conversation without a name yet keeps its board to itself, and takes it along when it gets one", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boards-"));
   try {
