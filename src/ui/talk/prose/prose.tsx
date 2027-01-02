@@ -1,11 +1,9 @@
 // A model's Markdown as elements. Each block is drawn again only when its own text changed, so a long reply
 // that streams in costs one block per frame, not the whole of it.
 
-import { memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode } from "react";
 import { Code } from "../../code/code.tsx";
-import { useWords } from "../../context.ts";
-import { copyText } from "../../parts/copy.ts";
-import { IconButton } from "../../parts/icons.tsx";
+import { CopyButton } from "../../parts/copy-button.tsx";
 import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { Ink } from "./fade-in-text.tsx";
 import { Drawing, LivePicture } from "./live-html.tsx";
@@ -33,19 +31,6 @@ function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
 /** Only the last part of what is being written can still grow. */
 const spans = (parts: Inline[], live = false): ReactNode =>
   parts.map((p, i) => <Span key={i} part={p} live={live && i === parts.length - 1} />);
-
-export function CopyButton({ text }: { text: string }): ReactNode {
-  const { t } = useWords();
-  const [done, setDone] = useState(false);
-  const copy = async () => {
-    if (!(await copyText(text))) return;
-    setDone(true);
-    setTimeout(() => setDone(false), 1500);
-  };
-  return (
-    <IconButton name={done ? "ok" : "copy"} label={t(done ? "已复制" : "复制")} onClick={() => void copy()} size={15} className="quiet" />
-  );
-}
 
 function One({ block, live = false }: { block: Block; live?: boolean }): ReactNode {
   switch (block.kind) {

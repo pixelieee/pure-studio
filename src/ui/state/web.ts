@@ -1,22 +1,13 @@
 // The web pages in the pane: opening one, what the main process tells of them, and taking a picture of one along.
 import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
-import { pressInPage } from "../keys.ts";
-import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
+import { drop, put, putAside, putBehind, tabOf } from "../pane/tabs.ts";
+import { webTab } from "../pane/web-tab.ts";
 import { picturesOf } from "../talk/pictures/pictures.ts";
 import { langOf, translator, type Word } from "../words.ts";
 import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { inView, paneOf, putTab, setPane, tabInFront, toMessage } from "./view.ts";
-
-let pages = 0;
-
-/** A tab for an address, or one that waits for it. What it shows is asked for when it comes into view. */
-export const webTab = (url = "", id = `web ${++pages}`): Extract<Tab, { kind: "web" }> => ({
-  kind: "web",
-  id,
-  now: { url, title: "", loading: false, back: false, forward: false },
-});
 
 /** Open an address in the pane, in the tab that shows it already or in a new one. */
 export function openWeb(url: string): void {
@@ -63,16 +54,15 @@ export const begin = (id: string, url: string): void => void (begun.has(id) || v
 
 const ownerOf = (id: string): Task | undefined => withPanes(state).find((t) => t.pane && tabOf(t.pane, id));
 
-/** What the main process tells of the pages. */
-export function onPage(news: PageNews): void {
+/** What the main process tells of the pages, but for the keys that were pressed there. */
+export function onPage(news: Exclude<PageNews, { kind: "key" }>): void {
   if (news.kind === "now") {
     const { page, now } = news;
     const task = ownerOf(page);
     if (task) setPane(task.id, (p) => ({ ...p, row: p.row.map((t) => (t.kind === "web" && t.id === page ? { ...t, now } : t)) }));
   } else if (news.kind === "open") opened(news);
   else if (news.kind === "closed") closed(news);
-  else if (news.kind === "download") say(`${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}`);
-  else pressInPage(news.key, state);
+  else say(`${translator(langOf(state.boot))("这里不能下载，请在浏览器中打开")} · ${hostOf(news.address)}`);
 }
 
 /** Take away the tab of a page that closed itself. The one that opened it comes to the front in its place. */

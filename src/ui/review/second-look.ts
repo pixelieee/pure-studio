@@ -1,12 +1,12 @@
 // Another agent reads the changes, and what it finds becomes comments on their lines. It can read files and do nothing
 // else, and its conversation is kept nowhere.
 import type { FileChange, TaskNews } from "../../shared/bridge.ts";
-import { nextId } from "../state/processes.ts";
+import { nextId } from "../state/calls.ts";
 import { atHand, change, now, type Pane, reason, type Task } from "../state/state.ts";
 import { langOf, type Word } from "../words.ts";
 import { type Finding, findingsIn, lineOf, questionOf } from "./findings.ts";
+import { addNotes } from "./note-edits.ts";
 import { wordsOf } from "./notes.ts";
-import { addNotes } from "./review-actions.ts";
 
 /** What each of these agents reads, and what it has said since its last step. */
 const looks = new Map<string, { task: string; files: FileChange[]; said: string }>();

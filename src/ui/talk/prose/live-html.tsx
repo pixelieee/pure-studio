@@ -3,9 +3,9 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Code } from "../../code/code.tsx";
 import { useWords } from "../../context.ts";
+import { CopyButton } from "../../parts/copy-button.tsx";
+import { useDark } from "../../parts/dark.ts";
 import { Beat, IconButton } from "../../parts/icons.tsx";
-import { useDark } from "./diagram.tsx";
-import { CopyButton } from "./prose.tsx";
 
 /** What the picture may colour with: the names of our own colours. */
 const COLOURS = ["ink", "ink2", "ink3", "bg", "up", "line", "acc", "ok", "bad", "hot", "w1", "w2", "w3", "w4"];

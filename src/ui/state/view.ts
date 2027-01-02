@@ -1,32 +1,15 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
 import type { BackgroundCommand } from "../../shared/protocol.ts";
-import { busy as atWork, received, sending } from "../crew/swarm.ts";
 import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
+import { webTab } from "../pane/web-tab.ts";
 import { callOf } from "./commands.ts";
 import { checkTests, finding, firstMark, marks } from "./marks.ts";
-import { interrupt } from "./messages.ts";
-import { ask } from "./processes.ts";
 import { save } from "./settings.ts";
-import {
-  atHand,
-  CLEARED,
-  change,
-  front,
-  type Page,
-  type Pane,
-  reason,
-  type State,
-  set,
-  state,
-  type Task,
-  taskOf,
-  withPanes,
-} from "./state.ts";
+import { atHand, CLEARED, change, type Page, type Pane, reason, type State, set, state, type Task, taskOf, withPanes } from "./state.ts";
 import { endTab, newTask, show, suggest } from "./tasks.ts";
 import { type Place, step } from "./trail.ts";
-import { webTab } from "./web.ts";
 
 /** Whether a task works in a project, so that its files are not to be touched. */
 export const busy = (s: State, project: string): boolean => s.tasks.some((t) => t.project === project && t.thread.running);
@@ -355,46 +338,6 @@ export function toMessage(): void {
   // It can take the keyboard once it is drawn.
   if (hidden) setTimeout(focus);
   else focus();
-}
-
-/** Show the conversation of a worker in the place of the task's own, or without a name that one again. */
-export function openWorker(task: string, name = ""): void {
-  if (name && !taskOf(task)?.talks?.[name]) return;
-  if (state.open !== task || state.settings) show(task, name);
-  else if (state.worker !== name) set({ worker: name });
-  uncover();
-}
-
-/** What the user is writing to a worker. */
-export const aim = (task: string, name: string, text: string): void => change(task, (t) => ({ ...t, aimed: { ...t.aimed, [name]: text } }));
-
-/** Stop what is in front: the worker, or the task with all of them. */
-export function halt(): void {
-  const task = front(state);
-  if (!state.worker) return void (task?.thread.running && interrupt());
-  if (task?.swarm.workers.some((w) => w.name === state.worker && atWork(w)))
-    void stopWorker(task.id, state.worker).catch((e: Error) => set({ trouble: e.message }));
-}
-
-/** Send a worker a message while it works. Throws with the agent's words, and what was written is there again. */
-export async function tellWorker(task: string, name: string, content: string): Promise<void> {
-  uncover();
-  change(task, (t) => ({ ...t, swarm: sending(t.swarm, name, content) }));
-  aim(task, name, "");
-  try {
-    await ask(task, { type: "steer_worker", name, content });
-  } catch (e) {
-    change(task, (t) => ({ ...t, swarm: received(t.swarm, name, content) }));
-    if (!taskOf(task)?.aimed?.[name]) aim(task, name, content);
-    throw new Error(reason(e));
-  }
-}
-
-/** Stop a worker; done once its process has ended. Throws with the agent's words. */
-export async function stopWorker(task: string, name: string): Promise<void> {
-  await ask(task, { type: "stop_worker", name }).catch((e) => {
-    throw new Error(reason(e));
-  });
 }
 
 /** Where there is no room beside the conversation, the sidebar comes over it, and what the user has chosen stays as it is. */

@@ -7,7 +7,7 @@ import { IconButton } from "../parts/icons.tsx";
 import { wordsOf } from "../review/notes.ts";
 import type { Task } from "../state/state.ts";
 import { recall } from "../state/tasks.ts";
-import { openWorker } from "../state/view.ts";
+import { openWorker } from "../state/workers.ts";
 import { Far } from "./far.tsx";
 import { partsOf } from "./gist.ts";
 import { Graph } from "./graph.tsx";

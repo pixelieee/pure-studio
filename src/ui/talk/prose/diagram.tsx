@@ -1,22 +1,12 @@
 // A diagram a model wrote, as Mermaid or as SVG. It is shown as an image: nothing in it runs, loads or becomes part
 // of the page. What can't be drawn stays the code it was.
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Code } from "../../code/code.tsx";
 import { useWords } from "../../context.ts";
+import { CopyButton } from "../../parts/copy-button.tsx";
+import { useDark } from "../../parts/dark.ts";
 import { IconButton } from "../../parts/icons.tsx";
 import { Enlarge } from "../pictures/enlargeable.tsx";
-import { CopyButton } from "./prose.tsx";
-
-const dark = matchMedia("(prefers-color-scheme: dark)");
-/** Whether the window is dark now. */
-export const useDark = (): boolean =>
-  useSyncExternalStore(
-    (listener) => {
-      dark.addEventListener("change", listener);
-      return () => dark.removeEventListener("change", listener);
-    },
-    () => dark.matches,
-  );
 
 /** Drawn before, so that a task that comes back to the front does not draw again. */
 const drawn = new Map<string, string>();

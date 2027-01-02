@@ -12,26 +12,11 @@ import { plainName } from "../parts/exact.ts";
 import { stopLook } from "../review/second-look.ts";
 import { allCommitted, hintFor } from "../talk/after/next-step.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
+import { ask, nextId, stateOf } from "./calls.ts";
 import { draftOf } from "./drafts.ts";
 import { firstMark, markAgain, marks } from "./marks.ts";
 import { paneBefore } from "./panes.ts";
-import {
-  ask,
-  atHand,
-  awake,
-  bringUp,
-  closedHere,
-  list,
-  measure,
-  nameless,
-  nextId,
-  recent,
-  settle,
-  spare,
-  stateOf,
-  takeFor,
-  warm,
-} from "./processes.ts";
+import { atHand, awake, bringUp, closedHere, list, measure, nameless, recent, settle, spare, takeFor, warm } from "./processes.ts";
 import { save } from "./settings.ts";
 import { CLEARED, change, type Past, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { withTimes } from "./times.ts";

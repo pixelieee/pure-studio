@@ -2,7 +2,8 @@
 // connected to. Asked when the card opens; what was known the last time is shown until then.
 import { useEffect, useState } from "react";
 import { type Instructions, type Memory, type Server, theirs } from "../../shared/config.ts";
-import { ask, askAgent } from "../state/processes.ts";
+import { ask } from "../state/calls.ts";
+import { askAgent } from "../state/processes.ts";
 import type { Task } from "../state/state.ts";
 
 export interface About {

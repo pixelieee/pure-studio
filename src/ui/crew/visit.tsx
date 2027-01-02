@@ -6,7 +6,7 @@ import { Ground } from "../pane/file-name.tsx";
 import { Icon } from "../parts/icons.tsx";
 import type { State, Task } from "../state/state.ts";
 import { recall } from "../state/tasks.ts";
-import { aim, openWorker, stopWorker, tellWorker } from "../state/view.ts";
+import { aim, openWorker, stopWorker, tellWorker } from "../state/workers.ts";
 import { Asks } from "../talk/cards/card-queue.tsx";
 import { Talk } from "../talk/talk.tsx";
 import { busy } from "./swarm.ts";

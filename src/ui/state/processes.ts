@@ -1,6 +1,8 @@
-// The processes of the agent: one for each task in use, one kept ready for the next, and rest for those not in front. Also what they answer when asked: their state, their numbers, the saved conversations.
+// The processes of the agent: one for each task in use, one kept ready for the next, and rest for those not in front. Also
+// what is read from them: their numbers and the saved conversations.
 import type { AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { plainName } from "../parts/exact.ts";
+import { ask, nextId, type Ready, stateOf } from "./calls.ts";
 import { follow } from "./chosen.ts";
 import { CLEARED, change, hasCommand, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 
@@ -9,19 +11,6 @@ import { CLEARED, change, hasCommand, reason, restful, set, state, type Task, ta
  * Before there is a project it runs in the app's own folder, to be given a key.
  */
 export let spare: Ready | null = null;
-
-export interface Ready {
-  id: string;
-  project: string;
-  /** Throws when it could not be started. */
-  started: Promise<void>;
-  /** What it says of itself first; null when it says nothing. */
-  first: Promise<AgentState | null>;
-}
-
-let count = 0;
-
-export const nextId = (): string => `t${++count}`;
 
 export async function warm(project: string): Promise<void> {
   follow();
@@ -139,10 +128,6 @@ export function bringUp(id: string, worker = ""): void {
   set({ open: id, worker, opening: "", settings: null, ...CLEARED });
   settle();
 }
-
-export const ask = async (id: string, message: Record<string, unknown>) => (await window.studio.ask(id, message)) as unknown as AgentState;
-
-export const stateOf = (id: string) => ask(id, { type: "state" });
 
 /** New tasks that still go by their first message, with the times a name may yet be asked for. */
 export const nameless = new Map<string, number>();
