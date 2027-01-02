@@ -124,6 +124,8 @@ test("the card has a field for each: it shows at once in every page of the progr
   await app.see(".end");
   await app.click(".page-name [aria-label='可调项 Home']");
   await app.see(".properties", "可调项");
+  // Both stand there as their scripts have left them: what is tried on goes only to a page that is drawn.
+  for (const name of ["Home", "Other"]) await app.is(`${frame(name)}?.contentDocument.getElementById("by")?.textContent`, "made 2");
   // Dragged, it is only tried on.
   await slide(30);
   await app.is(look("Home", "marginTop"), "30px");

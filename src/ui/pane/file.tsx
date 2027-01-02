@@ -17,7 +17,9 @@ import { useStamp } from "./files.tsx";
 import { useKept } from "./kept.ts";
 import { useOnView } from "./on-view.ts";
 import { PaneIcon } from "./pane-icons.tsx";
+import { Writing } from "./paper/edit/writing.tsx";
 import { Paper } from "./paper/paper.tsx";
+import type { Spot } from "./paper/spot.ts";
 import { fullPath } from "./tree.ts";
 
 /** Markdown longer than this is shown as it is written. */
@@ -76,7 +78,11 @@ const File = memo(function File(p: {
   }, [project, path, stamp, on]);
   const cut = path.lastIndexOf("/") + 1;
   const written = useMemo(() => writtenIn(file, path), [file, path]);
-  const [face, setFace] = useKept<"meant" | "written">(`face ${project} ${path}`, "meant");
+  const [face, setFace] = useKept<"meant" | "edit" | "written">(`face ${project} ${path}`, "meant");
+  const spot = useRef<Spot | null>(null);
+  /** A document can be changed where it is read; a worker's copy is only looked at. */
+  const text = !copied && file && file !== "closed" && file.kind === "text" && written !== null ? file.text : null;
+  const edits = face === "edit" && text !== null;
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu is also on its tab */}
@@ -101,11 +107,8 @@ const File = memo(function File(p: {
         {written !== null && (
           <Seg
             label={t("显示方式")}
-            value={face}
-            options={[
-              ["meant", t("预览")],
-              ["written", t("源码")],
-            ]}
+            value={face === "edit" && !edits ? "meant" : face}
+            options={[["meant", t("预览")], ...(text === null ? [] : [["edit", t("编辑")] as ["edit", string]]), ["written", t("源码")]]}
             pick={setFace}
           />
         )}
@@ -124,10 +127,19 @@ const File = memo(function File(p: {
       <div className="reads" ref={box}>
         {file && finds !== null && <Within box={box} label={t("在文件中查找")} text={finds} words={finds.trim().toLowerCase()} />}
         {file &&
-          (written !== null && face === "written" ? (
+          (edits ? (
+            <Writing
+              project={project}
+              path={path}
+              was={text}
+              stamp={stamp}
+              spot={spot}
+              left={(now) => setFile({ kind: "text", text: now })}
+            />
+          ) : written !== null && face === "written" ? (
             <Source text={written} path={path} />
           ) : (
-            <Content file={file} path={path} project={project} copied={copied} />
+            <Content file={file} path={path} project={project} copied={copied} spot={spot} />
           ))}
         {on && <Quoting within={box} from={path} />}
       </div>
@@ -147,8 +159,14 @@ function Copy({ text, label }: { text: string; label: string }): ReactNode {
   return <IconButton name={done ? "ok" : "copy"} label={done ? t("已复制") : label} onClick={() => void copyText(text).then(setDone)} />;
 }
 
-function Content(p: { file: FileContent | "closed"; path: string; project: string; copied: boolean }): ReactNode {
-  const { file, path, project, copied } = p;
+function Content(p: {
+  file: FileContent | "closed";
+  path: string;
+  project: string;
+  copied: boolean;
+  spot: { current: Spot | null };
+}): ReactNode {
+  const { file, path, project, copied, spot } = p;
   const { t } = useWords();
   if (file === "closed") return <p className="shut">{t("无法打开这个文件")}</p>;
   switch (file.kind) {
@@ -172,6 +190,7 @@ function Content(p: { file: FileContent | "closed"; path: string; project: strin
       return /\.(md|markdown)$/i.test(path) && file.text.length <= LONG ? (
         <Paper
           text={file.text}
+          spot={spot}
           place={{ project, copy: copied ? project : undefined, folder: path.slice(0, Math.max(0, path.lastIndexOf("/"))) }}
         />
       ) : (

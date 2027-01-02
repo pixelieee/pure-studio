@@ -8,6 +8,10 @@
   max-width: 720px;
   margin: 0 auto;
 }
+/* As anywhere else: a new line in the file is none in the text. */
+.paper p {
+  white-space: normal;
+}
 .paper [data-level] {
   margin-top: 14px;
   scroll-margin-top: 20px;
@@ -90,7 +94,7 @@
     transform var(--menu),
     visibility var(--menu);
 }
-.outline:hover .heads,
+.outline.is-awake:hover .heads,
 .outline:focus-within .heads {
   opacity: 1;
   visibility: visible;

@@ -186,6 +186,9 @@ export type FileContent =
   | { kind: "big" | "binary"; size: number }
   | { kind: "gone" };
 
+/** What became of a text that was to be written. `changed`: somebody else wrote it meanwhile, so it was left as it is. */
+export type Kept = "saved" | "changed" | "gone";
+
 /** What a command in the background has printed. `cut`: it printed more before that. */
 export interface CommandOutput {
   text: string;
@@ -363,6 +366,8 @@ export interface Bridge {
   list(project: string, folder: string): Promise<Folder>;
   /** A file of a project, by its path there. Rejects for what lies outside, also behind a link. */
   read(project: string, file: string): Promise<FileContent>;
+  /** `was`: the text as it was read; it is written only over that. */
+  write(project: string, file: string, was: string, text: string): Promise<Kept>;
   /** Show a project's folder in the system's file manager, or a file of it in its folder. */
   reveal(project: string, file?: string): Promise<void>;
   /** Show something of the user's own, such as a skill, where it is. Only inside their home folder. */

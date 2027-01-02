@@ -7,7 +7,7 @@ import { gitIn } from "./git.ts";
 
 /** Entries of one folder shown at most; the rest is only counted. */
 const MOST = 1000;
-const MAX_TEXT = 1024 * 1024;
+export const MAX_TEXT = 1024 * 1024;
 const MAX_PICTURE = 10 * 1024 * 1024;
 const PICTURES: Record<string, string> = {
   ".png": "image/png",
