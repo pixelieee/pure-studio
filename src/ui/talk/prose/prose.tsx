@@ -18,6 +18,10 @@ function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
       return <strong>{spans(part.parts)}</strong>;
     case "em":
       return <em>{spans(part.parts)}</em>;
+    case "del":
+      return <del>{spans(part.parts)}</del>;
+    case "br":
+      return <br />;
     case "code":
       return <code className="chip">{part.text}</code>;
     case "link":
@@ -43,8 +47,9 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
         // A plain line in a list is no paragraph of its own.
         const last = live && i === block.items.length - 1;
         return (
-          <li key={i}>
-            {item.map((b, j) =>
+          <li key={i} className={item.done === undefined ? undefined : "ticked"}>
+            {item.done !== undefined && <input type="checkbox" checked={item.done} disabled />}
+            {item.blocks.map((b, j) =>
               b.kind === "p" && j === 0 ? <span key="0">{spans(b.parts, last)}</span> : <One key={`${j}${b.kind}`} block={b} live={last} />,
             )}
           </li>
@@ -75,7 +80,9 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
             <thead>
               <tr>
                 {block.head.map((c, i) => (
-                  <th key={i}>{spans(c)}</th>
+                  <th key={i} style={{ textAlign: block.sides[i] ?? undefined }}>
+                    {spans(c)}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -83,7 +90,9 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
               {block.rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((c, j) => (
-                    <td key={j}>{spans(c)}</td>
+                    <td key={j} style={{ textAlign: block.sides[j] ?? undefined }}>
+                      {spans(c)}
+                    </td>
                   ))}
                 </tr>
               ))}
