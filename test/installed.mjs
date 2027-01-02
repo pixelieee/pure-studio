@@ -22,7 +22,8 @@ const service = http.createServer((request, answer) => {
     const send = (delta, finish_reason = null) =>
       answer.write(`data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
     answer.writeHead(200, { "content-type": "text/event-stream" });
-    if (messages.at(-1).role === "user") {
+    // What the agent adds after a result is a message of the user too.
+    if (!messages.some((m) => m.role === "tool")) {
       const call = { name: "write", arguments: JSON.stringify({ path: "note.txt", content: TEXT }) };
       send({ role: "assistant", tool_calls: [{ index: 0, id: "c1", type: "function", function: call }] });
       send({}, "tool_calls");
