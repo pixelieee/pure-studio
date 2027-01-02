@@ -185,12 +185,15 @@ export const Talk = memo(function Talk({
               ))}
             </Wanted>
           </Unfolded>
-          {!items.length &&
-            queued.map((q, i) => (
-              <p key={i} className="mine">
-                <Said message={q.text} />
-              </p>
-            ))}
+          {/* A turn begins with it, so it stands above all that is said after it, also while it is on its way. */}
+          {queued.map(
+            (q, i) =>
+              (q.begins || !items.length) && (
+                <p key={i} className={items.length ? "mine waiting" : "mine"}>
+                  <Said message={q.text} />
+                </p>
+              ),
+          )}
           {running && <Asides asides={asides} due={<Pending task={name} />} />}
           {running && (
             <div className="tray" ref={tray}>
@@ -218,11 +221,15 @@ export const Talk = memo(function Talk({
           <Offer />
           <HintCard />
           {!running && <Asides asides={asides} />}
-          {(items.length ? queued : []).map((q, i) => (
-            <p key={i} className="mine waiting">
-              <Said message={q.text} />
-            </p>
-          ))}
+          {queued.map(
+            (q, i) =>
+              !q.begins &&
+              !!items.length && (
+                <p key={i} className="mine waiting">
+                  <Said message={q.text} />
+                </p>
+              ),
+          )}
           {!!items.length && queued.some((q) => (running ? !q.begins : q.held)) && !(running && queued.some((q) => q.now)) && (
             <Pending task={name} />
           )}
