@@ -223,7 +223,7 @@ export const Talk = memo(function Talk({
               <Said message={q.text} />
             </p>
           ))}
-          {!!items.length && !!queued.length && (running ? !queued.some((q) => q.now) : queued.some((q) => q.held)) && (
+          {!!items.length && queued.some((q) => (running ? !q.begins : q.held)) && !(running && queued.some((q) => q.now)) && (
             <Pending task={name} />
           )}
         </div>

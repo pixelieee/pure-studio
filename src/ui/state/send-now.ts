@@ -25,7 +25,9 @@ export function sendNow(id: string): void {
   }
   const { thread } = task;
   const asides = thread.asides.filter((a) => !a.side && !a.missed);
-  const all = [...thread.queued, ...asides];
+  // The one that the turn begins with is taken in before the stop, and would be said twice.
+  const first = thread.queued.filter((q) => q.begins);
+  const all = [...thread.queued.filter((q) => !q.begins), ...asides];
   if (!all.length) return;
   const one: Waiting = {
     text: all
@@ -37,7 +39,10 @@ export function sendNow(id: string): void {
   };
   next.set(id, one);
   // An answer that is still on its way finds no message any more, and is let go.
-  change(id, (t) => ({ ...t, thread: { ...t.thread, asides: t.thread.asides.filter((a) => !asides.includes(a)), queued: [one] } }));
+  change(id, (t) => ({
+    ...t,
+    thread: { ...t.thread, asides: t.thread.asides.filter((a) => !asides.includes(a)), queued: [...first, one] },
+  }));
   // Not before the message that it began with. The commands in its background go on, with the one it waits for.
   void arrived(id).then(() => {
     if (taskOf(id)?.thread.running) window.studio.send(id, { type: "interrupt", keep: true });

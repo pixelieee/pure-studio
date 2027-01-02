@@ -142,6 +142,8 @@ export const halt = (t: Thread): Thread => ({ ...t, halted: true });
 
 /** A message on its way to the agent. */
 export interface Waiting {
+  /** A turn begins with it: the agent takes it in first, whatever comes after. */
+  begins?: true;
   /** The task is being stopped for it. */
   now?: true;
   /** It is kept in the window until the task is over: the agent has not heard of it. */
@@ -519,7 +521,7 @@ export const cameToEnd = ({ items, running }: Thread): boolean => !running && it
 /** The message goes out: it shows as waiting until the agent takes it in. */
 export const sent = (t: Thread, text: string, pictures: readonly string[] = []): Thread => ({
   ...t,
-  queued: text || pictures.length ? [...t.queued, { text, pictures }] : t.queued,
+  queued: text || pictures.length ? [...t.queued, { text, pictures, ...(!t.running && { begins: true }) }] : t.queued,
   running: true,
 });
 
