@@ -40,6 +40,7 @@ import { useAlone } from "./alone.ts";
 import { grown, loose, resized, within, withLock } from "./arrange.ts";
 import { useAsked } from "./asked.ts";
 import { useRoomBeside } from "./beside.ts";
+import { useComments } from "./comments/comments.tsx";
 import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
@@ -53,7 +54,8 @@ import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
 import { useSketched } from "./sketched.ts";
 import { TOOLS, type Tool, Tools } from "./tools.tsx";
-import { byWheel, FIRST, fitted, inRows, onBoard, type View, zoomed } from "./view.ts";
+import { FIRST, fitted, inRows, onBoard, type View } from "./view.ts";
+import { useWheel } from "./wheel.ts";
 import { Writes } from "./writes.tsx";
 
 /** So far beside a line a click still means it, in px of the window. */
@@ -68,7 +70,8 @@ type Deed =
   | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
 
 /** What has a use of the pointer of its own. */
-const OURS = ".board-tools, .page-name :is(button, .menu), .page-head, .part-acts, .properties, .remark, textarea";
+const OURS =
+  ".board-tools, .page-name :is(button, .menu), .page-head, .part-acts, .properties, .remark, .pin, .to-comments, .comment-list, textarea";
 
 const isLine = (s: Shape): boolean => s.kind === "arrow" || s.kind === "pen";
 
@@ -152,24 +155,13 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   useEffect(() => {
     if (on) box.current?.focus();
   }, [on]);
-  // React hears the wheel without the right to stop the page from it.
-  const seen = useRef(v);
-  seen.current = v;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it reads the view as it is then
-  useEffect(() => {
-    const el = box.current!;
-    const wheel = (e: WheelEvent) => {
-      if ((e.target as Element).closest(".board-tools, .page-head, .properties")) return;
-      e.preventDefault();
-      const was = seen.current;
-      const { left, top } = el.getBoundingClientRect();
-      if (e.ctrlKey) return setView(zoomed(was, byWheel(e.deltaY), { x: e.clientX - left, y: e.clientY - top }));
-      const [dx, dy] = e.shiftKey ? [e.deltaY, e.deltaX] : [e.deltaX, e.deltaY];
-      setView({ ...was, x: was.x + dx / was.scale, y: was.y + dy / was.scale });
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
-  }, []);
+  useWheel(box, v, setView);
+  const talk = useComments({
+    ...{ task, board, page, box, view: v, setView, busy: () => false, uses: tool === "use" },
+    look: (one) => (one ? look(one) : leave()),
+    ran: (one) => !!runs[one],
+    taken: !!part || !!tuned,
+  });
   const pointOf = (e: { clientX: number; clientY: number }): Point => {
     const { left, top } = box.current!.getBoundingClientRect();
     return { x: e.clientX - left, y: e.clientY - top };
@@ -206,6 +198,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (e.button === 2 || (e.target as Element).closest(OURS)) return;
     setPart(null);
     setNear(null);
+    talk.leave(true);
     // From here on it is the user who decides what is in sight.
     if (!view) setView(FIRST);
     const p = at(e);
@@ -244,14 +237,14 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       return setDeed({ does: "move", at: p, was: board, ids, one: s.id, had: had && !e.shiftKey, goes: false });
     }
     if (tool === "use") return;
-    const name = nextId(board, tool);
+    const name = tool === "comment" ? "" : nextId(board, tool);
     setChosen(new Set());
     setDeed({ does: "make", at: p, id: name, was: board, goes: false });
   };
   const move = (e: ReactPointer) => {
     const deed = doing.current;
     if (!deed) {
-      const over = tool === "select" && !space && !(e.target as Element).closest(OURS) ? partUnder(at(e)) : null;
+      const over = (tool === "select" || tool === "comment") && !space && !(e.target as Element).closest(OURS) ? partUnder(at(e)) : null;
       if (over?.page !== near?.page || over?.path.join() !== near?.path.join()) setNear(over);
       return;
     }
@@ -319,6 +312,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       return;
     }
     if (deed.does !== "make") return;
+    if (tool === "comment") return talk.write({ part: partUnder(deed.at), shape: under(deed.at, true), at: deed.at });
     const { x, y } = deed.at;
     if (!deed.goes) {
       if (tool === "box")
@@ -368,7 +362,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   });
   const menu = (e: MouseEvent<HTMLElement>) => {
     const on = e.target as Element;
-    if (tool === "use" || on.closest("textarea, .board-tools, .page-head, .properties, .remark")) return;
+    if (tool === "use" || on.closest("textarea, .board-tools, .page-head, .properties, .remark, .pin, .comment-list")) return;
     const p = at(e);
     const name = on.closest<HTMLElement>(".page-name")?.dataset.of;
     const s = board.find((o) => o.id === name) ?? under(p, true);
@@ -383,13 +377,14 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       pick();
       box.current?.focus();
     };
-    openMenu(
-      e,
-      deeds(one, ids, p).map((d) => d && { ...d, pick: then(d.pick) }),
-    );
+    openMenu(e, [
+      ...deeds(one, ids, p).map((d) => d && { ...d, pick: then(d.pick) }),
+      null,
+      { name: t("添加评论"), pick: () => talk.write({ part: one, shape: s, ...(!s && { at: p }) }) },
+    ]);
   };
   const key = (e: ReactKey) => {
-    if ((e.target as Element).closest("textarea, .page-head .menu")) return;
+    if ((e.target as Element).closest("textarea, .page-head .menu, .comment-card, .comment-list")) return;
     const does = (f: () => void) => {
       e.preventDefault();
       e.stopPropagation();
@@ -414,6 +409,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       });
     if (mod || e.altKey) return;
     if (e.key === " " && e.target === box.current) return does(() => setSpace(true));
+    if (e.key === "Escape" && talk.leave()) return does(() => {});
     if (part && e.key === "Escape") return does(() => setPart(null));
     if (tuned && e.key === "Escape") return does(() => setTunes(""));
     if (e.key === "Escape" && ((tool !== "select" && tool !== "use") || chosen.size))
@@ -570,10 +566,14 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
           pick={setPart}
           change={(html, next) => rewrite(clicked.page.id, html, next)}
           restyle={(html, goes) => restyle(clicked.page, html, goes)}
-          leave={() => setPart(null)}
+          remark={() => {
+            setPart(null);
+            talk.write({ part: clicked.part });
+          }}
         />
       )}
       {tuned && !clicked && <Tweaks key={tuned.id} task={id} board={board} page={tuned} close={() => setTunes("")} />}
+      {talk.layer}
       {text && text.kind !== "pen" && <Writes key={writes} board={board} shape={text} view={v} done={written} />}
       <Tools
         tool={tool}

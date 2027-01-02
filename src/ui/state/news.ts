@@ -13,6 +13,7 @@ import { lostChosen, stay } from "./agents/chosen.ts";
 import { loadOthers } from "./agents/other-makers.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./agents/processes.ts";
 import { onBoard } from "./board.ts";
+import { onComments } from "./comments.ts";
 import { onComputer } from "./computer.ts";
 import { noticeOf } from "./notices.ts";
 import { onAsk } from "./own-asks.ts";
@@ -35,6 +36,7 @@ export async function begin(): Promise<void> {
   window.studio.onAsk(onAsk);
   window.studio.onComputer(onComputer);
   window.studio.onBoard(onBoard);
+  window.studio.onComments(onComments);
   window.studio.onCalled((task) => taskOf(task) && show(task));
   const boot = await window.studio.boot();
   const { projects, last } = boot.settings;

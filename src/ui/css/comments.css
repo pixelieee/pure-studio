@@ -1,0 +1,239 @@
+/* How comments on the board look (board/comments/): their pins, the one that is open, and the list. */
+.pin {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--raise);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--acc);
+  box-shadow: var(--near);
+  color: var(--raise);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.board > .pin {
+  position: absolute;
+  cursor: pointer;
+  transform-origin: 0 100%;
+  transition: scale var(--quick) var(--ease);
+}
+.board > .pin:is(:hover, [aria-pressed="true"]) {
+  z-index: 1;
+  scale: 1.15;
+}
+.pin.is-done,
+.is-done > .pin {
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink3);
+}
+.comment-list .pin {
+  position: relative;
+}
+.has-news::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--raise);
+  border-radius: 50%;
+  background: var(--hot);
+}
+.sends-it {
+  padding: 8px 8px 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.sends-it .switch {
+  width: 28px;
+  height: 18px;
+}
+.sends-it .switch::before {
+  width: 12px;
+  height: 12px;
+}
+.sends-it .switch[aria-checked="true"]::before {
+  transform: translateX(10px);
+}
+.comment-card {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  box-sizing: border-box;
+  cursor: default;
+}
+.comment-card .about {
+  gap: 2px;
+  padding-right: 0;
+}
+.comment-card .about > .cut {
+  flex: 1;
+  margin-right: 6px;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.comment-card .about .round {
+  width: 26px;
+  height: 26px;
+}
+.comment-card .lost {
+  margin: 4px 8px 0;
+  color: var(--ink3);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.comment-card .said {
+  min-height: 0;
+  padding: 8px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.comment-card .said small {
+  color: var(--ink3);
+  font-size: 12px;
+}
+.comment-card .said b {
+  margin-right: 2px;
+  color: var(--ink2);
+  font-weight: 550;
+}
+.comment-card .said p {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.comment-card .along {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--hov);
+  color: var(--ink);
+  font-size: 13px;
+}
+.comment-card .along:hover {
+  background: var(--here);
+}
+.to-comments {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.to-comments:hover {
+  background: var(--raisehov);
+}
+.to-comments > span {
+  margin-left: 3px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.board:has(> .page-head) .to-comments {
+  top: 48px;
+}
+.comment-list {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  box-sizing: border-box;
+  width: 260px;
+  max-height: calc(100% - 76px);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink2);
+  font-size: 13px;
+  cursor: default;
+}
+.board:has(> .page-head) .comment-list {
+  top: 48px;
+  max-height: calc(100% - 116px);
+}
+.comment-list > h3 {
+  margin: 0 0 2px;
+  padding: 0 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+.comment-list > h3 .round {
+  width: 24px;
+  height: 24px;
+}
+.comment-list > p {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--ink3);
+  line-height: 19px;
+}
+.comment-list > .scroll {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.comment-list .scroll > button {
+  width: 100%;
+  padding: 7px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+.comment-list .scroll > button:hover {
+  background: var(--hov);
+}
+.comment-list .scroll > button[aria-current="true"] {
+  background: var(--here);
+}
+.comment-list .pin {
+  flex: none;
+  box-shadow: none;
+}
+.comment-list .scroll span {
+  min-width: 0;
+}
+.comment-list .scroll .cut {
+  display: block;
+}
+.comment-list .scroll span > .cut:first-child {
+  color: var(--ink);
+}
+.comment-list .scroll small {
+  margin-top: 1px;
+  color: var(--ink3);
+  font-size: 12px;
+}
+.comment-list .is-done span > .cut:first-child {
+  color: var(--ink3);
+}

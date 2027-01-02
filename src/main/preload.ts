@@ -71,6 +71,13 @@ const bridge: Bridge = {
     ipcRenderer.on("boardNews", on);
     return () => ipcRenderer.off("boardNews", on);
   },
+  readComments: (task, session) => ipcRenderer.invoke("readComments", task, session),
+  changeComments: (task, session, deeds) => ipcRenderer.invoke("changeComments", task, session, deeds),
+  onComments: (listener) => {
+    const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);
+    ipcRenderer.on("commentNews", on);
+    return () => ipcRenderer.off("commentNews", on);
+  },
   lastPages: () => ipcRenderer.invoke("lastPages"),
   localServers: () => ipcRenderer.invoke("localServers"),
   clearPages: () => ipcRenderer.invoke("clearPages"),

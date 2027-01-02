@@ -372,7 +372,9 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
     throw new Error('Nothing was drawn: what is new or changed goes into the list "shapes", and ids to take away into "remove".');
   for (const v of shapes) {
     const said = isObject(v) ? v : {};
-    const there = board.find((s) => s.id === said.id);
+    // It may be in the list twice: what comes later goes on from what came before.
+    const before = put.findIndex((s) => s.id === said.id);
+    const there = put[before] ?? board.find((s) => s.id === said.id);
     if (there) loose(there);
     if (there && byHand?.has(there.id) && ("html" in said || "of" in said))
       throw new Error(
@@ -406,8 +408,8 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
         if (fits) amiss.push(...fits.amiss.map((a) => `${said.id}, ${a}`));
         else if ("tweaks" in said) amiss.push(`${said.id} shows the program of ${all.of}: its tweaks belong there.`);
         // What is no longer in the page can't be set in it.
-        const before = there?.kind === "page" ? there.tweaks?.filter((t) => placesOf(String(all.html), t).length) : undefined;
-        all.tweaks = fits?.tweaks ?? before;
+        const still = there?.kind === "page" ? there.tweaks?.filter((t) => placesOf(String(all.html), t).length) : undefined;
+        all.tweaks = fits?.tweaks ?? still;
       }
       if (!there) all.text = nameOf(all);
       const [w, h] = [Number(all.w), Number(all.h)];
@@ -423,7 +425,8 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
     }
     const shape = shapeFrom(all);
     if (!shape) throw new Error(lackOf(isObject(v) ? all : v));
-    put.push(shape);
+    if (before < 0) put.push(shape);
+    else put[before] = shape;
   }
   const next = changed(board, { put, remove });
   if (next.length > MOST.shapes) throw new Error(`A board holds ${MOST.shapes} shapes at most.`);

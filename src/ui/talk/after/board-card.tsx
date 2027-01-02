@@ -16,7 +16,7 @@ const SHOWN = 3;
 /** The names of the pages that were designed or changed; null when nothing was drawn. */
 export function drawnIn(items: readonly Item[]): string[] | null {
   const all = items.flatMap((i) => (i.kind === "steps" ? i.steps.flatMap((s) => (s.drawn && s.state === "done" ? [s.drawn] : [])) : []));
-  const drew = all.filter((d) => d.does !== "look");
+  const drew = all.filter((d) => d.does !== "look" && d.does !== "answer");
   return drew.length ? [...new Set(drew.flatMap((d) => d.pages))] : null;
 }
 

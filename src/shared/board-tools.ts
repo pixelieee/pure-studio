@@ -3,7 +3,7 @@
 
 /** The MCP server that has them. */
 export const BOARD_SERVER = "pure_studio_board";
-export const BOARD_TOOLS = ["board_read", "board_edit"] as const;
+export const BOARD_TOOLS = ["board_read", "board_edit", "board_comment"] as const;
 export type BoardTool = (typeof BOARD_TOOLS)[number];
 
 const PREFIX = `mcp__${BOARD_SERVER}__`;
