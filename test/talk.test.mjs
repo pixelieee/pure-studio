@@ -623,6 +623,20 @@ test("a long call is seen while it is written, and a connection that broke is no
   await start("slow page breaks");
   await app.see(".now", "正在重新连接");
   await app.gone(".aloud");
+  await app.key("Escape");
+  await app.gone(".now");
+});
+
+test("a new try that came through is told as over, also while the model thinks without a word", async () => {
+  fs.rmSync(path.join(project, "come.txt"), { force: true });
+  await start("slow page breaks twice, said");
+  await app.see(".note", "模型服务响应超时，正在第 2 次重试");
+  await app.see(".now", "正在重新连接");
+  fs.writeFileSync(path.join(project, "come.txt"), "");
+  await app.see(".note", "模型服务响应超时，已重试 2 次");
+  await app.see(".now", "思考中");
+  await app.key("Escape");
+  await app.gone(".now");
 });
 
 test("what a command prints is seen in the opened list while it runs, and how long it has run", async () => {

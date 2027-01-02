@@ -61,7 +61,7 @@ function useSilence({ items, writes }: Thread, workers: number): number {
     came.current = Date.now();
   }, [items, writes]);
   const end = items.at(-1);
-  return runningOf(end) || end?.kind === "note" || workers ? 0 : came.current;
+  return runningOf(end) || (end?.kind === "note" && !end.over) || workers ? 0 : came.current;
 }
 
 /** What the agent does at this moment, as a verb and what it does it to. It may only wait for so many `workers`, or `commands` in its background. */
@@ -90,7 +90,7 @@ export function useDoing({ items, writes, waits: idle }: Thread, workers = 0, co
       ? [waits, ""]
       : telling(writes)
         ? writtenAs(writes, t)
-        : end?.kind === "note" && end.note === "retry"
+        : end?.kind === "note" && end.note === "retry" && !end.over
           ? [t("正在重新连接"), ""]
           : said && quiet && workers + commands
             ? [waits, ""]

@@ -312,6 +312,15 @@ function prompt(content, images = []) {
     for (let i = 0; i < input.length; i += 7)
       say({ type: "call_writing", index: 0, name: "mcp__pure_studio_board__board_edit", delta: input.slice(i, i + 7) });
     if (content.includes("breaks")) say({ type: "retry", reason: "retrying (2/11) after cannot connect" });
+    // Another try comes through, and the model thinks without a word of it.
+    if (content.includes("breaks twice")) {
+      say({ type: "retry", reason: "retrying (3/11) after no answer (120 s)" });
+      const wait = setInterval(() => {
+        if (!fs.existsSync("come.txt")) return;
+        clearInterval(wait);
+        say({ type: "thinking", delta: "" });
+      }, 20);
+    }
     return;
   }
   if (content.includes("still writing"))
