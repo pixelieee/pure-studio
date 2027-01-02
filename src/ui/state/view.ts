@@ -1,8 +1,10 @@
 // What is on screen beside the conversation: the pane and its tabs, the search, the settings, and the way back and forward.
+import type { BackgroundCommand } from "../../shared/protocol.ts";
 import { busy as atWork, received, sending } from "../crew/swarm.ts";
 import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
+import { callOf } from "./commands.ts";
 import { checkTests, firstMark, marks } from "./marks.ts";
 import { interrupt } from "./messages.ts";
 import { ask } from "./processes.ts";
@@ -142,7 +144,7 @@ export function tabInFront(s: State): Tab | undefined {
 let terminals = 0;
 
 /** Bring what a pane can show to the front. A terminal or a web page is the one used last, or with `another` a new one. */
-export function openTab(kind: Exclude<Kind, "file">, another = false): void {
+export function openTab(kind: Exclude<Kind, "file" | "command">, another = false): void {
   const task = inView();
   if (!task) return;
   const there = another ? undefined : lastOf(paneOf(task), kind);
@@ -243,6 +245,12 @@ export function openFile(path: string): void {
   if (!task) return;
   change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
   putTab(task, { kind: "file", path });
+}
+
+/** Show what a command in the background prints. */
+export function openCommand(c: BackgroundCommand): void {
+  const task = inView();
+  if (task) putTab(task, { kind: "command", id: c.id, name: callOf(c) });
 }
 
 /** So wide, in px, the pane has room for the tree beside a file; as in css/files.css. */

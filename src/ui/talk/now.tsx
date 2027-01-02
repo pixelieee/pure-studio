@@ -63,8 +63,8 @@ function useSilence({ items, writes }: Thread, workers: number): number {
   return runningOf(end) || end?.kind === "note" || workers ? 0 : came.current;
 }
 
-/** What the agent does at this moment, as a verb and what it does it to. `workers`: so many still work for it. */
-export function useDoing({ items, writes }: Thread, workers = 0): [string, string] {
+/** What the agent does at this moment, as a verb and what it does it to. It may only wait for so many `workers`, or `commands` in its background. */
+export function useDoing({ items, writes }: Thread, workers = 0, commands = 0): [string, string] {
   const { t, lang } = useWords();
   const end = items.at(-1);
   const said = end?.kind === "text" ? end.text.length : 0;
@@ -76,14 +76,20 @@ export function useDoing({ items, writes }: Thread, workers = 0): [string, strin
     return () => clearTimeout(timer);
   }, [end?.id, said]);
   const step = runningOf(end);
-  const waits = lang === "zh" ? `等 ${workers} 个 agent 做完` : `Waiting for ${workers} ${workers === 1 ? "agent" : "agents"}`;
+  const waits = workers
+    ? lang === "zh"
+      ? `等 ${workers} 个 agent 做完`
+      : `Waiting for ${workers} ${workers === 1 ? "agent" : "agents"}`
+    : lang === "zh"
+      ? `等 ${commands} 个后台命令结束`
+      : `Waiting for ${commands} background ${commands === 1 ? "command" : "commands"}`;
   const does: [string, string] = step
     ? told(step, t)
     : telling(writes)
       ? writtenAs(writes, t)
       : end?.kind === "note" && end.note === "retry"
         ? [t("正在重新连接"), ""]
-        : said && quiet && workers
+        : said && quiet && workers + commands
           ? [waits, ""]
           : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
   return useHeld(...does);
@@ -105,12 +111,14 @@ export function atEnd(items: readonly Item[]): { id: number; run: Quiet[] } | nu
 export function Now({
   thread,
   workers,
+  commands,
   risen,
   opened,
   setOpened,
 }: {
   thread: Thread;
   workers: number;
+  commands: number;
   risen: number;
   opened: number;
   setOpened: (id: number) => void;
@@ -135,9 +143,9 @@ export function Now({
   useEffect(() => {
     if (opened === COMING && id !== COMING) setOpened(id);
   }, [opened, id, setOpened]);
-  const doing = useDoing(thread, workers);
+  const doing = useDoing(thread, workers, commands);
   const took = duration(ranFor(thread, thread.began, now), lang);
-  const silent = useSilence(thread, workers);
+  const silent = useSilence(thread, workers + commands);
   const waited = silent && !halting(thread) ? now - silent : 0;
   const stepFor = step && !halting(thread) ? ranFor(thread, step.began, now) : 0;
   const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;

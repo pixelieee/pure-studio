@@ -30,13 +30,14 @@ const AWAY = 160;
 
 /**
  * `name` names it in the whole window, for the place where the reader leaves it. `unfold`: the work of a turn stays open
- * when it is over. `workers`: so many still work for its agent. `uses`: the desktop program that its agent uses now. `spot`: words that a search leads to. `finds`: the
+ * when it is over. `workers`: so many still work for its agent. `commands`: so many in its background it waits for. `uses`: the desktop program that its agent uses now. `spot`: words that a search leads to. `finds`: the
  * words that are looked for in it, null while the box for that is not open.
  */
 export const Talk = memo(function Talk({
   name,
   thread,
   workers = 0,
+  commands = 0,
   unfold,
   uses,
   spot = null,
@@ -45,6 +46,7 @@ export const Talk = memo(function Talk({
   name: string;
   thread: Thread;
   workers?: number;
+  commands?: number;
   unfold: boolean;
   uses?: ComputerNow | undefined;
   spot?: readonly string[] | null;
@@ -193,7 +195,9 @@ export const Talk = memo(function Talk({
           {running && (
             <div className="tray" ref={tray}>
               <Standing items={items.slice(from)} />
-              {!asks.length && <Now thread={thread} workers={workers} risen={risen} opened={opened} setOpened={setOpened} />}
+              {!asks.length && (
+                <Now thread={thread} workers={workers} commands={commands} risen={risen} opened={opened} setOpened={setOpened} />
+              )}
             </div>
           )}
           <Motion on={!!uses} kind="grow">

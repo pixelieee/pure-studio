@@ -375,6 +375,11 @@ const EN = {
   全部未提交的改动: "All uncommitted changes",
   二进制文件: "Binary file",
   没有输出: "No output",
+  查看后台命令: "Look at the background command",
+  停止后台命令: "Stop the background command",
+  暂无输出: "No output yet",
+  后台运行中: "Running in the background",
+  超时停止: "Stopped at its time limit",
   失败: "Failed",
   出错了: "Something went wrong",
   已拒绝: "Denied",
@@ -877,7 +882,23 @@ export function tally(
         ? `${what.length} ${zh}`
         : many(what.length, en);
   // What is said to workers, and that they stop, goes with the work being shared.
-  const known = ["read", "ls", "edit", "write", "shell", "grep", "glob", "agent", "send", "stop", "web_search", "web_fetch", "skill"];
+  const known = [
+    "read",
+    "ls",
+    "edit",
+    "write",
+    "shell",
+    "grep",
+    "glob",
+    "agent",
+    "send",
+    "stop",
+    "web_search",
+    "web_fetch",
+    "skill",
+    "shell_output",
+    "shell_stop",
+  ];
   const own = steps.flatMap((s) => pageTool(s.tool) ?? []);
   const inPrograms = steps.filter((s) => computerTool(s.tool));
   const onBoard = steps.flatMap((s) => s.drawn ?? []);
@@ -890,6 +911,7 @@ export function tally(
   const [looked, commands] = [of("ls", "grep", "glob").length, of("shell")];
   const [shared, web, pages, skills] = [each("agent"), of("web_search").length, each("web_fetch").length, each("skill")];
   const ran = commands.length;
+  const [besides, ended] = [of("shell_output").length, of("shell_stop").length];
   const only = ran === 1 && commands[0]!.what.length <= SHORT && !commands[0]!.what.includes("\n") ? commands[0]!.what : "";
   const [reads, edits, mates, used] = [
     named(read, "个文件", "file", files),
@@ -905,6 +927,8 @@ export function tally(
     [looked, `查找 ${looked} 次`, `Searched ${many(looked, "time")}`],
     [edited.length, `编辑 ${edits}`, `Edited ${edits}`],
     [ran, `运行 ${only || `${ran} 条命令`}`, `Ran ${only || many(ran, "command")}`],
+    [besides, `查看后台命令 ${besides} 次`, `Looked at background commands ${many(besides, "time")}`],
+    [ended, `停止 ${ended} 条后台命令`, `Stopped ${many(ended, "background command")}`],
     [shared.length, `分给 ${mates}`, `Shared among ${mates}`],
     [web, `搜索网页 ${web} 次`, `Searched the web ${many(web, "time")}`],
     [pages + opened, `打开 ${pages + opened} 个网页`, `Opened ${many(pages + opened, "page")}`],

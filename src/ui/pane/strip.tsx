@@ -22,6 +22,8 @@ export function nameOf(tab: Tab, t: T): string {
       return baseOf(tab.path);
     case "terminal":
       return tab.runs || tab.shell || t(NAMES.terminal);
+    case "command":
+      return tab.name;
     case "web":
       return tab.now.title || shortOf(tab.now.url) || t(NAMES.web);
     default:
@@ -34,6 +36,7 @@ function hintFor(tab: Tab, t: T): string | undefined {
   if (tab.kind === "file") return tab.path;
   if (tab.kind === "web")
     return [tab.now.title, shortOf(tab.now.url), tab.now.led && t("agent 打开的标签")].filter(Boolean).join("\n") || undefined;
+  if (tab.kind === "command") return tab.name;
   return (tab.kind === "terminal" && tab.runs) || undefined;
 }
 

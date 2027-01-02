@@ -19,8 +19,9 @@ import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
 import { BranchChoices } from "../start/branch.tsx";
 import { drawnOf, loadBoard, openBoard } from "../state/board.ts";
+import { callOf, stopCommand } from "../state/commands.ts";
 import { set, type Task } from "../state/state.ts";
-import { count, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
+import { count, openCommand, openFile, openSettings, openWorker, review, stopWorker, turnTab } from "../state/view.ts";
 import { duration, pagesOf } from "../words.ts";
 import { type About, useAbout } from "./about.ts";
 import { FolderMenu } from "./folder-menu.tsx";
@@ -206,7 +207,8 @@ function Running({ task, leave }: { task: Task; leave: (then: () => void) => () 
   const { t, lang } = useWords();
   const { workers } = task.swarm;
   const shells = (task.pane?.row ?? []).filter((tab): tab is Terminal => tab.kind === "terminal" && !!tab.runs);
-  const runs = workers.some(busy) || shells.length > 0;
+  const commands = (task.commands ?? []).filter((c) => !c.endedAt);
+  const runs = workers.some(busy) || commands.length > 0 || shells.length > 0;
   const now = useNow(runs);
   if (!runs) return null;
   const since = (began: number) => duration(Math.max(0, now - began), lang);
@@ -226,6 +228,17 @@ function Running({ task, leave }: { task: Task; leave: (then: () => void) => () 
             />
           ),
       )}
+      {commands.map((c) => (
+        <Row
+          key={c.id}
+          icon={<Icon name="term" />}
+          name={callOf(c)}
+          note={since(c.startedAt)}
+          hint={c.command}
+          open={leave(() => openCommand(c))}
+          end={{ label: `${t("停止")} ${callOf(c)}`, stop: () => void stopCommand(task, c.id).catch(told) }}
+        />
+      ))}
       {shells.map((s) => (
         <Row
           key={s.id}

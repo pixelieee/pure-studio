@@ -5,7 +5,16 @@ import type { Boot, Bridge, Changes, FileChange } from "../../shared/bridge.ts";
 import type { ComputerNow } from "../../shared/computer.ts";
 import type { Config, Memory } from "../../shared/config.ts";
 import type { Place } from "../../shared/picked.ts";
-import type { AgentEvent, AgentState, Effort, ModelEntry, ProviderEntry, SessionMeta, SkillEntry } from "../../shared/protocol.ts";
+import type {
+  AgentEvent,
+  AgentState,
+  BackgroundCommand,
+  Effort,
+  ModelEntry,
+  ProviderEntry,
+  SessionMeta,
+  SkillEntry,
+} from "../../shared/protocol.ts";
 import type { Packed } from "../compose/tokens.ts";
 import type { Kept } from "../crew/before.ts";
 import { ALONE, type Swarm } from "../crew/swarm.ts";
@@ -66,6 +75,8 @@ export interface Task {
   pictures: string[];
   /** Its agent uses the pages of these sites without asking, by their hosts. */
   sites?: string[];
+  /** The commands that its agent has put in the background in this window, oldest first. */
+  commands?: readonly BackgroundCommand[];
   /** The desktop program that its agent uses at this moment. */
   uses?: ComputerNow;
   /** What it changed since it was opened here; null where that can't be told. */
@@ -364,6 +375,9 @@ export const isPinned = (s: State, t: Task): boolean => !!t.state?.session && !!
 
 /** Whether a task can be put away: it is saved, and nothing goes on in it. */
 export const restful = (t: Task): boolean => !!t.state?.session && !t.thread.running && !t.packing;
+
+/** Whether a command goes on in its background: that ends with its process. */
+export const hasCommand = (t: Task): boolean => !!t.commands?.some((c) => !c.endedAt);
 
 /** The words of an error from the main process, without the name of the call that Electron puts before them. */
 export const reason = (e: unknown): string =>

@@ -9,6 +9,7 @@ import { Menu } from "../parts/menu.tsx";
 import { Review } from "../review/review.tsx";
 import type { State, Task } from "../state/state.ts";
 import { busy, paneOf, placeIn, readAgain, readChanges, toggleWide } from "../state/view.ts";
+import { Command } from "./command.tsx";
 import { Read } from "./file.tsx";
 import { Files } from "./files.tsx";
 import { usePlace } from "./kept.ts";
@@ -49,6 +50,8 @@ function Shows({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; 
       return <Files task={task} seek={seek} />;
     case "terminal":
       return <Terminal id={tab.id} shell={tab.shell} project={task.project} seek={seek} />;
+    case "command":
+      return <Command task={task} id={tab.id} />;
     case "web":
       return <Web id={tab.id} now={tab.now} />;
     case "board":

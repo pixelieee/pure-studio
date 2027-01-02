@@ -14,6 +14,8 @@ const ICONS: Record<string, IconName> = {
   delete: "pen",
   move: "pen",
   shell: "term",
+  shell_output: "term",
+  shell_stop: "term",
   agent: "crew",
   skill: "book",
   web_search: "web",

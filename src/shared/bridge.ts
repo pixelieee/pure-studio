@@ -184,6 +184,12 @@ export type FileContent =
   | { kind: "big" | "binary"; size: number }
   | { kind: "gone" };
 
+/** What a command in the background has printed. `cut`: it printed more before that. */
+export interface CommandOutput {
+  text: string;
+  cut: boolean;
+}
+
 /** Lines of one task's process, in order. `ended` is the last thing said about a task. */
 export interface TaskNews {
   task: string;
@@ -446,6 +452,8 @@ export interface Bridge {
   pathOf(project: string, file: File): Promise<string>;
   /** Ask for a folder to name in a message, starting in the project; "" when dismissed. */
   pickFolder(project: string): Promise<string>;
+  /** What a command in the background of a task has printed so far. */
+  commandOutput(task: string, id: string): Promise<CommandOutput>;
   /** Files of a project whose path fits some letters, the best first, a few at most. With "" the changed ones come first. */
   findFiles(project: string, text: string): Promise<string[]>;
 }

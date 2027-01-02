@@ -16,13 +16,13 @@ function own({ items, asides, queued }: Thread, seen: number): { text: string; r
   return said ? { text: said.text, reply: ("reply" in said && said.reply) || "" } : null;
 }
 
-export function Behind({ thread, workers }: { thread: Thread; workers: number }): ReactNode {
+export function Behind({ thread, workers, commands }: { thread: Thread; workers: number; commands: number }): ReactNode {
   const { t, lang } = useWords();
   // What the reader had before them when the pane came over it is no news.
   const [seen] = useState(thread.next);
   const { items, running, asks } = thread;
   const news = running ? undefined : items.findLast((i) => i.id >= seen && (i.kind === "text" || (i.kind === "note" && i.tone === "bad")));
-  const [label, what] = useDoing(thread, workers);
+  const [label, what] = useDoing(thread, workers, commands);
   const mine = own(thread, seen);
   return (
     <Motion on={!!news || (running && (!!mine || !asks.length))} kind="grow">

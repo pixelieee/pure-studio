@@ -11,6 +11,7 @@ import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { onBoard } from "./board.ts";
 import { lostChosen, stay } from "./chosen.ts";
+import { cutShort, heard } from "./commands.ts";
 import { onComputer } from "./computer.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
 import { loadOthers } from "./guests.ts";
@@ -63,6 +64,7 @@ function onNews(news: TaskNews[]): void {
     change(n.task, (t) => {
       const thread = apply(t.thread, n.lines);
       const finished = t.thread.running && !thread.running;
+      const commands = heard(t.commands ?? [], n.lines);
       const talks = overhear(t.talks ?? {}, n.lines, t.swarm.mine);
       return {
         ...t,
@@ -70,6 +72,7 @@ function onNews(news: TaskNews[]): void {
         thread: ending === undefined ? thread : ended(thread, ending),
         swarm: ending === undefined ? follow(t.swarm, n.lines) : halted(follow(t.swarm, n.lines), Date.now()),
         talks: ending === undefined ? talks : silenced(talks, Date.now()),
+        commands: ending === undefined ? commands : cutShort(commands, Date.now()),
         live: ending === undefined && t.live,
         unread: t.unread || (finished && state.open !== t.id),
       };

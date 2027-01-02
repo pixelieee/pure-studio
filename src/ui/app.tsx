@@ -40,6 +40,7 @@ import { ProjectName } from "./side/project-name.tsx";
 import { taskActions } from "./side/side-actions.ts";
 import { Sidebar } from "./side/sidebar.tsx";
 import { Fresh } from "./start/fresh.tsx";
+import { awaited } from "./state/commands.ts";
 import { begin } from "./state/news.ts";
 import { save } from "./state/settings.ts";
 import { atHand, front, needsKey, now, type State, set, type Task, useStore } from "./state/state.ts";
@@ -233,6 +234,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
             name={task.id}
             thread={task.thread}
             workers={atWork(task.swarm)}
+            commands={awaited(task)}
             unfold={!!state.boot?.settings.unfold}
             uses={task.uses}
             spot={state.spot && state.spot.session === task.state?.session ? state.spot.words : null}
@@ -246,7 +248,7 @@ function Front({ state, task, behind }: { state: State; task: Task; behind: bool
         </Fence>
       ) : (
         <div className="foot">
-          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} workers={atWork(task.swarm)} />}
+          {behind && <Behind key={`behind ${task.id}`} thread={task.thread} workers={atWork(task.swarm)} commands={awaited(task)} />}
           <Fence key={`asks ${task.id}`}>
             <Asks task={task} />
           </Fence>

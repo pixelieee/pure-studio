@@ -69,9 +69,14 @@ function setPictures(id: string | null, f: (p: string[]) => string[]): void {
 /** The way of a message to a process that may still have to start; the user may stop the task before it is there. */
 interface Way {
   stopped: boolean;
+  /** Settled once it is there, or given up. */
+  out: Promise<void>;
 }
 /** By task, only while the agent has nothing to do for it yet. */
 const ways = new Map<string, Way>();
+
+/** Once the agent has the message that a task began with, or that one was given up. */
+export const arrived = async (id: string): Promise<void> => ways.get(id)?.out;
 
 /** Send a message once `ready` is done, unless the task was stopped meanwhile. `failed`: it can't be sent. */
 async function deliver(
@@ -83,7 +88,8 @@ async function deliver(
   const before = ways.get(id);
   // A message that begins a turn leaves the last try behind, which may still have its failure to tell.
   if (before && !thread.running) before.stopped = true;
-  const way = before && thread.running ? before : { stopped: false };
+  let out = () => {};
+  const way = before && thread.running ? before : { stopped: false, out: new Promise<void>((done) => (out = done)) };
   if (!thread.running) ways.set(id, way);
   try {
     await marked(id);
@@ -93,6 +99,7 @@ async function deliver(
     if (!way.stopped) failed(reason(e));
   }
   if (ways.get(id) === way) ways.delete(id);
+  out();
 }
 
 /** Send what is typed: to the task in front, or as the first message of a new one. */

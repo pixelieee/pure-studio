@@ -220,7 +220,7 @@ test("one that works has the tools of the board too: with another tool it stands
   await draw([
     [
       "count",
-      `${TOP}<p id="n" style="position:absolute;top:80px;margin:0">0</p><input style="position:absolute;top:120px;width:200px"><button style="top:0" onclick="n.textContent = +n.textContent + 1; parent.postMessage('is ' + n.textContent, '*')">Add</button>`,
+      `${TOP}<p id="n" style="position:absolute;top:80px;margin:0">0</p><input onfocus="parent.postMessage('typing', '*')" style="position:absolute;top:120px;width:200px"><button style="top:0" onclick="n.textContent = +n.textContent + 1; parent.postMessage('is ' + n.textContent, '*')">Add</button>`,
     ],
     ["rest", "<b>Still</b>"],
   ]);
@@ -234,6 +234,7 @@ test("one that works has the tools of the board too: with another tool it stands
   while (!(await app.run("heard.includes('is 1')"))) await click(100, 25);
   const times = await app.run("heard.filter((h) => /^is /.test(h)).length");
   await click(100, 130);
+  await app.is("heard.includes('typing')", true);
   await app.call("Input.insertText", { text: "typed" });
   await app.gone(".page-head small");
   await tool("选择图形");

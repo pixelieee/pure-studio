@@ -113,6 +113,7 @@ const bridge: Bridge = {
   },
   pathOf: (project, file) => ipcRenderer.invoke("pathOf", project, webUtils.getPathForFile(file)),
   pickFolder: (project) => ipcRenderer.invoke("pickFolder", project),
+  commandOutput: (task, id) => ipcRenderer.invoke("commandOutput", task, id),
   findFiles: (project, text) => ipcRenderer.invoke("findFiles", project, text),
 };
 contextBridge.exposeInMainWorld("studio", bridge);

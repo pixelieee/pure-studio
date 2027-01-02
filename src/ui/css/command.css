@@ -1,0 +1,32 @@
+/* A command in the background, in a tab of the pane (pane/command.tsx). */
+.command {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 12px;
+}
+.command .output {
+  flex: none;
+}
+.command .output.prints {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.command .prints pre {
+  flex: 1;
+  max-height: none;
+}
+.stands {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.stands .how {
+  padding-bottom: 0;
+}
+.prints .before {
+  color: var(--ink3);
+}

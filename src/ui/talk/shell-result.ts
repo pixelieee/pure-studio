@@ -7,10 +7,21 @@ export interface ShellResult {
   code: number | null;
   /** Why it was ended early, as pure says it. */
   killed: string;
+  /** It has not ended: its name in the background, where it goes on. */
+  beside?: string;
 }
+
+/** What a step keeps of its end. */
+export const keptOf = ({ code, beside }: ShellResult): { code: number | null } | { beside: string } => (beside ? { beside } : { code });
+
+/** What pure tells the model of a command that goes on without the call: its name is at the end of the first sentence, or in it. */
+const GOES_ON =
+  /^(?:Running in the background|Not ended after|The user moved it to the background|The user has written to you)[^\n]*? as (sh-\w+)[.,]/;
 
 /** Null for a text that is not of this form, such as a refusal. */
 export function shellResult(text: string): ShellResult | null {
+  const beside = GOES_ON.exec(text)?.[1];
+  if (beside) return { output: /\nOutput so far:\r?\n([\s\S]*)$/.exec(text)?.[1] ?? "", code: null, killed: "", beside };
   const head = /^Exit code: (-?\d+|none)(?: \((.*)\))?(?:\r?\n|$)/.exec(text);
   if (!head) return null;
   const output = text
