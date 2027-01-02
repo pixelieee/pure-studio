@@ -93,6 +93,31 @@ test("a board is kept under the name of its conversation, the last change stays,
   }
 });
 
+test("a board is written down also while another program reads its file", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boards-"));
+  const file = path.join(dir, "one.json");
+  try {
+    const boards = new Boards(dir);
+    await boards.keep(of("one"), BOARD);
+    const reading = fs.openSync(file, "r");
+    const rename = fs.promises.rename;
+    let refused = 0;
+    t.mock.method(fs.promises, "rename", (...to) =>
+      rename(...to).catch((e) => {
+        // It was read until now.
+        if (!refused++) fs.closeSync(reading);
+        throw e;
+      }),
+    );
+    await boards.keep(of("one"), [box("a", 5, 5)]);
+    if (process.platform === "win32") assert.equal(refused, 1);
+    else fs.closeSync(reading);
+    assert.equal((await new Boards(dir).read(of("one")))[0].x, 5);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
 test("a change by the agent: what it leaves out stays, and what can't be is said and changes nothing", async () => {
   const change = changeFrom(BOARD, {
     shapes: [

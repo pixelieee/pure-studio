@@ -6,6 +6,7 @@ import { loginSiteOf } from "../../shared/address.ts";
 import type { SavedLogin } from "../../shared/bridge.ts";
 import type { TypedLogin } from "../../shared/own-asks.ts";
 import { type Given, isFindable, type TakesOut, takesOut } from "../browser/taken-out.ts";
+import { swapIn } from "../system/swap-in.ts";
 
 /** Encrypts for this user of this computer. */
 export interface Sealer {
@@ -131,12 +132,11 @@ export class Logins {
       if (!(await this.sealer.can())) throw new Error("nothing on this computer keeps passwords encrypted");
       const next = f(this.all);
       const sealed = await this.sealer.seal(JSON.stringify(next));
-      const fresh = `${this.file}.new`;
-      fs.writeFileSync(fresh, sealed, { mode: 0o600 });
+      fs.writeFileSync(`${this.file}.new`, sealed, { mode: 0o600 });
       // It may be read again another day, as when the system's store was locked.
       if (this.unread) fs.renameSync(this.file, `${this.file}.old`);
       this.unread = false;
-      fs.renameSync(fresh, this.file);
+      await swapIn(this.file);
       this.all = next;
     });
     this.turn = mine.catch(() => {});

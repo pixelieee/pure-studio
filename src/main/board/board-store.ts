@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { type Board, type BoardChange, boardFrom, changed } from "../../shared/board.ts";
 import { setAside } from "../system/json-file.ts";
+import { swapIn } from "../system/swap-in.ts";
 
 /** Whose board it is. `session`: the name of the conversation, once it has one. */
 export interface Whose {
@@ -125,6 +126,6 @@ export class Boards {
     if (!board.length) return fs.rm(file, { force: true });
     await fs.mkdir(this.dir, { recursive: true });
     await fs.writeFile(`${file}.new`, JSON.stringify(board.map((s) => ({ ...s, known: byHand.get(s.id) }))));
-    await fs.rename(`${file}.new`, file);
+    await swapIn(file);
   }
 }
