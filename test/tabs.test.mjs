@@ -164,6 +164,28 @@ test("a name that has too little room keeps its ending", async () => {
   }
 });
 
+test("a tab is as wide under the pointer as without it, so that the next one is where one aims", async () => {
+  await app.key("p", 2);
+  await open("one.txt");
+  await open("a-name-that-is-long.json");
+  await open("two.txt");
+  await app.tab("文件");
+  const widths = "[...document.querySelectorAll('.tab')].map(t => t.offsetWidth).join()";
+  const before = await app.run(widths);
+  for (const n of [1, 2, 3, 4]) {
+    const [x, y] = await middle(`.tab:nth-child(${n})`);
+    await mouse("mouseMoved", x, y, "none");
+    await app.is(`document.querySelector('.tab:nth-child(${n})').matches(':hover')`, true);
+    assert.equal(await app.run(widths), before);
+  }
+  // Also when another one is in front.
+  await app.click(".tab [role=tab]", "one");
+  await app.see(".tab[data-on]", "one");
+  assert.equal(await app.run(widths), before);
+  for (const name of ["one.txt", "a-name-that-is-long.json", "two.txt"]) await app.click(`.tab .shutter[aria-label*='${name}']`);
+  await app.gone(".tab", "two");
+});
+
 test("the keys walk along the row, move a tab and close it", async () => {
   await app.key("p", 2);
   await open("one.txt");

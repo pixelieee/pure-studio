@@ -410,6 +410,8 @@ export interface Bridge {
   readData(project: string, files: readonly string[]): Promise<Source[]>;
   /** Pictures of pages, as SVG, with their sizes in px: one PDF with a sheet for each. */
   printPages(sheets: readonly { svg: string; w: number; h: number }[]): Promise<Uint8Array>;
+  /** A whole page of HTML as a PDF on paper. It loads nothing and runs nothing. */
+  printDocument(html: string): Promise<Uint8Array>;
   /** Several files at once, as a folder of that name in one that the user picks. `onSaved` tells of it, and not when they pick none. */
   saveFolder(name: string, files: readonly { name: string; data: string | Uint8Array }[]): Promise<void>;
   /** What is on the clipboard comes to where the keyboard is, as a `paste` event. */

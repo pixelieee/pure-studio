@@ -7,7 +7,8 @@ export interface Head {
   words: string;
 }
 
-const wordsOf = (parts: readonly Inline[]): string =>
+/** What a line says, without its marks. */
+export const wordsOf = (parts: readonly Inline[]): string =>
   parts.map((p) => ("parts" in p ? wordsOf(p.parts) : p.kind === "br" ? " " : p.text)).join("");
 
 /** As they are listed: what is the largest here stands first. */

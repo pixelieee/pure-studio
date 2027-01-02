@@ -1,5 +1,5 @@
 // One thing asked and what came of it: the message, the work, the answer, and how it ended.
-import { memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode, useMemo, useState } from "react";
 import { short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
@@ -8,11 +8,14 @@ import { FileName } from "../pane/file-name.tsx";
 import { CopyButton } from "../parts/copy-button.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/count.tsx";
+import { useProject } from "../state/state.ts";
 import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { DrawnCard, drawnIn } from "./after/board-card.tsx";
+import { DocumentCards } from "./after/document-card.tsx";
 import { Failure, GoOn } from "./after/failure.tsx";
 import { retryIn } from "./after/failure-text.ts";
+import { documentsIn } from "./after/new-documents.ts";
 import { Plan } from "./after/plan.tsx";
 import { besidePictures } from "./notes/quote-text.ts";
 import { Mine, Reply } from "./notes/side-answer.tsx";
@@ -125,7 +128,9 @@ export const TurnView = memo(
     const { t, lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end, after } = turn;
+    const project = useProject() ?? "";
     const drawn = drawnIn(items);
+    const documents = useMemo(() => (going ? [] : documentsIn(items, project)), [items, project, going]);
     const all = parts(items);
     if (!kept && all.some((p) => p.id === opened)) setKept(true);
     const shown: Placed[] = going || kept ? all : folded(all);
@@ -175,6 +180,7 @@ export const TurnView = memo(
           <Row key={i.id} item={i} live={false} />
         ))}
         {drawn && <DrawnCard names={drawn} />}
+        {documents.length > 0 && <DocumentCards documents={documents} project={project} />}
         {end?.files && <Changed files={end.files} unlisted={end.more ?? 0} />}
         {end && (said || end.took > 0) && (
           <div className="end">

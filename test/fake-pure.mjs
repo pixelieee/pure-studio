@@ -11,6 +11,7 @@ import { workIn } from "./fake-programs.mjs";
 import { copied, kept, one, steps, swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
+const PLAN = "> Draft\n\n# 发布计划\n\n先构建，再试用。\n";
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
 
 // With FAKE_OLD it is a pure from before the checklist and `aside`, and servers of the one who starts it.
@@ -440,6 +441,7 @@ function prompt(content, images = []) {
     return asks("shell", { command }, "exec", content.includes("parts") ? `git diff, ${"echo, cat, node --version, ".repeat(8)}` : command);
   }
   const place = /rewrite in (\S+)/.exec(content)?.[1] ?? "src/tax.mjs";
+  if (content.includes("document")) return asks("write", { path: "docs/plan.md", content: PLAN }, "write", "accept-edits");
   if (content.includes("rewrite")) return asks("write", { path: place, content: REWRITTEN }, "write", "accept-edits");
   if (content.includes("change")) {
     const old = "export function total(items) {\n  return items.length;\n}\n";

@@ -8,6 +8,7 @@ import { openMenu } from "../parts/context-menu.tsx";
 import { copyText } from "../parts/copy.ts";
 import { IconButton } from "../parts/icons.tsx";
 import { Seg } from "../parts/seg.tsx";
+import { SaveDocument } from "../saving/document/save-document.tsx";
 import type { Task } from "../state/state.ts";
 import { showInTree, toggleTree } from "../state/view.ts";
 import { Quoting } from "../talk/notes/quote.tsx";
@@ -80,6 +81,7 @@ const File = memo(function File(p: {
   const written = useMemo(() => writtenIn(file, path), [file, path]);
   const [face, setFace] = useKept<"meant" | "edit" | "written">(`face ${project} ${path}`, "meant");
   const spot = useRef<Spot | null>(null);
+  const latest = useRef<(() => string) | null>(null);
   /** A document can be changed where it is read; a worker's copy is only looked at. */
   const text = !copied && file && file !== "closed" && file.kind === "text" && written !== null ? file.text : null;
   const edits = face === "edit" && text !== null;
@@ -113,9 +115,12 @@ const File = memo(function File(p: {
           />
         )}
         {file && file !== "closed" && file.kind === "text" ? (
-          <Copy text={file.text} label={t("复制全文")} />
+          <Copy text={() => latest.current?.() ?? file.text} label={t("复制全文")} />
         ) : (
-          <Copy text={fullPath(project, path)} label={t("复制路径")} />
+          <Copy text={() => fullPath(project, path)} label={t("复制路径")} />
+        )}
+        {file && file !== "closed" && file.kind === "text" && written !== null && (
+          <SaveDocument project={project} path={path} text={() => latest.current?.() ?? file.text} />
         )}
         <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void window.studio.reveal(project, path).catch(() => {})} />
         {!copied && (
@@ -134,6 +139,7 @@ const File = memo(function File(p: {
               was={text}
               stamp={stamp}
               spot={spot}
+              latest={latest}
               left={(now) => setFile({ kind: "text", text: now })}
             />
           ) : written !== null && face === "written" ? (
@@ -148,7 +154,7 @@ const File = memo(function File(p: {
 });
 
 /** Copies what `label` says, and shows for a moment that it is there. */
-function Copy({ text, label }: { text: string; label: string }): ReactNode {
+function Copy({ text, label }: { text: () => string; label: string }): ReactNode {
   const { t } = useWords();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -156,7 +162,7 @@ function Copy({ text, label }: { text: string; label: string }): ReactNode {
     const timer = setTimeout(() => setDone(false), 1500);
     return () => clearTimeout(timer);
   }, [done]);
-  return <IconButton name={done ? "ok" : "copy"} label={done ? t("已复制") : label} onClick={() => void copyText(text).then(setDone)} />;
+  return <IconButton name={done ? "ok" : "copy"} label={done ? t("已复制") : label} onClick={() => void copyText(text()).then(setDone)} />;
 }
 
 function Content(p: {

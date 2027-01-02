@@ -22,7 +22,7 @@ interface Now {
 
 /**
  * `was`: the file as it was read; `stamp`: another one says that it may have changed; `left` gets the text that is in the file once
- * the document is no longer edited.
+ * the document is no longer edited. `latest`: gives its text as it is now, while it is edited.
  */
 export function Writing(p: {
   project: string;
@@ -31,8 +31,9 @@ export function Writing(p: {
   stamp: string;
   spot: { current: Spot | null };
   left: (text: string) => void;
+  latest: { current: (() => string) | null };
 }): ReactNode {
-  const { project, path, was, stamp, spot, left } = p;
+  const { project, path, was, stamp, spot, left, latest } = p;
   const { t } = useWords();
   const box = useRef<HTMLDivElement>(null);
   const keeper = useRef<Keeper | null>(null);
@@ -62,6 +63,7 @@ export function Writing(p: {
         moved: (at, steps, doc) => setNow({ here: at, steps, heads: headsIn(doc) }),
       });
       editor = mine;
+      latest.current = mine.text;
       keeper.current = new Keeper(
         drafts.get(name)?.base ?? first.current.was,
         {
@@ -99,6 +101,7 @@ export function Writing(p: {
       if (!mine || !last) return;
       spot.current = spotIn(list);
       keeper.current = null;
+      latest.current = null;
       const { left: tell } = first.current;
       const text = last.text();
       if (!mine.trouble) tell(text);
@@ -108,7 +111,7 @@ export function Writing(p: {
         tell(mine.base);
       });
     };
-  }, [project, path, spot]);
+  }, [project, path, spot, latest]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another stamp looks again
   useEffect(() => void keeper.current?.look(), [stamp]);
