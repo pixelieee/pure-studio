@@ -56,8 +56,8 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
     case "packed":
       return (
         <p className="note">
-          {t("对话已压缩")}
-          <span>{lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`}</span>
+          {t(item.failed ? "对话未能压缩" : "对话已压缩")}
+          <span>{item.failed ?? (lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`)}</span>
         </p>
       );
     case "unread":

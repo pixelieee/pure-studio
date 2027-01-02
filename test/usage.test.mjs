@@ -29,7 +29,7 @@ async function using(env, f) {
     await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   };
   try {
-    await f({ app, start, ring, card, point, pack: () => fs.writeFileSync(pack, "") });
+    await f({ app, start, ring, card, point, pack: () => fs.writeFileSync(pack, ""), unpack: () => fs.rmSync(pack) });
   } finally {
     await app.close();
     clean(project);
@@ -127,5 +127,32 @@ test("the card opens for the keyboard, and an older pure offers no summary", asy
     await app.key("Escape");
     await card(null);
     assert.equal(await app.run("document.activeElement.className"), "round usage high");
+  });
+});
+
+test("the conversation says that it is being compacted, by itself and on request, and what came of it", async () => {
+  await using({}, async ({ app, start, point, pack, unpack }) => {
+    await app.see(".pick", "fake-1");
+    await start("make room");
+    await app.see(".going .now", "正在压缩对话");
+    pack();
+    await app.see(".note", "对话已压缩原来 160k tokens");
+    await app.see(".prose", "接着做。");
+    await app.gone(".going");
+
+    await start("make room in vain");
+    await app.see(".note", "对话未能压缩the summary was empty");
+
+    unpack();
+    await start("fill 57");
+    await app.gone(".going");
+    await app.is("document.querySelector('.usage')?.ariaLabel ?? null", "上下文已用 57%");
+    await point(".usage");
+    await app.click(".used .entry", "压缩对话");
+    await app.click(".sure .main", "压缩");
+    await app.see(".column > .now", "正在压缩对话");
+    pack();
+    await app.see(".note", "对话已压缩");
+    await app.gone(".column > .now");
   });
 });

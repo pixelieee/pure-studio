@@ -324,6 +324,22 @@ function prompt(content, images = []) {
     }
     return;
   }
+  // It makes room in its context first: until the test says so by a file, or in vain.
+  if (content.includes("make room")) {
+    say({ type: "compaction_start", trigger: "auto", tokens: 160000 });
+    const over = (rest) => {
+      say({ type: "compaction", trigger: "auto", tokensBefore: 160000, ...rest });
+      text("接着做。");
+      done();
+    };
+    if (content.includes("in vain")) return over({ ok: false, error: "the summary was empty" });
+    const wait = setInterval(() => {
+      if (!fs.existsSync(process.env.FAKE_PACK)) return;
+      clearInterval(wait);
+      over({ ok: true });
+    }, 20);
+    return;
+  }
   if (content.includes("still writing"))
     return say({ type: "call_written", name: "checklist", input: { steps: [{ text: "先写页面", status: "active" }] } });
   if (content.startsWith("alive ")) {

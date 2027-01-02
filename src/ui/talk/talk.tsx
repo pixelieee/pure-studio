@@ -21,6 +21,7 @@ import { isNews, useBegin, useNews } from "./scroll/unread-line.tsx";
 import { Wanted } from "./steps/collapsible.tsx";
 import { useRisen } from "./steps/finished-steps.ts";
 import { Look } from "./steps/go-to-page.tsx";
+import { Packing } from "./steps/packing-line.tsx";
 import { atEnd, isEnd, Now } from "./steps/running-line.tsx";
 import { type Thread, turns } from "./thread.ts";
 import { TurnView } from "./turn.tsx";
@@ -218,6 +219,7 @@ export const Talk = memo(function Talk({
           {!running && all.at(-1)?.items.some((i) => i.kind === "steps" && i.steps.some((s) => s.deed)) && (
             <Look known={thread.pages.agent} />
           )}
+          <Packing />
           <Offer />
           <HintCard />
           {!running && <Asides asides={asides} />}

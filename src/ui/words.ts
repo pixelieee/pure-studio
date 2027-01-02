@@ -614,6 +614,7 @@ const EN = {
   "当前步骤结束后会自动送达。点击可停止这一步并立即处理":
     "Goes in by itself after this step. A click stops the step and takes it up at once",
   对话已压缩: "Compacted the conversation",
+  对话未能压缩: "Could not compact the conversation",
   下一轮生效: "From the next turn on",
   正在读取模型列表: "Reading the model list",
   搜索模型: "Find a model",

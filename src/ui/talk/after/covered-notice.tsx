@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../../context.ts";
 import { gist } from "../../crew/gist.ts";
-import { Beat, Icon } from "../../parts/icons.tsx";
+import { Beat, Icon, Scribe } from "../../parts/icons.tsx";
 import { Motion } from "../../parts/motion.tsx";
 import { uncover } from "../../state/view.ts";
 import { useDoing } from "../steps/running-line.tsx";
@@ -22,7 +22,7 @@ export function Behind({ thread, workers, commands }: { thread: Thread; workers:
   const [seen] = useState(thread.next);
   const { items, running, asks } = thread;
   const news = running ? undefined : items.findLast((i) => i.id >= seen && (i.kind === "text" || (i.kind === "note" && i.tone === "bad")));
-  const [label, what] = useDoing(thread, workers, commands);
+  const [label, what, pen] = useDoing(thread, workers, commands);
   const mine = own(thread, seen);
   return (
     <Motion on={!!news || (running && (!!mine || !asks.length))} kind="grow">
@@ -38,7 +38,7 @@ export function Behind({ thread, workers, commands }: { thread: Thread; workers:
           </>
         ) : (
           <>
-            <Beat />
+            {pen ? <Scribe /> : <Beat />}
             <span className="shine" data-text={label}>
               {label}
             </span>

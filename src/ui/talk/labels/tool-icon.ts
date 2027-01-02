@@ -22,6 +22,9 @@ const ICONS: Record<string, IconName> = {
   web_fetch: "web",
 };
 
+/** Whether the work of a tool is to write: a file, or something on the board. */
+export const writesWith = (tool: string): boolean => tool === "write" || tool === "edit" || boardTool(tool) === "board_edit";
+
 /** What stands for a tool. */
 export const iconOf = (tool: string): IconName =>
   ICONS[tool] ?? (pageTool(tool) ? "web" : computerTool(tool) ? "app" : boardTool(tool) ? "pen" : "tool");

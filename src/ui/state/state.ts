@@ -95,8 +95,8 @@ export interface Task {
   pane?: Tabs;
   /** The project's files as the pane shows them. */
   tree: Tree;
-  /** Its conversation is being summarized, to make room. */
-  packing?: boolean;
+  /** Since when its conversation is being summarized because the user asked for it, in ms; 0 once that is over. */
+  packing?: number;
   /** What the last summary left. */
   packed?: Packed;
   /** The key, the model or the conversation was changed since it failed. */
