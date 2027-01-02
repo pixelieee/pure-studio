@@ -60,7 +60,13 @@ function Shows({ tab, on, state, task }: { tab: Tab; on: boolean; state: State; 
       return <Crew task={task} picked={state.worker} place={placeIn(task, tab)} />;
     case "file":
       return (
-        <Read task={task} path={tab.path} finds={on && state.within === placeIn(task, tab) ? state.wanted : null} tree={state.beside} />
+        <Read
+          task={task}
+          path={tab.path}
+          copy={tab.copy}
+          finds={on && state.within === placeIn(task, tab) ? state.wanted : null}
+          tree={state.beside}
+        />
       );
   }
 }
@@ -154,7 +160,7 @@ export function SidePane({ state, task }: { state: State; task: Task }): ReactNo
             .map((tab) => (
               <Sheet key={`${task.id} ${idOf(tab)}`} tab={tab} on={idOf(tab) === used[0]} state={state} task={task} />
             ))}
-          {frontTab(pane)?.kind === "file" && state.beside && (
+          {ownFile(frontTab(pane)) && state.beside && (
             <div className="files-aside">
               <Files task={task} seek={false} aside />
             </div>
@@ -166,3 +172,6 @@ export function SidePane({ state, task }: { state: State; task: Task }): ReactNo
     </aside>
   );
 }
+
+/** Whether the tree of the project's files may stand beside a tab: it knows nothing of a worker's copy. */
+const ownFile = (tab: Tab | undefined): boolean => tab?.kind === "file" && !tab.copy;

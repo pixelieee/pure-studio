@@ -4,6 +4,7 @@ import { hostOf, shortOf } from "../../shared/address.ts";
 import type { PageNow } from "../../shared/bridge.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
+import { copyOf } from "../crew/talks.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
@@ -162,7 +163,13 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
       {spot?.picture ? (
         <Spot picture={spot.picture} x={spot.x} y={spot.y} />
       ) : ask.change.length ? (
-        <AskedChange project={task.project} path={ask.what} change={ask.change} whole={ask.tool === "write"} />
+        <AskedChange
+          project={task.project}
+          copy={copyOf(task.talks, ask.agent)}
+          path={ask.what}
+          change={ask.change}
+          whole={ask.tool === "write"}
+        />
       ) : (
         (deed ? deed.what : !server) && (
           <Code

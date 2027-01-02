@@ -239,12 +239,12 @@ export const seekTaken = (): void => {
   if (state.seek) set({ seek: false });
 };
 
-/** Read a file of the project in a tab of its own, by its path there. */
-export function openFile(path: string): void {
+/** Read a file of the project in a tab of its own, by its path there. `copy`: a worker's copy of the project, to read it in that. */
+export function openFile(path: string, copy?: string): void {
   const task = inView();
   if (!task) return;
-  change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
-  putTab(task, { kind: "file", path });
+  if (!copy) change(task.id, (t) => ({ ...t, tree: look(t.tree, path) }));
+  putTab(task, { kind: "file", path, ...(copy && { copy }) });
 }
 
 /** Show what a command in the background prints. */

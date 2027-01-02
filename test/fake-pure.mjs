@@ -8,7 +8,7 @@ import { besides, commandIn } from "./fake-commands.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
-import { kept, one, steps, swarm } from "./fake-swarm.mjs";
+import { copied, kept, one, steps, swarm } from "./fake-swarm.mjs";
 
 // The whole text of a file of which two lines are other than before.
 const REWRITTEN = Array.from({ length: 40 }, (_, i) => (i === 9 ? "line 9, new" : `line ${i}`)).join("\n") + "\nand one more\n";
@@ -373,7 +373,11 @@ function prompt(content, images = []) {
   }
   if (content.includes("swarm of one")) return void one(out);
   if (content.includes("swarm") || content.includes("dozen")) {
-    const goOn = content.includes("in turns") ? steps(out) : swarm(out, content.includes("dozen"));
+    const goOn = content.includes("in turns")
+      ? steps(out)
+      : content.includes("in copies")
+        ? copied(out)
+        : swarm(out, content.includes("dozen"));
     after = (allow) => {
       goOn(allow);
       text("解析和测试改好了，`docs` 没有做完：它连不上模型。");

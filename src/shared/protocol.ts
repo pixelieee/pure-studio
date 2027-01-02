@@ -67,7 +67,8 @@ export type AgentEvent =
   | { type: "approval"; id: string; allow: boolean }
   | { type: "question_request"; id: string; questions: Question[] }
   /** A sub-agent or a worker of a swarm; its own events come with `agent` set to its path. */
-  | { type: "subagent_start"; path: string; role?: string; title?: string; after?: string[] }
+  /** `worktree`: the folder of its own copy of the project; the paths that it names are in there. */
+  | { type: "subagent_start"; path: string; role?: string; title?: string; after?: string[]; worktree?: string }
   /** A worker waits to start: for those named in `after`, or for room. It starts, or ends without having started. */
   | { type: "subagent_queued"; path: string; role?: string; title?: string; after: string[] }
   /** `unread`: what the user wrote to a worker and nobody has read. The main agent is not told of it. */

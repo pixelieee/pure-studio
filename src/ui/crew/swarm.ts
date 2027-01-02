@@ -16,6 +16,8 @@ export interface Worker {
   title: string;
   /** Those whose work it builds on: it starts when they are done. */
   after: readonly string[];
+  /** The folder of its own copy of the project, where it has one. */
+  copy?: string;
   state: WorkerState;
   /** What it was last told to do. */
   task: string;
@@ -147,6 +149,7 @@ function start(before: Swarm, name: string, e: Begins, time: number): Swarm {
     role: e.role || before.roles[name] || (/^(.+)#\d+$/.exec(name)?.[1] ?? ""),
     title: plain(e.title ?? "", name),
     after: e.after ?? [],
+    ...(e.type === "subagent_start" && e.worktree && { copy: e.worktree }),
     state: e.type === "subagent_queued" ? "queued" : "working",
     task: "",
     steps: [],

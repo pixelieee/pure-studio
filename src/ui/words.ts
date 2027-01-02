@@ -375,6 +375,8 @@ const EN = {
   全部未提交的改动: "All uncommitted changes",
   二进制文件: "Binary file",
   没有输出: "No output",
+  单独副本: "Own copy",
+  "它的改动在单独的副本里，合并后才进入项目": "What it changes is in a copy of its own, and gets into the project when it is merged",
   查看后台命令: "Look at the background command",
   停止后台命令: "Stop the background command",
   暂无输出: "No output yet",

@@ -265,16 +265,19 @@ test("a page that is changed after it was seen is there again, also beside anoth
   const clip = await app.run(
     "(({ x, y }) => ({ x: x + 20, y: y + 20, width: 4, height: 4, scale: 1 }))(document.querySelector('iframe[title=left]').getBoundingClientRect())",
   );
-  const { data, result } = await app.call("Page.captureScreenshot", { format: "png", clip });
-  const colour = await app.run(`(async () => {
-    const image = new Image();
-    image.src = "data:image/png;base64,${data ?? result.data}";
-    await image.decode();
-    const on = document.createElement("canvas").getContext("2d");
-    on.drawImage(image, 0, 0);
-    return [...on.getImageData(1, 1, 1, 1).data].slice(0, 3).join();
-  })()`);
-  assert.equal(colour, "250,120,40");
+  const colour = async () => {
+    const { data, result } = await app.call("Page.captureScreenshot", { format: "png", clip });
+    return app.run(`(async () => {
+      const image = new Image();
+      image.src = "data:image/png;base64,${data ?? result.data}";
+      await image.decode();
+      const on = document.createElement("canvas").getContext("2d");
+      on.drawImage(image, 0, 0);
+      return [...on.getImageData(1, 1, 1, 1).data].slice(0, 3).join();
+    })()`);
+  };
+  // A frame is painted by a process of its own, some time after it is there.
+  await app.until("the page in its new colour", async () => (await colour()) === "250,120,40");
   // What was done on the board is seen there: the rows open only where there is a picture.
   await app.run("[...document.querySelectorAll('.talk button.step, .talk .step[aria-expanded]')].at(-1)?.click()");
   await app.is("[...document.querySelectorAll('.talk .output')].some((e) => e.textContent.includes('characters of HTML'))", false);

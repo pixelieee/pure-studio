@@ -1,6 +1,8 @@
 // The lines of a swarm for fake-pure.mjs: one worker finishes, one fails, one goes on working and one waits for the user.
 // The instructions and reports are as long and as alike as those a real main agent and its workers write.
 
+import fs from "node:fs";
+
 const zh = (what, run, ...rules) =>
   `你是重构小队的成员之一，和其他成员共用同一个目录。任务：${what}\n\n请执行：\n\n\`\`\`sh\n${run}\n\`\`\`\n\n要求：\n\n${rules.map((r) => `- ${r}`).join("\n")}\n- 不要提交，不要动别人的文件\n- 最后用中文汇报：改了什么，怎么确认的`;
 const en = (what, run) =>
@@ -213,4 +215,27 @@ export function one(out) {
   say("agent/store", { type: "user", content: given("store") });
   say("agent", { type: "tool_result", id: "o1", name: "agent", output: "ok", isError: false });
   say("agent", { type: "text", delta: "交给 store 了。" });
+}
+
+/** Two workers in copies of the project, in the folders that `copies.txt` names: each has changed a.txt there, and one asks to write it. */
+export function copied(out) {
+  const folders = fs.readFileSync("copies.txt", "utf8").split("\n");
+  const say = (agent, event) => out({ seq: 0, agent, time: Date.now(), event });
+  const change = (id) => ({ id, name: "edit", input: { path: "a.txt", old_string: "x", new_string: "y" } });
+  for (const [i, name] of ["left", "right"].entries()) {
+    const by = (event) => say(`agent/${name}`, event);
+    say("agent", { type: "tool_call", id: `c${i}`, name: "agent", input: { name, task: "改标题", worktree: true } });
+    by({ type: "subagent_start", path: `agent/${name}`, depth: 1, role: "general", worktree: folders[i] });
+    by({ type: "user", content: "改标题" });
+    by({ type: "tool_call", ...change(`${name}#1`) });
+    by({ type: "tool_result", id: `${name}#1`, name: "edit", output: "Edited a.txt", isError: false });
+  }
+  const write = { id: "right#2", name: "write", input: { path: "a.txt", content: "in the copy\nnew line\n" } };
+  say("agent/right", { type: "tool_call", ...write });
+  say("agent/right", { type: "approval_request", ...write, permission: "write" });
+  return (allow) => {
+    say("agent/right", { type: "approval", id: "right#2", allow });
+    for (const name of ["left", "right"])
+      say(`agent/${name}`, { type: "subagent_end", path: `agent/${name}`, stopReason: "end_turn", usage: {} });
+  };
 }

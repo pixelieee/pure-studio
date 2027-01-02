@@ -119,7 +119,7 @@ export function Crew({ task, picked, place }: { task: Task; picked: string; plac
       <div className="lists">
         {tab("members", t("成员"), names.length)}
         {tab("passed", lang === "zh" ? "消息" : "Messages", shown.messages.length)}
-        {files.size > 0 && tab("files", t("文件"), files.size)}
+        {files.length > 0 && tab("files", t("文件"), files.length)}
       </div>
       {chosen === "passed" ? (
         <ol key="passed" ref={list} className="people scroll">

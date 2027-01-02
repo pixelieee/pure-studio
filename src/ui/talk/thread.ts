@@ -105,6 +105,8 @@ export type Ask =
   | { kind: "own"; id: string; agent: string; about: OwnAsk };
 
 export interface Thread {
+  /** The folder that the paths in it are in, where that is not the project: a worker's own copy of it. */
+  copy?: string;
   items: Item[];
   asks: Ask[];
   /** Sent, not taken in by the agent yet. */
