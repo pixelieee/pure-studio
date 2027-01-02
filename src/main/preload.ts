@@ -67,6 +67,7 @@ const bridge: Bridge = {
   readData: (project, files) => ipcRenderer.invoke("readData", project, files),
   runPage: (html, apart) => ipcRenderer.invoke("runPage", html, apart),
   printPages: (sheets) => ipcRenderer.invoke("printPages", sheets),
+  printDocument: (html) => ipcRenderer.invoke("printDocument", html),
   saveFolder: (name, files) => ipcRenderer.invoke("saveFolder", name, files),
   paste: () => ipcRenderer.send("paste"),
   keepBoard: (task, session, board) => ipcRenderer.invoke("keepBoard", task, session, board),

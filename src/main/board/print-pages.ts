@@ -1,33 +1,11 @@
 // Pages of the board as one PDF: each a sheet of its own size, drawn as the picture that the window makes of it, so that it looks as
 // it does there. Chromium keeps the text of such a picture as text.
-import { BrowserWindow, type Session, session } from "electron";
 import { message, text } from "../system/input-checks.ts";
-import { SCHEME } from "./run-page.ts";
+import { printed } from "../system/print.ts";
 
-/** Pictures and styles that stand in the document itself, and nothing else. */
-const RULES = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 const MOST_SHEETS = 200;
 /** The longest side of a sheet of a PDF, in px of a page. */
 const MOST_PX = 19_000;
-
-const ready = new Map<string, string>();
-let count = 0;
-let apart: Session | undefined;
-
-/** Its own session, with nothing kept and no way out. */
-async function away(): Promise<Session> {
-  if (apart) return apart;
-  const own = session.fromPartition("print");
-  apart = own;
-  own.protocol.handle(
-    SCHEME,
-    ({ url }) =>
-      new Response(ready.get(url) ?? null, { headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": RULES } }),
-  );
-  own.setPermissionRequestHandler((_wc, _permission, answer) => answer(false));
-  await own.setProxy({ proxyRules: "http://127.0.0.1:0", proxyBypassRules: "<-loopback>" });
-  return own;
-}
 
 const px = (v: unknown): number => {
   if (typeof v !== "number" || !(v >= 1 && v <= MOST_PX)) throw new Error("expected a size");
@@ -46,19 +24,4 @@ function documentOf(sheets: unknown): string {
 }
 
 /** `sheets`: a list of `{svg, w, h}`, the size in px. */
-export async function printPages(sheets: unknown): Promise<Uint8Array> {
-  const html = documentOf(sheets);
-  const address = `${SCHEME}://print/${++count}`;
-  ready.set(address, html);
-  const from = new BrowserWindow({
-    show: false,
-    webPreferences: { session: await away(), javascript: false, sandbox: true, contextIsolation: true },
-  });
-  try {
-    await from.loadURL(address);
-    return await from.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true });
-  } finally {
-    ready.delete(address);
-    from.destroy();
-  }
-}
+export const printPages = async (sheets: unknown): Promise<Uint8Array> => printed(documentOf(sheets));

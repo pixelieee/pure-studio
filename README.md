@@ -197,6 +197,8 @@ first document that is edited). The file is the only store:
   the user says which text stays.
 - `src/main/project/write-file.ts` keeps the line ends and the byte order mark, and refuses a file that is not UTF-8.
 - A worker's copy of the project is only read.
+- It can be saved as a PDF, a Word file (with `docx`, loaded with the first one) or a web page (`src/ui/saving/document/`). All three are
+  made from the same tree that the window draws, with the pictures and diagrams in the file itself.
 
 ## Order of work
 

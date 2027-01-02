@@ -64,6 +64,7 @@ import { answerForSystem } from "./system/calls.ts";
 import { addTextMenu } from "./system/context-menu.ts";
 import { sealer } from "./system/encryption.ts";
 import { text } from "./system/input-checks.ts";
+import { printDocument } from "./system/print.ts";
 import { saveFolder } from "./system/save-folder.ts";
 import { checkSettings, readSettings, writeSettings } from "./system/settings.ts";
 import { Shells, shellsOf } from "./system/shells.ts";
@@ -401,6 +402,7 @@ handle("readBoard", async (task, known) => boards.read(await whose(task, known))
 handle("runPage", runPage);
 handle("readData", (dir, files) => readData(seen(dir), files));
 handle("printPages", printPages);
+handle("printDocument", printDocument);
 handle("saveFolder", async (name, files) => {
   const into = aside ? app.getPath("userData") : await askFolder("createDirectory");
   if (!into) return;

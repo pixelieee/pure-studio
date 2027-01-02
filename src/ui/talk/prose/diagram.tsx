@@ -25,6 +25,10 @@ async function picture(lang: string, text: string, inDark: boolean): Promise<str
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/** A diagram as it stands on paper, as an address of its picture; null for code that is none. */
+export const diagramOf = (lang: string, text: string): Promise<string> | null =>
+  drawable(lang, text) ? picture(lang === "mermaid" ? "mermaid" : "svg", text, false) : null;
+
 export const drawable = (lang: string, text: string): boolean =>
   lang === "mermaid" || ((lang === "svg" || lang === "xml" || lang === "html") && /^\s*<svg[\s>][\s\S]*<\/svg>\s*$/.test(text));
 
