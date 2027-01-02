@@ -64,6 +64,8 @@ export type Item =
       missed?: true;
       side?: true;
       unsent?: true;
+      /** To a worker, which ended without reading it. */
+      unread?: true;
       /** The main agent wrote it to a worker, in Markdown; not the user. */
       told?: true;
       /** The workers its work was shared among. */
@@ -79,6 +81,8 @@ export type Item =
   /** `at`: when, in ms; a conversation opened again does not say. */
   /** The conversation was made shorter: how long it was, in tokens. */
   | { kind: "packed"; id: number; before: number }
+  /** What the user wrote to a worker, which ended without reading it. */
+  | { kind: "unread"; id: number; worker: string; texts: string[] }
   | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: FileChange[]; more?: number };
 
 /** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
@@ -345,6 +349,11 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     });
   }
   if (e.type === "subagent_end" && e.path === agent) {
+    if (e.unread?.length) {
+      const { unread, ...end } = e;
+      const noted = add(t, { kind: "unread", worker: agent.slice(LEAD.length + 1), texts: unread });
+      return onEvent(noted, end, agent, time);
+    }
     const state = endOf(e.stopReason);
     // It stays with the message it was called for, whatever the user has said since.
     const its = (m: Mate) => `${LEAD}/${m.name}` === agent && !m.ended;

@@ -454,6 +454,21 @@
 .note.bad {
   color: var(--bad);
 }
+/* What the user wrote to a worker and nobody has read, as they wrote it. */
+.unread blockquote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  border-left: 2px solid var(--line);
+  color: var(--ink2);
+}
+.unread blockquote span {
+  padding: 2px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .note span {
   margin-left: 8px;
   color: var(--ink2);

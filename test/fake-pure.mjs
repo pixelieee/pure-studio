@@ -100,6 +100,7 @@ let running = false;
 let late = false; // it does not hear the first time that it is to stop
 let after; // what an answer goes on to
 let rest = null; // tells the end of an answer that was begun
+const unread = []; // what was written to a worker that it has not read
 let turn; // names the one that uses programs
 
 const text = (words) => {
@@ -550,10 +551,18 @@ input.on("line", (line) => {
       if (!["review", "test-fixes"].includes(m.name) || m.content?.includes("late"))
         return error(`${m.name} is not working. Ask the agent to go on with it.`);
       const by = `agent/${m.name}`;
-      if (m.type === "steer_worker") {
+      if (m.type === "steer_worker" && m.content.includes("unread")) unread.push(m.content);
+      else if (m.type === "steer_worker") {
         say({ type: "user", content: m.content, steer: true }, by);
         say({ type: "text", delta: "好，照这个做。" }, by);
-      } else say({ type: "subagent_end", path: by, stopReason: "interrupted", usage }, by);
+        // It comes to its end before it has read what was written to it, and goes on with that.
+        if (m.content === "go on with it") {
+          say({ type: "subagent_end", path: by, stopReason: "end_turn", usage }, by);
+          say({ type: "subagent_start", path: by, depth: 1, role: "general" }, by);
+          say({ type: "user", content: unread.splice(0).join("\n\n") }, by);
+        }
+      } else
+        say({ type: "subagent_end", path: by, stopReason: "interrupted", usage, ...(unread.length && { unread: unread.splice(0) }) }, by);
       return reply({ type: "worker", name: m.name, role: "general", state: m.type === "stop_worker" ? "stopped" : "working" });
     }
     case "answer":

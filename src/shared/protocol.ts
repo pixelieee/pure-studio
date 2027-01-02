@@ -70,7 +70,8 @@ export type AgentEvent =
   | { type: "subagent_start"; path: string; role?: string; title?: string; after?: string[] }
   /** A worker waits to start: for those named in `after`, or for room. It starts, or ends without having started. */
   | { type: "subagent_queued"; path: string; role?: string; title?: string; after: string[] }
-  | { type: "subagent_end"; path: string; stopReason: string; error?: string }
+  /** `unread`: what the user wrote to a worker and nobody has read. The main agent is not told of it. */
+  | { type: "subagent_end"; path: string; stopReason: string; error?: string; unread?: string[] }
   | { type: "retry"; reason: string }
   | { type: "compaction"; ok: boolean; tokensBefore: number }
   | { type: "failure"; message: string }

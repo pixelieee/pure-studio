@@ -4,6 +4,7 @@ import type { FileChange } from "../../shared/bridge.ts";
 import { short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
+import { Unread } from "../crew/unread.tsx";
 import { FileName } from "../pane/file-name.tsx";
 import { Motion } from "../parts/motion.tsx";
 import { Count, total } from "../review/count.tsx";
@@ -55,6 +56,8 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
           <span>{lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`}</span>
         </p>
       );
+    case "unread":
+      return <Unread worker={item.worker} texts={item.texts} />;
     default:
       return null; // the turn draws what the user said and the end, a run the thoughts and steps
   }
@@ -118,7 +121,7 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
  */
 export const TurnView = memo(
   function TurnView({ turn, live, going, last, unfold, below, risen, opened, news }: TurnProps): ReactNode {
-    const { lang } = useWords();
+    const { t, lang } = useWords();
     const [kept, setKept] = useState(unfold);
     const { user, items, notes, end, after } = turn;
     const drawn = drawnIn(items);
@@ -156,6 +159,7 @@ export const TurnView = memo(
         {(user?.missed || user?.reply !== undefined) && (
           <Reply text={user.reply ?? user.saying ?? (user.missed ? "" : null)} missed={user.missed} side={user.side} />
         )}
+        {user?.unread && <p className="missed">{t("它已结束，未读到这条消息")}</p>}
         <div
           className="came"
           data-news={news > 0 || undefined}
