@@ -64,7 +64,7 @@ function useSilence({ items, writes }: Thread, workers: number): number {
 }
 
 /** What the agent does at this moment, as a verb and what it does it to. It may only wait for so many `workers`, or `commands` in its background. */
-export function useDoing({ items, writes }: Thread, workers = 0, commands = 0): [string, string] {
+export function useDoing({ items, writes, waits: idle }: Thread, workers = 0, commands = 0): [string, string] {
   const { t, lang } = useWords();
   const end = items.at(-1);
   const said = end?.kind === "text" ? end.text.length : 0;
@@ -85,13 +85,15 @@ export function useDoing({ items, writes }: Thread, workers = 0, commands = 0): 
       : `Waiting for ${commands} background ${commands === 1 ? "command" : "commands"}`;
   const does: [string, string] = step
     ? told(step, t)
-    : telling(writes)
-      ? writtenAs(writes, t)
-      : end?.kind === "note" && end.note === "retry"
-        ? [t("正在重新连接"), ""]
-        : said && quiet && workers + commands
-          ? [waits, ""]
-          : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
+    : idle && workers + commands
+      ? [waits, ""]
+      : telling(writes)
+        ? writtenAs(writes, t)
+        : end?.kind === "note" && end.note === "retry"
+          ? [t("正在重新连接"), ""]
+          : said && quiet && workers + commands
+            ? [waits, ""]
+            : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
   return useHeld(...does);
 }
 

@@ -529,6 +529,8 @@ input.on("line", (line) => {
         done("interrupted");
         return reply({ type: "aside", text: "我会接着写。", tools: [], steered: false });
       }
+      // The task only waits, and answers itself; here not yet.
+      if (m.content.includes("its own")) return reply({ type: "aside", text: "", tools: [], steered: true });
       // No answer to it so far.
       if (m.content.includes("held")) return;
       const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";

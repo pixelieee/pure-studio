@@ -74,6 +74,8 @@ export type AgentEvent =
   /** `unread`: what the user wrote to a worker and nobody has read. The main agent is not told of it. */
   | { type: "subagent_end"; path: string; stopReason: string; error?: string; unread?: string[] }
   | { type: "retry"; reason: string }
+  /** The model has ended its turn: the task only waits for what runs beside it, until the next event of its agent. */
+  | { type: "waiting" }
   | { type: "compaction"; ok: boolean; tokensBefore: number }
   | { type: "failure"; message: string }
   | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };

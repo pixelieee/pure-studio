@@ -1,7 +1,10 @@
 // When a waiting message goes out. One that is not to wait for the step under way: the step is stopped, and the task goes
-// on with the message. One that waits for the end of the task: after that, one at a time, each as a task of its own.
-import { cameToEnd, type Waiting } from "../talk/thread.ts";
+// on with the message. One that waits for the end of the task: after that, one at a time, each as a task of its own, or as soon
+// as the task itself only waits, which can take long.
+import { forAgent } from "../talk/pictures.ts";
+import { cameToEnd, halting, letGo, type Waiting } from "../talk/thread.ts";
 import { arrived, say } from "./messages.ts";
+
 import { change, taskOf } from "./state.ts";
 
 /** By task, what goes out as soon as it has stopped. */
@@ -40,6 +43,15 @@ export function sendNow(id: string): void {
     if (taskOf(id)?.thread.running) window.studio.send(id, { type: "interrupt", keep: true });
     else stoppedFor(id);
   });
+}
+
+/** The task only waits for what runs beside it: what was kept until its end goes into it, in order. */
+export function handIn(id: string): void {
+  const { thread } = taskOf(id) ?? {};
+  const kept = thread?.waits && !halting(thread) ? thread.queued.filter((q) => q.held) : [];
+  if (!kept.length) return;
+  change(id, (t) => ({ ...t, thread: letGo(t.thread) }));
+  for (const { text, pictures } of kept) window.studio.send(id, { type: "prompt", content: text, ...forAgent(pictures) });
 }
 
 /** The first message that was kept until now goes out. */

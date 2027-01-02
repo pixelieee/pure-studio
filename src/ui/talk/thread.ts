@@ -127,6 +127,8 @@ export interface Thread {
   held: number;
   /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
   halted?: boolean;
+  /** Nothing is left to do but wait for what runs beside it: a message that comes now is taken in at once. */
+  waits?: boolean;
   /** The call that its agent is writing at this moment. */
   writes?: Writes;
   next: number;
@@ -277,6 +279,8 @@ function thoughtOver(t: Thread, time: number): Thread {
 function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): Thread {
   const known = earlier.pages[agent] ?? UNTOLD;
   const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output), picturesIn(e.output)[0]) : known;
+  if (agent === LEAD && e.type === "waiting") return { ...earlier, waits: earlier.running };
+  if (agent === LEAD && earlier.waits) return onEvent({ ...earlier, waits: false }, e, agent, time);
   if (agent === LEAD && earlier.writes && e.type !== "call_writing") {
     const { writes: _, ...rest } = earlier;
     return onEvent(rest, e, agent, time);
@@ -458,7 +462,7 @@ function stop(t: Thread, time: number): Thread {
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "stopped" as const } : s)) }
       : i;
   });
-  return putDown({ ...t, items, asks: [], running: false, halted: false, held: 0 });
+  return putDown({ ...t, items, asks: [], running: false, halted: false, waits: false, held: 0 });
 }
 
 /** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */
@@ -493,6 +497,9 @@ export function ended(t: Thread, why: string, note: "ended" | "unstarted" = "end
 
 /** Stopped before the message went out: it stays, as one that the agent never got. */
 export const takenBack = (t: Thread): Thread => add(ended(t, ""), { kind: "note", tone: "plain", note: "interrupted", detail: "" });
+
+/** What was kept in the window goes out after all. */
+export const letGo = (t: Thread): Thread => ({ ...t, queued: t.queued.map(({ held: _, ...q }) => q) });
 
 /** The message waits in the window until the task is over. */
 export const keptBack = (t: Thread, text: string, pictures: readonly string[]): Thread => ({

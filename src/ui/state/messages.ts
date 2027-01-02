@@ -185,12 +185,14 @@ export async function say(task: Task, text: string, pictures: readonly string[],
   set({ trouble: "" });
   // The agent of another maker has no such way: what is said meanwhile waits its turn.
   const queues = state.boot?.settings.meanwhile === "queue" && !task.guest;
-  // For ours a message that is sent goes into the task, so one that is to wait for its end stays here (see send-now.ts).
-  if (task.thread.running && queues) {
+  // For ours a message that is sent goes into the task, so one that is to wait for its end stays here (see send-now.ts). A task
+  // that only waits answers at once itself: nothing is left that the message could wait for, and nobody has to answer before it.
+  const busy = task.thread.running && !task.thread.waits;
+  if (busy && queues) {
     change(task.id, (t) => ({ ...t, ...without, thread: keptBack(t.thread, text, pictures) }));
     return;
   }
-  if (task.thread.running && !task.guest && !silent) return interject(task, text, pictures, without);
+  if (busy && !task.guest && !silent) return interject(task, text, pictures, without);
   if (!task.thread.running) mark(task);
   change(task.id, (t) => ({ ...t, ...without, thread: sent(t.thread, text, pictures) }));
   const failed = (why: string) => change(task.id, (t) => ({ ...t, thread: ended(t.thread, why, "unstarted") }));
@@ -244,8 +246,13 @@ async function interject(task: Task, text: string, pictures: readonly string[], 
       ...forAgent(pictures),
     });
     // Stopped before the task got it: said and answered all the same.
-    const take = reply.steered === false ? leftOver : replied;
-    change(task.id, (t) => ({ ...t, thread: take(t.thread, mine, String(reply.text ?? "")) }));
+    const words = String(reply.text ?? "");
+    change(task.id, ({ thread, ...t }) => {
+      if (reply.steered === false) return { ...t, thread: leftOver(thread, mine, words) };
+      // By then the task did nothing but wait: it has the message and answers itself.
+      const alone = !words && thread.running && thread.asides.some((a) => a.id === mine);
+      return { ...t, thread: alone ? sent(unanswered(thread, mine), text, pictures) : replied(thread, mine, words) };
+    });
   } catch (e) {
     const why = reason(e);
     const old = why.startsWith("unknown type");

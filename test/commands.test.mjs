@@ -80,6 +80,17 @@ test("a service goes on while other tasks are used and when a message is sent at
   await app.see(".step .fate", "已停止");
 });
 
+test("a message that the task answers itself stands there as sent until the task has it", async () => {
+  await start("go on, wait");
+  await app.see(".now", "npm test");
+  await app.type("its own answer");
+  await app.key("Enter");
+  await app.see(".mine.waiting", "its own answer");
+  await app.click("button[aria-label='停止']");
+  await app.gone(".now");
+  await app.see(".mine", "its own answer");
+});
+
 test("what is sent at once stops the message before it, also when that one is only on its way", async () => {
   await start("which now");
   await app.see(".end");
