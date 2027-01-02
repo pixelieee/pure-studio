@@ -168,7 +168,7 @@ test("the user saves a login in the settings, sees where and as whom, and nobody
   await app.click(".setting:has(small) .plain", "移除");
   await app.click(".sure .main", "移除");
   await app.gone(".sure");
-  assert.deepEqual((await app.run("window.studio.savedLogins()")).logins, []);
+  await app.is("window.studio.savedLogins().then((s) => s.logins.length)", 0); // the question closes before it is removed
   await app.key("Escape");
 });
 
