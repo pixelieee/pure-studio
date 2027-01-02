@@ -77,12 +77,15 @@ test("from a page that is looked at by itself, and back to the one that was show
 test("it takes the whole screen, without the buttons of the window, and is over when that is left", {
   skip: !process.env.GITHUB_ACTIONS && "takes the screen",
 }, async () => {
+  let corner = "";
   const own = await openApp({ agent, inspect: true, settings: { projects: [project], lang: "zh" } });
   try {
     await own.main(
       `void process.mainModule.require("electron").session.defaultSession.setPermissionRequestHandler((_page, _what, answer) => answer(true))`,
     );
-    const shapes = ["One", "Two"].map((n) => ({ id: n, kind: "page", w: 1600, h: 900, html: SLIDE(n) }));
+    // In the shape of the screen, so that nothing is left beside them.
+    const { w, h } = await own.run("({ w: screen.width, h: screen.height })");
+    const shapes = ["One", "Two"].map((n) => ({ id: n, kind: "page", w, h, html: SLIDE(n) }));
     await own.type(`browse! ${JSON.stringify([["board_edit", { shapes }]])}`);
     await own.key("Enter");
     await own.until("the pages are drawn", () => own.run(`document.querySelectorAll(".page-name").length === 2`));
@@ -90,11 +93,27 @@ test("it takes the whole screen, without the buttons of the window, and is over 
     await own.key("F5");
     await own.is(seen, "One");
     await own.is(`document.fullscreenElement?.classList.contains("stage")`, true);
-    await own.is(`navigator.windowControlsOverlay?.visible ?? false`, false);
+    // All of the corner where the window has its buttons is the slide's own colour, as it is on the screen.
+    await own.until("the corner is the slide's", async () => {
+      corner = await own.main(`process.mainModule.require("electron").desktopCapturer
+        .getSources({ types: ["screen"], thumbnailSize: { width: ${w}, height: ${h} } })
+        .then(([screen]) => {
+          const all = screen.thumbnail.crop({ x: ${w - 140}, y: 0, width: 140, height: 40 }).toBitmap();
+          const colours = {};
+          for (let i = 0; i < all.length; i += 4) {
+            const c = [all[i + 2], all[i + 1], all[i]].join();
+            colours[c] = (colours[c] ?? 0) + 1;
+          }
+          return JSON.stringify(Object.entries(colours).sort((a, b) => b[1] - a[1]).slice(0, 6));
+        })`);
+      return JSON.parse(corner).length === 1 && corner.includes('"17,34,51"');
+    });
     await own.key("ArrowRight");
     await own.is(seen, "Two");
     await own.run(`void document.exitFullscreen()`);
     await own.gone(".stage");
+  } catch (e) {
+    throw new Error(`${e.message}\nin the corner: ${corner}`);
   } finally {
     await own.close();
   }
