@@ -48,6 +48,43 @@ test("a second start ends by itself and brings the first window back, with what 
   assert.ok(fs.existsSync(kept));
 });
 
+test("closed while a task runs it goes out of sight, the task goes on, and a second start brings it back", async () => {
+  const window = "require('electron').BrowserWindow.getAllWindows()[0]";
+  const seen = () => app.main(`${window}.isVisible()`);
+  await app.type("wait");
+  await app.key("Enter");
+  await app.see(".send[aria-label=停止]");
+  // As the system does it; `window.close()` in the page would end the page without asking.
+  await app.main(`${window}.close()`);
+  await app.until("the window to be out of sight", async () => !(await seen()));
+  await app.see(".send[aria-label=停止]");
+  assert.equal(await again(), 0);
+  await app.until("the window to be back", seen);
+  await app.see(".send[aria-label=停止]");
+});
+
+test("with the setting off, closing it ends the app, and the agent with it", async () => {
+  const mark = path.join(home, "mark");
+  const other = await openApp({
+    agent,
+    inspect: true,
+    env: { FAKE_MARK: mark },
+    settings: { projects: [project], lang: "zh", stay: false },
+  });
+  await other.type("wait");
+  await other.key("Enter");
+  await other.see(".send[aria-label=停止]");
+  // Closed from here, with a debugger on its main process, it would not end. So: nothing holds the closing back, and then it closes.
+  const held = await other.main(
+    "(() => { let held = false; require('electron').BrowserWindow.getAllWindows()[0].emit('close', { preventDefault: () => { held = true; } }); return held; })()",
+  );
+  assert.equal(held, false);
+  other.leave();
+  void other.run("window.close()").catch(() => {});
+  await other.ended;
+  assert.ok(fs.existsSync(mark), "the agent saved before it went");
+});
+
 test("run from a checkout it is another app than the installed one, and a folder that is named goes first", () => {
   const [installed, dev] = [true, false].map((is) => identity(is, "/data", {}));
   assert.equal(installed.data, path.join("/data", "Pure Studio"));

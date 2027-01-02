@@ -13,12 +13,14 @@ export interface System {
   quiet: () => boolean;
   /** The system's own paste into the window, as its menu does it. */
   paste: () => void;
+  /** Hears whether tasks run. */
+  busy: (now: boolean) => void;
   /** The user has clicked what they were told about this task. */
   called: (task: string) => void;
 }
 
 /** Gives the way to let the computer sleep again. */
-export function answerForSystem({ handle, hear }: Calls, { shells, project, settings, quiet, paste, called }: System): () => void {
+export function answerForSystem({ handle, hear }: Calls, { shells, project, settings, quiet, paste, busy, called }: System): () => void {
   handle("openShell", (shell, dir, cols, rows) => shells.open(text(shell), project(dir), count(cols), count(rows)));
   hear("shell", (what, shell, ...args) => {
     const id = text(shell);
@@ -38,7 +40,10 @@ export function answerForSystem({ handle, hear }: Calls, { shells, project, sett
     // The screen may go dark; only the work goes on.
     blocker = on ? powerSaveBlocker.start("prevent-app-suspension") : null;
   };
-  hear("keepAwake", (on) => keepAwake(on === true));
+  hear("working", (on, awake) => {
+    busy(on === true);
+    keepAwake(on === true && awake === true);
+  });
 
   /** What was told about each task and is still there: the next one takes its place. */
   const told = new Map<string, Notification>();

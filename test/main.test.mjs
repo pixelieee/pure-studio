@@ -143,6 +143,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       meanwhile: "answer",
       unfold: false,
       awake: false,
+      stay: true,
       pane: 0,
       shell: "",
       guest: "",

@@ -119,6 +119,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     run,
     call,
     pid: child.pid,
+    /** Resolves when the app has ended. */
+    ended: new Promise((r) => child.once("exit", r)),
     /** What the app has said so far where a log would be kept. */
     log: () => log,
     until,
@@ -129,6 +131,8 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
       });
       return main.run(expression);
     },
+    /** Ask the main process nothing more: at its end it waits for whoever still listens to it. */
+    leave: () => main?.ws.close(),
     /** What a web page in the pane can be asked, by a part of its address: it is another page than the window's. */
     page: async (part) => {
       const target = await until(`the page ${part}`, async () =>
@@ -204,8 +208,7 @@ export async function openApp({ agent, settings = {}, env = {}, motion = false, 
     /** Close the window as a user would, and wait until the app is gone. `keep`: another one will use its folder. */
     close: async (keep = false) => {
       if (child.exitCode === null) {
-        // The main process would wait for it at the end.
-        main?.ws.close();
+        app.leave();
         const exit = new Promise((r) => child.once("exit", r));
         void run("window.close()").catch(() => {});
         await exit;

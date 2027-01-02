@@ -751,6 +751,8 @@ const EN = {
   选择文件夹: "Choose a folder",
   完成后收起过程: "Fold the work when it is done",
   电脑: "Computer",
+  关闭窗口后任务继续运行: "Keep tasks running when the window is closed",
+  "任务进行中关闭窗口时，窗口收到系统托盘": "Closing the window while a task runs puts it beside the clock",
   任务进行时阻止睡眠: "Stay awake while a task runs",
   关于: "About",
   "agent 的设置文件": "Settings file of the agent",
