@@ -40,6 +40,13 @@ export function partStill(part: Part, html: string): Part | null {
   return like(was ?? null, is ?? null) ? { ...part, html } : null;
 }
 
+/** Whether a place on the board is in this part of the page. */
+export function covers(part: Part, page: Page, drawn: Document | null | undefined, p: Point): boolean {
+  const r = part.page === page.id && drawn ? elementOf(drawn, part.path)?.getBoundingClientRect() : undefined;
+  const [x, y] = [p.x - page.x, p.y - page.y];
+  return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+
 export interface Room {
   left: number;
   top: number;

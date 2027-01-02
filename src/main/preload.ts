@@ -64,6 +64,7 @@ const bridge: Bridge = {
   pickOnPage: (page) => ipcRenderer.invoke("pickOnPage", page),
   readBoard: (task, session) => ipcRenderer.invoke("readBoard", task, session),
   runPage: (html, apart) => ipcRenderer.invoke("runPage", html, apart),
+  paste: () => ipcRenderer.send("paste"),
   keepBoard: (task, session, board) => ipcRenderer.invoke("keepBoard", task, session, board),
   onBoard: (listener) => {
     const on = (_: unknown, news: Parameters<typeof listener>[0]) => listener(news);

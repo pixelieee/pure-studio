@@ -395,6 +395,7 @@ const letSleep = answerForSystem(calls, {
   project,
   settings: () => settings,
   quiet: () => aside || !!window?.isFocused(),
+  paste: () => window?.webContents.paste(),
   called: (task) => {
     front();
     window?.webContents.send("called", task);

@@ -65,6 +65,7 @@ export function PageBar({
   run,
   stop,
   whole,
+  unlock,
 }: {
   page: Page;
   view: View;
@@ -77,6 +78,8 @@ export function PageBar({
   run: () => void;
   stop: () => void;
   whole: () => void;
+  /** Of one that is locked. */
+  unlock: (() => void) | undefined;
 }): ReactNode {
   const { t } = useWords();
   const { x, y } = inWindow(view, page);
@@ -92,6 +95,11 @@ export function PageBar({
       <span className="cut" title={leads && `${name} › ${leads}`}>
         {leads || page.text}
       </span>
+      {unlock && (
+        <button type="button" {...act(t("解除锁定"))} onClick={unlock}>
+          <PaneIcon name="lock" size={14} />
+        </button>
+      )}
       {runs ? (
         <>
           <button type="button" {...act(t("停止"))} onClick={stop}>
