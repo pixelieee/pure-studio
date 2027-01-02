@@ -65,6 +65,8 @@ export function PageBar({
   run,
   stop,
   whole,
+  tune,
+  tunes,
   unlock,
 }: {
   page: Page;
@@ -78,6 +80,9 @@ export function PageBar({
   run: () => void;
   stop: () => void;
   whole: () => void;
+  /** Shows what can be set in it, or no longer, as `tunes` says. */
+  tune: () => void;
+  tunes: boolean;
   /** Of one that is locked. */
   unlock: (() => void) | undefined;
 }): ReactNode {
@@ -115,6 +120,11 @@ export function PageBar({
             <Icon name="play" size={14} />
           </button>
         )
+      )}
+      {!!page.tweaks?.length && !page.locked && (
+        <button type="button" {...act(t("可调项"))} aria-pressed={tunes} onClick={tune}>
+          <PaneIcon name="tune" size={15} />
+        </button>
       )}
       <button type="button" {...act(t("单独查看"))} onClick={whole}>
         <PaneIcon name="wide" size={15} />

@@ -21,7 +21,7 @@ const RULES = [
 /**
  * Its links, and what its scripts set as the address: `#id` that is not in the page leads to that page of the board, any other nowhere. Escape goes back,
  * unless the page has a use for it. A turn of the wheel that nothing in it scrolls by is told, so that the board can move. And it
- * says how it looks at this moment when the window asks: what was typed and scrolled is in that HTML too. The window decides on
+ * takes another value of a tweak (shared/tweaks.ts) where its style sheet has it. It says how it looks at this moment when the window asks: what was typed and scrolled is in that HTML too. The window decides on
  * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
@@ -53,6 +53,19 @@ addEventListener("wheel", (e) => {
   if (!e.ctrlKey) for (let at = e.target; at instanceof Element; at = at.parentElement) if (goes(at)) return;
   parent.postMessage({ wheel: { deltaX: e.deltaX, deltaY: e.deltaY, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey } }, "*");
 }, { passive: true });
+addEventListener("message", (e) => {
+  if (e.source !== parent || !Array.isArray(e.data?.set)) return;
+  const [name, value, where] = e.data.set.map(String);
+  if (!name.startsWith("--")) return document.documentElement.setAttribute(name, value);
+  let last;
+  const look = (rules) => {
+    for (const r of rules)
+      if (r instanceof CSSLayerBlockRule) look(r.cssRules);
+      else if (r instanceof CSSStyleRule && r.style.getPropertyValue(name) && r.selectorText.split(",").some((s) => s.replace(/["'\\s]/g, "") === where)) last = r;
+  };
+  for (const sheet of document.styleSheets) look(sheet.cssRules);
+  last?.style.setProperty(name, value);
+});
 addEventListener("message", (e) => {
   if (e.source !== parent || !e.data?.hold) return;
   const all = (root) => [root, ...root.querySelectorAll("*")];

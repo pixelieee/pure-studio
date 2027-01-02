@@ -791,6 +791,8 @@ const EN = {
   间隔: "Gap",
   页面里的这一块: "This part of the page",
   重新运行: "Run again",
+  可调项: "Tweaks",
+  恢复默认值: "Back to the defaults",
   单独查看: "By itself",
   选择要运行的页面: "Choose a page to run",
   静态页面: "Static page",

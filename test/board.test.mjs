@@ -230,8 +230,11 @@ test("the tools: they draw on the board of their own conversation, and the windo
     assert.equal(heard.length, 1);
     assert.equal(await say("board_read"), 'a: box "A" at 0, 0, 160×72');
     assert.deepEqual(await boards.read(of("other")), []);
-    // The model hears at once of a page in which a click does nothing.
-    assert.match(await say("board_edit", { shapes: [page("home")] }), /\n\nA click does nothing yet in: home\./);
+    // The model hears at once of a page in which a click does nothing, and of a tweak that is left out.
+    assert.match(
+      await say("board_edit", { shapes: [{ ...page("home"), tweaks: [{ name: "Accent", sets: "--accent" }] }] }),
+      /home: page .*a click in it does nothing\n\nDrawn without these tweaks:\nhome, "Accent": the page gives --accent no value/,
+    );
     const live = { id: "home", replace: [{ old: "<p>one</p>", new: "<input>" }] };
     assert.doesNotMatch(await say("board_edit", { shapes: [live] }), /nothing/);
     await say("board_edit", { shapes: [{ id: "home", replace: [{ old: "<input>", new: "<p>one</p>" }] }] });

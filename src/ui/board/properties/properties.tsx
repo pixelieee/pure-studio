@@ -98,7 +98,7 @@ export function Properties({
     last.current = { what: what + reach, time: now };
     const html = restyled(part, drawn, reach === "kind" ? kind!.selector : null, styles);
     // What another page holds is changed there, and looks the same here.
-    if (!held) looksLike({ ...page, html: page.of === undefined ? html : begunAt(html, page.start ?? "") }, drawn);
+    if (!held) looksLike({ ...page, html: page.of === undefined ? html : begunAt(html, page.start ?? "") }, page.html, drawn);
     restyle(html, goes);
   };
   const is = drawn.defaultView!.getComputedStyle(e);

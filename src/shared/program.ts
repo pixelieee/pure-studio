@@ -32,9 +32,10 @@ export function followed(board: Board): Board {
       return own(s, s.html);
     }
     const html = begunAt(holder.html, s.start ?? "");
-    if (html === s.html) return s;
+    if (html === s.html && holder.tweaks === s.tweaks) return s;
     news = true;
-    return { ...s, html };
+    const { tweaks: _, ...rest } = s;
+    return { ...rest, html, ...(holder.tweaks && { tweaks: holder.tweaks }) };
   });
   return news ? next : board;
 }

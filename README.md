@@ -105,6 +105,9 @@ without a script, a field or a link to another page, has nothing to run. The arr
 around it (`src/ui/board/asked.ts`). How a part of a page looks can be changed by hand
 (`src/ui/board/properties/`): for this part alone it is written into the element, for all of its kind into the rule of their class.
 The rest of the style sheet stays as the agent wrote it, as it may look for that text again.
+What the agent leaves the user to set, such as an accent colour or how close things stand, it names with the page (`tweaks`): each is a
+variable of `:root` or an attribute of the html tag, and its value stands there only (`src/shared/tweaks.ts`). A page that runs takes a new
+value and goes on. The page moves beside the card meanwhile (`src/ui/board/beside.ts`).
 What can be done with what is chosen is one table (`src/ui/board/deeds.ts`), for the menu of a right click and for the keys: copy,
 duplicate, group, lock. What the user has locked stays as it is for the agent too.
 

@@ -12,6 +12,8 @@ await Promise.all([
     platform: "node",
     format: "esm",
     external: ["electron", "node-pty"],
+    // A library of the older kind asks for the modules of Node by this.
+    banner: { js: 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);' },
   }),
   build({
     ...common,
