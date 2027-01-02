@@ -1,6 +1,7 @@
 // The part of the stand-in for pure that uses the web pages of its task: "browse" and a list of calls. What stands in
 // place of a ref, such as `button "Save"`, is looked up in what the calls before it gave. "browse!" asks for nothing. A call
-// with a third part is one of a sub-agent with that name.
+// with a third part is one of a sub-agent with that name. What the calls gave is in the file FAKE_TOLD, when that is set.
+import fs from "node:fs";
 import { clientOf, refIn } from "./mcp-client.mjs";
 
 /** `plan`: opening a page asks each time, and says so. */
@@ -34,6 +35,7 @@ export async function browse(say, content, allowed, plan) {
     }
     const { content: output, isError = false } = await clients[server].call(tool, input);
     seen += `\n${output[0].text}`;
+    if (process.env.FAKE_TOLD) fs.writeFileSync(process.env.FAKE_TOLD, seen);
     tell({
       type: "tool_result",
       ...call,

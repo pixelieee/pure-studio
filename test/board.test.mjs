@@ -233,6 +233,7 @@ test("a page is changed by a few words, each found once, and stays where it is",
 test("the tools: they draw on the board of their own conversation, and the window hears of what was done only", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boards-"));
   const heard = [];
+  const ran = [];
   try {
     const boards = new Boards(dir);
     const run = boardOf(
@@ -240,6 +241,10 @@ test("the tools: they draw on the board of their own conversation, and the windo
       async () => of("mine"),
       (c) => heard.push(c),
       (files) => readData(dir, files),
+      async (pages) => {
+        ran.push(pages);
+        return pages.map(({ id }) => ({ id, errors: ["Uncaught Error: no"], text: "two\n rows", stuck: false }));
+      },
     );
     const say = async (name, input = {}) => (await run(name, input))[0].text;
     assert.equal(await say("board_read"), "The board is empty.");
@@ -267,6 +272,21 @@ test("the tools: they draw on the board of their own conversation, and the windo
       /dash: page .*, data from sales\.csv, data from no\.csv\n[\s\S]*\n\ndash gets sales\.csv, 2 rows, the first: \{"day":"2026-01-01","sum":5\}\.\ndash gets an empty list for no\.csv: there is no such file/,
     );
     assert.equal((await say("board_read", { page: "dash" })).includes("2026"), false);
+    // It is run with its data, and told of; not again when it only moves.
+    assert.deepEqual(
+      ran.flat().map((p) => [p.id, p.html.includes('"sum":5')]),
+      [
+        ["dash", true],
+        ["same", true],
+      ],
+    );
+    ran.length = 0;
+    await say("board_edit", { shapes: [{ id: "dash", x: 900 }] });
+    assert.deepEqual(ran, []);
+    assert.match(
+      await say("board_edit", { shapes: [{ id: "dash", replace: [{ old: named("no.csv"), new: "<i>new</i>" }] }] }),
+      /\n\ndash was run\. Errors:\n- Uncaught Error: no\nIt shows this text: two rows/,
+    );
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -283,6 +303,7 @@ test("a page that the user has changed is not written over as a whole until the 
           boards,
           async () => whose,
           () => {},
+          async () => [],
           async () => [],
         );
       const say = async (name, input = {}) => (await tools()(name, input))[0].text;

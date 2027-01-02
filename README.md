@@ -116,6 +116,8 @@ The numbers of a dashboard are not typed into the page. It names a file of the p
 (`src/shared/page-data.ts`), and the board puts what is in that file now into it whenever it is drawn or run
 (`src/main/board/read-data.ts`, for CSV, TSV and JSON of up to 5 MB); the page reckons from there, and has no other way to the disk.
 The user sees beside its name which files these are, their first rows, and the script that reckons (`src/ui/board/data/`).
+An agent can't look at the page that it has made. So each page that it changes is run once out of sight (`src/main/board/see-pages.ts`),
+under the same rules as in the window, and the answer to the agent says which errors its scripts had and what text it shows.
 A page is saved as a picture, a PDF or its HTML (`src/ui/board/saving/`), and all of them, in the order they are read, as one PDF, as
 pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
 (`src/main/board/print-pages.ts`), so its text is text.

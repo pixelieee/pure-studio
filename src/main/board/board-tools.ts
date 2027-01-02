@@ -1,10 +1,11 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
-import { type BoardChange, changeFrom, toldOf } from "../../shared/board.ts";
+import { type Board, type BoardChange, changeFrom, toldOf } from "../../shared/board.ts";
 import type { BoardTool } from "../../shared/board-tools.ts";
-import { dataTold, filesOf, type Source } from "../../shared/page-data.ts";
+import { dataTold, filesOf, filled, type Source } from "../../shared/page-data.ts";
 import { apart, boxed, single } from "../../shared/program.ts";
 import type { Runs, ToolInfo } from "../browser/server.ts";
 import type { Boards, Whose } from "./board-store.ts";
+import { runs, type Seen, seenTold } from "./page-seen.ts";
 
 const text = (description: string) => ({ type: "string", description });
 const number = { type: "number" };
@@ -58,7 +59,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
             h: { type: "number", description: "Of a box 72, of a page 800 if left out, with of as high as that page. A phone is 844." },
             text: text("Of an arrow: a word or two that stand on it. Of a page: its name."),
             html: text(
-              'Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. `alert`, `confirm` and `prompt` do nothing there: ask in the page itself. Its scripts run once the user tries it. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it looks once its scripts have run. Numbers from a file of the project are not typed into it: `<script type="application/json" id="sales" data-file="sales.csv"></script>` is filled with what is in that file each time the page is drawn or run, so `JSON.parse(document.getElementById("sales").textContent)` gives a list of rows, each an object by the names of the columns, from CSV, TSV or JSON of up to 5 MB.',
+              'Of a page: the whole document, styles and scripts within. Nothing is loaded, so draw icons as SVG, and nothing can be stored. `alert`, `confirm` and `prompt` do nothing there: ask in the page itself. Whenever you change it, it is run once out of sight, and the answer says which errors it had and what text it shows. It begins at the screen named in `document.documentElement.dataset.start`, when that is set, and shows it as in use: a detail with an example open, nothing empty. Make what looks like a control work, first with the shortest script that does it, added by `replace`: write it right into the call, without a draft in your thoughts, which can use up the whole reply. On the board it is drawn as it looks once its scripts have run. Numbers from a file of the project are not typed into it: `<script type="application/json" id="sales" data-file="sales.csv"></script>` is filled with what is in that file each time the page is drawn or run, so `JSON.parse(document.getElementById("sales").textContent)` gives a list of rows, each an object by the names of the columns, from CSV, TSV or JSON of up to 5 MB.',
             ),
             of: text("Of a page, instead of html: the id of the page whose program it shows. What changes there changes here."),
             start: text("With of: the screen it begins at, by the name that the script knows, such as today."),
@@ -99,13 +100,15 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
   ),
 ];
 
-/** The tools for one task. `whose`: the board as it is known now. `tell`: the window hears of each change. `read`: what is in files of its project. */
+/** The tools for one task. `whose`: the board as it is known now. `tell`: the window hears of each change. `read`: what is in files of its project.
+ *  `see`: runs pages and says what they show. */
 export const boardOf =
   (
     boards: Boards,
     whose: () => Promise<Whose>,
     tell: (change: BoardChange) => void,
     read: (files: readonly string[]) => Promise<Source[]>,
+    see: (pages: readonly { id: string; html: string; w: number; h: number }[]) => Promise<Seen[]>,
   ): Runs =>
   async (name, input) => {
     const told = (all: string) => [{ type: "text" as const, text: all || "The board is empty." }];
@@ -117,7 +120,12 @@ export const boardOf =
       return told(page.html);
     }
     let change: BoardChange | undefined;
-    const { board, byHand } = await boards.edit(await whose(), (is, by) => (change = changeFrom(is, input, by)));
+    let before: Board = [];
+    const { board, byHand } = await boards.edit(await whose(), (is, by) => {
+      before = is;
+      change = changeFrom(is, input, by);
+      return change;
+    });
     if (change) tell(change);
     const amiss = change?.amiss ? `\n\nDrawn without these tweaks:\n${change.amiss.join("\n")}` : "";
     const asks = change?.put.some((s) => s.kind === "page") ? boxed(board) : [];
@@ -129,15 +137,22 @@ export const boardOf =
       ? `\n\nThese lead to pages with a program of their own: ${split.join(", ")}. The user leaves the page there, and what they did is not known in the next one. Screens of one program belong in one page: put them there, let its script switch between them, and set the others with \`of\` and \`start\`.`
       : "";
     const gets = [];
+    const toRun = [];
     for (const s of change?.put ?? []) {
-      const files = s.kind === "page" && s.of === undefined ? filesOf(s.html) : [];
-      if (files.length) gets.push(`\n\n${dataTold(s.id, await read(files))}`);
+      if (s.kind !== "page") continue;
+      const files = filesOf(s.html);
+      const sources = files.length ? await read(files) : [];
+      if (files.length && s.of === undefined) gets.push(`\n\n${dataTold(s.id, sources)}`);
+      const was = before.find((b) => b.id === s.id);
+      const same = was?.kind === "page" && was.html === s.html && was.w === s.w && was.h === s.h;
+      if (!same && runs(s.html)) toRun.push({ id: s.id, html: filled(s.html, sources), w: s.w, h: s.h });
     }
+    const seen = toRun.length ? `\n\n${seenTold(await see(toRun))}` : "";
     const alone = change?.put.some((s) => s.kind === "page") ? single(board) : [];
     const others = alone.length
       ? `\n\nThe board shows one screen only of: ${alone.join(", ")}. If its program has others that are not seen there, the user should see them too: once it is done, set each beside it by \`of\`, \`start\` and its name in \`text\`, without \`html\`. The script has to begin at \`document.documentElement.dataset.start\` for that, and to fill each: a detail begins with an example open.`
       : "";
-    return told(toldOf(board, byHand) + amiss + gets.join("") + boxes + parts + others);
+    return told(toldOf(board, byHand) + amiss + gets.join("") + seen + boxes + parts + others);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

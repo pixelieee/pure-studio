@@ -8,8 +8,8 @@ type Page = Pick<Extract<Shape, { kind: "page" }>, "html" | "w" | "h">;
 
 /** A page says no more than this, in characters, about how it looks. */
 export const MOST = 4_000_000;
-/** After it has loaded, for what it does a moment later; and how long it may take altogether. */
-const SETTLES_MS = 300;
+/** After it has loaded, before it is asked; it answers once it has come to rest (main/board/run-page.ts). And how long it may take altogether. */
+const SETTLES_MS = 50;
 const PATIENCE_MS = 4000;
 /** The looks that are kept: a board has fewer pages. */
 const KEPT = 60;
@@ -47,7 +47,7 @@ async function run({ html, w, h }: Page): Promise<string> {
   };
   // What loads first only waits for the size of the frame (main/board/run-page.ts).
   let loads = 0;
-  frame.onload = () => ++loads === 2 && setTimeout(() => frame.contentWindow?.postMessage({ hold: true }, "*"), SETTLES_MS);
+  frame.onload = () => ++loads === 2 && setTimeout(() => frame.contentWindow?.postMessage({ hold: "at rest" }, "*"), SETTLES_MS);
   addEventListener("message", hear);
   const over = setTimeout(() => resolve(html), PATIENCE_MS);
   document.body.append(place);
