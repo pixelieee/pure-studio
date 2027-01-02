@@ -1,6 +1,7 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
+import { isRead, sameBut, type Tweak, valueIn, withValue } from "../../shared/tweaks.ts";
 import { redrawn } from "./drawn.ts";
 import { isShown, MOST, useFirstLook } from "./first-look.ts";
 import type { Trail } from "./runs.ts";
@@ -47,6 +48,9 @@ function head([from, to]: readonly [Point, Point]): string {
 /** What the frame of a page is called, before the name of the shape. */
 export const PAGE = "page of ";
 
+/** All that a page of the board is drawn in now. */
+export const framesOf = (id: string): HTMLIFrameElement[] => [...(document.getElementById(PAGE + id)?.querySelectorAll("iframe") ?? [])];
+
 /** What a page on the board shows, once it is there; null while it is used, as it is out of reach then. */
 export const drawnIn = (id: string): Document | null => {
   const page = document.getElementById(PAGE + id)?.querySelector<HTMLIFrameElement>("iframe:not(.works)")?.contentDocument;
@@ -60,22 +64,27 @@ function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
   redrawn();
 }
 
+const NONE: readonly Tweak[] = [];
+
 const boardOf = (frame: HTMLElement | null) => frame?.closest<HTMLElement>(".board");
 
 /**
  * A page that runs right on the board: at an address of its own, from which it reaches nothing. `holds`: another tool is taken
  * than the one to use it with. Then it is seen as it is at this moment, without scripts, so that its parts can be picked like those
- * of a page at rest; it waits below that, and goes on from there afterwards.
+ * of a page at rest; it waits below that, and goes on from there afterwards. Another value of one of its `tweaks` is told to it, and it goes on
+ * too, unless a script of it looks at that: then it begins anew, as for any other HTML.
  */
 function Running({
   title,
   html,
+  tweaks = NONE,
   holds,
   away,
   keys,
 }: {
   title: string;
   html: string;
+  tweaks?: readonly Tweak[] | undefined;
   holds: boolean;
   away: boolean;
   /** It came in the place of another one, and has the keyboard as that had. */
@@ -83,6 +92,21 @@ function Running({
 }): ReactNode {
   const [address, setAddress] = useState("");
   const [now, setNow] = useState("");
+  /** What it was begun with. */
+  const [begun, setBegun] = useState(html);
+  const others = (was: string) => tweaks.filter((k) => valueIn(was, k) !== valueIn(html, k));
+  if (begun !== html && (!sameBut(tweaks, begun, html) || others(begun).some((k) => isRead(html, k)))) setBegun(html);
+  /** What it has been told. */
+  const told = useRef(begun);
+  const tell = (since: string) => {
+    for (const k of others(since)) frame.current?.contentWindow?.postMessage({ set: [k.sets, valueIn(html, k)] }, "*");
+    told.current = html;
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as soon as its HTML is another one
+  useEffect(() => tell(told.current), [html]);
+  /** A style that was told to it stands in no text of it. */
+  const styled = useRef((is: string) => is);
+  styled.current = (is) => tweaks.reduce((all, k) => (k.sets.startsWith("--") ? withValue(all, k, valueIn(html, k) ?? "") : all), is);
   const frame = useRef<HTMLIFrameElement>(null);
   const ask = useCallback(() => holds && frame.current?.contentWindow?.postMessage({ hold: true }, "*"), [holds]);
   useEffect(() => {
@@ -93,7 +117,7 @@ function Running({
       if (!frame.current || e.source !== frame.current.contentWindow || typeof e.data !== "object" || !e.data) return;
       if (!("now" in e.data) || typeof e.data.now !== "string" || e.data.now.length > MOST) return;
       removeEventListener("message", hear);
-      setNow(e.data.now);
+      setNow(styled.current(e.data.now));
     };
     addEventListener("message", hear);
     ask();
@@ -101,11 +125,11 @@ function Running({
   }, [holds, ask]);
   useEffect(() => {
     let on = true;
-    void window.studio.runPage(html).then((a) => on && setAddress(a));
+    void window.studio.runPage(begun).then((a) => on && setAddress(a));
     return () => {
       on = false;
     };
-  }, [html]);
+  }, [begun]);
   // A key that comes while the page still loads would be lost in it: until then the board has the keyboard, and knows Escape too.
   const loaded = useRef({ address: "", times: 0 });
   useEffect(() => {
@@ -117,6 +141,7 @@ function Running({
   const load = () => {
     // The first one only waits for its size (run-page.ts).
     loaded.current = { address, times: loaded.current.address === address ? loaded.current.times + 1 : 1 };
+    tell(begun);
     ask();
     if (keys && loaded.current.times > 1 && document.activeElement === boardOf(frame.current))
       frame.current?.focus({ preventScroll: true });
@@ -217,6 +242,7 @@ export const ShapeView = memo(function ShapeView({
                       key={`${runs} ${id}`}
                       title={it.text || id}
                       html={it.html}
+                      tweaks={it.tweaks}
                       holds={holds && id === s.id}
                       away={id !== here}
                       keys={!!trail && !holds && id === here}

@@ -16,15 +16,15 @@ export const Row = ({ name, children }: { name: ReactNode; children: ReactNode }
 
 /** So many px to the side are one more. */
 const PER = 2;
-const round = (n: number): number => Math.round(n * 10) / 10;
 
-/** `value`: two where its sides differ; they become one. */
+/** `value`: two where its sides differ; they become one. `step`: what one turn of it is. */
 export function NumberField({
   name,
   value,
   unit = "",
   least = 0,
   most = 10_000,
+  step = 1,
   set,
 }: {
   name: string;
@@ -32,8 +32,11 @@ export function NumberField({
   unit?: string;
   least?: number;
   most?: number;
+  step?: number;
   set: Sets<number>;
 }): ReactNode {
+  const exact = step < 1 ? 1000 : 10;
+  const round = (n: number): number => Math.round(n * exact) / exact;
   /** What is typed and not taken yet. */
   const [typed, setTyped] = useState<string | null>(null);
   const drags = useRef<{ x: number; from: number; is: number } | null>(null);
@@ -51,7 +54,7 @@ export function NumberField({
     if (by) {
       const from = typed === null ? first : Number.parseFloat(typed);
       setTyped(null);
-      set(within((Number.isFinite(from) ? from : first) + by * (e.shiftKey ? 10 : 1)), true);
+      set(within((Number.isFinite(from) ? from : first) + by * step * (e.shiftKey ? 10 : 1)), true);
     } else if (e.key === "Enter") {
       take();
       e.currentTarget.select();
@@ -81,7 +84,7 @@ export function NumberField({
           onPointerMove={(e) => {
             const was = drags.current;
             if (!was) return;
-            const is = within(was.from + Math.round((e.clientX - was.x) / PER));
+            const is = within(was.from + Math.round((e.clientX - was.x) / PER) * step);
             if (is === was.is) return;
             was.is = is;
             set(is, false);

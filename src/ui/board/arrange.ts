@@ -1,6 +1,6 @@
 // What is done with several shapes at once: they are copied, put in a group, locked, and laid over or under the others. Pure
 // functions of the board.
-import { type Board, type Box, moved, type Point, roomOf, roomOfAll, type Shape, wayOf } from "../../shared/board.ts";
+import { type Board, type Box, LEAST, moved, type Point, roomOf, roomOfAll, type Shape, wayOf } from "../../shared/board.ts";
 import { begunAt, own } from "../../shared/program.ts";
 import { measure } from "./shapes.tsx";
 
@@ -9,6 +9,12 @@ const ASIDE = 20;
 const APART = 120;
 
 type Ids = ReadonlySet<string>;
+
+/** A box or a page drawn larger or smaller: one corner of it stays, and the one across from it is at `to`. */
+export function resized<S extends Box>(s: S, fixed: Point, to: Point): S {
+  const [w, h] = [Math.max(LEAST.w, Math.abs(to.x - fixed.x)), Math.max(LEAST.h, Math.abs(to.y - fixed.y))];
+  return { ...s, x: to.x < fixed.x ? fixed.x - w : fixed.x, y: to.y < fixed.y ? fixed.y - h : fixed.y, w, h };
+}
 
 /** Together with the others of their groups. */
 export function grown(board: Board, ids: Iterable<string>): Set<string> {

@@ -20,6 +20,8 @@ export function PageHead({
   more,
   holds,
   again,
+  tune,
+  tunes,
   enliven,
 }: {
   page: Page;
@@ -31,6 +33,9 @@ export function PageHead({
   more: boolean;
   holds: boolean;
   again: () => void;
+  /** Shows what can be set in it, or no longer, as `tunes` says. */
+  tune: () => void;
+  tunes: boolean;
   enliven?: (all: boolean) => void;
 }): ReactNode {
   const { t } = useWords();
@@ -55,6 +60,11 @@ export function PageHead({
       {!still && (
         <button type="button" className="round" aria-label={t("重新运行")} title={t("重新运行")} onClick={again}>
           <PaneIcon name="reload" size={15} />
+        </button>
+      )}
+      {!!page.tweaks?.length && !page.locked && (
+        <button type="button" className="round" aria-label={t("可调项")} title={t("可调项")} aria-pressed={tunes} onClick={tune}>
+          <PaneIcon name="tune" size={15} />
         </button>
       )}
       {all.length > 1 && (

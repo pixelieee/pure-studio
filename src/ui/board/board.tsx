@@ -15,7 +15,6 @@ import {
   changed,
   type End,
   isStill,
-  LEAST,
   moved,
   nextId,
   type Point,
@@ -38,8 +37,9 @@ import { say } from "../state/tasks/messages.ts";
 import { toMessage } from "../state/view.ts";
 import { toWork } from "../words.ts";
 import { useAlone } from "./alone.ts";
-import { grown, loose, within, withLock } from "./arrange.ts";
+import { grown, loose, resized, within, withLock } from "./arrange.ts";
 import { useAsked } from "./asked.ts";
+import { useRoomBeside } from "./beside.ts";
 import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
@@ -47,6 +47,7 @@ import { PageBar, RunMenu } from "./page-bar.tsx";
 import { PageHead } from "./page-head.tsx";
 import { ThePart } from "./part.tsx";
 import { covers, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
+import { Tweaks } from "./properties/tweaks.tsx";
 import { nameOf, useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
@@ -83,6 +84,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [writes, setWrites] = useState("");
   /** The page that is looked at by itself. */
   const [alone, setAlone] = useState("");
+  /** Whether what can be set in it is set now, and the page on the board for which. */
+  const [tunes, setTunes] = useState("");
   /** The part of a page that was clicked on, and the one under the pointer. */
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
@@ -91,6 +94,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const page = pages.find((s) => s.id === alone);
   /** Where it has led to. */
   const led = tool === "use" ? pages.find((s) => s.id === trails[alone]?.way.at(-1)) : undefined;
+  const tunable = page ? (tunes ? (led ?? page) : undefined) : pages.find((s) => s.id === tunes);
+  const tuned = tunable?.tweaks?.length && !tunable.locked ? tunable : undefined;
   /** What is there to be seen. */
   const there = page ? board.filter((s) => s.kind !== "page" || s === page) : board;
   /** The tool from before a page that can be used was looked at by itself. */
@@ -124,6 +129,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const busy = () => !!doing.current || !!writes || !!page;
   useShown({ on, drew, board, box, view, setView, busy, alone: !!page });
   useAlone(page, box, view, setView, board);
+  useRoomBeside({ page: tuned, alone: !!page, box, view, setView });
   const look = (one: string) => {
     setPart(null);
     setNear(null);
@@ -262,15 +268,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       if (!deed.goes) setDeed({ ...deed, goes: true });
     };
     if (deed.does === "size") {
-      const { fixed } = deed;
-      const [w, h] = [Math.max(LEAST.w, Math.abs(p.x - fixed.x)), Math.max(LEAST.h, Math.abs(p.y - fixed.y))];
-      return put((was) =>
-        was.map((s) =>
-          s.id === deed.id && (s.kind === "box" || s.kind === "page")
-            ? { ...s, x: p.x < fixed.x ? fixed.x - w : fixed.x, y: p.y < fixed.y ? fixed.y - h : fixed.y, w, h }
-            : s,
-        ),
-      );
+      return put((was) => was.map((s) => (s.id === deed.id && (s.kind === "box" || s.kind === "page") ? resized(s, deed.fixed, p) : s)));
     }
     const far = Math.hypot(p.x - deed.at.x, p.y - deed.at.y) * v.scale;
     if (!deed.goes && far < 4) return;
@@ -279,19 +277,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       return !free.size || (page && free.has(page.id)) ? undefined : put((was) => moved(was, free, p.x - deed.at.x, p.y - deed.at.y));
     }
     const { at: from } = deed;
-    if (tool === "box")
-      put((was) => [
-        ...was,
-        {
-          id: deed.id,
-          kind: "box",
-          x: Math.min(from.x, p.x),
-          y: Math.min(from.y, p.y),
-          w: Math.max(LEAST.w, Math.abs(p.x - from.x)),
-          h: Math.max(LEAST.h, Math.abs(p.y - from.y)),
-          text: "",
-        },
-      ]);
+    if (tool === "box") put((was) => [...was, resized({ id: deed.id, kind: "box" as const, ...from, w: 0, h: 0, text: "" }, from, p)]);
     if (tool === "arrow") {
       const start = endAt(from);
       put((was) => [...was, { id: deed.id, kind: "arrow", from: start, to: endAt(p, "on" in start ? start.on : ""), text: "" }]);
@@ -429,6 +415,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (mod || e.altKey) return;
     if (e.key === " " && e.target === box.current) return does(() => setSpace(true));
     if (part && e.key === "Escape") return does(() => setPart(null));
+    if (tuned && e.key === "Escape") return does(() => setTunes(""));
     if (e.key === "Escape" && ((tool !== "select" && tool !== "use") || chosen.size))
       return does(() => {
         setTool("select");
@@ -485,6 +472,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       more={still.length > 1}
       holds={tool !== "use"}
       again={() => run(page.id)}
+      tune={tuned ? () => setTunes("") : () => setTunes(page.id)}
+      tunes={!!tuned}
       {...(begun && { enliven: (all) => enliven(all ? still : [led ?? page]) })}
     />
   );
@@ -563,6 +552,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               back={() => leadBack(s.id)}
               stop={() => stop(s.id)}
               whole={() => look(s.id)}
+              tune={() => setTunes(tunes === s.id ? "" : s.id)}
+              tunes={tunes === s.id}
               unlock={s.locked && (() => draw(id, (is) => withLock(is, new Set([s.id]), false)))}
             />
           ),
@@ -582,6 +573,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
           leave={() => setPart(null)}
         />
       )}
+      {tuned && !clicked && <Tweaks key={tuned.id} task={id} board={board} page={tuned} close={() => setTunes("")} />}
       {text && text.kind !== "pen" && <Writes key={writes} board={board} shape={text} view={v} done={written} />}
       <Tools
         tool={tool}

@@ -60,6 +60,27 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
               description: "To change a page that is there, instead of all its html. Each old text has to be in it once.",
               items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
             },
+            tweaks: {
+              type: "array",
+              description:
+                "Of a page that has its html: what the user can then set by a field beside it, without you, such as its one accent colour, how close things stand, dark or light. Each is a variable in `:root` or an attribute of the html tag, and has the value that it begins with in the html. What stands in one place only they change by hand as it is. This list takes the place of the one before; [] for none.",
+              items: {
+                type: "object",
+                properties: {
+                  name: text("What the user reads, such as Accent."),
+                  sets: text("Such as --accent or data-density. Without more below it is a colour."),
+                  from: number,
+                  to: number,
+                  step: number,
+                  options: {
+                    type: "array",
+                    description: "With the values on and off it is a switch.",
+                    items: { type: "object", properties: { name: { type: "string" }, value: { type: "string" } }, required: ["value"] },
+                  },
+                },
+                required: ["name", "sets"],
+              },
+            },
             from: END,
             to: END,
           },

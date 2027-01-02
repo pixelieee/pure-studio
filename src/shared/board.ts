@@ -3,6 +3,7 @@
 import { nameOf, shapesIn } from "./board-call.ts";
 import { lackOf } from "./lacks.ts";
 import { begunAt, followed, holderOf } from "./program.ts";
+import { type Tweak, tweaksFor, tweaksFrom, tweaksTold, valueIn } from "./tweaks.ts";
 
 export interface Point {
   x: number;
@@ -28,8 +29,20 @@ type Drawn =
   | { id: string; kind: "note"; x: number; y: number; text: string }
   | { id: string; kind: "arrow"; from: End; to: End; text: string }
   /** What a screen of a program looks like: a whole page of HTML, `text` its name. With `of` it shows the program of that page,
-   *  begun at the screen `start`; its `html` follows (program.ts). */
-  | { id: string; kind: "page"; x: number; y: number; w: number; h: number; text: string; html: string; of?: string; start?: string }
+   *  begun at the screen `start`; its `html` and `tweaks` follow (program.ts). */
+  | {
+      id: string;
+      kind: "page";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      text: string;
+      html: string;
+      of?: string;
+      start?: string;
+      tweaks?: readonly Tweak[];
+    }
   /** Drawn by hand. */
   | { id: string; kind: "pen"; points: Point[] };
 
@@ -238,7 +251,7 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
         s.kind === "page"
           ? s.of !== undefined
             ? `, the program of ${s.of} begun at ${JSON.stringify(s.start)}`
-            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}`
+            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}${tweaksTold(s.html, s.tweaks)}`
           : "";
       return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}${locked}`;
     })
@@ -272,6 +285,7 @@ function drawnFrom(v: Record<string, unknown>, id: string): Drawn | null {
         ? {
             ...{ id, kind: "page", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text, html: v.html },
             ...(typeof v.of === "string" && { of: v.of, start: typeof v.start === "string" ? v.start.slice(0, 80) : "" }),
+            ...(Array.isArray(v.tweaks) && v.tweaks.length && { tweaks: tweaksFrom(v.tweaks) }),
           }
         : null;
     case "text":
@@ -384,6 +398,13 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
       } else if (there?.kind === "page" && "replace" in said) all.html = replaced(there.html, said.replace);
       if (typeof all.html === "string" && all.html.length > MOST.html)
         throw new Error(`A page holds ${MOST.html} characters of HTML at most.`);
+      if (typeof all.html === "string") {
+        if ("tweaks" in said && all.of !== undefined)
+          throw new Error(`${said.id} shows the program of ${all.of}: its tweaks belong there.`);
+        // What is no longer in the page can't be set in it.
+        const before = there?.kind === "page" ? there.tweaks?.filter((t) => valueIn(String(all.html), t) !== null) : undefined;
+        all.tweaks = "tweaks" in said ? tweaksFor(all.html, said.tweaks) : before;
+      }
       if (!there) all.text = nameOf(all);
       const [w, h] = [Number(all.w), Number(all.h)];
       // An agent says well what belongs together, and reckons distances badly.
