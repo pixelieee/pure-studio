@@ -36,7 +36,8 @@ test("the agent is told what the window can draw", () => {
 
 test("an agent that reads the changes has no other tool, and saves nothing", () => {
   const { args } = readerOf(agentLaunch("", { PURE_STUDIO_AGENT: fake }));
-  assert.deepEqual(args, [fake, "--rpc", "--preset", "core", "--tools", "read"]);
+  assert.match(args[0], /^--max-semi-space-size=/, "a switch of Node's own stands before the program");
+  assert.deepEqual(args.slice(1), [fake, "--rpc", "--preset", "core", "--tools", "read"]);
 });
 
 test("lines that are not ours are left out", () => {
