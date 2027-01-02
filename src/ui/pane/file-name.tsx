@@ -1,6 +1,6 @@
 // A file by its name, and what can be done with it: read it in the pane, copy its path, show it in its folder.
 
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useWords } from "../context.ts";
 import { type Action, openMenu } from "../parts/context-menu.tsx";
 import { copyAndSay } from "../parts/copied.tsx";
@@ -9,6 +9,9 @@ import { useProject } from "../state/state.ts";
 import { openFile } from "../state/view.ts";
 import type { T } from "../words.ts";
 import { fullPath, within } from "./tree.ts";
+
+/** The worker's copy of the project that what is drawn here speaks of; undefined for the project itself. */
+export const Ground = createContext<string | undefined>(undefined);
 
 const KINDS: Record<string, [string, string]> = {
   ts: ["TS", "blue"],
@@ -59,7 +62,9 @@ export const fileActions = (t: T, project: string, path: string): Action[] => [
 /** A path of the task in front that opens in the pane. One that leads out of the project is only text. */
 export function FileLink({ path, text, className }: { path: string; text: string; className: string }): ReactNode {
   const { t } = useWords();
-  const project = useProject();
+  const copy = useContext(Ground);
+  const own = useProject();
+  const project = copy ?? own;
   const file = project && within(project, path);
   if (!file) return <span className={className}>{text}</span>;
   return (
@@ -67,7 +72,7 @@ export function FileLink({ path, text, className }: { path: string; text: string
       type="button"
       className={`link ${className}`}
       title={file}
-      onClick={() => openFile(file)}
+      onClick={() => openFile(file, copy)}
       onContextMenu={(e) => openMenu(e, fileActions(t, project, file))}
     >
       {text}

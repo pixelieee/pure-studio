@@ -178,3 +178,16 @@ header .cut {
     display: none;
   }
 }
+/* That a worker has a copy of the project to itself (crew/apart.tsx). */
+.apart {
+  flex: none;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--ink3);
+  font-size: 12px;
+}
+.apart:hover {
+  background: var(--hov);
+  color: var(--ink2);
+}

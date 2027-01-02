@@ -16,6 +16,7 @@ import { createRoot } from "react-dom/client";
 import { SIDE } from "../shared/bridge.ts";
 import { Composer } from "./compose/composer.tsx";
 import { useWords, WordsContext } from "./context.ts";
+import { Apart } from "./crew/apart.tsx";
 import { atWork } from "./crew/swarm.ts";
 import { Visit } from "./crew/visit.tsx";
 import { Find } from "./find.tsx";
@@ -136,6 +137,7 @@ function Header({ state }: { state: State }): ReactNode {
                   </button>
                   <span className="crumb thin">/</span>
                   <span className="cut">{state.worker}</span>
+                  <Apart folder={task.talks?.[state.worker]?.copy} />
                 </>
               ) : (
                 <Title key={task.id} task={task} naming={state.naming === task.id} />

@@ -22,9 +22,21 @@ import { fullPath } from "./tree.ts";
 /** Markdown longer than this is shown as it is written. */
 const LONG = 200_000;
 
-/** `finds`: the words that are looked for in it, null while the box for that is not open. `tree`: the files stand beside it. */
-export function Read({ task, path, finds, tree }: { task: Task; path: string; finds: string | null; tree: boolean }): ReactNode {
-  return <File project={task.project} path={path} stamp={useStamp(task)} finds={finds} tree={tree} />;
+/** `finds`: the words that are looked for in it, null while the box for that is not open. `tree`: the files stand beside it. `copy`: see tabs.ts. */
+export function Read({
+  task,
+  path,
+  copy,
+  finds,
+  tree,
+}: {
+  task: Task;
+  path: string;
+  copy: string | undefined;
+  finds: string | null;
+  tree: boolean;
+}): ReactNode {
+  return <File project={copy ?? task.project} copied={!!copy} path={path} stamp={useStamp(task)} finds={finds} tree={tree} />;
 }
 
 /** What a file that has two faces is made of; null for all others. */
@@ -36,8 +48,15 @@ function writtenIn(file: FileContent | "closed" | null, path: string): string | 
   return new TextDecoder().decode(bytes);
 }
 
-const File = memo(function File(p: { project: string; path: string; stamp: string; finds: string | null; tree: boolean }): ReactNode {
-  const { project, path, stamp, finds, tree } = p;
+const File = memo(function File(p: {
+  project: string;
+  copied: boolean;
+  path: string;
+  stamp: string;
+  finds: string | null;
+  tree: boolean;
+}): ReactNode {
+  const { project, copied, path, stamp, finds, tree } = p;
   const box = useRef<HTMLDivElement>(null);
   const { t } = useWords();
   const on = useOnView();
@@ -61,16 +80,23 @@ const File = memo(function File(p: { project: string; path: string; stamp: strin
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu is also on its tab */}
       <div className="sub path" onContextMenu={(e) => openMenu(e, fileActions(t, project, path))}>
-        <button
-          type="button"
-          className="link cut"
-          aria-label={t("在文件里显示")}
-          title={t("在文件里显示")}
-          onClick={() => showInTree(path)}
-        >
-          <span>{path.slice(0, cut)}</span>
-          {path.slice(cut)}
-        </button>
+        {copied ? (
+          <span className="cut" title={project}>
+            <span>{`${t("单独副本")} / ${path.slice(0, cut)}`}</span>
+            {path.slice(cut)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="link cut"
+            aria-label={t("在文件里显示")}
+            title={t("在文件里显示")}
+            onClick={() => showInTree(path)}
+          >
+            <span>{path.slice(0, cut)}</span>
+            {path.slice(cut)}
+          </button>
+        )}
         {written !== null && (
           <Seg
             label={t("显示方式")}
@@ -84,9 +110,11 @@ const File = memo(function File(p: { project: string; path: string; stamp: strin
         )}
         <Copy text={fullPath(project, path)} />
         <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void window.studio.reveal(project, path).catch(() => {})} />
-        <button type="button" className="round" aria-label={t("文件树")} title={t("文件树")} aria-pressed={tree} onClick={toggleTree}>
-          <PaneIcon name="tree" />
-        </button>
+        {!copied && (
+          <button type="button" className="round" aria-label={t("文件树")} title={t("文件树")} aria-pressed={tree} onClick={toggleTree}>
+            <PaneIcon name="tree" />
+          </button>
+        )}
       </div>
       <div className="reads" ref={box}>
         {file && finds !== null && <Within box={box} label={t("在文件中查找")} text={finds} words={finds.trim().toLowerCase()} />}

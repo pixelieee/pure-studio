@@ -10,8 +10,8 @@ export type Tab =
   | { kind: "web"; id: string; now: PageNow }
   /** The output of a command in the background. `id`: its name there. `name`: what it is for. */
   | { kind: "command"; id: string; name: string }
-  /** `path`: in the project, with "/". */
-  | { kind: "file"; path: string };
+  /** `path`: in the project, with "/"; or in `copy`, a worker's copy of it. */
+  | { kind: "file"; path: string; copy?: string };
 
 export type Kind = Tab["kind"];
 
@@ -31,7 +31,7 @@ export const idOf = (tab: Tab): string =>
   tab.kind === "terminal" || tab.kind === "web"
     ? tab.id
     : tab.kind === "file"
-      ? `file ${tab.path}`
+      ? `file ${tab.copy ? `${tab.copy} ` : ""}${tab.path}`
       : tab.kind === "command"
         ? `command ${tab.id}`
         : tab.kind;

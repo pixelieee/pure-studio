@@ -45,6 +45,7 @@ import { Computer } from "./computer/computer.ts";
 import { loadLibrary } from "./computer/library.ts";
 import { toolsOf } from "./computer/tools.ts";
 import { cookiesIn } from "./cookie-file.ts";
+import { Copies } from "./copies.ts";
 import { listFolder, nameOf, placeIn, readFile } from "./files.ts";
 import { Finder } from "./find-files.ts";
 import { cookiesOf } from "./firefox.ts";
@@ -154,8 +155,12 @@ const access = new Access(path.join(entries, String(process.pid)), own);
 /** Absent without the library for it. */
 let computer: Computer | undefined;
 const outputs = new CommandOutputs();
+const copies = new Copies();
 const tell = (news: TaskNews[]): void => {
-  for (const { task, lines } of news) outputs.hear(task, lines);
+  for (const { task, lines } of news) {
+    outputs.hear(task, lines);
+    copies.hear(lines);
+  }
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) {
     for (const line of lines) {
@@ -314,6 +319,8 @@ const project = (v: unknown): string => {
   if (!settings.projects.includes(text(v))) throw new Error("not one of your projects");
   return text(v);
 };
+/** A project, or a worker's copy of one: for looking only. */
+const seen = (v: unknown): string => (copies.has(text(v)) ? text(v) : project(v));
 const running = (): Tasks => {
   if (!tasks) throw new Error("problem" in launch ? launch.problem : "");
   return tasks;
@@ -374,12 +381,16 @@ handle("signInAgent", (id) => makers.signIn(text(id)));
 handle("signOutAgent", (id) => makers.signOut(text(id)));
 ipcMain.on("stopSignIn", (e, id) => e.senderFrame === window?.webContents.mainFrame && makers.stopSigning(text(id)));
 handle("guestTasks", (dir) => guests.in(project(dir)));
-handle("ask", (task, m) => running().ask(text(task), message(m)));
+handle("ask", async (task, m) => {
+  const reply = await running().ask(text(task), message(m));
+  copies.listed(reply.workers);
+  return reply;
+});
 handle("stop", (task) => running().stop(text(task)));
 handle("list", (dir, folder) => listFolder(project(dir), text(folder)));
-handle("read", (dir, name) => readFile(project(dir), text(name)));
+handle("read", (dir, name) => readFile(seen(dir), text(name)));
 handle("reveal", async (dir, name) => {
-  const place = name === undefined ? project(dir) : await placeIn(project(dir), text(name));
+  const place = name === undefined ? seen(dir) : await placeIn(seen(dir), text(name));
   if (aside) return;
   if (name === undefined) await shell.openPath(place);
   else shell.showItemInFolder(place);

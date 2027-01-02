@@ -8,6 +8,7 @@ export interface Kept {
   role: string;
   title?: string;
   after?: string[];
+  worktree?: string;
   state: "queued" | "working" | "done" | "stopped" | "failed";
   /** In ms since 1970; 0 or not there when it is not known. */
   began: number;
@@ -18,13 +19,14 @@ const LEAD = "agent";
 const line = (agent: string, time: number, event: AgentEvent): AgentLine => ({ kind: "event", agent, time, event });
 const REASON = { done: "end_turn", failed: "error" } as const;
 
-const startOf = ({ name, role, title, after, began }: Kept): AgentLine =>
+const startOf = ({ name, role, title, after, worktree, began }: Kept): AgentLine =>
   line(`${LEAD}/${name}`, began, {
     type: "subagent_start",
     path: `${LEAD}/${name}`,
     role,
     ...(title && { title }),
     ...(after && { after }),
+    ...(worktree && { worktree }),
   });
 
 const endOf = ({ name, state, began, ended }: Kept): AgentLine =>

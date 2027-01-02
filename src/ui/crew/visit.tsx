@@ -2,6 +2,7 @@
 // writes to it alone while it works.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../context.ts";
+import { Ground } from "../pane/file-name.tsx";
 import { Icon } from "../parts/icons.tsx";
 import type { State, Task } from "../state/state.ts";
 import { recall } from "../state/tasks.ts";
@@ -18,12 +19,14 @@ export function Visit({ state, task, name }: { state: State; task: Task; name: s
   if (!thread) return null;
   return (
     <>
-      <Talk
-        name={`${task.id}/${name}`}
-        thread={thread}
-        unfold={!!state.boot?.settings.unfold}
-        finds={state.within === `${task.id}/${name}` ? state.wanted : null}
-      />
+      <Ground.Provider value={thread.copy}>
+        <Talk
+          name={`${task.id}/${name}`}
+          thread={thread}
+          unfold={!!state.boot?.settings.unfold}
+          finds={state.within === `${task.id}/${name}` ? state.wanted : null}
+        />
+      </Ground.Provider>
       <div className="foot">
         <Asks task={task} worker={name} />
         <Tell task={task} name={name} enter={state.boot?.settings.enter ?? "send"} />

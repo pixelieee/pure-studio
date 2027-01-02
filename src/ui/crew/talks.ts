@@ -68,7 +68,8 @@ export function overhear(before: Talks, lines: readonly AgentLine[], sent: Swarm
     if (e.type === "subagent_start") {
       if (!mine || e.path !== l.agent) continue;
       const { [name]: known = EMPTY, ...others } = talks;
-      talks = Object.fromEntries([...Object.entries(others).slice(1 - WORKERS), [name, known]]);
+      const now = e.worktree ? { ...known, copy: e.worktree } : known;
+      talks = Object.fromEntries([...Object.entries(others).slice(1 - WORKERS), [name, now]]);
       continue;
     }
     const known = talks[name];
@@ -89,6 +90,9 @@ export function silenced(talks: Talks, time: number): Talks {
   if (!Object.values(talks).some((t) => t.running)) return talks;
   return Object.fromEntries(Object.entries(talks).map(([name, t]) => [name, cut(t, time)]));
 }
+
+/** The copy of the project that an agent works in, where it is a worker with one of its own, or a sub-agent of such a worker. */
+export const copyOf = (talks: Talks | undefined, agent: string): string | undefined => talks?.[agent.split("/")[1] ?? ""]?.copy;
 
 /** The conversation of one worker, with what the user sent it that it has not read, or ended without reading. */
 export function talkOf(talks: Talks, swarm: Swarm, name: string): Thread | undefined {

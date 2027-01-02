@@ -1,7 +1,7 @@
 // What an edit that waits for the user's word would change in its file.
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useWords } from "../context.ts";
-import { FileName, Kind } from "../pane/file-name.tsx";
+import { FileName, Ground, Kind } from "../pane/file-name.tsx";
 import { within } from "../pane/tree.ts";
 import { exactLine } from "../parts/exact.ts";
 import { Middle } from "../parts/middle.tsx";
@@ -35,7 +35,17 @@ function Outside({ path }: { path: string }): ReactNode {
  * `whole`: the call gives the file's whole text, so what is there now is read and compared with it. A new file stands as
  * it will be, and so does one that can't be compared, which is said. Nothing outside the project is looked at.
  */
-export function AskedChange({ project, path, change, whole }: { project: string; path: string; change: Row[]; whole: boolean }): ReactNode {
+export function AskedChange(asked: {
+  project: string;
+  /** The worker's own copy of the project, where it works in one. */
+  copy: string | undefined;
+  path: string;
+  change: Row[];
+  whole: boolean;
+}): ReactNode {
+  const { path, change, whole } = asked;
+  const copy = asked.copy && within(asked.copy, path) ? asked.copy : undefined;
+  const project = copy ?? asked.project;
   const { t } = useWords();
   const inside = within(project, path);
   const [blind, setBlind] = useState(false);
@@ -63,7 +73,15 @@ export function AskedChange({ project, path, change, whole }: { project: string;
   }, [old, change]);
   return (
     <div className="change slab">
-      <div className="file-row">{inside ? <FileName path={inside} link /> : <Outside path={path} />}</div>
+      <div className="file-row">
+        {inside ? (
+          <Ground.Provider value={copy}>
+            <FileName path={inside} link />
+          </Ground.Provider>
+        ) : (
+          <Outside path={path} />
+        )}
+      </div>
       {!inside ? (
         <p className="replaced">{t(whole ? "项目外的文件，已有的内容会被覆盖" : "项目外的文件")}</p>
       ) : (

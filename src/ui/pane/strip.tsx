@@ -11,6 +11,7 @@ import { fileActions, Kind } from "./file-name.tsx";
 import { KindIcon, NAMES } from "./openers.tsx";
 import { useRowDrag } from "./row-drag.ts";
 import { baseOf, foldersOf, idOf, isShort, partsOf, type Tab } from "./tabs.ts";
+import { fullPath } from "./tree.ts";
 
 /** The name of a tab in the page, and that of what it shows. */
 export const domIdOf = (id: string): string => `tab-${encodeURIComponent(id)}`;
@@ -31,9 +32,11 @@ export function nameOf(tab: Tab, t: T): string {
   }
 }
 
+const fullIn = ({ path, copy }: Extract<Tab, { kind: "file" }>): string => (copy ? fullPath(copy, path) : path);
+
 /** What a tab says of itself under the pointer, where its name may be cut or is not all. */
 function hintFor(tab: Tab, t: T): string | undefined {
-  if (tab.kind === "file") return tab.path;
+  if (tab.kind === "file") return fullIn(tab);
   if (tab.kind === "web")
     return [tab.now.title, shortOf(tab.now.url), tab.now.led && t("agent 打开的标签")].filter(Boolean).join("\n") || undefined;
   if (tab.kind === "command") return tab.name;
@@ -84,7 +87,9 @@ export function Strip({ task }: { task: Task }): ReactNode {
       { name: t("关闭"), pick: () => closeTabs((i) => i === id) },
       ...(ids.length > 1 ? [{ name: t("关闭其他"), pick: () => closeTabs((i) => i !== id) }] : []),
       ...(at < ids.length - 1 ? [{ name: t("关闭右侧的"), pick: () => closeTabs((i) => ids.indexOf(i) > at) }] : []),
-      ...(tab.kind === "file" ? [null, ...fileActions(t, task.project, tab.path).map((a) => a && { name: a.name, pick: a.pick })] : []),
+      ...(tab.kind === "file"
+        ? [null, ...fileActions(t, tab.copy ?? task.project, tab.path).map((a) => a && { name: a.name, pick: a.pick })]
+        : []),
     ];
   };
   const key = (e: KeyboardEvent, id: string) => {
