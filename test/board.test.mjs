@@ -216,6 +216,12 @@ test("another screen of a program is as large as its first, so that no gap is le
 test("a page has a name whatever the agent left out, and is not lost when it stands beside the list", () => {
   const names = (given) => changeFrom([], given).put.map((s) => s.text);
   assert.deepEqual(names({ shapes: [page("home", { html: "<title>My &amp; yours</title><p>one" })] }), ["My & yours"]);
+  // A tip in a drawing is not its title.
+  const tip = "<svg><title>May</title></svg><script>bar.innerHTML = `<title>${month}</title>`";
+  assert.deepEqual(names({ shapes: [page("sum", { html: tip }), page("sums", { html: `${tip}</script><title>Sums</title>` })] }), [
+    "sum",
+    "Sums",
+  ]);
   assert.deepEqual(names({ shapes: [page("home"), { id: "found", kind: "page", of: "home", start: "search" }] }), ["home", "search"]);
   assert.deepEqual(names(page("home", { text: "Home" })), ["Home"], "a single one without the list around it");
 });
