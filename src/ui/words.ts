@@ -614,6 +614,7 @@ const EN = {
   "当前步骤结束后会自动送达。点击可停止这一步并立即处理":
     "Goes in by itself after this step. A click stops the step and takes it up at once",
   对话已压缩: "Compacted the conversation",
+  对话未能压缩: "Could not compact the conversation",
   下一轮生效: "From the next turn on",
   正在读取模型列表: "Reading the model list",
   搜索模型: "Find a model",
@@ -750,6 +751,8 @@ const EN = {
   选择文件夹: "Choose a folder",
   完成后收起过程: "Fold the work when it is done",
   电脑: "Computer",
+  关闭窗口后任务继续运行: "Keep tasks running when the window is closed",
+  "任务进行中关闭窗口时，窗口收到系统托盘": "Closing the window while a task runs puts it beside the clock",
   任务进行时阻止睡眠: "Stay awake while a task runs",
   关于: "About",
   "agent 的设置文件": "Settings file of the agent",

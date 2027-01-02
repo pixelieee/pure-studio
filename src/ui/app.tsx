@@ -334,8 +334,9 @@ function App(): ReactNode {
     addEventListener("resize", fitSide);
     return () => removeEventListener("resize", fitSide);
   }, []);
-  const awake = !!state.boot?.settings.awake && state.tasks.some((k) => k.thread.running);
-  useEffect(() => window.studio.keepAwake(awake), [awake]);
+  const awake = !!state.boot?.settings.awake;
+  const working = state.tasks.some((k) => k.thread.running);
+  useEffect(() => window.studio.working(working, awake), [working, awake]);
   useOver(state.slim && state.aside);
   const listed = sideShown(state) && !state.slim;
   useShift(page, [listed, pane, narrow || atHand(state)?.pane?.wide].join(), state.open);

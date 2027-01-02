@@ -64,6 +64,13 @@ export const Spinner = ({ label }: { label?: string }): ReactNode => (
   <span className="spin" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />
 );
 
+/** Something is being written: a pen that goes along its line. */
+export const Scribe = (): ReactNode => (
+  <span className="scribe" aria-hidden="true">
+    <Icon name="pen" size={13} />
+  </span>
+);
+
 /** Something goes on: four dots that light up in turn. */
 export const Beat = ({ label }: { label?: string }): ReactNode => (
   <span className="beat" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>

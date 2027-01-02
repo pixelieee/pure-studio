@@ -97,7 +97,7 @@ export function Usage({ task, packs }: { task: Task; packs: boolean }): ReactNod
         {packs && (
           <>
             <hr />
-            <button type="button" className="entry" disabled={task.packing || task.thread.running} onClick={() => setAsked(true)}>
+            <button type="button" className="entry" disabled={!!task.packing || task.thread.running} onClick={() => setAsked(true)}>
               {t(task.packing ? "正在压缩对话" : "压缩对话")}
             </button>
           </>

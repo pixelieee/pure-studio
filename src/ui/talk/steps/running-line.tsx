@@ -2,9 +2,10 @@
 // opens the latest steps since its last words, with what it thinks now; those before have lines of their own.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useWords } from "../../context.ts";
-import { Beat, Icon } from "../../parts/icons.tsx";
+import { Beat, Icon, Scribe } from "../../parts/icons.tsx";
 import { Motion } from "../../parts/motion.tsx";
 import { duration, linesOf } from "../../words.ts";
+import { writesWith } from "../labels/tool-icon.ts";
 import { told } from "../labels/tool-label.ts";
 import { halting, type Item, type Step, type Thread } from "../thread.ts";
 import { parts, type Quiet } from "../turn-parts.ts";
@@ -24,23 +25,26 @@ export const worded = (i: Item): boolean => i.kind !== "thought" || !!i.text;
 /** Stands for a series that has not begun: only a call is being written, after words of the agent. */
 const COMING = -1;
 
+/** A verb, what it does it to, and whether it is writing that. */
+type Doing = [verb: string, what: string, pen: boolean];
+
 /** Between two quick steps there is a moment of thought: what is said stays long enough to be read. */
 const HOLD_MS = 500;
 
-function useHeld(verb: string, what: string): [string, string] {
-  const [shown, setShown] = useState<[string, string]>([verb, what]);
+function useHeld([verb, what, pen]: Doing): Doing {
+  const [shown, setShown] = useState<Doing>([verb, what, pen]);
   const since = useRef(0);
   useEffect(() => {
-    if (shown[0] === verb && shown[1] === what) return;
+    if (shown[0] === verb && shown[1] === what && shown[2] === pen) return;
     const timer = setTimeout(
       () => {
         since.current = performance.now();
-        setShown([verb, what]);
+        setShown([verb, what, pen]);
       },
       Math.max(0, since.current + HOLD_MS - performance.now()),
     );
     return () => clearTimeout(timer);
-  }, [shown, verb, what]);
+  }, [shown, verb, what, pen]);
   return shown;
 }
 
@@ -54,18 +58,18 @@ const QUIET_MS = 1500;
 const SILENT_MS = 5000;
 
 /** Since when nothing has come from the model, 0 while something else goes on: a step, a new connection, or its workers. */
-function useSilence({ items, writes }: Thread, workers: number): number {
+function useSilence({ items, writes, packing }: Thread, workers: number): number {
   const came = useRef(Date.now());
   // biome-ignore lint/correctness/useExhaustiveDependencies: whatever comes begins the time anew
   useEffect(() => {
     came.current = Date.now();
-  }, [items, writes]);
+  }, [items, writes, packing]);
   const end = items.at(-1);
-  return runningOf(end) || (end?.kind === "note" && !end.over) || workers ? 0 : came.current;
+  return packing || runningOf(end) || (end?.kind === "note" && !end.over) || workers ? 0 : came.current;
 }
 
-/** What the agent does at this moment, as a verb and what it does it to. It may only wait for so many `workers`, or `commands` in its background. */
-export function useDoing({ items, writes, waits: idle }: Thread, workers = 0, commands = 0): [string, string] {
+/** What the agent does at this moment. It may only wait for so many `workers`, or `commands` in its background. */
+export function useDoing({ items, writes, waits: idle, packing }: Thread, workers = 0, commands = 0): Doing {
   const { t, lang } = useWords();
   const end = items.at(-1);
   const said = end?.kind === "text" ? end.text.length : 0;
@@ -84,18 +88,20 @@ export function useDoing({ items, writes, waits: idle }: Thread, workers = 0, co
     : lang === "zh"
       ? `等 ${commands} 个后台命令结束`
       : `Waiting for ${commands} background ${commands === 1 ? "command" : "commands"}`;
-  const does: [string, string] = step
-    ? told(step, t)
-    : idle && workers + commands
-      ? [waits, ""]
-      : telling(writes)
-        ? writtenAs(writes, t)
-        : end?.kind === "note" && end.note === "retry" && !end.over
-          ? [t("正在重新连接"), ""]
-          : said && quiet && workers + commands
-            ? [waits, ""]
-            : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
-  return useHeld(...does);
+  const does: [string, string] = packing
+    ? [t("正在压缩对话"), ""]
+    : step
+      ? told(step, t)
+      : idle && workers + commands
+        ? [waits, ""]
+        : telling(writes)
+          ? writtenAs(writes, t)
+          : end?.kind === "note" && end.note === "retry" && !end.over
+            ? [t("正在重新连接"), ""]
+            : said && quiet && workers + commands
+              ? [waits, ""]
+              : [t(end?.kind === "text" ? "回复中" : "思考中"), ""];
+  return useHeld([...does, !packing && writesWith(step?.tool ?? (telling(writes) ? writes.tool : ""))]);
 }
 
 /** The task that runs is what came after the end of the one before; a message sent into it does not divide it. */
@@ -152,13 +158,13 @@ export function Now({
   const took = duration(ranFor(thread, thread.began, now), lang);
   const silent = useSilence(thread, workers + commands);
   const waited = silent && !halting(thread) ? now - silent : 0;
-  const stepFor = step && !halting(thread) ? ranFor(thread, step.began, now) : 0;
-  const [label, what] = halting(thread) ? [t("正在停止"), ""] : doing;
+  const stepFor = !halting(thread) ? ranFor(thread, thread.packing || step?.began || 0, now) : 0;
+  const [label, what, pen] = halting(thread) ? [t("正在停止"), "", false] : doing;
   return (
     <div className="going">
       <div className="now-and">
         <button type="button" className="now" disabled={!can} aria-expanded={open} onClick={() => setOpened(open ? 0 : id)}>
-          <Beat />
+          {pen ? <Scribe /> : <Beat />}
           <span key={label} className={step?.title === label ? "shine ink cut" : "shine ink"} data-text={label}>
             {label}
           </span>

@@ -64,6 +64,8 @@ export interface Settings {
   unfold: boolean;
   /** The computer does not go to sleep while a task runs. */
   awake: boolean;
+  /** Closing the window while tasks run only puts it out of sight. */
+  stay: boolean;
   /** How wide the pane beside a task is, in CSS pixels; 0 for half of the page. */
   pane: number;
   /** The shell of the terminals, by its id in `Boot.shells`; "" for the first of them. */
@@ -452,8 +454,8 @@ export interface Bridge {
   openOutside(address: string): Promise<void>;
   /** Tell the user about a task, unless this window is in front or they do not want to hear it. */
   notify(task: string, about: Notice, title: string, body: string): void;
-  /** Whether the computer has to stay awake now. */
-  keepAwake(on: boolean): void;
+  /** Whether tasks run now, and whether the computer has to stay awake for them. */
+  working(on: boolean, awake: boolean): void;
   /** Bring the window that the agent of a task uses to the front. False when the system refuses. */
   showProgram(task: string): Promise<boolean>;
   /** What that window looks like, at most `side` pixels long. "same" as in the picture of that stamp; null when it gives none. */

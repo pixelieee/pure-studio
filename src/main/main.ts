@@ -64,6 +64,7 @@ import { answerForSystem } from "./system/calls.ts";
 import { addTextMenu } from "./system/context-menu.ts";
 import { sealer } from "./system/encryption.ts";
 import { text } from "./system/input-checks.ts";
+import { OutOfSight } from "./system/out-of-sight.ts";
 import { printDocument } from "./system/print.ts";
 import { saveFolder } from "./system/save-folder.ts";
 import { checkSettings, readSettings, writeSettings } from "./system/settings.ts";
@@ -238,16 +239,28 @@ const openOutside = async (url: string): Promise<void> => {
   if (isWeb(url) && !aside) await shell.openExternal(url);
 };
 
+const chinese = (): boolean => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
+
 /** The menu of a right click on text, pictures and links. */
 function withMenu(contents: WebContents): void {
-  const zh = () => (settings.lang === "system" ? app.getLocale().startsWith("zh") : settings.lang === "zh");
   addTextMenu(
     contents,
-    () => (zh() ? "zh" : "en"),
+    () => (chinese() ? "zh" : "en"),
     (url) => clipboard.writeText(url),
     (template) => Menu.buildFromTemplate(template).popup(),
   );
 }
+
+/** Tasks run, as the window last said. */
+let busy = false;
+const outOfSight = new OutOfSight({
+  stays: () => busy && settings.stay,
+  chinese,
+  picture: path.join(import.meta.dirname, "icon.png"),
+  open: front,
+  quit: () => app.quit(),
+  silent: aside,
+});
 
 function open(): void {
   nativeTheme.themeSource = settings.theme;
@@ -292,7 +305,9 @@ function open(): void {
     soon = setTimeout(keep, 300);
   };
   opened.on("move", later).on("resize", later).on("close", keep);
+  outOfSight.tend(opened);
   opened.on("closed", () => {
+    busy = false;
     clearTimeout(soon);
     window = null;
     shells.closeAll();
@@ -439,6 +454,9 @@ const letSleep = answerForSystem(calls, {
   settings: () => settings,
   quiet: () => aside || !!window?.isFocused(),
   paste: () => window?.webContents.paste(),
+  busy: (now) => {
+    busy = now;
+  },
   called: (task) => {
     front();
     window?.webContents.send("called", task);
@@ -449,17 +467,20 @@ function front(): void {
   if (aside) window?.showInactive();
   else {
     if (window?.isMinimized()) window.restore();
+    window?.show();
     window?.focus();
   }
 }
 app.on("second-instance", front);
 app.on("window-all-closed", () => app.quit());
 app.on("activate", () => {
-  if (!window && app.isReady()) open();
+  if (window) front();
+  else if (app.isReady()) open();
 });
 // Let every agent save its session before the app is gone.
 let saved = false;
 app.on("before-quit", (e) => {
+  outOfSight.ending = true;
   makers.stopAll();
   if (saved || !tasks) return;
   e.preventDefault();

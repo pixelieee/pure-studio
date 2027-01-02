@@ -495,7 +495,26 @@ test("a command is known by its words, whatever else it is given", () => {
   assert.deepEqual([t.asks[0].what, t.asks[0].rest], ["rm -r b", [["path", "a"]]]);
 });
 
-test("a conversation that was compacted says so where it was; one that failed to be, does not", () => {
+test("while a task makes room in its context that is what goes on, and when it can't, why", () => {
+  const start = { type: "compaction_start", trigger: "auto", tokens: 9 };
+  const over = (more) => ({ type: "compaction", ok: false, tokensBefore: 9, trigger: "auto", ...more });
+  const t = apply(run(user("hi")), [{ ...ev(start), time: 7 }]);
+  assert.equal(t.packing, 7);
+  // Whatever comes next ends it: a hook can refuse it without a word.
+  for (const e of [{ type: "text", delta: "a" }, { type: "done", stopReason: "end_turn" }, over({ ok: true })])
+    assert.ok(!apply(t, [ev(e)]).packing, e.type);
+  const said = (e) =>
+    apply(t, [ev(e)])
+      .items.filter((i) => i.kind === "packed")
+      .map((i) => i.failed);
+  assert.deepEqual(said(over({ error: "no answer" })), ["no answer"]);
+  assert.deepEqual(said(over({ error: "interrupted" })), [], "the user stopped it");
+  assert.deepEqual(said(over({ error: "no answer", trigger: "manual" })), [], "told where it was asked for");
+  // It does not end the task: what comes after is of the same turn.
+  assert.equal(turns(apply(t, [ev(over({ error: "no answer" })), ev({ type: "text", delta: "b" })]).items).length, 1);
+});
+
+test("a conversation that was compacted says so where it was", () => {
   const packed = (ok, tokensBefore) => ({ type: "compaction", ok, tokensBefore });
   const t = run(
     user("hi"),

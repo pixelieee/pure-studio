@@ -4,6 +4,7 @@ import type { Config, ConfigPatch } from "../../shared/config.ts";
 import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
 import type { UsageReport } from "../../shared/usage.ts";
 import { plainName } from "../parts/exact.ts";
+import { packedFrom } from "../talk/thread.ts";
 import { ask, stateOf } from "./agents/calls.ts";
 import { chosenId } from "./agents/chosen.ts";
 import { askAgent, atHand, awake, measure, renew, renewAll, sized, spare, warm } from "./agents/processes.ts";
@@ -35,21 +36,30 @@ export function setBrowse(browse: boolean): void {
 export async function compact(id: string): Promise<void> {
   const task = taskOf(id);
   if (!task || !restful(task)) return;
-  change(id, (t) => ({ ...t, packing: true }));
+  change(id, (t) => ({ ...t, packing: Date.now() }));
   set({ trouble: "" });
   try {
     await awake(task);
-    const { after, state: s } = (await window.studio.ask(id, { type: "compact" })) as unknown as { after: number; state: AgentState };
+    const {
+      before,
+      after,
+      state: s,
+    } = (await window.studio.ask(id, { type: "compact" })) as unknown as {
+      before: number;
+      after: number;
+      state: AgentState;
+    };
     change(id, (t) => ({
       ...t,
       state: sized(t.state, s),
+      thread: packedFrom(t.thread, before),
       ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }),
       mended: true,
     }));
   } catch (e) {
     set({ trouble: reason(e) });
   }
-  change(id, (t) => ({ ...t, packing: false }));
+  change(id, (t) => ({ ...t, packing: 0 }));
 }
 
 export function save(patch: Partial<Settings>): void {

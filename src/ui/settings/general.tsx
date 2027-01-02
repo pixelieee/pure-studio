@@ -100,7 +100,7 @@ function Narrate({ narrate }: { narrate: Setting<boolean> }): ReactNode {
 export function General({ state }: { state: State }): ReactNode {
   const { t } = useWords();
   const { settings, shells, version } = state.boot!;
-  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, shell, hints } = settings;
+  const { theme, lang, size, notify, enter, meanwhile, unfold, awake, stay, shell, hints } = settings;
   const said = <V,>(options: [V, Word][]): [V, string][] => options.map(([v, w]) => [v, t(w)]);
   return (
     <>
@@ -138,6 +138,12 @@ export function General({ state }: { state: State }): ReactNode {
         ))}
       </Group>
       <Group title={t("电脑")}>
+        <Switch
+          name={t("关闭窗口后任务继续运行")}
+          note={t("任务进行中关闭窗口时，窗口收到系统托盘")}
+          on={stay}
+          set={(on) => save({ stay: on })}
+        />
         <Switch name={t("任务进行时阻止睡眠")} on={awake} set={(on) => save({ awake: on })} />
         {shells.length > 1 && (
           <Choice

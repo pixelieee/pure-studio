@@ -1,159 +1,33 @@
 // A conversation as the window shows it, built from the agent's lines. Pure functions: no React, and the time
 // comes with the lines; only what the user does here happens now.
 
-import type { Changes, FileChange } from "../../shared/bridge.ts";
+import type { Changes } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
-import type { AgentEvent, AgentLine, Question, Ways } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { exact } from "../parts/exact.ts";
-import { changeOf, type Row } from "../review/diff.ts";
+import { changeOf } from "../review/diff.ts";
 import { type Todo, todosOf } from "./after/plan-items.ts";
-import { drawnBy, type Named, withNames } from "./labels/board-label.ts";
-import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./labels/browser-label.ts";
+import type { Item, Mate, Note, Thread, Turn, Waiting } from "./conversation.ts";
+import { drawnBy, withNames } from "./labels/board-label.ts";
+import { deedOf, learned, readable, UNTOLD } from "./labels/browser-label.ts";
 import * as onComputer from "./labels/computer-label.ts";
-import { type Aside, putDown, saying, takenIn, wordsOf } from "./notes/side-questions.ts";
+import { putDown, saying, takenIn, wordsOf } from "./notes/side-questions.ts";
 import { picturesIn } from "./pictures/pictures.ts";
 import { keptOf, shellResult } from "./steps/shell-result.ts";
 import { besideOf, type Step } from "./steps/step.ts";
-import { type Writes, writeOn } from "./steps/streaming-call.ts";
+import { writeOn } from "./steps/streaming-call.ts";
 import { ranFor, timed } from "./steps/working-time.ts";
 
+export type * from "./conversation.ts";
 export type { Step };
-
-export type Item =
-  /**
-   * `reply`: what was answered at once, when it was sent while a task ran (null: not yet, `saying` is what there is of it); `aside` is its number. `side`:
-   * a side question, which the agent does not know of. `unsent`: the agent was gone before it took the message in.
-   */
-  | {
-      kind: "user";
-      id: number;
-      pictures?: string[];
-      text: string;
-      aside?: number;
-      reply?: string | null;
-      saying?: string;
-      missed?: true;
-      side?: true;
-      unsent?: true;
-      /** To a worker, which ended without reading it. */
-      unread?: true;
-      /** The main agent wrote it to a worker, in Markdown; not the user. */
-      told?: true;
-      /** The workers its work was shared among. */
-      team?: Mate[];
-      /** The agent's checklist, under the last message of the task it is for. */
-      todos?: Todo[];
-    }
-  | { kind: "text"; id: number; text: string }
-  /** What the model thought. `took` is 0 while it still thinks. */
-  | { kind: "thought"; id: number; of?: string; text: string; began: number; took: number }
-  | { kind: "steps"; id: number; of?: string; steps: Step[] }
-  | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string /** A new try that came through. */; over?: true }
-  /** `at`: when, in ms; a conversation opened again does not say. */
-  /** The conversation was made shorter: how long it was, in tokens. */
-  | { kind: "packed"; id: number; before: number }
-  /** What the user wrote to a worker, which ended without reading it. */
-  | { kind: "unread"; id: number; worker: string; texts: string[] }
-  | { kind: "end"; id: number; at: number; took: number; edited: boolean; files?: Touched[]; more?: number };
-
-/** What a turn did to a file, as its end tells it. */
-export type Touched = Pick<FileChange, "path" | "added" | "removed">;
-
-/** A worker as the conversation keeps it: when it ran, on the agent's clock, and how it ended. `ended` is 0 while it works. */
-export interface Mate {
-  name: string;
-  state: "queued" | "working" | "done" | "failed" | "stopped";
-  /** 0 before it has started. */
-  began: number;
-  ended: number;
-}
-
-/** What was said, what came of it, and how it ended. */
-export interface Turn {
-  id: number;
-  user?: Extract<Item, { kind: "user" }>;
-  /** The agent's words, thoughts and steps, in their order. */
-  items: Item[];
-  notes: Item[];
-  end?: Extract<Item, { kind: "end" }>;
-  /** What came after its end, without a message. */
-  after: Item[];
-}
-
-export type Note = "failed" | "retry" | "interrupted" | "limit" | "cut" | "refused" | "ended" | "unstarted";
-
-/** Something only the user can decide; the task waits. */
-export type Ask =
-  | {
-      kind: "approve";
-      id: string;
-      agent: string;
-      tool: string;
-      what: string;
-      permission: string;
-      reason: string;
-      always: string;
-      change: Row[];
-      /** What else the call is given, by name: nothing of it is kept from the user. */
-      rest: [name: string, value: string][];
-      /** What it would do in a web page of the task. */
-      deed?: Deed;
-      /** How the agent of another maker may be allowed it. */
-      ways?: Ways;
-    }
-  | { kind: "question"; id: string; agent: string; questions: Question[] }
-  /** Asked by the app itself, and answered to it. */
-  | { kind: "own"; id: string; agent: string; about: OwnAsk };
-
-export interface Thread {
-  /** The folder that the paths in it are in, where that is not the project: a worker's own copy of it. */
-  copy?: string;
-  items: Item[];
-  asks: Ask[];
-  /** Sent, not taken in by the agent yet. */
-  queued: Waiting[];
-  /** Sent while the task runs, not taken in yet, answered at once. */
-  asides: Aside[];
-  running: boolean;
-  /** What each agent knows of the web pages of the task. */
-  pages: Readonly<Record<string, Told>>;
-  /** What the agent of the task knows of the windows of desktop programs. */
-  programs: onComputer.Shown;
-  /** What the pages on the board are called. */
-  onBoard: Named;
-  /** When the running task began (the agent's clock), and whether it changed files. */
-  began: number;
-  edited: boolean;
-  /** Since when all of it waits for an answer of the user, 0 while it works (see steps/working-time.ts). */
-  held: number;
-  /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
-  halted?: boolean;
-  /** Nothing is left to do but wait for what runs beside it: a message that comes now is taken in at once. */
-  waits?: boolean;
-  /** The call that its agent is writing at this moment. */
-  writes?: Writes;
-  next: number;
-}
 
 /** Whether the user has stopped what still runs. */
 export const halting = (t: Thread): boolean => t.running && !!t.halted;
 
 /** The user stops what runs. */
 export const halt = (t: Thread): Thread => ({ ...t, halted: true });
-
-/** A message on its way to the agent. */
-export interface Waiting {
-  /** A turn begins with it: the agent takes it in first, whatever comes after. */
-  begins?: true;
-  /** The task is being stopped for it. */
-  now?: true;
-  /** It is kept in the window until the task is over: the agent has not heard of it. */
-  held?: true;
-  text: string;
-  pictures: readonly string[];
-}
 
 export const EMPTY: Thread = {
   items: [],
@@ -288,6 +162,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   const tried = last(earlier);
   if (agent === LEAD && e.type !== "retry" && tried?.kind === "note" && tried.note === "retry" && !tried.over)
     return onEvent(swapLast(earlier, { ...tried, over: true }), e, agent, time);
+  if (agent === LEAD && earlier.packing) return onEvent({ ...earlier, packing: 0 }, e, agent, time);
   if (agent === LEAD && earlier.waits) return onEvent({ ...earlier, waits: false }, e, agent, time);
   if (agent === LEAD && earlier.writes && e.type !== "call_writing") {
     const { writes: _, ...rest } = earlier;
@@ -421,8 +296,14 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         ...(rows.length && { change: rows }),
       }));
     }
+    case "compaction_start":
+      return { ...t, packing: time };
     case "compaction":
-      return e.ok ? add(t, { kind: "packed", before: e.tokensBefore }) : t;
+      if (e.ok) return packedFrom(t, e.tokensBefore);
+      // What the user asked for is answered where they asked; what they stopped needs no word.
+      return e.trigger === "manual" || !e.error || e.error === "interrupted"
+        ? t
+        : add(t, { kind: "packed", before: e.tokensBefore, failed: e.error });
     case "tool_output":
       return step(t, e.id, (s) => ({ ...s, output: (s.output + e.delta).slice(-OUTPUT) }));
     case "tool_result": {
@@ -464,6 +345,9 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   }
 }
 
+/** The conversation has been summarized, and was so long before. */
+export const packedFrom = (t: Thread, before: number): Thread => add(t, { kind: "packed", before });
+
 /** Nothing runs any more: open steps ended with it, and nobody waits for an answer. */
 function stop(t: Thread, time: number): Thread {
   const items = t.items.map((i) => {
@@ -473,7 +357,7 @@ function stop(t: Thread, time: number): Thread {
       ? { ...i, steps: i.steps.map((s) => (s.state === "running" ? { ...s, state: "stopped" as const } : s)) }
       : i;
   });
-  return putDown({ ...t, items, asks: [], running: false, halted: false, waits: false, held: 0 });
+  return putDown({ ...t, items, asks: [], running: false, halted: false, waits: false, packing: 0, held: 0 });
 }
 
 /** The thread after these lines. A failed task also prints a bare `error` line, which `failure` has already told. */

@@ -76,7 +76,10 @@ export type AgentEvent =
   | { type: "retry"; reason: string }
   /** The model has ended its turn: the task only waits for what runs beside it, until the next event of its agent. */
   | { type: "waiting" }
-  | { type: "compaction"; ok: boolean; tokensBefore: number }
+  /** It summarizes the conversation to make room in its context; nothing else comes until that is over. */
+  | { type: "compaction_start"; trigger?: string; tokens: number }
+  /** `error`: why it did not work. */
+  | { type: "compaction"; ok: boolean; tokensBefore: number; trigger?: string; error?: string }
   | { type: "failure"; message: string }
   | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };
 
