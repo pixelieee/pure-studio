@@ -12,7 +12,6 @@ import {
   find,
   findWithin,
   go,
-  halt,
   isWithin,
   leaveSettings,
   openSettings,
@@ -27,6 +26,7 @@ import {
   toMessage,
 } from "./state/view.ts";
 import { pickInFront, reloadPage, writeAddress } from "./state/web.ts";
+import { halt } from "./state/workers.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {

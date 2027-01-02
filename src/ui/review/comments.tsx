@@ -17,8 +17,8 @@ import { Motion } from "../parts/motion.tsx";
 import { nearName } from "../parts/path.ts";
 import type { Row } from "./diff.ts";
 import { Lines } from "./lines.tsx";
+import { draftOf, dropNote, keepDraft, keepNote, openNote, reopenNote } from "./note-edits.ts";
 import { type Line, type Note, place } from "./notes.ts";
-import { draftOf, dropNote, keepDraft, keepNote, openNote, reopenNote } from "./review-actions.ts";
 
 /** One comment: the field it is written in, or its words, which open the field again. */
 function Comment({ note, task }: { note: Note; task: string }): ReactNode {

@@ -1,9 +1,10 @@
 // The answer the agent gives at once to a message sent while it works: words like all others, which only a side question sets apart.
 import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../../context.ts";
+import { CopyButton } from "../../parts/copy-button.tsx";
 import { Beat } from "../../parts/icons.tsx";
 import { Thumbs } from "../pictures/thumbnails.tsx";
-import { CopyButton, Prose } from "../prose/prose.tsx";
+import { Prose } from "../prose/prose.tsx";
 import { Unfolded } from "../scroll/auto-scroll.ts";
 import { Wanted } from "../steps/collapsible.tsx";
 import { Said } from "./quote.tsx";

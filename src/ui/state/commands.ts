@@ -1,7 +1,7 @@
 // The commands that the agent of a task has in the background: what pure says of them, and what the user does with them.
 import type { AgentLine, BackgroundCommand } from "../../shared/protocol.ts";
 import { langOf, translator } from "../words.ts";
-import { ask } from "./processes.ts";
+import { ask } from "./calls.ts";
 import { reason, state, type Task } from "./state.ts";
 
 /** The commands of a task after these lines, oldest first. Pure. */

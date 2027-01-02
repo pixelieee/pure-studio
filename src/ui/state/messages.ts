@@ -9,9 +9,10 @@ import { asked, leftOver, replied, unanswered } from "../talk/notes/side-questio
 import { forAgent, MOST, picturesOf } from "../talk/pictures/pictures.ts";
 import { type Ask, answered, EMPTY, ended, halt, type Item, keptBack, sent, takenBack, unsent } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
+import { stateOf } from "./calls.ts";
 import { stay, takeChosen } from "./chosen.ts";
 import { mark, marked } from "./marks.ts";
-import { awake, bringUp, nameless, sized, stateOf, take } from "./processes.ts";
+import { awake, bringUp, nameless, sized, take } from "./processes.ts";
 import { agentAt, atHand, blank, change, front, reason, restful, type State, set, state, type Task, taskOf } from "./state.ts";
 import { addProject } from "./tasks.ts";
 import { makeWay, uncover } from "./view.ts";

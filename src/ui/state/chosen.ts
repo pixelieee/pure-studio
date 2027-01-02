@@ -1,7 +1,7 @@
 // The agent of another maker that was chosen for the next task, and its process, which is ready for the first message.
 // Only for that task: the one after it begins with pure again, where pure has a service to ask.
 import type { AgentState } from "../../shared/protocol.ts";
-import { nextId, type Ready, stateOf } from "./processes.ts";
+import { nextId, type Ready, stateOf } from "./calls.ts";
 import { keyless, reason, set, state } from "./state.ts";
 
 export interface Chosen {

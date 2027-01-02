@@ -1,7 +1,7 @@
 // Draws the water in the word of the new-task page as it moves, on the graphics card. At rest the picture is the one that
 // start/word.tsx shows without this.
 import { PLACES, Slosh } from "./slosh.ts";
-import { SHAPE, VIEW } from "./word.tsx";
+import { SHAPE, VIEW } from "./word-shape.ts";
 
 /** With only the swell to show, a frame every so many ms is enough. */
 const SLOW_MS = 45;

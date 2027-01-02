@@ -7,7 +7,8 @@ import { Motion } from "../parts/motion.tsx";
 import { type After, keyless, type Look, type Pane, type Task, usePart } from "../state/state.ts";
 import { reviewing, type Word } from "../words.ts";
 import { CommitForm } from "./commit.tsx";
-import { askCommit, calm, commitFiles, ignoreFound, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
+import { ignoreFound } from "./note-edits.ts";
+import { askCommit, calm, commitFiles, keepMessage, messageFor, sendNotes, takeBack } from "./review-actions.ts";
 import { lookOver, nameOf, stopLook } from "./second-look.ts";
 import { stillTrue, type Tested, testedIn } from "./tested.ts";
 

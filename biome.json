@@ -32,6 +32,7 @@
       },
       "suspicious": {
         "noExplicitAny": "error",
+        "noImportCycles": "error",
         "noArrayIndexKey": "off"
       },
       "a11y": {

@@ -3,7 +3,7 @@ import type { Changes, TaskNews } from "../../shared/bridge.ts";
 import type { AgentState } from "../../shared/protocol.ts";
 import { follow, halted } from "../crew/swarm.ts";
 import { overhear, silenced } from "../crew/talks.ts";
-import { inPage } from "../keys.ts";
+import { inPage, pressInPage } from "../keys.ts";
 import { readBy } from "../review/second-look.ts";
 import { testedIn } from "../review/tested.ts";
 import { toldPlainly } from "../talk/after/failure-text.ts";
@@ -31,7 +31,7 @@ import { onPage } from "./web.ts";
 
 export async function begin(): Promise<void> {
   window.studio.onNews(onNews);
-  window.studio.onPage(onPage);
+  window.studio.onPage((news) => (news.kind === "key" ? pressInPage(news.key, state) : onPage(news)));
   window.studio.onAsk(onAsk);
   window.studio.onComputer(onComputer);
   window.studio.onBoard(onBoard);
