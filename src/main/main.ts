@@ -33,6 +33,7 @@ import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board/board-tools.ts";
 import { Comments } from "./board/comment-store.ts";
 import { COMMENT_TOOL, withComments } from "./board/comment-tools.ts";
 import { printPages } from "./board/print-pages.ts";
+import { readData } from "./board/read-data.ts";
 import { announce, closeOff, keepPlace, runPage } from "./board/run-page.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
@@ -147,6 +148,7 @@ const own: Own[] = [
           boards,
           () => whose(task),
           (change) => window?.webContents.send("boardNews", { task, change }),
+          async (files) => readData(running().folderOf(task), files),
         ),
         comments,
         () => whose(task),
@@ -381,6 +383,7 @@ handle("pickFolder", async (dir) => {
 });
 handle("readBoard", async (task, known) => boards.read(await whose(task, known)));
 handle("runPage", runPage);
+handle("readData", (dir, files) => readData(seen(dir), files));
 handle("printPages", printPages);
 handle("saveFolder", async (name, files) => {
   const into = aside ? app.getPath("userData") : await askFolder("createDirectory");

@@ -1,6 +1,7 @@
 // What a turn drew on the board, at its end: its pages in small, and the way there.
 import { type ReactNode, useEffect } from "react";
 import type { Shape } from "../../../shared/board.ts";
+import { useFresh } from "../../board/data/data.ts";
 import { useFirstLook } from "../../board/first-look.ts";
 import { useWords } from "../../context.ts";
 import { PaneIcon } from "../../pane/pane-icons.tsx";
@@ -32,6 +33,7 @@ export function DrawnCard({ names }: { names: string[] }): ReactNode {
   useEffect(() => void (task && loadBoard(task)), [task]);
   // As they are now: one that was drawn over since is shown as it became, and one that was removed is not.
   const pages = (task?.board?.now ?? []).flatMap((s) => (s.kind === "page" && names.includes(s.text) ? [s] : []));
+  useFresh(pages, 0);
   const [one] = pages;
   return (
     <section className="drew" aria-label={t("白板")}>

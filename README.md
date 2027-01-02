@@ -112,6 +112,10 @@ What the user says about a place on the board is pinned there (`src/ui/board/com
 (`src/main/board/comment-store.ts`). It goes to the agent with the next message, or stays for the user alone. A pin goes with the
 element it was put on, found again by what it is and says (`spot.ts`). The agent answers there and says what is done with a third tool
 (`src/main/board/comment-tools.ts`); it hears only of what was sent to it.
+The numbers of a dashboard are not typed into the page. It names a file of the project, `<script type="application/json" data-file="sales.csv">`
+(`src/shared/page-data.ts`), and the board puts what is in that file now into it whenever it is drawn or run
+(`src/main/board/read-data.ts`, for CSV, TSV and JSON of up to 5 MB); the page reckons from there, and has no other way to the disk.
+The user sees beside its name which files these are, their first rows, and the script that reckons (`src/ui/board/data/`).
 A page is saved as a picture, a PDF or its HTML (`src/ui/board/saving/`), and all of them, in the order they are read, as one PDF, as
 pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
 (`src/main/board/print-pages.ts`), so its text is text.

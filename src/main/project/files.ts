@@ -77,11 +77,19 @@ export async function listFolder(project: string, dir: string): Promise<Folder> 
   return { entries: entries.slice(0, MOST), more: Math.max(0, entries.length - MOST) };
 }
 
-/** Text in the encoding its first bytes name, else UTF-8. */
-function textOf(bytes: Buffer): string {
+/** Text in the encoding its first bytes name, else UTF-8. What is neither may be a table that Excel has saved in Chinese. */
+export function textOf(bytes: Buffer): string {
   const [a, b] = bytes;
   const wide = a === 0xff && b === 0xfe ? "utf-16le" : a === 0xfe && b === 0xff ? "utf-16be" : null;
-  return new TextDecoder(wide ?? "utf-8").decode(bytes).replaceAll("\r\n", "\n");
+  const as = (encoding: string, fatal: boolean) => new TextDecoder(encoding, { fatal }).decode(bytes).replaceAll("\r\n", "\n");
+  if (wide) return as(wide, false);
+  for (const encoding of ["utf-8", "gb18030"])
+    try {
+      return as(encoding, true);
+    } catch {
+      // The next one, then.
+    }
+  return as("utf-8", false);
 }
 
 /** A file of a project, as it can be shown. */

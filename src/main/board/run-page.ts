@@ -89,6 +89,8 @@ addEventListener("message", (e) => {
     }
     if (e.scrollTop || e.scrollLeft) c.setAttribute("data-held-at", e.scrollTop + " " + e.scrollLeft);
   });
+  // The data that was put into it (shared/page-data.ts) is none of how it looks.
+  for (const s of copy.querySelectorAll("script[data-file]")) s.textContent = "";
   const rests = document.createElement("style");
   rests.textContent = "*,::before,::after{animation-delay:-99s!important;animation-play-state:paused!important;transition:none!important}";
   copy.querySelector("head")?.append(rests);
@@ -115,6 +117,8 @@ export const announce = (): void =>
 const HOST = "page";
 /** The last ones, by address. One that is shown needs its document no more. */
 const KEPT = 60;
+/** Pages with data may be large: of more characters than this altogether only the last few are kept. */
+const LARGE = { characters: 50_000_000, kept: 8 };
 const ready = new Map<string, string>();
 let count = 0;
 
@@ -125,7 +129,8 @@ export function runPage(html: unknown, apart: unknown): string {
   count++;
   const address = `${SCHEME}://${apart === true ? `look-${count}` : HOST}/${count}`;
   ready.set(address, html);
-  if (ready.size > KEPT) ready.delete(ready.keys().next().value!);
+  const size = () => [...ready.values()].reduce((n, h) => n + h.length, 0);
+  while (ready.size > KEPT || (ready.size > LARGE.kept && size() > LARGE.characters)) ready.delete(ready.keys().next().value!);
   return address;
 }
 

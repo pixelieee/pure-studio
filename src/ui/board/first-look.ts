@@ -1,7 +1,8 @@
 // How a page of the board looks that draws itself with scripts. At rest no script of it runs, so it would be blank: it is run
 // once, out of sight and apart from everything (main/board/run-page.ts), and what it shows then is kept as a page without scripts.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Shape } from "../../shared/board.ts";
+import { isRead, stampOf, useStamp, withData } from "./data/data.ts";
 
 type Page = Pick<Extract<Shape, { kind: "page" }>, "html" | "w" | "h">;
 
@@ -18,11 +19,14 @@ const looks = new Map<string, { look: Promise<string>; is?: string }>();
 let turn: Promise<unknown> = Promise.resolve();
 
 const drawsItself = (html: string): boolean => /<script\b|\sonload\s*=/i.test(html);
-const keyOf = ({ html, w, h }: Page): string => `${w} ${h} ${html}`;
+/** With other data it looks another way. */
+const keyOf = ({ html, w, h }: Page): string => `${w} ${h} ${stampOf(html)} ${html}`;
 
 /** Run it, and ask it how it looks. Its own HTML when it does not say. */
 async function run({ html, w, h }: Page): Promise<string> {
-  const address = await window.studio.runPage(html, true).catch(() => "");
+  const address = await withData(html)
+    .then((all) => window.studio.runPage(all, true))
+    .catch(() => "");
   if (!address) return html;
   const place = document.createElement("div");
   place.className = "first-look";
@@ -59,6 +63,8 @@ async function run({ html, w, h }: Page): Promise<string> {
 /** Its HTML as it looks once its scripts have run; the same HTML for one without any. */
 export function firstLook(page: Page): Promise<string> {
   if (!drawsItself(page.html)) return Promise.resolve(page.html);
+  // Its key says which data it has, so that has to be read.
+  if (!isRead(page.html)) return withData(page.html).then(() => firstLook(page));
   const key = keyOf(page);
   const known = looks.get(key);
   if (known) return known.look;
@@ -92,12 +98,18 @@ export const isShown = (drawn: Document | null, look: string): boolean => !!draw
 export function useFirstLook(page: Page): string {
   const [, setKnown] = useState("");
   const { html, w, h } = page;
+  const stamp = useStamp(html);
+  /** With the data before: it stays until the page has been drawn with the new one. */
+  const before = useRef({ html: "", look: "" });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `stamp` is another one for other data
   useEffect(() => {
     let on = true;
     void firstLook({ html, w, h }).then((look) => on && look !== html && setKnown(keyOf({ html, w, h })));
     return () => {
       on = false;
     };
-  }, [html, w, h]);
-  return looks.get(keyOf(page))?.is ?? html;
+  }, [html, w, h, stamp]);
+  const look = looks.get(keyOf(page))?.is;
+  if (look !== undefined) before.current = { html, look };
+  return look ?? (before.current.html === html ? before.current.look : html);
 }

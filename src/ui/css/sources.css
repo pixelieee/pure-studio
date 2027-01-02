@@ -1,0 +1,110 @@
+/* Where the numbers of a page come from (board/data/sources.tsx). */
+.menu:has(> .sources) {
+  width: 340px;
+  max-height: min(70vh, 560px);
+  overflow: auto;
+}
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 8px 8px;
+  font-size: 13px;
+}
+.menu .sources > h6 {
+  margin: 0;
+  padding: 0;
+}
+.sources section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.sources .file-name {
+  max-width: 100%;
+  padding: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+.sources .file-name:not(:disabled):hover {
+  color: var(--acc);
+}
+.sources p {
+  margin: 0;
+  color: var(--ink3);
+  font-size: 12.5px;
+}
+.sources .amiss {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sources .amiss,
+button.data-of.amiss {
+  color: var(--bad);
+}
+/* That it could not be read has to be seen without a click: the page shows its numbers all the same. */
+button.data-of.amiss {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 0 6px;
+}
+.data-of.amiss small {
+  color: inherit;
+  font-size: 12.5px;
+}
+/* A wide table is moved sideways, and is no longer than its few rows. */
+.first-rows {
+  align-self: stretch;
+  overflow-x: auto;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.first-rows table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.first-rows :is(th, td) {
+  max-width: 180px;
+  padding: 4px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.first-rows th {
+  color: var(--ink3);
+  font-weight: 500;
+}
+.first-rows td {
+  border-top: 1px solid var(--line);
+}
+.first-rows .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sources summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.sources details[open] > summary > svg {
+  rotate: 90deg;
+}
+.sources details pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.sources > .pick {
+  align-self: flex-start;
+  margin-left: -8px;
+}

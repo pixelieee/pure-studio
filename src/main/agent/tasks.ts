@@ -17,6 +17,7 @@ export type Guests = (guest: string, cwd: string, onLine: (line: AgentLine) => v
 
 export class Tasks {
   private readonly running = new Map<string, Agent>();
+  private readonly folders = new Map<string, string>();
   private news = new Map<string, TaskNews>();
   private timer: NodeJS.Timeout | undefined;
   /** Why processes ended by themselves, for what is still sent to them. */
@@ -50,6 +51,14 @@ export class Tasks {
       ? this.guests(guest, cwd, onLine, onEnd)
       : new AgentProcess(reads ? readerOf(this.launch) : given ? withFlag(this.launch, given.flag) : this.launch, cwd, onLine, onEnd);
     this.running.set(task, p);
+    this.folders.set(task, cwd);
+  }
+
+  /** Where its agent works, or has worked. */
+  folderOf(task: string): string {
+    const cwd = this.folders.get(task);
+    if (cwd === undefined) throw new Error("stopped");
+    return cwd;
   }
 
   /** A task that is given a message without a process would wait for ever: it is told that there is none. */

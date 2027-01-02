@@ -6,6 +6,7 @@ import { useWords } from "../context.ts";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, IconButton } from "../parts/icons.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { Sources } from "./data/sources.tsx";
 import type { Page } from "./pick.ts";
 import { SavePage } from "./saving/save-menu.tsx";
 
@@ -62,6 +63,7 @@ export function PageHead({
           <PaneIcon name="reload" size={15} />
         </button>
       )}
+      <Sources page={page} again={holds ? undefined : again} />
       {!!page.tweaks?.length && !page.locked && (
         <button type="button" className="round" aria-label={t("可调项")} title={t("可调项")} aria-pressed={tunes} onClick={tune}>
           <PaneIcon name="tune" size={15} />
