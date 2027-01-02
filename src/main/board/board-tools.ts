@@ -77,14 +77,14 @@ export const boardOf =
   async (name, input) => {
     const told = (all: string) => [{ type: "text" as const, text: all || "The board is empty." }];
     if ((name as BoardTool) === "board_read") {
-      const is = await boards.read(await whose());
-      if (input.page === undefined) return told(toldOf(is));
-      const page = is.find((s) => s.id === input.page);
+      const { board, byHand } = await boards.show(await whose(), typeof input.page === "string" ? input.page : undefined);
+      if (input.page === undefined) return told(toldOf(board, byHand));
+      const page = board.find((s) => s.id === input.page);
       if (page?.kind !== "page") throw new Error(`There is no page ${JSON.stringify(input.page)} on the board.`);
       return told(page.html);
     }
     let change: BoardChange | undefined;
-    const board = await boards.edit(await whose(), (is) => (change = changeFrom(is, input)));
+    const { board, byHand } = await boards.edit(await whose(), (is, by) => (change = changeFrom(is, input, by)));
     if (change) tell(change);
     const still = change?.put.flatMap((s) => (s.kind === "page" && isStill(s.html) ? s.id : [])) ?? [];
     // The model hears of it before the user finds out.
@@ -103,7 +103,7 @@ export const boardOf =
     const others = alone.length
       ? `\n\nThe board shows one screen only of: ${alone.join(", ")}. If its program has others that are not seen there, the user should see them too: once it is done, set each beside it by \`of\`, \`start\` and its name in \`text\`, without \`html\`. The script has to begin at \`document.documentElement.dataset.start\` for that, and to fill each: a detail begins with an example open.`
       : "";
-    return told(toldOf(board) + lacks + boxes + parts + others);
+    return told(toldOf(board, byHand) + lacks + boxes + parts + others);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */

@@ -216,8 +216,8 @@ export const isStill = (html: string): boolean =>
   !/<(script|input|textarea|select|details)\b|\son[a-z]+\s*=|\shref\s*=\s*["']?#[\w-]/i.test(html);
 
 /** The board in words, a line for each shape. What is drawn by hand is told by its place only: the picture shows it. Of a page
- * the HTML is not told, only how long it is. */
-export function toldOf(board: Board): string {
+ * the HTML is not told, only how long it is. `byHand`: the pages to tell as changed by the user. */
+export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
   const end = (e: End) => ("on" in e ? e.on : `(${whole(e.x)}, ${whole(e.y)})`);
   return board
     .map((s) => {
@@ -228,7 +228,7 @@ export function toldOf(board: Board): string {
         s.kind === "page"
           ? s.of !== undefined
             ? `, the program of ${s.of} begun at ${JSON.stringify(s.start)}`
-            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}`
+            : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}`
           : "";
       return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}`;
     })
@@ -315,8 +315,9 @@ function replaced(html: string, edits: unknown): string {
   }, html);
 }
 
-/** The change that an agent asks for. What it leaves out of a shape that is there stays. Throws what is wrong, in words for it. */
-export function changeFrom(board: Board, given: Record<string, unknown>): BoardChange {
+/** The change that an agent asks for. What it leaves out of a shape that is there stays. `byHand`: the pages that the user has changed
+ *  since the agent last saw them, which it can't write over as a whole. Throws what is wrong, in words for it. */
+export function changeFrom(board: Board, given: Record<string, unknown>, byHand?: ReadonlySet<string>): BoardChange {
   const list = (v: unknown, name: string): unknown[] => {
     if (v === undefined) return [];
     if (!Array.isArray(v)) throw new Error(`"${name}" has to be a list.`);
@@ -334,6 +335,10 @@ export function changeFrom(board: Board, given: Record<string, unknown>): BoardC
   for (const v of shapes) {
     const said = isObject(v) ? v : {};
     const there = board.find((s) => s.id === said.id);
+    if (there && byHand?.has(there.id) && ("html" in said || "of" in said))
+      throw new Error(
+        `The user has changed the page ${there.id} by hand since you last saw it, and its whole html would undo that. Read it with board_read and page, or change it by "replace".`,
+      );
     const end = (e: unknown) => (typeof e === "string" ? { on: e } : e);
     const ends = { ...("from" in said && { from: end(said.from) }), ...("to" in said && { to: end(said.to) }) };
     if (there && (said.kind ?? there.kind) !== there.kind)
