@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { after, type Comment, type CommentDeed, commentsFrom } from "../../shared/comments.ts";
 import { setAside } from "../system/json-file.ts";
+import { swapIn } from "../system/swap-in.ts";
 import type { Whose } from "./board-store.ts";
 
 export class Comments {
@@ -70,6 +71,6 @@ export class Comments {
     if (!all.length) return fs.rm(file, { force: true });
     await fs.mkdir(this.dir, { recursive: true });
     await fs.writeFile(`${file}.new`, JSON.stringify(all));
-    await fs.rename(`${file}.new`, file);
+    await swapIn(file);
   }
 }

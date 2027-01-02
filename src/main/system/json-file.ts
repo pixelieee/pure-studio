@@ -1,5 +1,6 @@
 // Small files of the app's own, as JSON: swapped in whole, and one that is damaged is kept beside the new one.
 import fs from "node:fs";
+import { swapInNow } from "./swap-in.ts";
 
 /** Keep a damaged file as `<file>.old`, so that what is written next does not take its place. */
 export function setAside(file: string): void {
@@ -26,7 +27,6 @@ export function readJson(file: string): unknown {
 
 /** Throws when it can't be written; the file that was there is whole then. */
 export function writeJson(file: string, value: unknown): void {
-  const next = `${file}.new`;
-  fs.writeFileSync(next, JSON.stringify(value, null, 2));
-  fs.renameSync(next, file);
+  fs.writeFileSync(`${file}.new`, JSON.stringify(value, null, 2));
+  swapInNow(file);
 }
