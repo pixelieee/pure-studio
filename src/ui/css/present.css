@@ -1,0 +1,51 @@
+/* Pages shown on the whole screen (board/present/present.tsx). */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  outline: none;
+  background: var(--stage);
+  cursor: none;
+  -webkit-app-region: no-drag;
+}
+.stage.is-moved {
+  cursor: default;
+}
+.stage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: white;
+  transform-origin: 0 0;
+}
+.stage iframe.comes {
+  visibility: hidden;
+}
+.stage-acts {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.2s;
+}
+.stage.is-moved .stage-acts,
+.stage-acts:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.stage-acts > span {
+  min-width: 52px;
+  text-align: center;
+}

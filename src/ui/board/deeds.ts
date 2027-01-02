@@ -11,7 +11,7 @@ import { copied, grouped, grown, laid, loose, ungrouped, withCopies, withLock } 
 import { type Clip, copy, pasted } from "./clip.ts";
 import { changedPart, elementOf, outer, type Part, spoken, writtenOf } from "./pick.ts";
 import { drawnIn } from "./shapes.tsx";
-import type { View } from "./view.ts";
+import { inRows, type View } from "./view.ts";
 
 /** Longer words are put on a slip of paper, where their lines are broken. */
 const LINE = 40;
@@ -24,6 +24,8 @@ interface Ground {
   pick: (part: Part | null) => void;
   /** A page with other HTML, and what is chosen in it then. */
   rewrite: (page: string, html: string, next: Part | null) => void;
+  /** Shows the pages on the whole screen, this one first. */
+  present: (page: string) => void;
   paste: () => void;
 }
 
@@ -43,7 +45,7 @@ export function useDeeds(p: Around): {
   onPaste: (e: ClipboardEvent<HTMLElement>) => void;
 } {
   const { t } = useWords();
-  const { task, board, box, view: v, part, chosen, pick, rewrite } = p;
+  const { task, board, box, view: v, part, chosen, pick, rewrite, present } = p;
   /** Where the paste that is on its way goes. */
   const way = useRef<{ part: Part | null; at: Point | undefined } | null>(null);
   const choose = (ids: Iterable<string>) => p.setChosen(new Set(ids));
@@ -54,7 +56,7 @@ export function useDeeds(p: Around): {
         box.current?.focus();
         window.studio.paste();
       };
-      const g: Ground = { t, task, board, choose, pick, rewrite, paste };
+      const g: Ground = { t, task, board, choose, pick, rewrite, present, paste };
       return one ? partDeeds(g, one) : shapeDeeds(g, ids);
     },
     onPaste: (e) => {
@@ -129,8 +131,9 @@ function shapeDeeds(g: Ground, chosen: ReadonlySet<string>): Action[] {
     off: !board.length && t("白板为空"),
     pick: () => choose(loose(board, new Set(board.map((s) => s.id)))),
   };
+  const presented = (name: string, first: string | undefined) => (first ? [{ name, keys: "F5", pick: () => g.present(first) }, null] : []);
   const these = board.filter((s) => chosen.has(s.id));
-  if (!these.length) return [pasted, all];
+  if (!these.length) return [...presented(t("放映"), inRows(board.filter((s) => s.kind === "page"))[0]?.id), pasted, all];
   const free = loose(board, chosen);
   const fixed = !free.size && t("已锁定");
   const take = () => {
@@ -143,6 +146,7 @@ function shapeDeeds(g: Ground, chosen: ReadonlySet<string>): Action[] {
   };
   const one = these.every((s) => s.group && s.group === these[0]!.group);
   return [
+    ...presented(t("从此页放映"), these.length === 1 && these[0]!.kind === "page" ? these[0]!.id : undefined),
     { name: t("剪切"), keys: "Ctrl+X", off: fixed, pick: () => (take(), remove()) },
     { name: t("复制"), keys: "Ctrl+C", pick: take },
     pasted,

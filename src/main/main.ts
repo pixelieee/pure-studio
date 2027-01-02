@@ -469,7 +469,7 @@ void app.whenReady().then(async () => {
     { role: "windowMenu", submenu: [{ role: "minimize" }, { role: "zoom" }, { role: "togglefullscreen" }, { role: "front" }] },
   ];
   Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate(mac) : null);
-  await closeOff(session.defaultSession);
+  await closeOff(session.defaultSession, !aside);
   session.defaultSession.on("will-download", (_e, item) => {
     if (aside) item.setSavePath(path.join(app.getPath("userData"), item.getFilename()));
     item.once("done", (_, state) => {

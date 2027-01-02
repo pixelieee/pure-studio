@@ -87,7 +87,7 @@ test("from the menu on the ground it is pasted there, and words from elsewhere c
   await app.run("void (window.held = 'Said elsewhere')");
   const at = await ground();
   await menu(at);
-  assert.equal(await app.run("document.querySelectorAll('.menu.context .entry').length"), 3);
+  assert.equal(await app.run("document.querySelectorAll('.menu.context .entry').length"), 4);
   await entry("粘贴");
   await app.see(".board .a-text, .board svg text", "Said elsewhere");
   const is = await middle("[...document.querySelectorAll('.board svg text')].find((e) => e.textContent === 'Said elsewhere')");

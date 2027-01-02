@@ -44,7 +44,12 @@ addEventListener("hashchange", () => {
   history.replaceState(null, "", "#");
   leads(to);
 });
-addEventListener("keydown", (e) => e.key === "Escape" && !e.defaultPrevented && parent.postMessage({ back: true }, "*"));
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") parent.postMessage({ back: true }, "*");
+  const writes = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
+  if (!writes && ["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(e.key)) parent.postMessage({ key: e.key }, "*");
+});
 addEventListener("wheel", (e) => {
   if (e.defaultPrevented) return;
   const goes = (at) => {
@@ -151,8 +156,8 @@ export const letGo = (address: string): boolean => ready.delete(address);
 /** Whether a frame is at a page itself, and no longer at what comes before it. */
 export const isAt = (url: string): boolean => url.startsWith(`${SCHEME}:`) && url.endsWith(SIZED);
 
-/** What a session lets through, the window's own and that of pages that are only looked at: nothing of it needs the network, and only the window itself may ask for a right. */
-export async function closeOff(session: Session): Promise<void> {
+/** What a session lets through, the window's own and that of pages that are only looked at: nothing of it needs the network, and only the window itself may ask for a right. `whole`: it may take the whole screen. */
+export async function closeOff(session: Session, whole = false): Promise<void> {
   session.protocol.handle(SCHEME, ({ url }) => {
     const html = ready.get(url.replace(SIZED, ""));
     return html === undefined
@@ -161,11 +166,11 @@ export async function closeOff(session: Session): Promise<void> {
           headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": RULES },
         });
   });
-  // Copying is a click of the user's, and so is speaking; everything else a page may ask for is refused, the camera too.
+  // Copying is a click of the user's, and so are speaking and a presentation; everything else a page may ask for is refused, the camera too.
   session.setPermissionRequestHandler((_wc, permission, answer, about) => {
     const kinds = "mediaTypes" in about ? about.mediaTypes : undefined;
     const speaks = permission === "media" && !!kinds?.length && kinds.every((k) => k === "audio");
-    answer(about.isMainFrame && (permission === "clipboard-sanitized-write" || speaks));
+    answer(about.isMainFrame && (permission === "clipboard-sanitized-write" || (whole && permission === "fullscreen") || speaks));
   });
   // A proxy where nothing is, for this computer's addresses too.
   await session.setProxy({ proxyRules: "http://127.0.0.1:0", proxyBypassRules: "<-loopback>" });

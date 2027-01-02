@@ -4,6 +4,7 @@ export const SHAPES = {
   side: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM9 3v18",
   right: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM15 3v18",
   save: "M12 4v11M7 10.500l5 5 5-5M5 20h14",
+  present: "M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5",
   minus: "M5 12h14",
   plus: "M5 12h14M12 5v14",
   down: "M6 9l6 6 6-6",
