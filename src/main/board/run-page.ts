@@ -25,6 +25,8 @@ const RULES = [
  * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
+// It is no part of the page: what is held of it has only what was made.
+document.currentScript.remove();
 const leads = (to) => parent.postMessage({ page: to.slice(1) }, "*");
 addEventListener("click", (e) => {
   const to = e.target instanceof Element && e.target.closest("a[href]")?.getAttribute("href");
