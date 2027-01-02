@@ -88,6 +88,10 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+/* How long something has run is short, and is what the row is looked at for. */
+.fact:has(> .halts) .its-note {
+  flex: none;
+}
 .halts {
   width: 28px;
   height: 32px;

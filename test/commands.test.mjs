@@ -32,10 +32,13 @@ test("one that the task waits for: the line at the end says so, its step shows t
 });
 
 test("a service outlasts its task; the overview has it, a click shows what it prints, and it can be stopped there", async () => {
-  await start("beside serve 启动开发服务");
+  await start("beside serve 启动开发服务，并把名字写得比这一行能放下的长很多");
   await app.see(".end");
   await app.click("header .glance");
   await app.see(`${card} h2`, "后台");
+  // A long name gives way, not the time.
+  const time = `document.querySelector('${card} .fact:has(.halts) .its-note')`;
+  await app.is(`${time}.clientWidth > 15 && ${time}.scrollWidth <= ${time}.clientWidth`, true);
   await app.click(`${card} .fact button`, "serve 启动开发服务");
   await app.see("[role=tab][aria-selected=true]", "serve 启动开发服务");
   await app.see(".command .typed", "npm run dev");
