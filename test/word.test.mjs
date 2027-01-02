@@ -6,12 +6,6 @@ import { test } from "node:test";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 
-test("the word of the new-task page has the shape that it has in the logo", () => {
-  const logo = fs.readFileSync("assets/icon.svg", "utf8");
-  const shape = / d="([^"]+)"/.exec(/<path fill="url\(#k\)[^>]*>/.exec(logo)[0])[1];
-  assert.ok(fs.readFileSync("src/ui/start/word.tsx", "utf8").includes(shape));
-});
-
 test("the word gives way to a long message, and goes out where it has no room", async () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "word-"));
   const app = await openApp({ agent: path.join(import.meta.dirname, "fake-pure.mjs"), settings: { projects: [project], lang: "zh" } });

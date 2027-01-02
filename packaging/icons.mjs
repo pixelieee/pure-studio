@@ -1,4 +1,5 @@
-// Draws assets/icon.svg into the icon files of the three systems, in packaging/icons. Run it when the drawing changes:
+// Draws assets/icon.svg into the icon files of the three systems, in packaging/icons, and into assets/icon.png for the
+// window. Run it when the drawing changes:
 //   npx electron packaging/icons.mjs
 // The files are kept in the repository, as Electron needs a screen to draw and the machines that build have none.
 import fs from "node:fs";
@@ -65,6 +66,7 @@ async function main() {
   fs.mkdirSync(path.join(out, "linux"), { recursive: true });
   fs.writeFileSync(path.join(out, "icon.ico"), Buffer.concat([head, ...pictures]));
   fs.writeFileSync(path.join(out, "icon.icns"), Buffer.concat([top, body]));
+  fs.writeFileSync(path.join(root, "assets", "icon.png"), await draw(256));
   for (const size of [32, 128, 256, 512]) fs.writeFileSync(path.join(out, "linux", `${size}x${size}.png`), await draw(size));
 }
 

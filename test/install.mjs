@@ -37,7 +37,9 @@ const places = () =>
     ...KEYS.flatMap((key) => query(key).filter((line) => line.startsWith("HKEY_"))),
     ...FOLDERS.flatMap((dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((name) => path.join(dir, name)) : [])),
   ]);
-const added = (before) => [...places()].filter((place) => !before.has(place));
+/** What the machine's own Firefox makes when it first runs, which it does by itself at some time. */
+const OTHERS = /\\Mozilla$/;
+const added = (before) => [...places()].filter((place) => !before.has(place) && !OTHERS.test(place));
 const tell = (what, list) => console.log(`${what}:\n${list.map((l) => `  ${l}`).join("\n") || "  nothing"}`);
 const run = (program, args) => execFileSync(program, args, { stdio: "inherit" });
 
