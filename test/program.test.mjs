@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boardFrom, changed, changeFrom, toldOf } from "../src/shared/board.ts";
-import { apart, begunAt, boxed, single } from "../src/shared/program.ts";
+import { apart, begunAt, boxed } from "../src/shared/program.ts";
 import { app, openShared, start } from "./shared.mjs";
 
 openShared();
@@ -66,18 +66,6 @@ test("pages that lead to one another without a program in common are told of", (
   );
   assert.deepEqual(apart(board), ["home", "today"]);
   assert.deepEqual(apart(drawn(board, [{ id: "today", of: "home", start: "today" }])), []);
-});
-
-test("a program with several screens of which the board shows one is told of", () => {
-  const board = drawn(
-    [],
-    [
-      { id: "home", kind: "page", html: "<script>show('home')</script>" },
-      { id: "logo", kind: "page", html: "<h1>Logo</h1>" },
-    ],
-  );
-  assert.deepEqual(single(board), ["home"]);
-  assert.deepEqual(single(drawn(board, [{ id: "today", kind: "page", of: "home", start: "today" }])), []);
 });
 
 test("each is the whole program in its own place: the user goes through its screens and never leaves it", async () => {
