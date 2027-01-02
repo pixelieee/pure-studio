@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
-import { iconOf } from "../talk/tool-icon.ts";
+import { iconOf } from "../talk/labels/tool-icon.ts";
 import type { Worker } from "./swarm.ts";
 
 /** One length of the swell, twice as wide as the drop, so that it can go on without an end. */

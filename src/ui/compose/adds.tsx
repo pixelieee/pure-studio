@@ -10,7 +10,7 @@ import { addPictures } from "../state/messages.ts";
 import { configure } from "../state/settings.ts";
 import { agentAt, now, type Task } from "../state/state.ts";
 import { openSettings } from "../state/view.ts";
-import { isPicture } from "../talk/pictures.ts";
+import { isPicture } from "../talk/pictures/pictures.ts";
 import type { Word } from "../words.ts";
 import { type Extensions, useExtensions } from "./extensions.ts";
 import { write } from "./offers.tsx";

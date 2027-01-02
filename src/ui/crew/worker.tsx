@@ -2,9 +2,9 @@
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Icon, Spinner } from "../parts/icons.tsx";
-import { failureIn } from "../talk/failures.ts";
-import { told } from "../talk/verbs.ts";
-import { telling, writtenAs } from "../talk/writes.ts";
+import { failureIn } from "../talk/after/failure-text.ts";
+import { told } from "../talk/labels/tool-label.ts";
+import { telling, writtenAs } from "../talk/steps/streaming-call.ts";
 import { duration, type T } from "../words.ts";
 import { gist } from "./gist.ts";
 import { useNow } from "./now.ts";

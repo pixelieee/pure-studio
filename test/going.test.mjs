@@ -2,8 +2,8 @@
 // box that takes a click anywhere.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { beginning } from "../src/ui/talk/parts.ts";
-import { countRisen, cutAfter } from "../src/ui/talk/risen.ts";
+import { countRisen, cutAfter } from "../src/ui/talk/steps/finished-steps.ts";
+import { beginning } from "../src/ui/talk/turn-parts.ts";
 import { app, openShared, start } from "./shared.mjs";
 
 openShared();

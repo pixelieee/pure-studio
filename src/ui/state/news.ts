@@ -6,7 +6,7 @@ import { overhear, silenced } from "../crew/talks.ts";
 import { inPage } from "../keys.ts";
 import { readBy } from "../review/second-look.ts";
 import { testedIn } from "../review/tested.ts";
-import { toldPlainly } from "../talk/failures.ts";
+import { toldPlainly } from "../talk/after/failure-text.ts";
 import { apply, changed, ended } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { onBoard } from "./board.ts";

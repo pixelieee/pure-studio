@@ -1,6 +1,6 @@
 // Long texts in a few words: which part of the work a worker was given, and how much of a message shows before all of
 // it is asked for. Nothing here looks for words: an instruction is held against those of the others.
-import { type Block, blocks, type Inline } from "../talk/markdown.ts";
+import { type Block, blocks, type Inline } from "../talk/prose/markdown.ts";
 
 const COLON = /[:：]\s*$/;
 const wordsIn = (parts: readonly Inline[]): string =>

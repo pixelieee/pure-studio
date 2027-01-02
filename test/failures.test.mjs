@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { noticeOf } from "../src/ui/state/notices.ts";
-import { causeOf, remediesFor } from "../src/ui/talk/failures.ts";
+import { causeOf, remediesFor } from "../src/ui/talk/after/failure-text.ts";
 import { apply, EMPTY } from "../src/ui/talk/thread.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";

@@ -1,9 +1,9 @@
 // The workers of a task, built from the agent's lines: sub-agents, and the workers of a swarm. Pure functions: no
 // React, no clock. A worker's words and calls are its own; the conversation (thread.ts) is the main agent's.
 import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
-import { wordsOf } from "../talk/asides.ts";
+import { wordsOf } from "../talk/notes/side-questions.ts";
+import { type Writes, writeOn } from "../talk/steps/streaming-call.ts";
 import { endOf, type Step, titleOf, whatOf } from "../talk/thread.ts";
-import { type Writes, writeOn } from "../talk/writes.ts";
 
 /** "queued": it has not started, "waiting": for the user's answer. */
 export type WorkerState = "queued" | "working" | "waiting" | "done" | "failed" | "stopped";

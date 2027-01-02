@@ -1,7 +1,7 @@
 // What a command and what a tool gave back are shown as.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { langOf, linesRead, shellOf } from "../src/ui/talk/output.ts";
+import { langOf, linesRead, shellOf } from "../src/ui/talk/steps/output.ts";
 
 test("a command of PowerShell is told from one of the others", () => {
   for (const command of ["Get-ChildItem -Force", "cd a; Remove-Item b", "echo $env:PATH", "ls | Where-Object { $_.Name }"])

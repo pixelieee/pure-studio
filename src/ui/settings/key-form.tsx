@@ -9,7 +9,7 @@ import { Motion } from "../parts/motion.tsx";
 import { Seg } from "../parts/seg.tsx";
 import { modelsOf, Refusal, setUp } from "../state/settings.ts";
 import { reason } from "../state/state.ts";
-import { CHECKS, refusalOf } from "../talk/failures.ts";
+import { CHECKS, refusalOf } from "../talk/after/failure-text.ts";
 import type { Word } from "../words.ts";
 import { APIS, SERVICES } from "./presets.ts";
 

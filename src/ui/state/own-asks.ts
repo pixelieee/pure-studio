@@ -1,7 +1,7 @@
 // What the app itself asks before an agent goes on. It waits among the other questions of the task.
 import { shortOf } from "../../shared/address.ts";
 import type { OwnAsk, OwnAskNews, TypedLogin } from "../../shared/own-asks.ts";
-import { nameIn } from "../talk/program-name.ts";
+import { nameIn } from "../talk/labels/program-name.ts";
 import { answered, called, denied, waits } from "../talk/thread.ts";
 import { langOf, translator } from "../words.ts";
 import { change, state, taskOf } from "./state.ts";

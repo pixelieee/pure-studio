@@ -8,7 +8,7 @@ import { Icon } from "../parts/icons.tsx";
 import { changeMemory, loadMemory, memoryOf } from "../state/memory.ts";
 import { front, set, useStore } from "../state/state.ts";
 import { offerMemory } from "../state/undo.ts";
-import { useStay } from "../talk/stay.ts";
+import { useStay } from "../talk/scroll/keep-at-end.ts";
 import { saidIn } from "./lines.ts";
 import { changedBy, type Kept, proposed, waitingOf } from "./proposed.ts";
 import { Suggested } from "./suggestion.tsx";

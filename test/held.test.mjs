@@ -1,4 +1,4 @@
-// The time of a task leaves out what it waited for the user (talk/held.ts).
+// The time of a task leaves out what it waited for the user (talk/steps/working-time.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answered, apply, EMPTY, ended } from "../src/ui/talk/thread.ts";

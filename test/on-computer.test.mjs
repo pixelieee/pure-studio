@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isIn, readable, shown, touched, touchIn, UNSHOWN, usedAs, workOf } from "../src/ui/talk/on-computer.ts";
-import { nameIn } from "../src/ui/talk/program-name.ts";
+import { isIn, readable, shown, touched, touchIn, UNSHOWN, usedAs, workOf } from "../src/ui/talk/labels/computer-label.ts";
+import { nameIn } from "../src/ui/talk/labels/program-name.ts";
+import { told } from "../src/ui/talk/labels/tool-label.ts";
 import { apply, called, denied, EMPTY, waits } from "../src/ui/talk/thread.ts";
-import { told } from "../src/ui/talk/verbs.ts";
 import { tally, translator } from "../src/ui/words.ts";
 
 const [zh, en] = [translator("zh"), translator("en")];

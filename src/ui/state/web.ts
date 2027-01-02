@@ -3,7 +3,7 @@ import { hostOf } from "../../shared/address.ts";
 import type { PageNews } from "../../shared/bridge.ts";
 import { pressInPage } from "../keys.ts";
 import { drop, put, putAside, putBehind, type Tab, tabOf } from "../pane/tabs.ts";
-import { picturesOf } from "../talk/pictures.ts";
+import { picturesOf } from "../talk/pictures/pictures.ts";
 import { langOf, translator, type Word } from "../words.ts";
 import { addPictures, quote } from "./messages.ts";
 import { change, reason, set, state, type Task, taskOf, withPanes } from "./state.ts";

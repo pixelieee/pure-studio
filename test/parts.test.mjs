@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { folded, parts, passing, toldIn } from "../src/ui/talk/parts.ts";
+import { folded, parts, passing, toldIn } from "../src/ui/talk/turn-parts.ts";
 
 let id = 0;
 const text = (words) => ({ kind: "text", id: ++id, text: words });

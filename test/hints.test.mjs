@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { allCommitted, hintFor } from "../src/ui/talk/hints.ts";
+import { allCommitted, hintFor } from "../src/ui/talk/after/next-step.ts";
 import { EMPTY } from "../src/ui/talk/thread.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";

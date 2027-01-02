@@ -1,7 +1,7 @@
 // What an agent does on the board is said in words that name the page.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drawnAs, drawnBy, drawnInAll, withNames } from "../src/ui/talk/on-board.ts";
+import { drawnAs, drawnBy, drawnInAll, withNames } from "../src/ui/talk/labels/board-label.ts";
 import { translator } from "../src/ui/words.ts";
 
 const [zh, en] = [translator("zh"), translator("en")];

@@ -10,7 +10,7 @@ import type { Tab } from "../pane/tabs.ts";
 import { UNOPENED } from "../pane/tree.ts";
 import { plainName } from "../parts/exact.ts";
 import { stopLook } from "../review/second-look.ts";
-import { allCommitted, hintFor } from "../talk/hints.ts";
+import { allCommitted, hintFor } from "../talk/after/next-step.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
 import { firstMark, markAgain, marks } from "./marks.ts";
