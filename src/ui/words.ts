@@ -620,6 +620,7 @@ const EN = {
   已完成: "Done",
   即时回复: "Quick answer",
   "任务已停止，这条未执行": "The task had stopped. This was not done.",
+  "它已结束，未读到这条消息": "It ended without reading this message.",
   无法启动: "Cannot start",
   正在打开: "Opening",
   发送用: "Send with",

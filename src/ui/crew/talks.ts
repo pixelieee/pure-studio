@@ -2,7 +2,7 @@
 // clock.
 import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
 import { apply, EMPTY, ended, type Thread } from "../talk/thread.ts";
-import { busy, type Swarm } from "./swarm.ts";
+import { busy, type Swarm, within } from "./swarm.ts";
 
 /** By the name of the worker, the latest to start last. */
 export type Talks = Readonly<Record<string, Thread>>;
@@ -40,11 +40,18 @@ const cut = (t: Thread, time: number, why = "interrupted", error = ""): Thread =
     : t;
 
 /** What it was told, marked as the main agent's words unless the user sent them. */
-function told(t: Thread, e: AgentEvent, mine: readonly string[]): Thread {
+function told(t: Thread, e: AgentEvent, sent: Swarm["mine"], name: string): Thread {
   const last = t.items.at(-1);
-  if (e.type !== "user" || last?.kind !== "user" || (e.steer && mine.includes(last.text.trim()))) return t;
+  if (e.type !== "user" || last?.kind !== "user" || within(sent, name, last.text).all) return t;
   return { ...t, items: [...t.items.slice(0, -1), { ...last, told: true }] };
 }
+
+/** What the user wrote to it that it has ended without reading. */
+const notRead = (t: Thread, texts: readonly string[]): Thread => ({
+  ...t,
+  items: [...t.items, ...texts.map((text, i) => ({ kind: "user" as const, id: t.next + i, text, unread: true as const }))],
+  next: t.next + texts.length,
+});
 
 /** The conversations after these lines. `sent`: what the user wrote to workers. What a worker's own sub-agents ask belongs to it; their steps are theirs. */
 export function overhear(before: Talks, lines: readonly AgentLine[], sent: Swarm["mine"] = []): Talks {
@@ -69,13 +76,9 @@ export function overhear(before: Talks, lines: readonly AgentLine[], sent: Swarm
     const next =
       e.type === "subagent_end"
         ? mine && e.path === l.agent
-          ? cut(known, time, e.stopReason, e.error)
+          ? notRead(cut(known, time, e.stopReason, e.error), e.unread ?? [])
           : known
-        : told(
-            short(apply(known, [{ ...l, agent: [LEAD, ...rest].join("/") }])),
-            e,
-            mine ? sent.filter((m) => m.worker === name).map((m) => m.text) : [],
-          );
+        : told(short(apply(known, [{ ...l, agent: [LEAD, ...rest].join("/") }])), e, mine ? sent : [], name);
     if (next !== known) talks = { ...talks, [name]: next };
   }
   return talks;
@@ -90,8 +93,8 @@ export function silenced(talks: Talks, time: number): Talks {
 /** The conversation of one worker, with what the user sent it that it has not read, or ended without reading. */
 export function talkOf(talks: Talks, swarm: Swarm, name: string): Thread | undefined {
   const talk = talks[name];
-  const queued = swarm.mine.filter((m) => m.worker === name).map((m) => ({ text: m.text, pictures: [] }));
-  if (!talk || !queued.length) return talk;
+  const texts = swarm.mine.filter((m) => m.worker === name).map((m) => m.text);
+  if (!talk || !texts.length) return talk;
   const works = swarm.workers.some((w) => w.name === name && busy(w));
-  return works ? { ...talk, queued } : ended({ ...talk, queued }, "");
+  return works ? { ...talk, queued: texts.map((text) => ({ text, pictures: [] })) } : notRead(ended(talk, ""), texts);
 }

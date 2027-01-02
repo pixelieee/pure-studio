@@ -115,6 +115,12 @@ export function received(s: Swarm, worker: string, text: string): Swarm {
   const i = s.mine.findIndex((m) => m.worker === worker && m.text === text);
   return i < 0 ? s : { ...s, mine: s.mine.toSpliced(i, 1) };
 }
+
+/** Of what the user wrote to this worker, what is in its new task: it goes on with messages that it had not read. `all`: there is nothing else in it. */
+export function within(sent: Swarm["mine"], worker: string, task: string): { texts: string[]; all: boolean } {
+  const texts = sent.filter((m) => m.worker === worker && task.includes(m.text)).map((m) => m.text);
+  return { texts, all: texts.length > 0 && !texts.reduce((rest, text) => rest.replace(text, () => ""), task).trim() };
+}
 const keep = (s: Swarm, time: number): Swarm => ({
   ...s,
   frames: [...s.frames, { time, workers: s.workers, messages: s.messages.length }].slice(-FRAMES),
@@ -211,8 +217,10 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
           const rest = received(s, name, text.trim());
           s = keep(tell(rest, { worker: name, way: "to", text, time, ...(rest !== s && { mine: true }) }), time);
         } else {
-          const told = mend(s, name, (x) => ({ ...x, task: text }));
-          s = keep(tell(told, { worker: name, way: "to", text, time, task: true }), time);
+          const { texts, all } = within(s.mine, name, text);
+          const read = texts.reduce((x, said) => received(x, name, said), s);
+          const told = mend(read, name, (x) => ({ ...x, task: text }));
+          s = keep(tell(told, { worker: name, way: "to", text, time, task: true, ...(all && { mine: true }) }), time);
         }
         break;
       }
@@ -249,6 +257,7 @@ export function follow(before: Swarm, lines: readonly AgentLine[]): Swarm {
       case "subagent_end": {
         if (!own || e.path !== l.agent) break;
         const state = endOf(e.stopReason);
+        s = (e.unread ?? []).reduce((x, text) => received(x, name, text), s);
         s = mend(s, name, (x) => ({ ...closed(x, state, time), error: e.error ?? "" }));
         const failed = state === "failed" && !!e.error;
         s = keep(tell(s, { worker: name, way: "from", text: failed ? e.error! : w.said, time, ...(failed && { failed }) }), time);
