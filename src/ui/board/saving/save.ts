@@ -44,18 +44,31 @@ export async function saveHtml(page: Page): Promise<void> {
   give(`${fileName(nameOf(page))}.html`, `data:text/html;charset=utf-8,${encodeURIComponent(await withData(page.html))}`);
 }
 
+const TYPES = { pdf: "application/pdf", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+
+function giveFile(name: string, kind: keyof typeof TYPES, data: BlobPart): void {
+  const address = URL.createObjectURL(new Blob([data], { type: TYPES[kind] }));
+  give(`${fileName(name)}.${kind}`, address);
+  // It is read once the user has said where it goes.
+  const off = window.studio.onSaved(() => {
+    off();
+    URL.revokeObjectURL(address);
+  });
+}
+
 /** One sheet for each page, in their order. */
 export const savePdf = (pages: readonly Page[], name: string, lang: Lang): Promise<void> =>
   work(lang, async () => {
     const sheets = [];
     for (const p of pages) sheets.push({ svg: await drawn(p, sheetOf(p)), w: p.w, h: p.h });
-    const address = URL.createObjectURL(new Blob([(await window.studio.printPages(sheets)).slice()], { type: "application/pdf" }));
-    give(`${fileName(name)}.pdf`, address);
-    // It is read once the user has said where it goes.
-    const off = window.studio.onSaved(() => {
-      off();
-      URL.revokeObjectURL(address);
-    });
+    giveFile(name, "pdf", (await window.studio.printPages(sheets)).slice());
+  });
+
+/** One slide for each page, with its text to go on with and what the speaker says. */
+export const savePowerPoint = (pages: readonly Page[], name: string, lang: Lang): Promise<void> =>
+  work(lang, async () => {
+    const { powerPointOf } = await import("./powerpoint/powerpoint.ts");
+    giveFile(name, "pptx", await powerPointOf(pages, name, drawn));
   });
 
 const bytesOf = (address: string): Uint8Array => Uint8Array.from(atob(address.slice(address.indexOf(",") + 1)), (c) => c.charCodeAt(0));

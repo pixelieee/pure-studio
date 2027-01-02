@@ -827,6 +827,8 @@ const EN = {
   文件修改于: "Changed",
   计算方式: "How it is calculated",
   重新读取: "Read again",
+  "文字可以编辑，其余为图片（.pptx）": "Text can be edited, the rest is a picture (.pptx)",
+  "每个页面一张，带演讲备注，文字可以编辑": "A slide for each page with its notes, text can be edited",
   "合成一个文件，每个页面一张": "One file, a sheet for each page",
   "存为文件夹，每个页面一张图片": "A folder, a picture for each page",
   "存为文件夹，页面之间可以跳转": "A folder, the pages lead to one another",
