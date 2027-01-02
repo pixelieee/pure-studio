@@ -3,7 +3,7 @@
 import { nameOf, shapesIn } from "./board-call.ts";
 import { lackOf } from "./lacks.ts";
 import { begunAt, followed, holderOf } from "./program.ts";
-import { type Tweak, tweaksFor, tweaksFrom, tweaksTold, valueIn } from "./tweaks.ts";
+import { placesOf, type Tweak, tweaksFor, tweaksFrom, tweaksTold } from "./tweaks.ts";
 
 export interface Point {
   x: number;
@@ -315,6 +315,8 @@ export function boardFrom(v: unknown): Board {
 export interface BoardChange {
   put: readonly Shape[];
   remove: readonly string[];
+  /** What was left out of it, and why, in words for the agent. */
+  amiss?: readonly string[];
 }
 
 /** With a change: a shape that is there keeps its place in the order, and a new one is on top. */
@@ -363,6 +365,7 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
     return id as string;
   });
   const put: Shape[] = [];
+  const amiss: string[] = [];
   const shapes = list(shapesIn(given), "shapes");
   // Not taken for done: a page that is written into the wrong place would be lost without a word.
   if (!shapes.length && !remove.length)
@@ -399,11 +402,12 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
       if (typeof all.html === "string" && all.html.length > MOST.html)
         throw new Error(`A page holds ${MOST.html} characters of HTML at most.`);
       if (typeof all.html === "string") {
-        if ("tweaks" in said && all.of !== undefined)
-          throw new Error(`${said.id} shows the program of ${all.of}: its tweaks belong there.`);
+        const fits = all.of !== undefined || !("tweaks" in said) ? null : tweaksFor(all.html, said.tweaks);
+        if (fits) amiss.push(...fits.amiss.map((a) => `${said.id}, ${a}`));
+        else if ("tweaks" in said) amiss.push(`${said.id} shows the program of ${all.of}: its tweaks belong there.`);
         // What is no longer in the page can't be set in it.
-        const before = there?.kind === "page" ? there.tweaks?.filter((t) => valueIn(String(all.html), t) !== null) : undefined;
-        all.tweaks = "tweaks" in said ? tweaksFor(all.html, said.tweaks) : before;
+        const before = there?.kind === "page" ? there.tweaks?.filter((t) => placesOf(String(all.html), t).length) : undefined;
+        all.tweaks = fits?.tweaks ?? before;
       }
       if (!there) all.text = nameOf(all);
       const [w, h] = [Number(all.w), Number(all.h)];
@@ -425,5 +429,5 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
   if (next.length > MOST.shapes) throw new Error(`A board holds ${MOST.shapes} shapes at most.`);
   for (const s of put)
     if (s.kind === "arrow" && !wayOf(next, s)) throw new Error(`The arrow ${s.id} has to join shapes that are on the board.`);
-  return { put, remove };
+  return { put, remove, ...(amiss.length && { amiss }) };
 }

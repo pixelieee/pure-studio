@@ -7,9 +7,9 @@ export interface Option {
   value: string;
 }
 
-/** `was`: the value that the agent gave it, once the user has set another. `sets`: a variable of `:root` such as `--accent`, or an attribute of the html tag such as `data-density`. One of `options`, a number
- *  between two others, or else a colour. */
-export type Tweak = { name: string; sets: string; was?: string } & (
+/** `sets`: a variable of `:root` such as `--accent`, or an attribute of the html tag such as `data-density`. One of `options`, a number
+ *  between two others, or else a colour. `was`: what the agent gave it, once the user has set another, by the places where it stands. */
+export type Tweak = { name: string; sets: string; was?: Readonly<Record<string, string>> } & (
   | { options: readonly Option[] }
   | { from: number; to: number; step?: number }
   | object
@@ -31,65 +31,117 @@ export function numberIn(value: string): { n: number; unit: string } | null {
   return n === undefined ? null : { n: Number(n), unit };
 }
 
-interface Place {
+/** Where a value stands. A variable may have several: one for the page as it is, and others for when its html tag has an attribute, as in
+ *  `[data-theme="dark"]`. */
+export interface Place {
+  /** The selector, without what it can be written with or without; "" for an attribute. */
+  where: string;
   value: string;
   from: number;
   to: number;
+  /** Before and after a value that has no place yet: it gets one with them. */
+  around?: readonly [string, string];
+  /** How much it counts beside the others; 0 while it does not hold. */
+  counts: number;
 }
 
-/** Where the variable of this name gets its value for the whole page: what is said last counts, and what is said for some cases only, not at all. */
-function variableIn(css: string, name: string): Place | null {
-  const all: Declaration[] = [];
+/** The same for a style sheet and for a browser that has read it. */
+export const plainSelector = (s: string): string => s.replace(/["'\s]/g, "");
+
+/** How much a rule for the whole page counts in one whose html tag has these attributes; 0 if it does not hold, null for any other rule. */
+function countsOf(where: string, has: (name: string) => string | null): number | null {
+  const [, root, tests = ""] = /^(:root|html)?((?:\[[\w-]+(?:=[^\]]*)?\])*)$/.exec(where) ?? [];
+  if (!root && !tests) return null;
+  const all = [...tests.matchAll(/\[([\w-]+)(?:=([^\]]*))?\]/g)];
+  const holds = all.every(([, name, value]) => (value === undefined ? has(name!) !== null : has(name!) === value));
+  return holds ? 1 + 2 * all.length + (root === ":root" ? 2 : root ? 1 : 0) : 0;
+}
+
+/** Where a style sheet gives the variable its value for the whole page; of the same selector the last. */
+function placesIn(css: string, name: string, has: (name: string) => string | null): Place[] {
+  const all = new Map<string, Place>();
   const look = (nodes: readonly ChildNode[]) => {
     for (const n of nodes) {
       if (n.type === "atrule" && n.name === "layer") look(n.nodes ?? []);
-      if (n.type === "rule" && n.selectors.some((s) => s === ":root" || s === "html"))
-        all.push(...n.nodes.filter((d) => d.type === "decl" && d.prop === name).map((d) => d as Declaration));
+      if (n.type !== "rule") continue;
+      for (const where of n.selectors.map(plainSelector)) {
+        const counts = countsOf(where, has);
+        const said = counts === null ? undefined : n.nodes.findLast((d): d is Declaration => d.type === "decl" && d.prop === name);
+        const begins = said?.source?.start?.offset;
+        if (counts === null || !said || begins === undefined) continue;
+        const value = said.value.trim();
+        const from = css.indexOf(value, begins + name.length + 1);
+        if (from < 0) continue;
+        all.delete(where);
+        all.set(where, { where, value, from, to: from + value.length, counts });
+      }
     }
   };
   try {
     look(parse(css).nodes);
   } catch {
-    return null;
+    return [];
   }
-  const said = all.at(-1);
-  const begins = said?.source?.start?.offset;
-  if (!said || begins === undefined) return null;
-  const value = said.value.trim();
-  const from = css.indexOf(value, begins + name.length + 1);
-  return from < 0 ? null : { value, from, to: from + value.length };
+  return [...all.values()];
 }
 
-function placeOf(html: string, sets: string): Place | null {
-  if (kindOf(sets) === "--") {
-    for (const sheet of [...html.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)].reverse()) {
-      const at = variableIn(sheet[2]!, sets);
-      const begins = sheet.index + sheet[1]!.length;
-      if (at) return { value: at.value, from: begins + at.from, to: begins + at.to };
-    }
-    return null;
-  }
+/** Everywhere that the page has it, in the order of the page. */
+export function placesOf(html: string, tweak: Tweak): Place[] {
+  const { sets } = tweak;
   const root = /<html\b[^>]*>/i.exec(html);
-  const said = root && new RegExp(`(\\s${sets}\\s*=\\s*)("[^"]*"|'[^']*')`, "i").exec(root[0]);
-  if (!said) return null;
+  const attribute = (name: string) => root && new RegExp(`(\\s${name}\\s*=\\s*)("[^"]*"|'[^']*')`, "i").exec(root[0]);
+  if (kindOf(sets) === "--") {
+    const has = (name: string) => attribute(name)?.[2]?.slice(1, -1) ?? null;
+    const all = new Map<string, Place>();
+    for (const sheet of html.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)) {
+      const begins = sheet.index + sheet[1]!.length;
+      for (const at of placesIn(sheet[2]!, sets, has)) {
+        all.delete(at.where);
+        all.set(at.where, { ...at, from: begins + at.from, to: begins + at.to });
+      }
+    }
+    return [...all.values()];
+  }
+  if (!root) return [];
+  const said = attribute(sets);
+  // An attribute that is not there is how a switch is off.
+  if (!said) {
+    const at = root.index + "<html".length;
+    const off: Place = { where: "", value: "off", from: at, to: at, around: [` ${sets}="`, '"'], counts: 1 };
+    return "options" in tweak && isSwitch(tweak.options) ? [off] : [];
+  }
   const from = root.index + said.index + said[1]!.length + 1;
   const value = said[2]!.slice(1, -1);
-  return { value, from, to: from + value.length };
+  return [{ where: "", value, from, to: from + value.length, counts: 1 }];
 }
 
-/** The value it has in this page; null where the page has no such thing. */
-export const valueIn = (html: string, { sets }: Tweak): string | null => placeOf(html, sets)?.value ?? null;
+/** The place that holds now: what is said for the page as it is set counts most, and of the same the last. */
+export const placeOf = (html: string, tweak: Tweak): Place | null =>
+  placesOf(html, tweak).reduce<Place | null>((best, at) => (at.counts && at.counts >= (best?.counts ?? 0) ? at : best), null);
 
-/** The page with another value. Nothing else in it changes. */
-export function withValue(html: string, { sets }: Tweak, value: string): string {
-  const at = placeOf(html, sets);
-  return at && !ENDS[kindOf(sets)].test(value) ? html.slice(0, at.from) + value + html.slice(at.to) : html;
+/** The value it has in this page now; null where the page has no such thing. */
+export const valueIn = (html: string, tweak: Tweak): string | null => placeOf(html, tweak)?.value ?? null;
+
+/** The page with another value at one of its places, or at the one that holds. Nothing else in it changes. */
+export function withValue(html: string, tweak: Tweak, value: string, where?: string): string {
+  const at = where === undefined ? placeOf(html, tweak) : placesOf(html, tweak).find((p) => p.where === where);
+  if (!at || ENDS[kindOf(tweak.sets)].test(value)) return html;
+  const [before, after] = at.around ?? ["", ""];
+  return html.slice(0, at.from) + before + value + after + html.slice(at.to);
 }
+
+/** Each place in `html` with another value than it has in `was`. */
+export const othersIn = (html: string, was: string, tweaks: readonly Tweak[]): { tweak: Tweak; at: Place }[] =>
+  tweaks.flatMap((tweak) => {
+    const before = new Map(placesOf(was, tweak).map((p) => [p.where, p.value]));
+    return placesOf(html, tweak).flatMap((at) => (before.get(at.where) === at.value ? [] : [{ tweak, at }]));
+  });
 
 /** Whether these are the same page but for the values of its tweaks. */
 export function sameBut(tweaks: readonly Tweak[], one: string, other: string): boolean {
   if (one === other) return true;
-  const plain = (html: string) => tweaks.reduce((is, t) => withValue(is, t, "0"), html);
+  const plain = (html: string) =>
+    tweaks.reduce((is, t) => placesOf(is, t).reduce((now, { where }) => withValue(now, t, "0", where), is), html);
   return !!tweaks.length && plain(one) === plain(other);
 }
 
@@ -137,34 +189,42 @@ export const tweaksFrom = (v: unknown): Tweak[] =>
     const t = tweakFrom(given);
     if (typeof t === "string") return [];
     const { was } = given as { was?: unknown };
-    return typeof was === "string" && was.length <= MOST.value && !ENDS[kindOf(t.sets)].test(was) ? [{ ...t, was }] : [t];
+    const kept = Object.entries(isObject(was) ? was : {}).filter(
+      (w): w is [string, string] => typeof w[1] === "string" && w[1].length <= MOST.value && !ENDS[kindOf(t.sets)].test(w[1]),
+    );
+    return kept.length ? [{ ...t, was: Object.fromEntries(kept) }] : [t];
   });
 
-/** Those that an agent gives for this page. Throws what is wrong, in words for it. */
-export function tweaksFor(html: string, v: unknown): Tweak[] {
-  if (!Array.isArray(v) || v.length > MOST.tweaks) throw new Error(`"tweaks" has to be a list of ${MOST.tweaks} at most.`);
-  return v.map((given: unknown) => {
-    const wrong = (why: string) => new Error(`Tweak ${JSON.stringify(isObject(given) ? (given.name ?? "") : given)}: ${why}`);
+/** What keeps this from being a tweak of the page; null if nothing does. */
+function wrongIn(html: string, t: Tweak): string | null {
+  const is = valueIn(html, t);
+  if (is === null)
+    return t.sets.startsWith("--")
+      ? `the page gives ${t.sets} no value in a ":root" rule of a <style>.`
+      : `the html tag of the page has no ${t.sets}="…".`;
+  const has = `${t.sets} is ${JSON.stringify(is)} in the page, which is`;
+  if ("options" in t) return t.options.some((o) => o.value === is) ? null : `${has} none of its options.`;
+  if ("from" in t) return numberIn(is) ? null : `${has} no number.`;
+  return isColour(is) ? null : `${has} no colour. One that stands for a colour itself can be set.`;
+}
+
+/** Those that an agent gives for this page. One that is wrong is left out, and the page need not be written again for it: `amiss` says
+ *  what is wrong with each, in words for the agent. */
+export function tweaksFor(html: string, v: unknown): { tweaks: Tweak[]; amiss: string[] } {
+  if (!Array.isArray(v) || v.length > MOST.tweaks) return { tweaks: [], amiss: [`"tweaks" has to be a list of ${MOST.tweaks} at most.`] };
+  const tweaks: Tweak[] = [];
+  const amiss: string[] = [];
+  for (const given of v as unknown[]) {
     const t = tweakFrom(given);
-    if (typeof t === "string") throw wrong(t);
-    const is = valueIn(html, t);
-    if (is === null)
-      throw wrong(
-        t.sets.startsWith("--")
-          ? `the page gives ${t.sets} no value in a ":root" rule of a <style>.`
-          : `the html tag of the page has no ${t.sets}="…".`,
-      );
-    if ("options" in t) {
-      if (!t.options.some((o) => o.value === is))
-        throw wrong(`${t.sets} is ${JSON.stringify(is)} in the page, which is none of its options.`);
-    } else if ("from" in t) {
-      if (!numberIn(is)) throw wrong(`${t.sets} is ${JSON.stringify(is)} in the page, which is no number.`);
-    } else if (!isColour(is))
-      throw wrong(`${t.sets} is ${JSON.stringify(is)} in the page, which is no colour. One that stands for a colour itself can be set.`);
-    return t;
-  });
+    const wrong = typeof t === "string" ? t : wrongIn(html, t);
+    if (wrong) amiss.push(`${JSON.stringify(isObject(given) ? (given.name ?? "") : given)}: ${wrong}`);
+    else if (typeof t !== "string") tweaks.push(t);
+  }
+  return { tweaks, amiss };
 }
 
 /** What the user can set, and what it is now, in words for the agent. */
 export const tweaksTold = (html: string, tweaks: readonly Tweak[] = []): string =>
-  tweaks.length ? `, tweaks: ${tweaks.map((t) => `${JSON.stringify(t.name)} ${t.sets} = ${valueIn(html, t)}`).join("; ")}` : "";
+  tweaks.length
+    ? `, tweaks: ${tweaks.map((t) => `${JSON.stringify(t.name)} ${t.sets} = ${valueIn(html, t) ?? "none as the page is set now"}`).join("; ")}`
+    : "";

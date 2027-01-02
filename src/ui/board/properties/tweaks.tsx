@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { type Board, guess } from "../../../shared/board.ts";
 import { begunAt, holderOf } from "../../../shared/program.ts";
-import { isRead, isSwitch, numberIn, type Tweak, valueIn, withValue } from "../../../shared/tweaks.ts";
+import { isRead, isSwitch, numberIn, placeOf, placesOf, type Tweak, withValue } from "../../../shared/tweaks.ts";
 import { useWords } from "../../context.ts";
 import { PaneIcon } from "../../pane/pane-icons.tsx";
 import { IconButton } from "../../parts/icons.tsx";
@@ -83,34 +83,37 @@ export function Tweaks({ task, board, page, close }: { task: string; board: Boar
   const shows = board.filter((s): s is Page => s.kind === "page" && (s.id === holder?.id || s.of === holder?.id));
   const ids = shows.map((s) => s.id);
   /** Several at once are one step. */
-  const write = (to: readonly (readonly [Tweak, string])[], goes: boolean) => {
-    const next = to.reduce((is, [tweak, value]) => withValue(is, tweak, value), html);
+  const write = (to: readonly { tweak: Tweak; value: string; where: string }[], goes: boolean) => {
+    const next = to.reduce((is, { tweak, value, where }) => withValue(is, tweak, value, where), html);
     if (next === html) return;
-    for (const [tweak, value] of to) tryValue(ids, tweak, value);
+    for (const { tweak, value, where } of to) tryValue(ids, tweak, value, where);
     // A script that looks at it has to run anew; for a style the page is right as it is drawn now.
-    if (!to.some(([tweak]) => isRead(html, tweak)))
+    if (!to.some(({ tweak }) => isRead(html, tweak)))
       for (const s of shows) {
         const drawn = drawnIn(s.id);
         if (drawn) looksLike({ ...s, html: s.of === undefined ? next : begunAt(next, s.start ?? "") }, s.html, drawn);
       }
-    const first = new Map(to.map(([tweak]) => [tweak.sets, valueIn(html, tweak)!]));
-    const kept = tweaks.map((k) => (first.has(k.sets) ? { ...k, was: k.was ?? first.get(k.sets)! } : k));
+    const kept = tweaks.map((k) => {
+      const first = placesOf(html, k).filter((p) => to.some((s) => s.tweak.sets === k.sets && s.where === p.where));
+      return first.length ? { ...k, was: { ...Object.fromEntries(first.map((p) => [p.where, p.value])), ...k.was } } : k;
+    });
     draw(task, (is) => is.map((s) => (s.id === holder!.id && s.kind === "page" ? { ...s, html: next, tweaks: kept } : s)), goes);
   };
   const setOf =
-    (tweak: Tweak): Sets<string> =>
+    (tweak: Tweak, where: string): Sets<string> =>
     (value, done) => {
-      if (!done) return tryValue(ids, tweak, value);
+      if (!done) return tryValue(ids, tweak, value, where);
       const now = performance.now();
       const goes = last.current.what === tweak.sets && now - last.current.time < ONE;
       last.current = { what: tweak.sets, time: now };
-      write([[tweak, value]], goes);
+      write([{ tweak, value, where }], goes);
     };
   const field = (tweak: Tweak): ReactNode => {
     const { name } = tweak;
-    const value = valueIn(html, tweak);
-    if (value === null) return null;
-    const set = setOf(tweak);
+    const at = placeOf(html, tweak);
+    if (!at) return null;
+    const { value } = at;
+    const set = setOf(tweak, at.where);
     if ("options" in tweak) {
       const { options } = tweak;
       const pick = (v: string) => set(v, true);
@@ -173,7 +176,12 @@ export function Tweaks({ task, board, page, close }: { task: string; board: Boar
     };
     return <ColourField name={name} hex={hexOf(value)} near={near} set={set} />;
   };
-  const others = tweaks.flatMap((k) => (k.was !== undefined && k.was !== valueIn(html, k) ? [[k, k.was] as const] : []));
+  const others = tweaks.flatMap((tweak) =>
+    placesOf(html, tweak).flatMap(({ where, value: is }) => {
+      const value = tweak.was?.[where];
+      return value === undefined || value === is ? [] : [{ tweak, value, where }];
+    }),
+  );
   return (
     <section className="properties" aria-label={t("可调项")}>
       <div className="about-part">

@@ -55,13 +55,13 @@ addEventListener("wheel", (e) => {
 }, { passive: true });
 addEventListener("message", (e) => {
   if (e.source !== parent || !Array.isArray(e.data?.set)) return;
-  const [name, value] = e.data.set.map(String);
+  const [name, value, where] = e.data.set.map(String);
   if (!name.startsWith("--")) return document.documentElement.setAttribute(name, value);
   let last;
   const look = (rules) => {
     for (const r of rules)
       if (r instanceof CSSLayerBlockRule) look(r.cssRules);
-      else if (r instanceof CSSStyleRule && r.style.getPropertyValue(name) && r.selectorText.split(",").some((s) => /^\\s*(:root|html)\\s*$/.test(s))) last = r;
+      else if (r instanceof CSSStyleRule && r.style.getPropertyValue(name) && r.selectorText.split(",").some((s) => s.replace(/["'\\s]/g, "") === where)) last = r;
   };
   for (const sheet of document.styleSheets) look(sheet.cssRules);
   last?.style.setProperty(name, value);

@@ -1,7 +1,7 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
-import { isRead, sameBut, type Tweak, valueIn, withValue } from "../../shared/tweaks.ts";
+import { isRead, othersIn, placesOf, sameBut, type Tweak, withValue } from "../../shared/tweaks.ts";
 import { redrawn } from "./drawn.ts";
 import { isShown, MOST, useFirstLook } from "./first-look.ts";
 import type { Trail } from "./runs.ts";
@@ -94,19 +94,23 @@ function Running({
   const [now, setNow] = useState("");
   /** What it was begun with. */
   const [begun, setBegun] = useState(html);
-  const others = (was: string) => tweaks.filter((k) => valueIn(was, k) !== valueIn(html, k));
-  if (begun !== html && (!sameBut(tweaks, begun, html) || others(begun).some((k) => isRead(html, k)))) setBegun(html);
+  if (begun !== html && (!sameBut(tweaks, begun, html) || othersIn(html, begun, tweaks).some(({ tweak }) => isRead(html, tweak))))
+    setBegun(html);
   /** What it has been told. */
   const told = useRef(begun);
   const tell = (since: string) => {
-    for (const k of others(since)) frame.current?.contentWindow?.postMessage({ set: [k.sets, valueIn(html, k)] }, "*");
+    for (const { tweak, at } of othersIn(html, since, tweaks))
+      frame.current?.contentWindow?.postMessage({ set: [tweak.sets, at.value, at.where] }, "*");
     told.current = html;
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: as soon as its HTML is another one
   useEffect(() => tell(told.current), [html]);
   /** A style that was told to it stands in no text of it. */
   const styled = useRef((is: string) => is);
-  styled.current = (is) => tweaks.reduce((all, k) => (k.sets.startsWith("--") ? withValue(all, k, valueIn(html, k) ?? "") : all), is);
+  styled.current = (is) =>
+    tweaks
+      .filter((k) => k.sets.startsWith("--"))
+      .reduce((all, k) => placesOf(html, k).reduce((now, { value, where }) => withValue(now, k, value, where), all), is);
   const frame = useRef<HTMLIFrameElement>(null);
   const ask = useCallback(() => holds && frame.current?.contentWindow?.postMessage({ hold: true }, "*"), [holds]);
   useEffect(() => {

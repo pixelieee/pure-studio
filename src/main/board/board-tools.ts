@@ -1,5 +1,5 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
-import { type BoardChange, changeFrom, isStill, toldOf } from "../../shared/board.ts";
+import { type BoardChange, changeFrom, toldOf } from "../../shared/board.ts";
 import type { BoardTool } from "../../shared/board-tools.ts";
 import { apart, boxed, single } from "../../shared/program.ts";
 import type { Runs, ToolInfo } from "../browser/server.ts";
@@ -107,11 +107,7 @@ export const boardOf =
     let change: BoardChange | undefined;
     const { board, byHand } = await boards.edit(await whose(), (is, by) => (change = changeFrom(is, input, by)));
     if (change) tell(change);
-    const still = change?.put.flatMap((s) => (s.kind === "page" && isStill(s.html) ? s.id : [])) ?? [];
-    // The model hears of it before the user finds out.
-    const lacks = still.length
-      ? `\n\nA click does nothing yet in: ${still.join(", ")}. What looks like a control there has to work: add a script by \`replace\`.`
-      : "";
+    const amiss = change?.amiss ? `\n\nDrawn without these tweaks:\n${change.amiss.join("\n")}` : "";
     const asks = change?.put.some((s) => s.kind === "page") ? boxed(board) : [];
     const boxes = asks.length
       ? `\n\nThe script calls alert, confirm or prompt in: ${asks.join(", ")}. The board shows no such box, so what waits for it does nothing. Ask or tell in the page itself: a form, a dialog of its own, or a line.`
@@ -124,7 +120,7 @@ export const boardOf =
     const others = alone.length
       ? `\n\nThe board shows one screen only of: ${alone.join(", ")}. If its program has others that are not seen there, the user should see them too: once it is done, set each beside it by \`of\`, \`start\` and its name in \`text\`, without \`html\`. The script has to begin at \`document.documentElement.dataset.start\` for that, and to fill each: a detail begins with an example open.`
       : "";
-    return told(toldOf(board, byHand) + lacks + boxes + parts + others);
+    return told(toldOf(board, byHand) + amiss + boxes + parts + others);
   };
 
 /** Whose board that of a task is. A task that runs knows best whether its conversation has a name; `known` is that of one that does not. */
