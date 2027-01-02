@@ -1,5 +1,5 @@
 // Speaking instead of typing: a recording takes the place of the bar under the message box, and its words go into the box.
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWords } from "../context.ts";
 import { hintOf } from "../keys.ts";
 import { Icon, IconButton, Spinner } from "../parts/icons.tsx";
@@ -121,7 +121,8 @@ function Recorded({ speech, drop, finish }: { speech: Speech; drop: () => void; 
     return () => clearInterval(ticks);
   }, [speech, finish]);
   useEffect(() => drawLevels(wave.current!, () => speech.recorder.level()), [speech]);
-  useEffect(() => {
+  // From the moment it is seen: a key before that would stop the task.
+  useLayoutEffect(() => {
     const leave = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation(); // it does not stop the task too

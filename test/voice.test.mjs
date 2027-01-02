@@ -89,9 +89,22 @@ test("Escape throws a recording away, and does not stop the task", async () => {
   await app.type("wait");
   await app.key("Enter");
   await app.see(".now");
+  // The moment it is there, on a computer so busy that React puts off what it has left for later.
+  await app.run(`for (const how of ["appendChild", "insertBefore"]) {
+    const put = Node.prototype[how];
+    Node.prototype[how] = function (node, ...at) {
+      if (node.matches?.(".voice") || node.querySelector?.(".voice")) for (const since = performance.now(); performance.now() - since < 30; );
+      return put.call(this, node, ...at);
+    };
+  }
+  void new MutationObserver((_, all) => {
+    if (!document.querySelector(".voice")) return;
+    all.disconnect();
+    window.escaped = true;
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+  }).observe(document.body, { childList: true, subtree: true })`);
   await app.click("#voice");
-  await app.see(".voice");
-  await app.key("Escape");
+  await app.is("window.escaped", true);
   await app.gone(".voice");
   await app.is(listening, false);
   await app.is(draft, "");
