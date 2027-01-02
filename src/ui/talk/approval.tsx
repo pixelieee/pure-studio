@@ -8,9 +8,10 @@ import { copyOf } from "../crew/talks.ts";
 import { exact, exactLine } from "../parts/exact.ts";
 import { approve } from "../state/messages.ts";
 import type { Task } from "../state/state.ts";
-import { duration, type Word } from "../words.ts";
+import type { Word } from "../words.ts";
 import { AllowCard, type Further } from "./allow-card.tsx";
 import { AskedChange } from "./asked-change.tsx";
+import { besideOf, valuesOf } from "./asked-values.ts";
 import { from, REASONS } from "./card.ts";
 import { Look } from "./look.tsx";
 import { type Deed, elementOf } from "./on-page.ts";
@@ -32,24 +33,14 @@ const LASTS = { turn: "本轮内始终允许", session: "本任务内始终允�
 /** A tab of the user, as it is now. */
 type Own = Pick<PageNow, "title" | "url">;
 
-/** What agents call the folder that a command runs in, and the file that a call is about. */
-const FOLDER = /^(cwd|workdir|working_directory)$/;
-const FILE = /^(path|file_?path)$/i;
-
 /** What is asked about a call that is about no page of the app's own and of no server. */
-function titleOf({ tool, permission }: Extract<Ask, { kind: "approve" }>): Word {
-  if (tool === "shell") return "允许运行这条命令吗？";
+function titleOf(ask: Extract<Ask, { kind: "approve" }>): Word {
+  const { tool, permission } = ask;
+  if (tool === "shell") return besideOf(ask) ? "允许在后台运行这条命令吗？" : "允许运行这条命令吗？";
   if (permission === "write") return "允许修改这个文件吗？";
   if (tool === "read") return "允许读取这个文件吗？";
   return tool === "web_fetch" ? "允许打开这个网页吗？" : "允许使用这个工具吗？";
 }
-
-/** The name of a value that a call was given, where all agents mean the same by it. What a command is for is the model's word. */
-const nameOf = (name: string, tool: string): Word | null =>
-  FOLDER.test(name) ? "文件夹" : FILE.test(name) ? "路径" : tool === "shell" && name === "description" ? "用途" : null;
-
-/** How long a command may take, where the name of the value says in what it is counted. */
-const LIMIT = /^timeout_?(seconds|ms)$/i;
 
 /** What is asked about a page: the element by its name, on one line, as the page wrote it. */
 function useDeed(
@@ -142,17 +133,7 @@ export function Approval({ task, ask }: { task: Task; ask: Extract<Ask, { kind: 
           {ask.deed && <Look known={task.thread.pages[ask.agent]} />}
         </>
       }
-      rest={
-        deed?.rest ??
-        ask.rest.map(([name, value]) => {
-          const limit = !server && ask.tool === "shell" && LIMIT.exec(name);
-          if (limit && Number(value) > 0) {
-            return [t("最长运行"), duration(Number(value) * (limit[1]!.toLowerCase() === "ms" ? 1 : 1000), lang)];
-          }
-          const known = server ? null : nameOf(name, ask.tool);
-          return [known ? t(known) : name, value];
-        })
-      }
+      rest={deed?.rest ?? valuesOf(ask, t, lang)}
       why={reason ? t(reason) : ask.reason}
       once={ways?.once ?? true}
       more={more}

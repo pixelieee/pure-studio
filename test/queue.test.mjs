@@ -42,6 +42,28 @@ test("what is said while a task runs goes out when it is over, one after the oth
   await app.is("[...document.querySelectorAll('.talk .prose')].filter((e) => e.innerText.includes('fake-1')).length", 2);
 });
 
+test("once the task only waits for a command, what was kept goes into it, and a message after that too", async () => {
+  fs.rmSync(path.join(project, "come.txt"), { force: true });
+  await app.key("n", 2);
+  await app.gone(".talk");
+  await say("beside first 运行测试");
+  await app.see(".now");
+  await say("held one");
+  await say("held two");
+  await app.is(waits, "held one|held two");
+  const sent = "document.querySelector('.awaits')?.title";
+  await app.is(sent, "这个任务结束后会自动送达。点击可停止任务并立即处理");
+  fs.writeFileSync(path.join(project, "come.txt"), "");
+  await app.see(".now", "等 1 个后台命令结束");
+  await app.is(sent, "当前步骤结束后会自动送达。点击可停止这一步并立即处理");
+  await say("which four");
+  await app.see(".prose", "fake-1");
+  await app.is(said, "beside first 运行测试|which four");
+  fs.writeFileSync(path.join(project, "end"), "");
+  await app.gone(".now");
+  fs.rmSync(path.join(project, "end"));
+});
+
 test("after a stop it stays until the user sends it", async () => {
   await app.key("n", 2);
   await app.gone(".talk");

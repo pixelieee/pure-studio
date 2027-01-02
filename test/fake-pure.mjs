@@ -414,6 +414,11 @@ function prompt(content, images = []) {
       done();
     };
   };
+  // A command that is to go on beside the task, or a service.
+  if (content.startsWith("ask beside")) {
+    const input = { command: "npm run dev", background: true, ...(content.includes("serve") && { service: true }), timeout_seconds: 600 };
+    return asks("shell", input, "exec", "npm run dev");
+  }
   if (content.includes("issue")) {
     const input = { owner: "me", title: "总价不对", labels: ["bug"], body: "数量没有乘进去。\n两件商品按一件算。" };
     return asks("mcp__github__create_issue", input, "mcp", "mcp__github__create_issue");
@@ -529,6 +534,8 @@ input.on("line", (line) => {
         done("interrupted");
         return reply({ type: "aside", text: "我会接着写。", tools: [], steered: false });
       }
+      // The task only waits, and answers itself; here not yet.
+      if (m.content.includes("its own")) return reply({ type: "aside", text: "", tools: [], steered: true });
       // No answer to it so far.
       if (m.content.includes("held")) return;
       const text = m.content.includes("mute") ? "" : "还在跑测试，跑完就改。";

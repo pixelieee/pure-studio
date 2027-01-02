@@ -20,7 +20,7 @@ import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { onAsk } from "./own-asks.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
-import { stoppedFor } from "./send-now.ts";
+import { handIn, stoppedFor } from "./send-now.ts";
 import { turnOver } from "./settings.ts";
 import { atHand, change, set, state, taskOf } from "./state.ts";
 import { christen, show, suggest } from "./tasks.ts";
@@ -105,6 +105,7 @@ function onNews(news: TaskNews[]): void {
       const known = after.state?.session ? Promise.resolve() : refresh(n.task);
       void known.then(() => christen(n.task));
     }
+    handIn(n.task);
     if (before.thread.running && !after.thread.running) {
       const told = tell(n.task);
       if (after.live) {

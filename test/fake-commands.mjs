@@ -1,6 +1,6 @@
 // The made-up agent's commands in the background: "beside <what it is for>" begins one, a service where it says "serve". It prints to a
 // file, as pure's do, one line at its start and then whatever the test writes there. The task is open until the command has ended, and
-// that is when the file "end" is in the project.
+// that is when the file "end" is in the project. Until then it only waits; with "first" it has something else to do until "come.txt" is there.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,5 +51,13 @@ export function commandIn(content, { say, out, text, done }) {
   };
   all.set(id, { line, end });
   if (service) done();
+  else if (!content.includes("first")) say({ type: "waiting" });
+  else {
+    const work = setInterval(() => {
+      if (!fs.existsSync("come.txt")) return;
+      clearInterval(work);
+      say({ type: "waiting" });
+    }, 20);
+  }
 }
 process.on("exit", () => folder && fs.rmSync(folder, { recursive: true, force: true }));

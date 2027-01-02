@@ -449,6 +449,20 @@ test("what shows nothing in a command is written out before it is allowed", asyn
   await app.gone(".ask");
 });
 
+test("a command that goes on beside the task says so before it is allowed", async () => {
+  const rows = "[...document.querySelectorAll('.ask .rest > *')].map((e) => e.textContent)";
+  for (const [words, way] of [
+    ["ask beside", "在后台运行，任务会等它结束"],
+    ["ask beside serve", "作为服务运行，任务结束后继续运行"],
+  ]) {
+    await start(words);
+    await app.see(".ask h2", "允许在后台运行这条命令吗？");
+    await app.is(rows, [`运行方式${way}`, "时限10 分钟"]);
+    await app.click(".ask .once");
+    await app.gone(".ask");
+  }
+});
+
 test("the rail leads back to what was said, in a conversation of any length", async () => {
   await app.click("nav .row", "新任务");
   for (const [i, words] of ["which one", "long", "which two", "which three"].entries()) {
