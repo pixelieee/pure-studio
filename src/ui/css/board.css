@@ -179,7 +179,7 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent);
   pointer-events: none;
 }
-.the-part > i {
+.the-part > i:not(.near-part) {
   box-shadow: 0 0 0 2px var(--acc);
 }
 .part-acts {
@@ -222,6 +222,13 @@
   border: 0;
   color-scheme: light;
   pointer-events: none;
+}
+/* It takes the place of the one before once it is drawn. */
+.a-page iframe.comes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
 }
 .a-pen path,
 .an-arrow path {

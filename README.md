@@ -102,7 +102,9 @@ a change shows in all of them. A link to a page that is a program of its own sho
 a script sets the address, with a button that leads back step by step, and the board stays where it is; with any other tool it is seen as it is at that moment, and its parts can be picked. A static page,
 without a script, a field or a link to another page, has nothing to run. The arrow keys turn to the page before and after. To browse
 (`src/ui/board/tools.tsx`) is the pointer that picks nothing. What is clicked on in the conversation is gone to, with a frame
-around it (`src/ui/board/asked.ts`).
+around it (`src/ui/board/asked.ts`). How a part of a page looks can be changed by hand
+(`src/ui/board/properties/`): for this part alone it is written into the element, for all of its kind into the rule of their class.
+The rest of the style sheet stays as the agent wrote it, as it may look for that text again.
 
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as

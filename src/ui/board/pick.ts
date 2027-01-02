@@ -2,6 +2,7 @@
 // script of the page has run, what is seen is what its HTML says, and a part is found in both by the same way down.
 import type { Point, Shape } from "../../shared/board.ts";
 import { partText } from "../../shared/picked.ts";
+import { inWindow, type View } from "./view.ts";
 
 export type Page = Extract<Shape, { kind: "page" }>;
 
@@ -32,6 +33,27 @@ export function partAt(page: Page, drawn: Document, p: Point): Part | null {
   return path.length > 1 ? { page: page.id, html: page.html, path } : null;
 }
 
+/** The same part in the page as it is now; null where something else has come to its place. What a script makes stands in neither. */
+export function partStill(part: Part, html: string): Part | null {
+  if (part.html === html) return part;
+  const [was, is] = [part.html, html].map((h) => elementOf(new DOMParser().parseFromString(h, "text/html"), part.path));
+  return like(was ?? null, is ?? null) ? { ...part, html } : null;
+}
+
+export interface Room {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Where a part is, in px of the board's window. */
+export function placeOf(page: Page, e: Element, v: View): Room {
+  const r = e.getBoundingClientRect();
+  const { x, y } = inWindow(v, { x: page.x + r.x, y: page.y + r.y });
+  return { left: x, top: y, width: r.width * v.scale, height: r.height * v.scale };
+}
+
 /** What it lies in, or null if that is the page. */
 export const outer = (part: Part): Part | null => (part.path.length > 2 ? { ...part, path: part.path.slice(0, -1) } : null);
 
@@ -46,10 +68,16 @@ export function changedPart({ html, path }: Part, f: (e: Element) => void): stri
   return `${page.doctype ? "<!doctype html>\n" : ""}${page.documentElement.outerHTML}`;
 }
 
-/** Whether this element of the page as it looks after it has run is the one that its HTML has there. */
-export function isWritten({ html, path }: Part, e: Element): boolean {
+/** The class of a drawing is no text, its attribute is. */
+const like = (a: Element | null, b: Element | null): boolean =>
+  a?.localName === b?.localName && ["class", "id"].every((name) => a?.getAttribute(name) === b?.getAttribute(name));
+
+/** What the HTML of the page has of an element that is seen, after the page has run: `all` of it as it is, its frame (`itself`), which a
+ *  script has filled, or nothing of it. */
+export function writtenOf({ html, path }: Part, e: Element): "all" | "itself" | "" {
   const was = elementOf(new DOMParser().parseFromString(html, "text/html"), path);
-  return !!was && was.localName === e.localName && was.className === e.className && was.textContent === e.textContent;
+  if (!was || !like(was, e)) return "";
+  return was.textContent === e.textContent ? "all" : e.childElementCount ? "itself" : "";
 }
 
 const named = (e: Element): string => [e.localName, ...e.classList].slice(0, 3).join(".");

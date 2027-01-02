@@ -1,7 +1,8 @@
 // How the shapes of a board look. All of it is SVG, so that the same drawing can be sent as a picture (picture.ts).
 import { memo, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type Board, INSET, LINE, linesOf, type Measure, NOTE, type Point, roomOf, type Shape, wayOf } from "../../shared/board.ts";
-import { MOST, useFirstLook } from "./first-look.ts";
+import { redrawn } from "./drawn.ts";
+import { isShown, MOST, useFirstLook } from "./first-look.ts";
 import type { Trail } from "./runs.ts";
 
 let pen: CanvasRenderingContext2D | null | undefined;
@@ -56,6 +57,7 @@ export const drawnIn = (id: string): Document | null => {
 function scrolled({ currentTarget }: SyntheticEvent<HTMLIFrameElement>): void {
   for (const e of currentTarget.contentDocument?.querySelectorAll("[data-held-at]") ?? [])
     [e.scrollTop, e.scrollLeft] = e.getAttribute("data-held-at")!.split(" ").map(Number) as [number, number];
+  redrawn();
 }
 
 const boardOf = (frame: HTMLElement | null) => frame?.closest<HTMLElement>(".board");
@@ -140,10 +142,32 @@ function Running({
 
 /** A page at rest: no scripts, no network, and the pointer stays with the board. It is of the window's own origin, so that the
  *  window can tell which part of it lies where: never let it have scripts there. Other HTML gets a frame of its own: a loaded
- *  one that is given other HTML can stay blank here, beside another page. */
+ *  one that is given other HTML can stay blank here, beside another page. Until that is loaded the one before is seen. */
 function AtRest({ page }: { page: Extract<Shape, { kind: "page" }> }): ReactNode {
   const look = useFirstLook(page);
-  return <iframe key={look} title={page.text || page.id} sandbox="allow-same-origin" srcDoc={look} tabIndex={-1} onLoad={scrolled} />;
+  const [frames, setFrames] = useState([{ n: 0, html: look, look }]);
+  const last = frames.at(-1)!;
+  if (last.look !== look) {
+    const seen = frames[0]!;
+    setFrames(isShown(drawnIn(page.id), look) ? [{ ...seen, look }] : [seen, { n: last.n + 1, html: look, look }]);
+  }
+  const { n } = frames[0]!;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once another frame is the one that is seen
+  useEffect(redrawn, [n]);
+  return frames.map((f, i) => (
+    <iframe
+      key={f.n}
+      className={i ? "comes" : undefined}
+      title={page.text || page.id}
+      sandbox="allow-same-origin"
+      srcDoc={f.html}
+      tabIndex={-1}
+      onLoad={(e) => {
+        scrolled(e);
+        if (i) setFrames((all) => all.filter((o) => o.n >= f.n));
+      }}
+    />
+  ));
 }
 
 /** `writes`: its text is being written, in a field above it. `runs`: which start of the page this is, 0 while it is at rest.
