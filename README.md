@@ -199,6 +199,7 @@ first document that is edited). The file is the only store:
 - A worker's copy of the project is only read.
 - It can be saved as a PDF, a Word file (with `docx`, loaded with the first one) or a web page (`src/ui/saving/document/`). All three are
   made from the same tree that the window draws, with the pictures and diagrams in the file itself.
+- One that the agent wrote has a card at the end of the turn, with its first heading (`src/ui/talk/after/new-documents.ts`).
 
 ## Order of work
 

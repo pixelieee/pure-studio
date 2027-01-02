@@ -841,6 +841,7 @@ const EN = {
   全部静态页面: "All static pages",
   当前页面: "This page",
   已暂停: "Paused",
+  文档: "Documents",
   "网页文件（.html）": "Web page (.html)",
   "文字可选中，带页码和目录（.pdf）": "Text can be selected, with page numbers and an outline (.pdf)",
   "标题、列表、表格都可以编辑（.docx）": "Headings, lists and tables can be edited (.docx)",
