@@ -62,6 +62,17 @@ export function causeOf(message: string): Cause | null {
   return status ? CAUSES.request : null;
 }
 
+/** What is said of a new try: why it was needed, and how many there were. pure's words: "retrying (2/11) after 503 busy", or only why. */
+export function retryIn(detail: string, over: boolean, t: T, lang: "zh" | "en"): string {
+  const [, attempt, why] = /^retrying \((\d+)\/\d+\) after (.*)$/s.exec(detail) ?? [];
+  const tries = Number(attempt ?? 2) - 1;
+  const cause = causeOf(why ?? detail);
+  const says = cause === CAUSES.many ? t("请求过于频繁") : cause ? t(cause.says) : t("请求模型服务失败");
+  const more = tries > 1;
+  if (lang === "zh") return `${says}，${over ? (more ? `已重试 ${tries} 次` : "已重试") : more ? `正在第 ${tries} 次重试` : "正在重试"}`;
+  return `${says}. ${over ? (more ? `Tried again ${tries} times` : "Tried again") : more ? `Trying again, attempt ${tries}` : "Trying again"}`;
+}
+
 /** The same in one line, or the original words where the cause is not known. */
 export const failureIn = (message: string, t: T): string => {
   const cause = causeOf(message);

@@ -20,7 +20,7 @@ export const besides = {
   },
 };
 
-export function commandIn(content, { say, out, text, done }) {
+export function commandIn(content, { say, out, text, done }, moved = false) {
   const id = `sh-${++count}aaa`;
   const service = content.includes("serve");
   folder ??= fs.mkdtempSync(path.join(os.tmpdir(), "pure-studio-commands-"));
@@ -37,10 +37,13 @@ export function commandIn(content, { say, out, text, done }) {
     startedAt: Date.now(),
     file,
   };
-  say({ type: "tool_call", id: `c-${id}`, name: "shell", input: { command: line.command, background: true } });
+  // One that the call "w" has waited for until now.
+  const call = moved ? "w" : `c-${id}`;
+  if (!moved) say({ type: "tool_call", id: call, name: "shell", input: { command: line.command, background: true } });
   out(line);
-  const output = `Running in the background as ${id}. You get a notice when it ends.\n\nAll of its output: ${file}`;
-  say({ type: "tool_result", id: `c-${id}`, name: "shell", output, isError: false });
+  const begin = moved ? `The user moved it to the background after 3s, where it goes on as ${id}.` : `Running in the background as ${id}.`;
+  const output = `${begin} You get a notice when it ends.\n\nAll of its output: ${file}`;
+  say({ type: "tool_result", id: call, name: "shell", output, isError: false });
   text("已经在后台运行。");
   const timer = setInterval(() => fs.existsSync("end") && end(3), 20);
   const end = (exitCode, stoppedBy) => {

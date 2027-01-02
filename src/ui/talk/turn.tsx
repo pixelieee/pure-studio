@@ -12,6 +12,7 @@ import { review } from "../state/view.ts";
 import { clock, duration, type Word } from "../words.ts";
 import { DrawnCard, drawnIn } from "./drawn-card.tsx";
 import { Failure, GoOn } from "./failure.tsx";
+import { retryIn } from "./failures.ts";
 import { NewsLine } from "./news-line.tsx";
 import { settled, worded } from "./now.tsx";
 import { folded, type Placed, parts, toldIn } from "./parts.ts";
@@ -24,9 +25,8 @@ import { Run } from "./steps.tsx";
 import type { Item, Note, Turn } from "./thread.ts";
 import { Thumbs } from "./thumbs.tsx";
 
-const NOTES: Record<Note, Word> = {
+const NOTES: Record<Exclude<Note, "retry">, Word> = {
   failed: "出错了",
-  retry: "网络不稳，正在重试",
   interrupted: "已停止",
   limit: "已达上限，任务停止",
   cut: "单次回复超出长度上限，任务已停止",
@@ -42,6 +42,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
       return <Prose text={item.text} live={live} />;
     case "note":
       if (item.tone === "bad") return <Failure note={item} />;
+      if (item.note === "retry") return <p className="note">{retryIn(item.detail, !!item.over, t, lang)}</p>;
       return (
         <p className="note">
           {t(NOTES[item.note])}

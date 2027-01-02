@@ -50,7 +50,7 @@ export type Item =
   /** What the model thought. `took` is 0 while it still thinks. */
   | { kind: "thought"; id: number; of?: string; text: string; began: number; took: number }
   | { kind: "steps"; id: number; of?: string; steps: Step[] }
-  | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string }
+  | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string /** A new try that came through. */; over?: true }
   /** `at`: when, in ms; a conversation opened again does not say. */
   /** The conversation was made shorter: how long it was, in tokens. */
   | { kind: "packed"; id: number; before: number }
@@ -280,6 +280,9 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   const known = earlier.pages[agent] ?? UNTOLD;
   const more = e.type === "tool_result" && pageTool(e.name) ? learned(known, textOf(e.output), picturesIn(e.output)[0]) : known;
   if (agent === LEAD && e.type === "waiting") return { ...earlier, waits: earlier.running };
+  const tried = last(earlier);
+  if (agent === LEAD && e.type !== "retry" && tried?.kind === "note" && tried.note === "retry" && !tried.over)
+    return onEvent(swapLast(earlier, { ...tried, over: true }), e, agent, time);
   if (agent === LEAD && earlier.waits) return onEvent({ ...earlier, waits: false }, e, agent, time);
   if (agent === LEAD && earlier.writes && e.type !== "call_writing") {
     const { writes: _, ...rest } = earlier;
@@ -440,7 +443,10 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
       return { ...done, edited, programs, asks: done.asks.filter((a) => a.id !== e.id) };
     }
     case "retry":
-      return end?.kind === "note" && end.note === "retry" ? t : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });
+      // One line for all tries until one comes through: the last says how many there were.
+      return end?.kind === "note" && end.note === "retry" && !end.over
+        ? swapLast(t, { ...end, detail: e.reason })
+        : add(t, { kind: "note", tone: "plain", note: "retry", detail: e.reason });
     case "failure":
       return stop(add(t, { kind: "note", tone: "bad", note: "failed", detail: e.message }), time);
     case "done": {

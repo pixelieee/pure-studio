@@ -312,6 +312,15 @@ function prompt(content, images = []) {
     for (let i = 0; i < input.length; i += 7)
       say({ type: "call_writing", index: 0, name: "mcp__pure_studio_board__board_edit", delta: input.slice(i, i + 7) });
     if (content.includes("breaks")) say({ type: "retry", reason: "retrying (2/11) after cannot connect" });
+    // Another try comes through, and the model thinks without a word of it.
+    if (content.includes("breaks twice")) {
+      say({ type: "retry", reason: "retrying (3/11) after no answer (120 s)" });
+      const wait = setInterval(() => {
+        if (!fs.existsSync("come.txt")) return;
+        clearInterval(wait);
+        say({ type: "thinking", delta: "" });
+      }, 20);
+    }
     return;
   }
   if (content.includes("still writing"))
@@ -581,6 +590,9 @@ input.on("line", (line) => {
     case "answer":
     case "approve":
       return after?.(m.allow, m);
+    case "move_to_background":
+      reply({ type: "moved_to_background", moved: 1 });
+      return commandIn("beside 运行测试", { say, out, text, done }, true);
     case "stop_background_command":
       return reply(besides.stop(m.id, "user"));
     case "interrupt":

@@ -196,7 +196,15 @@ export const Talk = memo(function Talk({
             <div className="tray" ref={tray}>
               <Standing items={items.slice(from)} />
               {!asks.length && (
-                <Now thread={thread} workers={workers} commands={commands} risen={risen} opened={opened} setOpened={setOpened} />
+                <Now
+                  task={name}
+                  thread={thread}
+                  workers={workers}
+                  commands={commands}
+                  risen={risen}
+                  opened={opened}
+                  setOpened={setOpened}
+                />
               )}
             </div>
           )}

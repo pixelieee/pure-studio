@@ -11,6 +11,7 @@ import { parts, type Quiet } from "./parts.ts";
 import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
+import { ToBackground } from "./to-background.tsx";
 import { told } from "./verbs.ts";
 import { long, telling, writtenAs } from "./writes.ts";
 
@@ -60,7 +61,7 @@ function useSilence({ items, writes }: Thread, workers: number): number {
     came.current = Date.now();
   }, [items, writes]);
   const end = items.at(-1);
-  return runningOf(end) || end?.kind === "note" || workers ? 0 : came.current;
+  return runningOf(end) || (end?.kind === "note" && !end.over) || workers ? 0 : came.current;
 }
 
 /** What the agent does at this moment, as a verb and what it does it to. It may only wait for so many `workers`, or `commands` in its background. */
@@ -89,7 +90,7 @@ export function useDoing({ items, writes, waits: idle }: Thread, workers = 0, co
       ? [waits, ""]
       : telling(writes)
         ? writtenAs(writes, t)
-        : end?.kind === "note" && end.note === "retry"
+        : end?.kind === "note" && end.note === "retry" && !end.over
           ? [t("正在重新连接"), ""]
           : said && quiet && workers + commands
             ? [waits, ""]
@@ -111,6 +112,7 @@ export function atEnd(items: readonly Item[]): { id: number; run: Quiet[] } | nu
  * rows of it stand above the plan already.
  */
 export function Now({
+  task,
   thread,
   workers,
   commands,
@@ -118,6 +120,7 @@ export function Now({
   opened,
   setOpened,
 }: {
+  task: string;
   thread: Thread;
   workers: number;
   commands: number;
@@ -177,6 +180,7 @@ export function Now({
           {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
           {can && <Icon name="next" size={14} />}
         </button>
+        {!halting(thread) && <ToBackground task={task} tool={step?.tool} ran={stepFor} />}
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
       <Motion on={open} kind="grow">
