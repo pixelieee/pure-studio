@@ -15,7 +15,7 @@ import { cutShort, heard } from "./commands.ts";
 import { onComputer } from "./computer.ts";
 import { draftOf, keepDrafts } from "./drafts.ts";
 import { loadOthers } from "./guests.ts";
-import { marks, markTests } from "./marks.ts";
+import { keepMarks, marks, markTests } from "./marks.ts";
 import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { onAsk } from "./own-asks.ts";
@@ -44,6 +44,7 @@ export async function begin(): Promise<void> {
   keepDrafts();
   keepTimes();
   keepPanes();
+  keepMarks();
   void loadOthers().then(stay);
   if (!boot.problem) await warm(project ?? "");
   stay();

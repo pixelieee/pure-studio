@@ -120,7 +120,7 @@ export class Undo {
         return { kind: "stale" };
       }
       const env = await this.snapshots.objects(git);
-      const staged = since ? this.snapshots.stagedAt(since) : "HEAD";
+      const staged = since ? await this.snapshots.stagedAt(cwd, since) : "HEAD";
       if (staged) await setIndex(git, env, staged, paths);
       for (const p of leaving) await remove(cwd, p);
       // Git would turn the line ends of files that never had others, and then call them changed.

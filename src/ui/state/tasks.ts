@@ -13,7 +13,7 @@ import { stopLook } from "../review/second-look.ts";
 import { allCommitted, hintFor } from "../talk/hints.ts";
 import { apply, EMPTY } from "../talk/thread.ts";
 import { draftOf } from "./drafts.ts";
-import { firstMark, marks } from "./marks.ts";
+import { firstMark, markAgain, marks } from "./marks.ts";
 import { paneBefore } from "./panes.ts";
 import {
   ask,
@@ -347,6 +347,7 @@ export async function openSaved(meta: SessionMeta, project: string): Promise<voi
         },
       ],
     });
+    markAgain({ id, project }, meta.id);
     void measure(id);
     // Who opens one often opens the next: that finds a process waiting too.
     if (!meta.agent) void warm(project);

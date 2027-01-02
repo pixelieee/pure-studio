@@ -127,16 +127,22 @@ export async function readChanges(cwd: string): Promise<Changes> {
   }
 }
 
+/** What a tree does not tell of a snapshot. */
+interface About {
+  /** What was staged, as a tree too; "" where there was no such tree. */
+  staged: string;
+  /** The last commit; "" before the first one. */
+  head: string;
+  /** What was there but is not in the tree: files that are too large, and what git ignores. */
+  left: string[];
+}
+
 /**
  * Snapshots of projects as git trees. Nothing is written to a project or its repository: the index is a copy and new
- * objects go to `dir`, which belongs to this run of the app.
+ * objects go to `dir`, which is the app's own. A later run finds them there, for as long as `forgetOld` leaves them.
  */
 export class Snapshots {
   private readonly dir: string;
-  /** What was staged at each snapshot, as a tree too. */
-  private readonly staged = new Map<string, string>();
-  /** The last commit at each snapshot; "" before the first one. */
-  private readonly heads = new Map<string, string>();
 
   constructor(dir: string) {
     this.dir = dir;
@@ -156,11 +162,9 @@ export class Snapshots {
         const fits = await this.small(cwd, found.slice(0, MAX_NEW));
         await this.add(git, env, [], fits);
         const tree = (await git(["write-tree"], { env })).trim();
-        this.staged.set(tree, index);
-        this.heads.set(tree, head);
         const kept = new Set(fits);
         const left = [...found.filter((f) => !kept.has(f)), ...ignored];
-        if (left.length) await fs.promises.writeFile(this.leftOf(tree), listed(left));
+        await fs.promises.writeFile(this.placeOf(cwd, tree), JSON.stringify({ staged: index, head, left } satisfies About));
         return tree;
       });
     } catch {
@@ -169,13 +173,12 @@ export class Snapshots {
   }
 
   /** What was staged at a snapshot, or "". */
-  stagedAt = (tree: string): string => this.staged.get(tree) ?? "";
+  stagedAt = async (cwd: string, tree: string): Promise<string> => (await this.about(cwd, tree)).staged;
 
   /** Files that had changes nobody had committed when a snapshot was taken. */
   async beforeOf(cwd: string, tree: string): Promise<string[]> {
     const git = gitIn(cwd);
-    const env = await this.objects(git);
-    const head = this.heads.get(tree);
+    const [env, { head }] = await Promise.all([this.objects(git), this.about(cwd, tree)]);
     if (!head) return names(await git(["ls-tree", "-r", "--name-only", "-z", tree], { env }));
     return names(await git(["diff", "--no-renames", "--no-ext-diff", "--name-only", "--relative", "-z", head, tree, "--"], { env }));
   }
@@ -189,7 +192,7 @@ export class Snapshots {
    */
   read(cwd: string, tree: string): Promise<Changes> {
     return this.withIndex(cwd, async (git, env) => {
-      const left = new Set(names(await fs.promises.readFile(this.leftOf(tree), "utf8").catch(() => "")));
+      const left = new Set((await this.about(cwd, tree)).left);
       const known = (f: string) => left.has(f) || [...f.matchAll(/\//g)].some((m) => left.has(f.slice(0, m.index + 1)));
       const compare = async () => {
         await this.update(git, env);
@@ -244,7 +247,15 @@ export class Snapshots {
     return { real: real!, env: { GIT_OBJECT_DIRECTORY: own, GIT_ALTERNATE_OBJECT_DIRECTORIES: objects! } };
   }
 
-  private leftOf = (tree: string): string => path.join(this.dir, `left-${tree}`);
+  /** Two projects can be the same to the letter, and yet have other files that are in no snapshot. */
+  private placeOf = (cwd: string, tree: string): string =>
+    path.join(this.dir, `about-${createHash("sha1").update(cwd).digest("hex")}-${tree}`);
+
+  private about = async (cwd: string, tree: string): Promise<About> =>
+    fs.promises.readFile(this.placeOf(cwd, tree), "utf8").then(
+      (text) => JSON.parse(text) as About,
+      () => ({ staged: "", head: "", left: [] }),
+    );
 
   /** Bring what the index knows up to date with the disk. Git takes it for an error when it knows nothing yet. */
   private async update(git: Git, env: Record<string, string>): Promise<void> {

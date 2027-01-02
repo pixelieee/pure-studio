@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { agentLaunch, readerOf } from "../src/main/agent-launch.ts";
 import { AgentProcess } from "../src/main/agent-process.ts";
 import { changesOf, readChanges, Snapshots } from "../src/main/changes.ts";
+import { forgetOld } from "../src/main/old-snapshots.ts";
 import { checkSettings, readSettings, writeSettings } from "../src/main/settings.ts";
 import { textMenu } from "../src/main/text-menu.ts";
 import { parseLine } from "../src/shared/protocol.ts";
@@ -239,6 +240,51 @@ test("a snapshot tells what changed since, from what was there before, and leave
       ["new.txt", 2, 0],
     ],
   );
-  assert.deepEqual(fs.readdirSync(own), ["objects"], "the copies of the index are gone");
+  assert.deepEqual(
+    fs.readdirSync(own).map((f) => f.split("-")[0]),
+    ["about", "objects"],
+    "the copies of the index are gone",
+  );
   assert.equal(await s.take(folder(t)), "", "no repository, no snapshot");
+});
+
+test("a later run knows the snapshots of an earlier one, each with what was left out of it", async (t) => {
+  const own = folder(t);
+  const made = [folder(t), folder(t)];
+  for (const dir of made) {
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    fs.writeFileSync(path.join(dir, "a.txt"), "one\n");
+  }
+  const [one, two] = made;
+  fs.writeFileSync(path.join(one, "big.bin"), "x".repeat(2 * 1024 * 1024));
+  const early = new Snapshots(own);
+  const tree = await early.take(one);
+  assert.equal(await early.take(two), tree, "the same but for what is in no snapshot");
+  for (const dir of made) fs.writeFileSync(path.join(dir, "big.bin"), "small now\n");
+  const late = new Snapshots(own);
+  assert.deepEqual(await late.since(one, tree), []);
+  assert.deepEqual(
+    (await late.since(two, tree)).map((f) => f.path),
+    ["big.bin"],
+  );
+});
+
+test("a snapshot goes after thirty days, but for what a newer one needs", async (t) => {
+  const [own, dir] = [folder(t), folder(t)];
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  const put = (name, text) => fs.writeFileSync(path.join(dir, name), text);
+  put("same.txt", "the same\n");
+  put("a.txt", "old\n");
+  const s = new Snapshots(own);
+  const old = await s.take(dir);
+  const then = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  for (const e of fs.readdirSync(own, { withFileTypes: true, recursive: true }))
+    if (e.isFile()) fs.utimesSync(path.join(e.parentPath, e.name), then, then);
+  put("a.txt", "new\n");
+  const tree = await s.take(dir);
+  await forgetOld(own);
+  put("same.txt", "another\n");
+  const [changed] = await s.since(dir, tree);
+  assert.deepEqual([changed.path, changed.diff], ["same.txt", "@@ -1 +1 @@\n-the same\n+another"]);
+  await assert.rejects(s.since(dir, old));
 });

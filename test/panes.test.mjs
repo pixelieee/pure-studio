@@ -60,6 +60,8 @@ test("the next window has the tabs of a conversation, in their order, with the s
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const site = `http://127.0.0.1:${server.address().port}/`;
   execFileSync("git", ["init", "-q"], { cwd: project });
+  // Where the agent keeps its conversations is no work of the task.
+  fs.writeFileSync(path.join(store, ".gitignore"), "*\n");
   fs.writeFileSync(path.join(project, "read-me.txt"), "the text of it\n");
   const settings = { projects: [project], lang: "zh", theme: "dark" };
   const options = { agent, env: { FAKE_STORE: store } };
@@ -80,6 +82,13 @@ test("the next window has the tabs of a conversation, in their order, with the s
   await app.see(".sheet:not([hidden])", "the text of it");
   const tabs = "[...document.querySelectorAll('.tab')].map((t) => t.textContent.trim()).join()";
   const front = "document.querySelector('.tab [aria-selected=true]').textContent.trim()";
+  await app.type("rewrite in made.txt");
+  await app.key("Enter");
+  await app.see(".ask button", "允许");
+  fs.writeFileSync(path.join(project, "made.txt"), "made by the task\n");
+  await app.click(".ask button", "允许");
+  await app.see(".changed", "1 个文件有改动");
+  await app.is("JSON.stringify(JSON.parse(localStorage.getItem('times s1')).at(-1).slice(3))", '[[["made.txt",1,0]],0]');
   const before = (await app.run(tabs)).split(",");
   assert.equal(before.length, 4, before.join());
   await app.close(true);
@@ -90,6 +99,10 @@ test("the next window has the tabs of a conversation, in their order, with the s
   await app.is(front, "read-me.txt");
   // The page is loaded when it is looked at, and not before.
   assert.deepEqual(await app.pages(), []);
+  // What the task has changed is told from what was there before it.
+  await app.tab("改动");
+  await app.see(".review .sheet:not([hidden])", "made.txt");
+  await app.is("document.querySelector('.review .sheet:not([hidden])').textContent.includes('read-me.txt')", false);
   await app.click(".tab [role=tab]", "Shop");
   await app.until("the page", async () => (await app.pages()).includes(site));
 });

@@ -55,6 +55,7 @@ import { Logins, typedLogin } from "./logins.ts";
 import { here } from "./makers/find.ts";
 import { Makers } from "./makers/makers.ts";
 import { MAKERS } from "./makers/records.ts";
+import { forgetOld } from "./old-snapshots.ts";
 import { Pages } from "./pages.ts";
 import { LEAST, placeOn, readPlace, writePlace } from "./place.ts";
 import { announce, closeOff, keepPlace, runPage } from "./run-page.ts";
@@ -86,9 +87,10 @@ let settings = readSettings(file);
 let window: BrowserWindow | null = null;
 const placeFile = path.join(app.getPath("userData"), "window.json");
 const launch = agentLaunch(process.resourcesPath, process.env);
-// Snapshots serve this run only: what earlier runs left goes.
+// What an undo took away serves this run only: what earlier runs left goes. Snapshots stay for the next ones.
 const kept = path.join(app.getPath("userData"), "snapshots");
-const snapshots = new Snapshots(path.join(kept, String(process.pid)));
+const marks = path.join(app.getPath("userData"), "marks");
+const snapshots = new Snapshots(marks);
 const undo = new Undo(path.join(kept, String(process.pid)), snapshots);
 const shells = new Shells(
   (news) => window?.webContents.send("shellNews", news),
@@ -626,4 +628,5 @@ void app.whenReady().then(async () => {
     const old = (await fs.promises.readdir(dir).catch(() => [])).filter((d) => d !== String(process.pid));
     await Promise.allSettled(old.map((d) => fs.promises.rm(path.join(dir, d), { recursive: true, force: true })));
   }
+  await forgetOld(marks);
 });

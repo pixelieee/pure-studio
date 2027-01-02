@@ -9,5 +9,5 @@ export const Count = ({ added, removed }: { added: number; removed: number }): R
   </span>
 );
 
-export const total = (files: FileChange[]): { added: number; removed: number } =>
+export const total = (files: readonly Pick<FileChange, "added" | "removed">[]): { added: number; removed: number } =>
   files.reduce((n, f) => ({ added: n.added + f.added, removed: n.removed + f.removed }), { added: 0, removed: 0 });

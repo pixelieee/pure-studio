@@ -1,5 +1,8 @@
-// Where the files of a project stood when a task began, and when its last turn began.
-import { change, set, state, type Task } from "./state.ts";
+// Where the files of a project stood when a task began, and when its last turn began. Where it began is kept with the
+// conversation, so that the next window can tell too what the task has changed.
+import { change, now, set, state, subscribe, type Task } from "./state.ts";
+
+const PREFIX = "mark ";
 
 /** The project before a task's first message, and before its latest one. */
 export const marks = new Map<string, { first: Promise<string>; latest: Promise<string> }>();
@@ -35,3 +38,46 @@ export async function checkTests({ id, project, stood }: Pick<Task, "id" | "proj
 
 /** The mark that the changes of a task count from, or "". */
 export const firstMark = async (id: string): Promise<string> => (await marks.get(id)?.first) ?? "";
+
+/** The marks that the storage has, or soon will. */
+const kept = new Map<string, Promise<string>>();
+
+/** From now on it is kept where each task began. */
+export function keepMarks(): void {
+  subscribe(() => {
+    for (const { id, state } of now().tasks) {
+      const first = marks.get(id)?.first;
+      if (!first || !state?.session || kept.get(state.session) === first) continue;
+      const key = PREFIX + state.session;
+      kept.set(state.session, first);
+      void first.then((tree) => tree && localStorage.setItem(key, tree));
+    }
+  });
+}
+
+/** Tasks of which it is being found out what they have changed, in an earlier window. */
+const asked = new Map<string, Promise<void>>();
+/** Settles once that is known of this one; undefined when nothing is under way. */
+export const finding = (id: string): Promise<void> | undefined => asked.get(id);
+
+/** A saved conversation is open again: what it has changed counts from where it began, unless that is too long ago. */
+export function markAgain(task: { id: string; project: string }, session: string): void {
+  const tree = localStorage.getItem(PREFIX + session);
+  if (tree)
+    asked.set(
+      task.id,
+      countFrom(task, session, tree).finally(() => asked.delete(task.id)),
+    );
+}
+
+async function countFrom({ id, project }: { id: string; project: string }, session: string, tree: string): Promise<void> {
+  const first = Promise.resolve(tree);
+  kept.set(session, first);
+  marks.set(id, { first, latest: first });
+  const seen = await window.studio.changes(project, tree).catch(() => null);
+  if (seen) return change(id, (t) => (t.files || t.thread.running ? t : { ...t, files: seen.files, more: seen.more ?? 0 }));
+  // A message may have gone out meanwhile, with a mark of its own.
+  const { latest } = marks.get(id) ?? {};
+  if (latest && latest !== first) marks.set(id, { first: latest, latest });
+  else marks.delete(id);
+}
