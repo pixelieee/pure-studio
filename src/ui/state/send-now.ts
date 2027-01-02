@@ -35,7 +35,8 @@ export function sendNow(id: string): void {
   next.set(id, one);
   // An answer that is still on its way finds no message any more, and is let go.
   change(id, (t) => ({ ...t, thread: { ...t.thread, asides: t.thread.asides.filter((a) => !asides.includes(a)), queued: [one] } }));
-  window.studio.send(id, { type: "interrupt" });
+  // The commands in its background go on, with the one it waits for.
+  window.studio.send(id, { type: "interrupt", keep: true });
 }
 
 /** The first message that was kept until now goes out. */

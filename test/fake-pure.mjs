@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { browse } from "./fake-browser.mjs";
+import { besides, commandIn } from "./fake-commands.mjs";
 import { aboutConfig } from "./fake-config.mjs";
 import { aboutMemory, keep, remembers, suggest } from "./fake-memory.mjs";
 import { workIn } from "./fake-programs.mjs";
@@ -194,6 +195,7 @@ function prompt(content, images = []) {
     }
   }
   // "自己记 a" remembers it at once, "自己记 a；b" in the place of b, and "自己记 ；b" forgets b. "｜" stands between several.
+  if (content.startsWith("beside")) return commandIn(content, { say, out, text, done });
   if (remembers && content.startsWith("自己记")) {
     for (const [i, one] of content.slice(3).trim().split("｜").entries()) {
       const [fresh, replaces] = one.split("；");
@@ -568,7 +570,10 @@ input.on("line", (line) => {
     case "answer":
     case "approve":
       return after?.(m.allow, m);
+    case "stop_background_command":
+      return reply(besides.stop(m.id, "user"));
     case "interrupt":
+      if (!m.keep) besides.stopAll();
       // One that is in the middle of something hears it late: at the second time.
       if (!late) return done("interrupted");
       late = false;

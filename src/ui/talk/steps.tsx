@@ -4,6 +4,7 @@ import { type ReactNode, useContext, useEffect, useState } from "react";
 import { boardTool } from "../../shared/board-tools.ts";
 import { Code } from "../code/code.tsx";
 import { useWords } from "../context.ts";
+import { Prints, Standing, useCommand } from "../pane/command.tsx";
 import { FileLink } from "../pane/file-name.tsx";
 import { PaneIcon } from "../pane/pane-icons.tsx";
 import { Icon, type IconName, Spinner, Swap } from "../parts/icons.tsx";
@@ -49,6 +50,10 @@ const wrong = (step: Step): boolean =>
 
 function Exit({ step }: { step: Step }): ReactNode {
   const { t } = useWords();
+  const command = useCommand(step.beside);
+  if (command && !command.endedAt) return <span className="fate">{t("后台运行中")}</span>;
+  if (command?.exitCode) return <span className="fate bad">{`${t("退出码")} ${command.exitCode}`}</span>;
+  if (command?.stoppedBy) return <span className="fate">{t("已停止")}</span>;
   if (!odd(step)) return null;
   return <span className={wrong(step) ? "fate bad" : "fate"}>{step.code === null ? t("中途结束") : `${t("退出码")} ${step.code}`}</span>;
 }
@@ -100,6 +105,7 @@ const onBoard = (step: Step): boolean => !!step.drawn && step.state === "done";
 /** What an edit did, or what the tool gave back. */
 function Result({ step }: { step: Step }): ReactNode {
   const { t, lang } = useWords();
+  const beside = useCommand(step.beside);
   const output = step.output.trim();
   if (step.change && step.state === "done")
     return (
@@ -129,11 +135,18 @@ function Result({ step }: { step: Step }): ReactNode {
           <CopyButton text={step.what} />
         </div>
       )}
-      {(output || (!step.pictures && step.state !== "running")) && (
-        <div className={shell ? "output bare" : "output slab"}>
-          {output ? <Code text={output} lang={langOf(output)} /> : <pre className="no-output">{t("没有输出")}</pre>}
-          {output && <CopyButton text={output} />}
-        </div>
+      {beside ? (
+        <>
+          <Prints command={beside} />
+          <Standing command={beside} />
+        </>
+      ) : (
+        (output || (!step.pictures && step.state !== "running")) && (
+          <div className={shell ? "output bare" : "output slab"}>
+            {output ? <Code text={output} lang={langOf(output)} /> : <pre className="no-output">{t("没有输出")}</pre>}
+            {output && <CopyButton text={output} />}
+          </div>
+        )
       )}
       {shell && <How step={step} />}
       {step.pictures && <Thumbs pictures={step.pictures} />}

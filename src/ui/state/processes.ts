@@ -2,7 +2,7 @@
 import type { AgentState, SessionMeta } from "../../shared/protocol.ts";
 import { plainName } from "../parts/exact.ts";
 import { follow } from "./chosen.ts";
-import { CLEARED, change, reason, restful, set, state, type Task, taskOf } from "./state.ts";
+import { CLEARED, change, hasCommand, reason, restful, set, state, type Task, taskOf } from "./state.ts";
 
 /**
  * A process with no conversation yet, kept so the first message does not wait for a start, and to list sessions.
@@ -107,7 +107,7 @@ export function settle(): void {
   // One that can't open a conversation again keeps its process.
   const idle = recent
     .map(taskOf)
-    .filter((t) => t?.live && t.id !== state.open && restful(t) && t.state?.guest?.reopens !== false) as Task[];
+    .filter((t) => t?.live && t.id !== state.open && restful(t) && !hasCommand(t) && t.state?.guest?.reopens !== false) as Task[];
   idle.slice(KEPT).forEach(rest);
 }
 
@@ -120,7 +120,7 @@ export function rest({ id }: Task): void {
 export function renew(): void {
   for (const t of state.tasks)
     if (t.guest) continue;
-    else if (t.live && restful(t)) rest(t);
+    else if (t.live && restful(t) && !hasCommand(t)) rest(t);
     else if (t.live) outdated.add(t.id);
 }
 
@@ -189,7 +189,7 @@ export async function measure(id: string): Promise<void> {
 
 /** Make sure that a task has its process, with its saved conversation and the choices made for it. */
 export function awake(task: Task): Promise<void> {
-  if (task.live && !task.thread.running && outdated.delete(task.id)) rest(task);
+  if (task.live && !task.thread.running && !hasCommand(task) && outdated.delete(task.id)) rest(task);
   else if (task.live) return Promise.resolve();
   const revive = async () => {
     await resting.get(task.id);

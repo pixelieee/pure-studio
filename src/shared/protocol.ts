@@ -145,6 +145,21 @@ export interface SkillEntry {
   userInvocable: boolean;
 }
 
+/** A command that goes on beside the agent: said when it goes there, and when it has ended. */
+export interface BackgroundCommand {
+  id: string;
+  command: string;
+  /** What it is for, in the agent's words. */
+  description?: string;
+  /** It does not end by itself, as a development server; the task does not wait for it. */
+  service: boolean;
+  startedAt: number;
+  endedAt?: number;
+  /** Null for one that was stopped. */
+  exitCode?: number | null;
+  stoppedBy?: "model" | "user" | "task" | "limit";
+}
+
 /** One line of output: an event of an agent, or an answer to a request. */
 export type AgentLine =
   | { kind: "event"; agent: string; time: number; event: AgentEvent }

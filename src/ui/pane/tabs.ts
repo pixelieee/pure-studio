@@ -8,6 +8,8 @@ export type Tab =
   | { kind: "terminal"; id: string; shell: string; runs: string; since: number }
   /** A page of the web; `id` names it. */
   | { kind: "web"; id: string; now: PageNow }
+  /** The output of a command in the background. `id`: its name there. `name`: what it is for. */
+  | { kind: "command"; id: string; name: string }
   /** `path`: in the project, with "/". */
   | { kind: "file"; path: string };
 
@@ -26,7 +28,13 @@ export interface Tabs {
 export const NO_TABS: Tabs = { open: false, wide: false, row: [], used: [] };
 
 export const idOf = (tab: Tab): string =>
-  tab.kind === "terminal" || tab.kind === "web" ? tab.id : tab.kind === "file" ? `file ${tab.path}` : tab.kind;
+  tab.kind === "terminal" || tab.kind === "web"
+    ? tab.id
+    : tab.kind === "file"
+      ? `file ${tab.path}`
+      : tab.kind === "command"
+        ? `command ${tab.id}`
+        : tab.kind;
 
 export const tabOf = (tabs: Tabs, id: string): Tab | undefined => tabs.row.find((t) => idOf(t) === id);
 

@@ -39,6 +39,7 @@ import { browserOf } from "./browser/tools.ts";
 import { closed, sources } from "./browsers.ts";
 import { readChanges, Snapshots } from "./changes.ts";
 import { count, message, shown, snapshot, text } from "./checked.ts";
+import { CommandOutputs } from "./command-output.ts";
 import { aboutCommit, commit } from "./commit.ts";
 import { Computer } from "./computer/computer.ts";
 import { loadLibrary } from "./computer/library.ts";
@@ -152,7 +153,9 @@ const own: Own[] = [
 const access = new Access(path.join(entries, String(process.pid)), own);
 /** Absent without the library for it. */
 let computer: Computer | undefined;
+const outputs = new CommandOutputs();
 const tell = (news: TaskNews[]): void => {
+  for (const { task, lines } of news) outputs.hear(task, lines);
   window?.webContents.send("news", news);
   for (const { task, lines, ended } of news) {
     for (const line of lines) {
@@ -420,6 +423,7 @@ handle("pickFolder", async (dir) => {
   const picked = !window || aside ? null : await dialog.showOpenDialog(window, { defaultPath: root, properties: ["openDirectory"] });
   return picked?.filePaths[0] ? nameOf(root, picked.filePaths[0]) : "";
 });
+handle("commandOutput", (task, id) => outputs.read(text(task), text(id)));
 handle("findFiles", (dir, letters) => finder.find(project(dir), text(letters)));
 handle("aboutCommit", (dir, files, since) => {
   if (!Array.isArray(files)) throw new Error("expected files");

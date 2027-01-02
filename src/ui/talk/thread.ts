@@ -10,43 +10,16 @@ import { exact } from "../parts/exact.ts";
 import { changeOf, type Row } from "../review/diff.ts";
 import { type Aside, putDown, saying, takenIn, wordsOf } from "./asides.ts";
 import { ranFor, timed } from "./held.ts";
-import { type Drawn, drawnBy, type Named, withNames } from "./on-board.ts";
+import { drawnBy, type Named, withNames } from "./on-board.ts";
 import * as onComputer from "./on-computer.ts";
 import { type Deed, deedOf, learned, readable, type Told, UNTOLD } from "./on-page.ts";
 import { picturesIn } from "./pictures.ts";
-import { shellResult } from "./shell-result.ts";
+import { keptOf, shellResult } from "./shell-result.ts";
+import type { Step } from "./step.ts";
 import { type Todo, todosOf } from "./todos.ts";
 import { type Writes, writeOn } from "./writes.ts";
 
-/** One thing the agent did with a tool. */
-export interface Step {
-  id: string;
-  tool: string;
-  /** What it was done to: a path, a command, a pattern. */
-  what: string;
-  /** What a command is for, in the agent's words. Where the user is asked, the command itself is shown. */
-  title?: string;
-  /** `stopped`: the user, or the end of the task, cut it short. */
-  state: "running" | "done" | "failed" | "stopped";
-  output: string;
-  /** Of a command: its exit code, null when it was ended before it could tell. */
-  code?: number | null;
-  /** When it began, and how long it went on, in ms; 0 where nothing says so. */
-  began: number;
-  took: number;
-  /** What it gave back to look at: a screenshot. */
-  pictures?: string[];
-  /** What an edit does to the file. */
-  change?: Row[];
-  /** The user, or the mode, did not let it run. */
-  refused?: boolean;
-  /** What it did in a web page of the task. */
-  deed?: Deed;
-  /** What it did on the board. */
-  drawn?: Drawn;
-  /** What it did in a desktop program. */
-  use?: onComputer.Use;
-}
+export type { Step };
 
 export type Item =
   /**
@@ -450,7 +423,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
         ...s,
         state: stopped ? "stopped" : e.isError ? "failed" : "done",
         output: (told?.output ?? text).slice(-OUTPUT),
-        ...(told && { code: told.code }),
+        ...(told && keptOf(told)),
         took: ranFor(t, s.began, time),
         ...(pictures.length && { pictures }),
       }));
