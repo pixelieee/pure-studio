@@ -123,8 +123,11 @@ interface Picked {
 /** How high the card is, with its distance, in px. */
 const ROOM = REMARK.height + 16;
 
-/** What appears beside a selection made inside `within`, which is the box it is placed in: a button, then the field. */
-export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): ReactNode {
+/**
+ * What appears beside a selection made inside `within`, which is the box it is placed in: a button, then the field.
+ * `from`: the file whose words they are, which the quote then names.
+ */
+export function Quoting({ within, from }: { within: RefObject<HTMLElement | null>; from?: string }): ReactNode {
   const { t } = useWords();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [, moved] = useState(0);
@@ -138,11 +141,12 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
     const look = () => {
       if (writing()) return;
       const selection = getSelection();
-      const text = selection?.toString().trim().slice(0, MOST) ?? "";
+      const words = selection?.toString().trim().slice(0, MOST) ?? "";
       // A comment goes to the task with its next message; a worker has no such thing.
       const { open: task, worker } = now();
-      if (!task || worker || !box || !text || !selection!.rangeCount) return setPicked(null);
+      if (!task || worker || !box || !words || !selection!.rangeCount) return setPicked(null);
       const range = selection!.getRangeAt(0).cloneRange();
+      const text = from ? `${from}:\n${words}` : words;
       setPicked(box.contains(range.commonAncestorContainer) ? { task, range, text, writing: null } : null);
     };
     const gone = () => !writing() && getSelection()?.isCollapsed && setPicked(null);
@@ -168,7 +172,7 @@ export function Quoting({ within }: { within: RefObject<HTMLElement | null> }): 
       const half = last.current?.writing;
       if (half?.words.trim()) quote(last.current!.task, { ...half, words: half.words.trim() });
     };
-  }, [within]);
+  }, [within, from]);
 
   // The field takes the selection away; the words stay marked.
   const range = picked?.writing ? picked.range : null;

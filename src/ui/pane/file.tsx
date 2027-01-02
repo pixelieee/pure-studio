@@ -10,13 +10,14 @@ import { IconButton } from "../parts/icons.tsx";
 import { Seg } from "../parts/seg.tsx";
 import type { Task } from "../state/state.ts";
 import { showInTree, toggleTree } from "../state/view.ts";
-import { Prose } from "../talk/prose/prose.tsx";
+import { Quoting } from "../talk/notes/quote.tsx";
 import { Within } from "../talk/scroll/find-in-page.tsx";
 import { fileActions } from "./file-name.tsx";
 import { useStamp } from "./files.tsx";
 import { useKept } from "./kept.ts";
 import { useOnView } from "./on-view.ts";
 import { PaneIcon } from "./pane-icons.tsx";
+import { Paper } from "./paper/paper.tsx";
 import { fullPath } from "./tree.ts";
 
 /** Markdown longer than this is shown as it is written. */
@@ -108,7 +109,11 @@ const File = memo(function File(p: {
             pick={setFace}
           />
         )}
-        <Copy text={fullPath(project, path)} />
+        {file && file !== "closed" && file.kind === "text" ? (
+          <Copy text={file.text} label={t("复制全文")} />
+        ) : (
+          <Copy text={fullPath(project, path)} label={t("复制路径")} />
+        )}
         <IconButton name="folder" label={t("在文件夹中显示")} onClick={() => void window.studio.reveal(project, path).catch(() => {})} />
         {!copied && (
           <button type="button" className="round" aria-label={t("文件树")} title={t("文件树")} aria-pressed={tree} onClick={toggleTree}>
@@ -118,14 +123,20 @@ const File = memo(function File(p: {
       </div>
       <div className="reads" ref={box}>
         {file && finds !== null && <Within box={box} label={t("在文件中查找")} text={finds} words={finds.trim().toLowerCase()} />}
-        {file && (written !== null && face === "written" ? <Source text={written} path={path} /> : <Content file={file} path={path} />)}
+        {file &&
+          (written !== null && face === "written" ? (
+            <Source text={written} path={path} />
+          ) : (
+            <Content file={file} path={path} project={project} copied={copied} />
+          ))}
+        {on && <Quoting within={box} from={path} />}
       </div>
     </>
   );
 });
 
-/** Copies the path, and shows for a moment that it is there. */
-function Copy({ text }: { text: string }): ReactNode {
+/** Copies what `label` says, and shows for a moment that it is there. */
+function Copy({ text, label }: { text: string; label: string }): ReactNode {
   const { t } = useWords();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -133,12 +144,11 @@ function Copy({ text }: { text: string }): ReactNode {
     const timer = setTimeout(() => setDone(false), 1500);
     return () => clearTimeout(timer);
   }, [done]);
-  return (
-    <IconButton name={done ? "ok" : "copy"} label={t(done ? "已复制" : "复制路径")} onClick={() => void copyText(text).then(setDone)} />
-  );
+  return <IconButton name={done ? "ok" : "copy"} label={done ? t("已复制") : label} onClick={() => void copyText(text).then(setDone)} />;
 }
 
-function Content({ file, path }: { file: FileContent | "closed"; path: string }): ReactNode {
+function Content(p: { file: FileContent | "closed"; path: string; project: string; copied: boolean }): ReactNode {
+  const { file, path, project, copied } = p;
   const { t } = useWords();
   if (file === "closed") return <p className="shut">{t("无法打开这个文件")}</p>;
   switch (file.kind) {
@@ -160,9 +170,10 @@ function Content({ file, path }: { file: FileContent | "closed"; path: string })
       );
     case "text":
       return /\.(md|markdown)$/i.test(path) && file.text.length <= LONG ? (
-        <div className="files paper scroll" tabIndex={-1}>
-          <Prose text={file.text} />
-        </div>
+        <Paper
+          text={file.text}
+          place={{ project, copy: copied ? project : undefined, folder: path.slice(0, Math.max(0, path.lastIndexOf("/"))) }}
+        />
       ) : (
         <Source text={file.text} path={path} />
       );

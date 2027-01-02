@@ -233,10 +233,6 @@ main > .slide {
   color: var(--ink3);
   user-select: none;
 }
-.paper {
-  padding: 8px 22px 28px;
-  user-select: text;
-}
 .image {
   padding: 12px 18px 20px;
 }

@@ -8,7 +8,9 @@ import { Diagram, drawable, isPage, Page } from "./diagram.tsx";
 import { Ink } from "./fade-in-text.tsx";
 import { Drawing, LivePicture } from "./live-html.tsx";
 import { type Block, blocks, type Inline } from "./markdown.ts";
+import { Near } from "./nearby.tsx";
 import { useSteady } from "./smooth-stream.ts";
+import { Table } from "./table.tsx";
 
 function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
   switch (part.kind) {
@@ -24,6 +26,8 @@ function Span({ part, live }: { part: Inline; live: boolean }): ReactNode {
       return <br />;
     case "code":
       return <code className="chip">{part.text}</code>;
+    case "near":
+      return <Near part={part} />;
     case "link":
       return (
         <a href={part.href} target="_blank" rel="noreferrer" title={part.href}>
@@ -41,7 +45,11 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
     case "p":
       return <p>{spans(block.parts, live)}</p>;
     case "h":
-      return block.level < 3 ? <h3>{spans(block.parts)}</h3> : <h4>{spans(block.parts)}</h4>;
+      return block.level < 3 ? (
+        <h3 data-level={block.level}>{spans(block.parts)}</h3>
+      ) : (
+        <h4 data-level={block.level}>{spans(block.parts)}</h4>
+      );
     case "list": {
       const items = block.items.map((item, i) => {
         // A plain line in a list is no paragraph of its own.
@@ -75,30 +83,28 @@ function One({ block, live = false }: { block: Block; live?: boolean }): ReactNo
       return <blockquote>{many(block.blocks)}</blockquote>;
     case "table":
       return (
-        <div className="table">
-          <table>
-            <thead>
-              <tr>
-                {block.head.map((c, i) => (
-                  <th key={i} style={{ textAlign: block.sides[i] ?? undefined }}>
+        <Table>
+          <thead>
+            <tr>
+              {block.head.map((c, i) => (
+                <th key={i} style={{ textAlign: block.sides[i] ?? undefined }}>
+                  {spans(c)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((r, i) => (
+              <tr key={i}>
+                {r.map((c, j) => (
+                  <td key={j} style={{ textAlign: block.sides[j] ?? undefined }}>
                     {spans(c)}
-                  </th>
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {block.rows.map((r, i) => (
-                <tr key={i}>
-                  {r.map((c, j) => (
-                    <td key={j} style={{ textAlign: block.sides[j] ?? undefined }}>
-                      {spans(c)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Table>
       );
     case "rule":
       return <hr />;

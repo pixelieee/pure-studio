@@ -110,13 +110,17 @@ test("strong words of Chinese text need no space around them", () => {
 });
 
 test("what only looks like a mark stays: powers, patterns, names, and a single line for about", () => {
-  for (const text of [
-    "2*3*4 和 *.ts,*.js 和 src/*/x/*/y",
-    "__init__.py 和 snake_case_name",
-    "约 ~10~20 个，~30 个",
-    "x[^1]",
-    "[说明](./docs/a.md)",
-  ])
+  for (const text of ["2*3*4 和 *.ts,*.js 和 src/*/x/*/y", "__init__.py 和 snake_case_name", "约 ~10~20 个，~30 个", "x[^1]"])
+    assert.deepEqual(inline(text), [{ kind: "text", text }]);
+});
+
+test("a link to a file is known as one, with how it was written; another scheme stays text", () => {
+  const near = (raw, text, href, picture = false) => assert.deepEqual(inline(raw), [{ kind: "near", picture, text, href, raw }]);
+  near("[说明](./docs/a.md)", "说明", "./docs/a.md");
+  near("[这里](#a)", "这里", "#a");
+  near("[a](C:/p/a.ts)", "a", "C:/p/a.ts");
+  near("![图](a.png)", "图", "a.png", true);
+  for (const text of ["[x](file:///C:/a)", "[x](data:text/html,a)", "[x](//a.dev/b)", "[x](vbscript:a)"])
     assert.deepEqual(inline(text), [{ kind: "text", text }]);
 });
 

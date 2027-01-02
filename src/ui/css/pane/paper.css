@@ -1,0 +1,126 @@
+/* A Markdown file as a document: a column to read, and its headings in the margin. */
+.paper {
+  flex: 1;
+  padding: 20px 44px 60px;
+  user-select: text;
+}
+.paper > .prose {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.paper [data-level] {
+  margin-top: 14px;
+  scroll-margin-top: 20px;
+}
+.paper .prose > [data-level]:first-child {
+  margin-top: 0;
+}
+.paper [data-level="1"] {
+  font-size: 26px;
+  line-height: 36px;
+}
+.paper [data-level="2"] {
+  font-size: 20px;
+  line-height: 30px;
+}
+.paper [data-level="3"] {
+  font-size: 16.5px;
+  line-height: 26px;
+}
+/* One tick for each heading, the longer the larger it is. Under the pointer they are a list. */
+.outline {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 20px;
+  max-height: calc(100% - 40px);
+  padding: 0;
+  gap: 0;
+  display: flex;
+}
+.ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 30px;
+  min-height: 0;
+  padding: 6px 0 6px 12px;
+}
+.ticks i {
+  flex: 0 1 9px;
+  min-height: 3px;
+  display: flex;
+  align-items: center;
+}
+.ticks i::before {
+  content: "";
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink3);
+  opacity: 0.45;
+}
+.ticks [data-level="1"]::before {
+  width: 14px;
+}
+.ticks [data-level="2"]::before {
+  width: 10px;
+}
+.ticks .is-here::before {
+  background: var(--ink);
+  opacity: 1;
+}
+.heads {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  width: 260px;
+  max-height: min(460px, 70vh);
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--near);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--menu),
+    transform var(--menu),
+    visibility var(--menu);
+}
+.outline:hover .heads,
+.outline:focus-within .heads {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  /* Not for a pointer that only passes. */
+  transition-delay: 0.15s;
+}
+.heads button {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 7px;
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.heads [data-level="2"] {
+  padding-left: 22px;
+}
+.heads [data-level="3"] {
+  padding-left: 34px;
+}
+.heads button:hover {
+  background: var(--hov);
+}
+.heads [aria-current="true"] {
+  color: var(--ink);
+  font-weight: var(--mid);
+}

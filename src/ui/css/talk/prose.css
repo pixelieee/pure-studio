@@ -238,8 +238,70 @@
 .beheld-turn.is-right {
   right: 10px;
 }
+.tabled {
+  position: relative;
+}
 .table {
   overflow-x: auto;
+}
+/* At the corner of a table, for who points at it. */
+.tabled > .round {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--line);
+  opacity: 0;
+}
+.tabled:hover > .round,
+.tabled > .round:focus-visible {
+  opacity: 1;
+}
+/* All of a table over the window. */
+.sheet-whole {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: flex;
+  max-width: calc(100vw - 96px);
+  max-height: calc(100vh - 128px);
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  transform: translate(-50%, -50%);
+}
+.sheet-whole .table {
+  padding: 22px 52px 24px 28px;
+  overflow: auto;
+  user-select: text;
+}
+.sheet-whole .table :is(th, td) {
+  min-width: 72px;
+  max-width: 520px;
+  padding-right: 28px;
+}
+.sheet-whole > .round {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+/* What a text leads to within the project, and a picture from there. */
+.leads.link {
+  color: var(--acc);
+}
+.leads.link:hover {
+  text-decoration: underline;
+}
+.inlaid {
+  max-width: 100%;
+  cursor: zoom-in;
+}
+.inlaid img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  border-radius: 8px;
 }
 .table table {
   border-collapse: collapse;
