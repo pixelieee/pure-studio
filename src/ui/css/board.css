@@ -371,3 +371,19 @@ rect.chosen {
 .first-look iframe {
   border: 0;
 }
+/* In the corner of a board with several pages. */
+.save-all {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--raise);
+  box-shadow: var(--shade);
+  color: var(--ink2);
+}
+.save-all:hover,
+.save-all:has(+ :popover-open) {
+  background: var(--raisehov);
+}

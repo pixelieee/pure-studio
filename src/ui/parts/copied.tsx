@@ -10,7 +10,7 @@ import { useOver } from "./over.ts";
 /** How long it is there, in ms; longer where there is something to click on. */
 const TIME = 1800;
 const LONG = 6000;
-type Said = { does: "copied" | "refused" | "unsaved" } | { does: "saved"; name: string };
+type Said = { does: "copied" | "refused" | "unsaved" | "making" } | { does: "saved"; name: string };
 let said: Said | null = null;
 let last: Said = { does: "copied" };
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -30,12 +30,24 @@ export async function copyAndSay(text: string): Promise<void> {
   say({ does: (await copyText(text)) ? "copied" : "refused" });
 }
 
+/** What is to be saved is being made: said when it takes longer than this, in ms, until the call that this gives. */
+const SOON = 300;
+export function sayWorks(): () => void {
+  let over = false;
+  const soon = setTimeout(() => !over && say({ does: "making" }, 60_000), SOON);
+  return () => {
+    over = true;
+    clearTimeout(soon);
+    if (said?.does === "making") put(null);
+  };
+}
+
 const watch = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
 
-const WORDS = { copied: "已复制", refused: "复制失败，请重试", unsaved: "保存失败，请重试" } as const;
+const WORDS = { copied: "已复制", refused: "复制失败，请重试", unsaved: "保存失败，请重试", making: "正在准备文件…" } as const;
 
 export function CopiedNote(): ReactNode {
   const { t, lang } = useWords();
@@ -44,10 +56,10 @@ export function CopiedNote(): ReactNode {
   useOver(!!now);
   const good = last.does === "copied" || last.does === "saved";
   return (
-    <div className={`copied ${last.does === "saved" || last.does === "unsaved" ? "at-pane" : ""}`} role="status">
+    <div className={`copied ${last.does === "copied" || last.does === "refused" ? "" : "at-pane"}`} role="status">
       <Motion on={!!now} kind="float">
         <p>
-          <Icon name={good ? "ok" : "alert"} size={15} />
+          {last.does !== "making" && <Icon name={good ? "ok" : "alert"} size={15} />}
           {last.does === "saved" ? (
             <>
               <span className="cut">{lang === "zh" ? `已保存 ${last.name}` : `Saved ${last.name}`}</span>

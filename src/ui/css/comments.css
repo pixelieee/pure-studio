@@ -151,6 +151,10 @@
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
 }
+/* All pages are saved from the corner. */
+.save-all ~ .to-comments {
+  right: 46px;
+}
 .board:has(> .page-head) .to-comments {
   top: 48px;
 }

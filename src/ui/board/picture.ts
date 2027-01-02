@@ -27,8 +27,8 @@ const canvasOf = (w: number, h: number): CanvasRenderingContext2D => {
 const GROUND =
   ":where(html){display:block;min-height:100vh;background:#fff;color:#000}:where(body){min-height:100vh;box-sizing:border-box}";
 
-/** A page by itself, drawn in a picture of its own: its styles reach nothing else, and `vh` is its own height. */
-export async function pageImage(shape: Extract<Shape, { kind: "page" }>, scale = 1): Promise<string> {
+/** A page by itself as an SVG of its own: its styles reach nothing else, and `vh` is its own height. */
+export async function sheetOf(shape: Extract<Shape, { kind: "page" }>): Promise<string> {
   const { w, h } = shape;
   const page = new DOMParser().parseFromString(await firstLook(shape), "text/html");
   for (const e of page.querySelectorAll("script, link, meta, base")) e.remove();
@@ -37,9 +37,13 @@ export async function pageImage(shape: Extract<Shape, { kind: "page" }>, scale =
   ground.textContent = GROUND;
   page.head.prepend(ground);
   const inner = new XMLSerializer().serializeToString(page.documentElement);
-  const image = await loaded(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`,
-  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
+}
+
+/** The same as a picture in px. */
+export async function pageImage(shape: Extract<Shape, { kind: "page" }>, scale = 1): Promise<string> {
+  const { w, h } = shape;
+  const image = await loaded(await sheetOf(shape));
   const on = canvasOf(w * scale, h * scale);
   on.drawImage(image, 0, 0, w * scale, h * scale);
   return on.canvas.toDataURL("image/png");
