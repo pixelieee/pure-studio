@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import { test } from "node:test";
-import { gitIn } from "../src/main/git.ts";
-import { turns } from "../src/main/turns.ts";
+import { gitIn } from "../src/main/project/git.ts";
+import { turns } from "../src/main/system/concurrency.ts";
 
 test("only so many run at once, in their order, and one that fails gives its place away", async () => {
   const inTurn = turns(2);

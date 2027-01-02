@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { Copies } from "../src/main/copies.ts";
+import { Copies } from "../src/main/project/worker-copies.ts";
 import { linesOf } from "../src/ui/crew/before.ts";
 import { copyOf, overhear } from "../src/ui/crew/talks.ts";
 import { clean } from "./clean.mjs";

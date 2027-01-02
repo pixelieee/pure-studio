@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { failureOf, keyOf } from "../src/main/page-names.ts";
+import { failureOf, keyOf } from "../src/main/web/page-names.ts";
 import { addressOf, faultOf, isLocal, isSurely, isWeb, shortOf } from "../src/shared/address.ts";
 import { addressesIn } from "../src/ui/pane/links.ts";
 import { meantBy } from "../src/ui/pane/web-offers.ts";

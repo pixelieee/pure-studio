@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { Boards } from "../src/main/boards.ts";
+import { Boards } from "../src/main/board/board-store.ts";
 import { Kept } from "../src/main/guests/kept.ts";
-import { readSettings, writeSettings } from "../src/main/settings.ts";
+import { readSettings, writeSettings } from "../src/main/system/settings.ts";
 import { clean } from "./clean.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kept-"));

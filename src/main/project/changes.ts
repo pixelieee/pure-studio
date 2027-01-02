@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Changes, FileChange, Shown } from "../shared/bridge.ts";
+import type { Changes, FileChange, Shown } from "../../shared/bridge.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 
 /** New files shown at most, so a folder that is missing from .gitignore can't stall the pane. */

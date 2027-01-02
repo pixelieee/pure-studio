@@ -6,9 +6,9 @@ import { addressOf, hostOf, loginSiteOf, shortOf } from "../../shared/address.ts
 import type { PageFailure } from "../../shared/bridge.ts";
 import { AT, FRAME, KEYS, type PageTool } from "../../shared/browser.ts";
 import type { LoginPart } from "../../shared/own-asks.ts";
-import type { Asks } from "../asks.ts";
-import type { Logins } from "../logins.ts";
-import type { Pages } from "../pages.ts";
+import type { Asks } from "../agent/own-asks.ts";
+import type { Pages } from "../web/pages.ts";
+import type { Logins } from "../web/saved-logins.ts";
 import type { Asked } from "./asked.ts";
 import type { Hand, Seen, Thing } from "./hand.ts";
 import type { Lending } from "./lending.ts";

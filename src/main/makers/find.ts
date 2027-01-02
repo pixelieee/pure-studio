@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { onPath } from "../programs.ts";
+import { onPath } from "../system/find-program.ts";
 import type { Named } from "./records.ts";
 
 type Env = Record<string, string | undefined>;

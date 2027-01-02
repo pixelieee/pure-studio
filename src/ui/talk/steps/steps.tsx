@@ -288,7 +288,7 @@ function rowsOf(items: Quiet[], running = false): ReactNode[] {
   );
 }
 
-/** The latest of a series that goes on; those before have risen (risen.ts). `writes`: its next step. */
+/** The latest of a series that goes on; those before have risen (finished-steps.ts). `writes`: its next step. */
 export const Latest = ({ items, writes }: { items: Quiet[]; writes: Writes | null }): ReactNode => (
   <div className="sofar boxed">
     <div className="recent">

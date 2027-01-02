@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ComputerNews, ComputerNow, ComputerPicture } from "../../shared/computer.ts";
-import type { Asks } from "../asks.ts";
+import type { Asks } from "../agent/own-asks.ts";
 import type { Content, Runs } from "../browser/server.ts";
 import { Grants } from "./grants.ts";
 import type { Hand, HandEvent, HandTools, Library, Question, UsedWindow } from "./library.ts";

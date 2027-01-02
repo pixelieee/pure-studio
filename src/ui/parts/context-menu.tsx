@@ -1,5 +1,5 @@
 // The menu of a right click on something of ours: a task, a project. One menu for the window, drawn where the click
-// was, or under the button that opens it as well. Text and pictures have the system's own menu (src/main/text-menu.ts).
+// was, or under the button that opens it as well. Text and pictures have the system's own menu (src/main/system/context-menu.ts).
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { IconName } from "./icons.tsx";
 import { Entry, move } from "./menu.tsx";

@@ -1,9 +1,9 @@
 // The web addresses that were opened last, in a file of the app's own. Only those that somebody asked for and that opened:
 // where a page leads by itself, as a sign-in does, is not noted.
 import fs from "node:fs";
-import { isWeb } from "../shared/address.ts";
-import type { Visit } from "../shared/bridge.ts";
-import { readJson, writeJson } from "./json-file.ts";
+import { isWeb } from "../../shared/address.ts";
+import type { Visit } from "../../shared/bridge.ts";
+import { readJson, writeJson } from "../system/json-file.ts";
 
 const MOST = 50;
 const LONGEST = 2000;

@@ -1,7 +1,7 @@
 // The conversations that the window had with other agents. The agents keep what was said; here stands only where to find
 // it again: which agent, its own name for the conversation, the folder and a title.
 import type { SessionMeta } from "../../shared/protocol.ts";
-import { readJson, writeJson } from "../json-file.ts";
+import { readJson, writeJson } from "../system/json-file.ts";
 import { isObject, items, words } from "./read.ts";
 
 export interface Conversation {

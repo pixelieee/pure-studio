@@ -1,6 +1,6 @@
 // Committing files of a project: exactly those the window has shown, as they are on the disk. What else is staged stays
 // staged and out of the commit. Hooks run as they do in a terminal.
-import type { AboutCommit, Committed, FileChange, Shown } from "../shared/bridge.ts";
+import type { AboutCommit, Committed, FileChange, Shown } from "../../shared/bridge.ts";
 import { changesOf, listed, names, picked, type Snapshots } from "./changes.ts";
 import { type Git, gitIn, wordsOf } from "./git.ts";
 

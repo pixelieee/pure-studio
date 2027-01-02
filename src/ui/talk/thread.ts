@@ -126,7 +126,7 @@ export interface Thread {
   /** When the running task began (the agent's clock), and whether it changed files. */
   began: number;
   edited: boolean;
-  /** Since when all of it waits for an answer of the user, 0 while it works (see held.ts). */
+  /** Since when all of it waits for an answer of the user, 0 while it works (see steps/working-time.ts). */
   held: number;
   /** The user has stopped what runs, also when the agent has not told of its beginning yet. */
   halted?: boolean;

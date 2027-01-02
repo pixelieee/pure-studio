@@ -1,9 +1,9 @@
 // Runs git in a folder, for reading only what it says.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { GIT_UNSTARTED } from "../shared/bridge.ts";
-import { onPath } from "./programs.ts";
-import { turns } from "./turns.ts";
+import { GIT_UNSTARTED } from "../../shared/bridge.ts";
+import { turns } from "../system/concurrency.ts";
+import { onPath } from "../system/find-program.ts";
 
 const run = promisify(execFile);
 const MAX = 20 * 1024 * 1024;

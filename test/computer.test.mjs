@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, beforeEach, test } from "node:test";
-import { Asks } from "../src/main/asks.ts";
+import { Asks } from "../src/main/agent/own-asks.ts";
 import { Computer } from "../src/main/computer/computer.ts";
 import { loadLibrary } from "../src/main/computer/library.ts";
 import { toolsOf } from "../src/main/computer/tools.ts";

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { nameOf } from "../src/main/files.ts";
+import { nameOf } from "../src/main/project/files.ts";
 import { clean } from "./clean.mjs";
 import { app, openShared, project, start } from "./shared.mjs";
 

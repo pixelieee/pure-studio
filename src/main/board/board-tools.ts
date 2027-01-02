@@ -1,9 +1,9 @@
 // The board as tools of an agent: it reads what is drawn in words, and draws in shapes.
-import { type BoardChange, changeFrom, isStill, toldOf } from "../shared/board.ts";
-import type { BoardTool } from "../shared/board-tools.ts";
-import { apart, boxed, single } from "../shared/program.ts";
-import type { Boards, Whose } from "./boards.ts";
-import type { Runs, ToolInfo } from "./browser/server.ts";
+import { type BoardChange, changeFrom, isStill, toldOf } from "../../shared/board.ts";
+import type { BoardTool } from "../../shared/board-tools.ts";
+import { apart, boxed, single } from "../../shared/program.ts";
+import type { Runs, ToolInfo } from "../browser/server.ts";
+import type { Boards, Whose } from "./board-store.ts";
 
 const text = (description: string) => ({ type: "string", description });
 const number = { type: "number" };

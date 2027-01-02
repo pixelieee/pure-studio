@@ -1,7 +1,7 @@
 // What the app itself asks: who gets the answer, and when nobody waits for one any more.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { Asks } from "../src/main/asks.ts";
+import { Asks } from "../src/main/agent/own-asks.ts";
 
 const TAB = { kind: "tab", page: "web 1", title: "A", url: "http://a.test/" };
 const never = new AbortController().signal;

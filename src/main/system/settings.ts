@@ -1,7 +1,7 @@
 // The app's own settings file: read with every field checked, written whole and then swapped in.
 import path from "node:path";
-import { CODE_SIZES, type Settings, SIDE, SIZES } from "../shared/bridge.ts";
-import type { Effort } from "../shared/protocol.ts";
+import { CODE_SIZES, type Settings, SIDE, SIZES } from "../../shared/bridge.ts";
+import type { Effort } from "../../shared/protocol.ts";
 import { readJson, writeJson } from "./json-file.ts";
 
 const DEFAULTS: Settings = {

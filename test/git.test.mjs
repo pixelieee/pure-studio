@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { begun } from "../src/main/git.ts";
+import { begun } from "../src/main/project/git.ts";
 import { GIT_UNSTARTED } from "../src/shared/bridge.ts";
 
 /** Fails with each of `codes` in turn, and then works. */

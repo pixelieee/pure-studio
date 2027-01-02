@@ -1,8 +1,8 @@
 // What is known of one web tab (pages.ts holds them all).
 import type { WebContents, WebContentsView } from "electron";
-import { isWeb } from "../shared/address.ts";
-import type { PageNow, PagePlace } from "../shared/bridge.ts";
-import type { Hand } from "./browser/hand.ts";
+import { isWeb } from "../../shared/address.ts";
+import type { PageNow, PagePlace } from "../../shared/bridge.ts";
+import type { Hand } from "../browser/hand.ts";
 
 type History = Parameters<WebContents["navigationHistory"]["restore"]>[0];
 

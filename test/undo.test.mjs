@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { changesOf, Snapshots, splitDiff } from "../src/main/changes.ts";
-import { Undo } from "../src/main/undo.ts";
+import { changesOf, Snapshots, splitDiff } from "../src/main/project/changes.ts";
+import { Undo } from "../src/main/project/undo.ts";
 import { clean } from "./clean.mjs";
 
 /** A repository with one commit, and the undo of an app that has it open. `crlf`: git turns line ends, as on Windows. */

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { isFindable, takesOut } from "../src/main/browser/taken-out.ts";
-import { Logins } from "../src/main/logins.ts";
+import { Logins } from "../src/main/web/saved-logins.ts";
 import { loginSiteOf } from "../src/shared/address.ts";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logins-"));

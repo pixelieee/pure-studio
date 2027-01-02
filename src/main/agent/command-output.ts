@@ -1,9 +1,9 @@
 // What a command in the background of a task has printed. The agent writes it to a file of its own, outside of the project, and says
 // where: only such a file is read, by the task and the name of the command.
 import fs from "node:fs";
-import type { CommandOutput } from "../shared/bridge.ts";
-import type { AgentLine } from "../shared/protocol.ts";
-import { plain } from "./guests/program.ts";
+import type { CommandOutput } from "../../shared/bridge.ts";
+import type { AgentLine } from "../../shared/protocol.ts";
+import { plain } from "../guests/program.ts";
 
 /** Without the colours, and of a line that was written over again and again only what stands there last. */
 const readable = (text: string): string =>

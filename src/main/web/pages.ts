@@ -2,18 +2,18 @@
 // the main process holds: a sandboxed process without Node and without our preload, so that `window.studio` does not
 // exist in it, and with storage of its own. The window only says which page goes where, and hears how it stands.
 import { type BrowserWindow, type Input, type Session, type WebContents, WebContentsView, type WindowOpenHandlerResponse } from "electron";
-import { isWeb } from "../shared/address.ts";
-import type { PageAct, PageNews, PageNow, PagePlace } from "../shared/bridge.ts";
-import type { Picked } from "../shared/picked.ts";
-import { Hand } from "./browser/hand.ts";
-import { clip } from "./browser/outline.ts";
-import type { TakesOut } from "./browser/taken-out.ts";
-import { NOT_NOW, theirs } from "./browser/why-not.ts";
-import { isWriting } from "./browser/writing.ts";
+import { isWeb } from "../../shared/address.ts";
+import type { PageAct, PageNews, PageNow, PagePlace } from "../../shared/bridge.ts";
+import type { Picked } from "../../shared/picked.ts";
+import { Hand } from "../browser/hand.ts";
+import { clip } from "../browser/outline.ts";
+import type { TakesOut } from "../browser/taken-out.ts";
+import { NOT_NOW, theirs } from "../browser/why-not.ts";
+import { isWriting } from "../browser/writing.ts";
 import { BLANK, guard, isOf, type Page } from "./page.ts";
 import { failureOf, keyOf, PAGE_KEYS } from "./page-names.ts";
+import { FENCED, webStore } from "./site-storage.ts";
 import type { Visits } from "./visits.ts";
-import { FENCED, webStore } from "./web-store.ts";
 
 /** After so long out of sight, in ms, a page is given up. It comes back at its address, as it was scrolled and filled in. */
 const UNSEEN = 5 * 60_000;

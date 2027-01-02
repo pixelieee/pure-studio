@@ -3,7 +3,7 @@
 import { type OtherAgent, type Standing, troubleOf } from "../../shared/guests.ts";
 import type { AgentLine } from "../../shared/protocol.ts";
 import { AcpSpeech } from "../acp/speech.ts";
-import type { Agent } from "../agent.ts";
+import type { Agent } from "../agent/agent.ts";
 import { CodexSpeech } from "../codex/speech.ts";
 import { GuestAgent } from "../guests/guest.ts";
 import type { Kept } from "../guests/kept.ts";

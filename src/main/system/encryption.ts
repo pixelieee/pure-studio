@@ -1,6 +1,6 @@
 // The system's own store, which encrypts for this user of this computer.
 import { safeStorage } from "electron";
-import type { Sealer } from "./logins.ts";
+import type { Sealer } from "../web/saved-logins.ts";
 
 export const sealer: Sealer = {
   can: async () =>

@@ -1,5 +1,5 @@
 // How a page of the board looks that draws itself with scripts. At rest no script of it runs, so it would be blank: it is run
-// once, out of sight and apart from everything (main/run-page.ts), and what it shows then is kept as a page without scripts.
+// once, out of sight and apart from everything (main/board/run-page.ts), and what it shows then is kept as a page without scripts.
 import { useEffect, useState } from "react";
 import type { Shape } from "../../shared/board.ts";
 
@@ -41,7 +41,7 @@ async function run({ html, w, h }: Page): Promise<string> {
     if (e.source !== frame.contentWindow || typeof e.data !== "object" || !e.data || !("now" in e.data)) return;
     if (typeof e.data.now === "string" && e.data.now.length <= MOST) resolve(e.data.now);
   };
-  // What loads first only waits for the size of the frame (main/run-page.ts).
+  // What loads first only waits for the size of the frame (main/board/run-page.ts).
   let loads = 0;
   frame.onload = () => ++loads === 2 && setTimeout(() => frame.contentWindow?.postMessage({ hold: true }, "*"), SETTLES_MS);
   addEventListener("message", hear);

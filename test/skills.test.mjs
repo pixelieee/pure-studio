@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { Skills } from "../src/main/skills.ts";
+import { Skills } from "../src/main/agent/skills.ts";
 import { bodyOf, headOf } from "../src/shared/skill-head.ts";
 import { clean } from "./clean.mjs";
 import { agent, project } from "./shared.mjs";

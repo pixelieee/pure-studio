@@ -101,7 +101,7 @@ interface TurnProps {
   going: boolean;
   last: boolean;
   unfold: boolean;
-  /** What goes on has its steps in the line below (now.tsx), so they have none here. */
+  /** What goes on has its steps in the line below (steps/running-line.tsx), so they have none here. */
   below: boolean;
   /** So many rows of the series in the line below stand here, above the plan. */
   risen: number;
@@ -116,7 +116,7 @@ const sameItems = (a: Item[], b: Item[]) => a.length === b.length && a.every((x,
 /**
  * While it runs, all of it shows as it comes. Then what a new try had parted is one line of steps, unless the reader has
  * opened something meanwhile: what one looks at is not taken away. `live`: it is what the task works on now. `going`: it is part of
- * the task that runs, whose plan and workers stand below all of it (standing.tsx). `last`: no other comes after it. `unfold`:
+ * the task that runs, whose plan and workers stand below all of it (after/task-footer.tsx). `last`: no other comes after it. `unfold`:
  * nothing folds, and the lines stay open.
  */
 export const TurnView = memo(

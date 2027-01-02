@@ -2,8 +2,8 @@
 // yet has no name: its board is known by its task, and only as long as the app runs.
 import fs from "node:fs/promises";
 import path from "node:path";
-import { type Board, type BoardChange, boardFrom, changed } from "../shared/board.ts";
-import { setAside } from "./json-file.ts";
+import { type Board, type BoardChange, boardFrom, changed } from "../../shared/board.ts";
+import { setAside } from "../system/json-file.ts";
 
 /** Whose board it is. `session`: the name of the conversation, once it has one. */
 export interface Whose {

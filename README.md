@@ -81,14 +81,14 @@ Inside `src/ui`:
 | `code` | Code in colour |
 | `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
 
-A web page in a tab is a process of its own that the main process holds (`src/main/pages.ts`): sandboxed, without Node
+A web page in a tab is a process of its own that the main process holds (`src/main/web/pages.ts`): sandboxed, without Node
 and without the window's bridge. It gets no permissions and downloads nothing. A page it opens for a sign-in is a tab
 under the same rules, and the two can talk to each other. Cookies are kept apart from the window's, in the app's data
 folder, and so are the addresses opened last, until both are cleared in the settings. A new page offers these addresses
-and the servers that run on this computer (`src/main/servers.ts`): the system is asked for them, never the servers.
+and the servers that run on this computer (`src/main/web/local-servers.ts`): the system is asked for them, never the servers.
 
 The board beside a conversation is plain data (`src/shared/board.ts`), drawn as SVG and kept in a file of the app's own for
-each conversation. The agent reads it and draws on it with two tools (`src/main/board-tools.ts`). They run unasked, as they
+each conversation. The agent reads it and draws on it with two tools (`src/main/board/board-tools.ts`). They run unasked, as they
 reach nothing but that drawing. The window has the last word: what the user moves stays where the user puts it, and what the
 agent draws is one step to take back. The agents of other makers do not have these tools.
 

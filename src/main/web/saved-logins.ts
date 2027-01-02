@@ -2,10 +2,10 @@
 // the app's own, encrypted as a whole with the system's own store, and in this process while it runs. The window hears of
 // sites and names; a password comes from it once, to be saved, and never goes back.
 import fs from "node:fs";
-import { loginSiteOf } from "../shared/address.ts";
-import type { SavedLogin } from "../shared/bridge.ts";
-import type { TypedLogin } from "../shared/own-asks.ts";
-import { type Given, isFindable, type TakesOut, takesOut } from "./browser/taken-out.ts";
+import { loginSiteOf } from "../../shared/address.ts";
+import type { SavedLogin } from "../../shared/bridge.ts";
+import type { TypedLogin } from "../../shared/own-asks.ts";
+import { type Given, isFindable, type TakesOut, takesOut } from "../browser/taken-out.ts";
 
 /** Encrypts for this user of this computer. */
 export interface Sealer {
