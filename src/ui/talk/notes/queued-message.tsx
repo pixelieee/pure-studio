@@ -1,8 +1,8 @@
 // Below a message that the task has not taken in yet: a way not to wait for that.
 import type { ReactNode } from "react";
 import { useWords } from "../../context.ts";
-import { sendNow } from "../../state/send-now.ts";
 import { taskOf } from "../../state/state.ts";
+import { sendNow } from "../../state/tasks/send-now.ts";
 
 /** With another maker's agent, or when the user chose so, it waits for the end of the task, not of a step. When it goes in by itself is told on a longer look. */
 export function Pending({ task }: { task: string }): ReactNode {

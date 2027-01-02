@@ -8,7 +8,7 @@ import { fits, pagesFor } from "./settings/pages.ts";
 import { openAt, searchTalks, type TalkHit } from "./state/search.ts";
 import { save } from "./state/settings.ts";
 import { front, type State } from "./state/state.ts";
-import { addProject, newTask, openSaved, show } from "./state/tasks.ts";
+import { addProject, newTask, openSaved, show } from "./state/tasks/tasks.ts";
 import { closeFind, openSettings, openTab, review, toMessage } from "./state/view.ts";
 import { age, type T, type Word } from "./words.ts";
 

@@ -6,7 +6,7 @@ import http from "node:http";
 import path from "node:path";
 import { after, test } from "node:test";
 import { idOf, NO_TABS, put } from "../src/ui/pane/tabs.ts";
-import { readPane, written } from "../src/ui/state/panes.ts";
+import { readPane, written } from "../src/ui/state/tasks/panes.ts";
 import { clean } from "./clean.mjs";
 import { agent, project, store } from "./shared.mjs";
 import { openApp } from "./window.mjs";

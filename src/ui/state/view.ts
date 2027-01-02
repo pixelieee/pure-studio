@@ -4,11 +4,11 @@ import { forgetPlace } from "../pane/kept.ts";
 import { beside, drop, frontTab, idOf, type Kind, lastOf, move, NO_TABS, put, type Tab, type Tabs, tabOf } from "../pane/tabs.ts";
 import { fold, look } from "../pane/tree.ts";
 import { webTab } from "../pane/web-tab.ts";
-import { callOf } from "./commands.ts";
-import { checkTests, finding, firstMark, marks } from "./marks.ts";
 import { save } from "./settings.ts";
 import { atHand, CLEARED, change, type Page, type Pane, reason, type State, set, state, type Task, taskOf, withPanes } from "./state.ts";
-import { endTab, newTask, show, suggest } from "./tasks.ts";
+import { callOf } from "./tasks/background-commands.ts";
+import { checkTests, finding, firstMark, marks } from "./tasks/marks.ts";
+import { endTab, newTask, show, suggest } from "./tasks/tasks.ts";
 import { type Place, step } from "./trail.ts";
 
 /** Whether a task works in a project, so that its files are not to be touched. */
@@ -243,7 +243,7 @@ export function openCommand(c: BackgroundCommand): void {
   if (task) putTab(task, { kind: "command", id: c.id, name: callOf(c) });
 }
 
-/** So wide, in px, the pane has room for the tree beside a file; as in css/files.css. */
+/** So wide, in px, the pane has room for the tree beside a file; as in css/pane/files.css. */
 const ROOM = 640;
 
 /** The tree beside a file: shown or not. Without the room for it the pane takes more. */
@@ -310,7 +310,7 @@ export function closeWithin(): void {
   else toMessage();
 }
 
-/** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane.css). */
+/** In a window or a page of this width, in px, the pane has no room beside the conversation (see css/pane/pane.css). */
 const NARROW = { window: 1000, page: 800 };
 
 /** Whether the page is too narrow for the pane and the conversation. Measured, as what is drawn may be a frame behind. */

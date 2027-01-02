@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { useWords } from "../context.ts";
 import { Entry, More } from "../parts/menu.tsx";
-import { choose } from "../state/chosen.ts";
+import { choose } from "../state/agents/chosen.ts";
 import { usePart } from "../state/state.ts";
 import { openSettings } from "../state/view.ts";
 

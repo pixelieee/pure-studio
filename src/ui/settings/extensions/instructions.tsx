@@ -3,8 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Instructions, OwnInstructions } from "../../../shared/config.ts";
 import { useWords } from "../../context.ts";
 import type { Word } from "../../words.ts";
-import { useAgent } from "../agent.ts";
 import { Group, Reveal } from "../rows.tsx";
+import { useAgent } from "./ask-agent.ts";
 import { Row, Trouble, Waiting } from "./parts.tsx";
 
 /** Why a file is not read; the others are not worth a word. */

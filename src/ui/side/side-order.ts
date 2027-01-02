@@ -5,7 +5,7 @@
 import type { SessionMeta } from "../../shared/protocol.ts";
 import type { Worker } from "../crew/swarm.ts";
 import type { State, Task } from "../state/state.ts";
-import { usedAt } from "../state/used.ts";
+import { usedAt } from "../state/tasks/last-used.ts";
 
 /** Tasks shown under a project, or in the list of all, before the older ones are asked for. */
 export const RECENT = 5;

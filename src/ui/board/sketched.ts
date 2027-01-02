@@ -4,8 +4,8 @@ import { type Shape, toldOf } from "../../shared/board.ts";
 import { boardText } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { drawnOf, takeSketch } from "../state/board.ts";
-import { beforeSending, quoteBoard, unquoteBoard } from "../state/messages.ts";
 import { state, type Task } from "../state/state.ts";
+import { beforeSending, quoteBoard, unquoteBoard } from "../state/tasks/messages.ts";
 import { pictureOf } from "./picture.ts";
 
 /** How long the user has drawn nothing more, in ms. */

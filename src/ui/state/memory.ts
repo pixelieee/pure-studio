@@ -1,7 +1,7 @@
 // What pure remembers for all projects and for one, as it last said. The files are pure's: they are changed only by asking it.
 import type { Memory } from "../../shared/config.ts";
 import { langOf, translator, type Word } from "../words.ts";
-import { askAgent, awake } from "./processes.ts";
+import { askAgent, awake } from "./agents/processes.ts";
 import { reason, set, state, type Task } from "./state.ts";
 
 /**

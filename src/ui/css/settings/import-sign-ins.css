@@ -1,0 +1,60 @@
+/* Bringing sign-ins in: from where, and which sites (settings/browser/import-sign-ins.tsx). */
+.origin {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* Those that can't be read: no button, but what to do instead. */
+.origin.sealed {
+  height: auto;
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.origin.sealed > span {
+  flex: 1;
+}
+.origin.sealed small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink3);
+}
+.origin.sealed .plain {
+  flex: none;
+}
+.bring p.hint {
+  margin: 0 0 8px;
+  padding: 0;
+}
+.bring .origin ~ .buttons {
+  margin-top: 22px;
+}
+.bring .by-hand {
+  margin-right: auto;
+}
+.bring .seek {
+  margin: 0 0 8px;
+}
+.sites {
+  height: min(320px, 40vh);
+  margin: 0 -8px 16px;
+}
+.site {
+  min-height: 34px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+}
+.site:hover {
+  background: var(--hov);
+}
+.site input {
+  flex: none;
+  accent-color: var(--ink);
+}

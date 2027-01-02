@@ -8,12 +8,12 @@ import { Sure } from "../parts/sure.tsx";
 import { save, saveConfig } from "../state/settings.ts";
 import { reason, type State, set } from "../state/state.ts";
 import type { Word } from "../words.ts";
+import { SignIns } from "./browser/import-sign-ins.tsx";
+import { SavedLogins } from "./browser/saved-logins.tsx";
 import { CodeLook } from "./code-look.tsx";
 import { useOverruled } from "./config.tsx";
-import { SavedLogins } from "./logins.tsx";
 import { LANGS, THEMES } from "./looks.ts";
 import { Choice, Group, Reveal, Switch } from "./rows.tsx";
-import { SignIns } from "./sign-ins.tsx";
 
 const SIZES: [Size, Word][] = [
   [0.9, "小"],

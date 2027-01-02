@@ -13,7 +13,7 @@ import type { Page, State } from "../state/state.ts";
 import { sought } from "../state/view.ts";
 import { toldPlainly } from "../talk/after/failure-text.ts";
 import type { Word } from "../words.ts";
-import { Agents } from "./agents.tsx";
+import { Agents } from "./agents/agents.tsx";
 import { Archived } from "./archived.tsx";
 import { Context, Guarded } from "./config.tsx";
 import { Hooks } from "./extensions/hooks.tsx";
@@ -23,11 +23,11 @@ import { Waiting } from "./extensions/parts.tsx";
 import { Servers } from "./extensions/servers.tsx";
 import { Skills } from "./extensions/skills.tsx";
 import { General } from "./general.tsx";
+import { Services } from "./models/services.tsx";
 import { pageOf } from "./pages.ts";
 import { Group, Switch } from "./rows.tsx";
-import { Services } from "./services.tsx";
 import { Shortcuts } from "./shortcuts.tsx";
-import { UsagePage } from "./usage.tsx";
+import { UsagePage } from "./usage/usage.tsx";
 
 function Access({ state }: { state: State }): ReactNode {
   const { t } = useWords();

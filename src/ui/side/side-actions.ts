@@ -5,7 +5,7 @@ import { chordFor } from "../keys.ts";
 import type { Action } from "../parts/context-menu.tsx";
 import { copyAndSay } from "../parts/copied.tsx";
 import { now, restful, taskOf } from "../state/state.ts";
-import { archive, idle, newTask, openSaved, pin, removeProject, setUnread, startNaming } from "../state/tasks.ts";
+import { archive, idle, newTask, openSaved, pin, removeProject, setUnread, startNaming } from "../state/tasks/tasks.ts";
 import { transcript } from "../talk/transcript.ts";
 import type { T } from "../words.ts";
 

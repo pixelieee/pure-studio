@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { type Server, theirs } from "../../shared/config.ts";
 import type { SkillEntry } from "../../shared/protocol.ts";
-import { ask } from "../state/calls.ts";
-import { askAgent } from "../state/processes.ts";
+import { ask } from "../state/agents/calls.ts";
+import { askAgent } from "../state/agents/processes.ts";
 import type { Task } from "../state/state.ts";
 
 export interface Extensions {

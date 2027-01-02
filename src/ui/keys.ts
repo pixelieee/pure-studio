@@ -3,7 +3,8 @@ import { chordIn, isMac, textOf } from "./parts/press.ts";
 import { openAt, stepTask } from "./side/step.ts";
 import { resize } from "./state/settings.ts";
 import { front, isPinned, now, restful, type State } from "./state/state.ts";
-import { archive, newTask, pin, setUnread, startNaming } from "./state/tasks.ts";
+import { archive, newTask, pin, setUnread, startNaming } from "./state/tasks/tasks.ts";
+import { halt } from "./state/tasks/workers.ts";
 import { takeBack } from "./state/undo.ts";
 import {
   closePane,
@@ -26,7 +27,6 @@ import {
   toMessage,
 } from "./state/view.ts";
 import { pickInFront, reloadPage, writeAddress } from "./state/web.ts";
-import { halt } from "./state/workers.ts";
 import type { Word } from "./words.ts";
 
 export interface Shortcut {

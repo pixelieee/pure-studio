@@ -5,7 +5,7 @@ import { useWords } from "../context.ts";
 import { Edge } from "../parts/edge.tsx";
 import { save } from "../state/settings.ts";
 
-/** In px, but for the share. The conversation keeps `talk` (see css/pane.css, and NARROW in app.tsx). */
+/** In px, but for the share. The conversation keeps `talk` (see css/pane/pane.css, and NARROW in app.tsx). */
 const WIDE = { least: 380, share: 0.42, usual: 720, talk: 420 };
 
 const page = () => document.querySelector("main")!;

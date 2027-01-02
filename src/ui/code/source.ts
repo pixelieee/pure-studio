@@ -1,5 +1,5 @@
 // The colours of a whole file. It stays one text however long it is, so that it opens at once and can be selected: the
-// browser colours places of that text (the CSS custom highlights in css/code.css), and only those near what one sees.
+// browser colours places of that text (the CSS custom highlights in css/talk/code.css), and only those near what one sees.
 import { type RefObject, useLayoutEffect } from "react";
 import { useLexing } from "./code.tsx";
 import type { Lexer } from "./lexer.ts";

@@ -8,7 +8,7 @@ import { Entry, Menu } from "../../parts/menu.tsx";
 import { Motion } from "../../parts/motion.tsx";
 import { Sure } from "../../parts/sure.tsx";
 import type { Word } from "../../words.ts";
-import { useAgent } from "../agent.ts";
+import { useAgent } from "./ask-agent.ts";
 import { Details, inWords, type Part, Pending, Row, Sources, Toggle, Trouble, Waiting } from "./parts.tsx";
 import { ServerForm } from "./server-form.tsx";
 import { draftOf, patchOf, troubleOf } from "./server-text.ts";

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useWords } from "../../context.ts";
 import { Icon, IconButton } from "../../parts/icons.tsx";
 import { front, useStore } from "../../state/state.ts";
-import { archive, newTask, noHints, suggest, waveHint } from "../../state/tasks.ts";
+import { archive, newTask, noHints, suggest, waveHint } from "../../state/tasks/tasks.ts";
 import { useStay } from "../scroll/keep-at-end.ts";
 
 export function HintCard(): ReactNode {

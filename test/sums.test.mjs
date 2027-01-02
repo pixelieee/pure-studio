@@ -1,7 +1,7 @@
 // What was used, by day and by model.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byDay, byModel, ceiling } from "../src/ui/settings/sums.ts";
+import { byDay, byModel, ceiling } from "../src/ui/settings/usage/sums.ts";
 
 const row = (day, model, input, output = 0) => ({
   ...(day && { day }),

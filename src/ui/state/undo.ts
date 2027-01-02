@@ -1,8 +1,8 @@
 // The way back from what puts things out of sight: for some seconds the last of them can be undone at once.
 import type { Level } from "../../shared/config.ts";
 import { saidIn } from "../memory/lines.ts";
+import { list, spare } from "./agents/processes.ts";
 import { changeMemory } from "./memory.ts";
-import { list, spare } from "./processes.ts";
 import { save } from "./settings.ts";
 import { type Gone, set, state } from "./state.ts";
 

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { hearing } from "../src/ui/settings/hearing.ts";
+import { hearing } from "../src/ui/settings/models/speech-models.ts";
 import { clean } from "./clean.mjs";
 import { openApp } from "./window.mjs";
 

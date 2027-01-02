@@ -6,8 +6,8 @@ import { useWords } from "../../context.ts";
 import { Icon, IconButton } from "../../parts/icons.tsx";
 import { NotesSaid } from "../../review/comments.tsx";
 import { notesIn } from "../../review/notes.ts";
-import { quote, requote, unquote } from "../../state/messages.ts";
 import { now } from "../../state/state.ts";
+import { quote, requote, unquote } from "../../state/tasks/messages.ts";
 import { REMARK, Remark } from "./comment-box.tsx";
 import { partsOf, type Quote } from "./quote-text.ts";
 
