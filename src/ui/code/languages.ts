@@ -66,6 +66,14 @@ const TEMPLATE: Rule[] = [
 ];
 Object.assign(JS.parts, { hole: HOLE, template: TEMPLATE });
 
+/** A text in quotes that values and commands stand in. `plain`: what is only text, `close`: its end, `name`: a value, `open`: a hole begins. */
+const quoted = (plain: string, close: string, open: string, name?: string): Rule[] => [
+  ["string", `(?:${plain})+`],
+  ["string", close, "-"],
+  ...(name ? [["name", name] as Rule] : []),
+  ["", open, "hole"],
+];
+
 const JSON_ = language(
   [
     ["note", NOTE],
@@ -78,9 +86,15 @@ const JSON_ = language(
   VALUES,
 );
 
+/** f"", whose holes are in braces; it opens only where it closes too, or where the text ends. */
+const F = raw`(?:[fF][rR]?|[rR][fF])`;
 const PYTHON = language(
   [
     ["note", raw`#[^\n]*`],
+    ["string", raw`${F}"""`, "f3"],
+    ["string", raw`${F}'''`, "f3s"],
+    ["string", raw`${F}"(?=(?:[^"\\\n]|\\[\s\S])*(?:"|${END}))`, "f1"],
+    ["string", raw`${F}'(?=(?:[^'\\\n]|\\[\s\S])*(?:'|${END}))`, "f1s"],
     ["string", raw`[rbfuRBFU]{0,2}(?:${THREE}|${THREE.replaceAll('"', "'")}|${DOUBLE}|${SINGLE})`],
     ["name", raw`@[\w.]+`],
     ["number", NUMBER],
@@ -90,13 +104,26 @@ const PYTHON = language(
   VALUES,
 );
 
+const inF = (close: string) => quoted(raw`(?!${close})[^{\\]|\\[\s\S]|\{\{`, close, raw`\{`);
+Object.assign(PYTHON.parts, {
+  hole: [["", raw`\{`, "hole"], ["", raw`\}`, "-"], ...PYTHON.parts.main],
+  f3: inF('"""'),
+  f3s: inF("'''"),
+  f1: inF('"'),
+  f1s: inF("'"),
+});
+
+const VARIABLE = raw`\$(?:\w+|\{[^}\n]{0,200}\}|[@*#?!$-])`;
+/** Inside `$( )`; its own brackets are counted. */
+const inBrackets = (main: Rule[]): Rule[] => [["", raw`\(`, "hole"], ["", raw`\)`, "-"], ...main];
 const SHELL = language(
   [
     ["note", raw`#(?<![^\s;&|(]#)[^\n]*`],
-    ["string", raw`<<-?[ \t]*(?<q>["']?)(?<end>\w+)\k<q>[^\n]{0,500}\n[\s\S]*?(?:^[ \t]*\k<end>$|${END})`],
-    ["string", raw`"(?:[^"\\]|\\[\s\S])*(?:"|${END})|'[^']*(?:'|${END})`],
+    ["string", raw`<<(?<!<<<)-?[ \t]*(?<q>["']?)(?<end>\w+)\k<q>[^\n]{0,500}\n[\s\S]*?(?:^[ \t]*\k<end>$|${END})`],
+    ["string", raw`'[^']*(?:'|${END})`],
+    ["string", '"', "quoted"],
     ESCAPE,
-    ["name", raw`\$(?:\w+|\{[^}\n]{0,200}\}|[@*#?!$-])`],
+    ["name", VARIABLE],
     // What a command is told to do otherwise, in the colour of values.
     ["number", raw`--?[A-Za-z\d][\w-]*`],
     ["id", raw`[\w./~:@%+=\x80-\uffff-]+`],
@@ -105,12 +132,18 @@ const SHELL = language(
   "true false",
 );
 
+Object.assign(SHELL.parts, {
+  quoted: quoted(raw`[^"\\$]|\\[\s\S]|\$(?![\w{(@*#?!$-])`, '"', raw`\$\(`, VARIABLE),
+  hole: inBrackets(SHELL.parts.main),
+});
+
 const POWERSHELL: Language = {
   ...language(
     [
       ["note", raw`<#[\s\S]*?(?:#>|${END})|#[^\n]*`],
       ["string", raw`@(?<q>["'])\r?\n[\s\S]*?(?:^\k<q>@|${END})`],
-      ["string", raw`"(?:[^"${TICK}]|${TICK}[\s\S])*(?:"|${END})|'[^']*(?:'|${END})`],
+      ["string", raw`'[^']*(?:'|${END})`],
+      ["string", '"', "quoted"],
       ["", raw`${TICK}[\s\S]`],
       ["number", raw`\$(?:true|false|null)\b`],
       ["name", raw`\$(?:[\w:]+|\{[^}\n]{0,200}\}|[?^$])`],
@@ -123,6 +156,11 @@ const POWERSHELL: Language = {
   ),
   loose: true,
 };
+
+Object.assign(POWERSHELL.parts, {
+  quoted: quoted(raw`[^"$${TICK}]|${TICK}[\s\S]|\$(?![\w{(?^$])`, '"', raw`\$\(`, raw`\$(?:\w+(?::\w+)?|\{[^}\n]{0,200}\}|[?^$])`),
+  hole: inBrackets(POWERSHELL.parts.main),
+});
 
 const css = (...first: Rule[]): Language =>
   language([

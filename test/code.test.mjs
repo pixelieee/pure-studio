@@ -33,7 +33,7 @@ test("every language: words, strings, values, names and notes", () => {
     ],
     ps1: [
       'If ($a -eq $null) { Write-Host "x`"y" } <# b #>',
-      ["word If", "name $a", "number -eq", "number $null", "name Write-Host", 'string "x`"y"', "note <# b #>"],
+      ["word If", "name $a", "number -eq", "number $null", "name Write-Host", 'string "', 'string x`"y', 'string "', "note <# b #>"],
     ],
     css: ["a:hover { color: #fff; margin: 1px !important }", ["name color", "number #fff", "name margin", "number 1px", "word !important"]],
     html: [
@@ -53,6 +53,27 @@ test("every language: words, strings, values, names and notes", () => {
   for (const [name, [text, expected]] of Object.entries(cases)) assert.deepEqual(read(name, text), expected, name);
   assert.equal(languageOf("text"), undefined);
   assert.equal(languageOf(""), undefined);
+});
+
+test("what stands in a text in quotes is read as what it is, also with quotes of its own", () => {
+  const cases = [
+    ["sh", 'cd "$(dirname "$0")/.." && a', ['string "', 'string "', "name $0", 'string "', "string /..", 'string "']],
+    ["sh", 'a "$(b (c) d)e ${f:-"g"} $" h', ['string "', "string e ", 'name ${f:-"g"}', "string $", 'string "']],
+    ["sh", 'read a <<< "b"\necho if', ['string "', "string b", 'string "', "word if"]],
+    [
+      "ps1",
+      "\"$a: $($b.c -join ', ')d\" + $e",
+      ['string "', "name $a", "string : ", "name $b", "number -join", "string ', '", "string d", 'string "', "name $e"],
+    ],
+    [
+      "py",
+      'f"a {b[1]} {{c}} d" + rf\'{"e"}\'',
+      ['string f"', "string a ", "number 1", "string {{c}} d", 'string "', "string rf'", 'string "e"', "string '"],
+    ],
+    ["py", 'x = f"a\nreturn 1', ["word return", "number 1"]],
+    ["py", 'f"""a\n{1}\nb"""', ['string f"""', "string a\n", "number 1", "string b", 'string """']],
+  ];
+  for (const [name, text, expected] of cases) assert.deepEqual(read(name, text), expected, text);
 });
 
 test("a member is no word of the language, and a word that may be a name needs its place", () => {
