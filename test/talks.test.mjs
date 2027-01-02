@@ -86,6 +86,6 @@ test("a message of the user waits in the conversation until the worker reads it,
   const over = [end("a", "end_turn")];
   s = follow(s, over);
   const t = talkOf(overhear(talks, over), s, "a");
-  assert.deepEqual([t.queued, t.items.at(-1).text, t.items.at(-1).unsent], [[], "faster", true]);
+  assert.deepEqual([t.queued, t.items.at(-1).text, t.items.at(-1).unread], [[], "faster", true]);
   assert.equal(talkOf(talks, s, "nobody"), undefined);
 });
