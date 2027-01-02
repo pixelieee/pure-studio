@@ -47,6 +47,8 @@ export function Within({
   /** It has not been shown yet: the typing goes on, or the words are those of the last time and nothing moves for them. */
   const waits = useRef(false);
   const typed = useRef(false);
+  /** Enter came before the words in the field were looked for: their first place is shown as soon as it is found. */
+  const asked = useRef(false);
   const [tally, setTally] = useState("");
   useLayoutEffect(() => {
     field.current!.focus();
@@ -80,7 +82,8 @@ export function Within({
     due.current = false;
     const here = look(true);
     let rest: ReturnType<typeof setTimeout> | undefined;
-    waits.current = !!here && (!typed.current || isFolded(parentOf(here)));
+    waits.current = !!here && !asked.current && (!typed.current || isFolded(parentOf(here)));
+    asked.current = false;
     if (!waits.current) show();
     else if (typed.current) rest = setTimeout(() => waits.current && show(), REST);
     // What is said meanwhile comes after them, and what opens has been counted: so the one that is shown keeps its number.
@@ -100,6 +103,9 @@ export function Within({
     };
   }, [words, box, look, show]);
   const go = (by: number) => {
+    // What was found belongs to the words before these.
+    asked.current = field.current!.value.trim().toLowerCase() !== words;
+    if (asked.current) return;
     const of = places.current.length;
     if (!of) return;
     // Who does not wait for the first one is led to it, not past it.
@@ -117,6 +123,7 @@ export function Within({
         value={text}
         onChange={(e) => {
           typed.current = true;
+          asked.current = false;
           set({ wanted: e.target.value });
         }}
         onKeyDown={(e) => {
