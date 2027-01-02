@@ -15,9 +15,14 @@ permissions:
 
 jobs:
   # Windows only for now: it is where the app is used first.
+  # In two halves at once: one machine takes up to ten minutes for all of it.
   test:
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -29,4 +34,6 @@ jobs:
       # Its screen is 1024 px wide otherwise, and no window is larger than its screen.
       - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
         shell: powershell
-      - run: npm test
+      # As `npm test` does it, for every other file.
+      - run: npm run build
+      - run: node --test --test-shard=${{ matrix.half }}/2 --test-concurrency=2 --test-timeout=180000 test/*.test.mjs
