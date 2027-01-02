@@ -36,6 +36,7 @@ import { printPages } from "./board/print-pages.ts";
 import { readData } from "./board/read-data.ts";
 import { announce, closeOff, keepPlace, runPage } from "./board/run-page.ts";
 import { seePages } from "./board/see-pages.ts";
+import { stageFor, tendStage } from "./board/stage-window.ts";
 import { Access, type Own } from "./browser/access.ts";
 import { Asked } from "./browser/asked.ts";
 import { Lending } from "./browser/lending.ts";
@@ -290,11 +291,15 @@ function open(): void {
   });
   keepPlace(window.webContents, (key) => pages.keyTaken(key));
   // Links to this computer open beside the task, those of the web in the browser.
-  window.webContents.setWindowOpenHandler(({ url }) => {
+  window.webContents.setWindowOpenHandler((asked) => {
+    const { url } = asked;
+    const stage = stageFor(opened, asked, aside);
+    if (stage) return { action: "allow", overrideBrowserWindowOptions: stage };
     if (isLocal(url)) window?.webContents.send("pageNews", { kind: "open", address: url });
     else void openOutside(url);
     return { action: "deny" };
   });
+  tendStage(opened, aside);
   withMenu(window.webContents);
   void window.loadFile(PAGE);
 }

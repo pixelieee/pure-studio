@@ -57,7 +57,7 @@ export function useRoomBeside(p: {
     const watch = new ResizeObserver(() => {
       if (size() === seen) return;
       seen = size();
-      // The board fits its view to the new size first (shown.ts, alone.ts).
+      // The board fits its view to the new size first (shown.ts, alone/alone.ts).
       cancelAnimationFrame(later);
       later = requestAnimationFrame(go);
     });

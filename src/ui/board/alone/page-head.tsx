@@ -1,14 +1,14 @@
 // What stands over a page that is looked at by itself: the way back, its name, the pages beside it, and for one that works a new
 // start, for one without interaction what it lacks.
 import { type ReactNode, useEffect, useRef } from "react";
-import { isStill } from "../../shared/board.ts";
-import { useWords } from "../context.ts";
-import { PaneIcon } from "../pane/pane-icons.tsx";
-import { Icon, IconButton } from "../parts/icons.tsx";
-import { Entry, Menu } from "../parts/menu.tsx";
-import { Sources } from "./data/sources.tsx";
-import type { Page } from "./pick.ts";
-import { SavePage } from "./saving/save-menu.tsx";
+import { isStill } from "../../../shared/board.ts";
+import { useWords } from "../../context.ts";
+import { PaneIcon } from "../../pane/pane-icons.tsx";
+import { Icon, IconButton } from "../../parts/icons.tsx";
+import { Entry, Menu } from "../../parts/menu.tsx";
+import { Sources } from "../data/sources.tsx";
+import type { Page } from "../pick.ts";
+import { SavePage } from "../saving/save-menu.tsx";
 
 /** `all`: the pages as they are read, `look` leads to one of them. `enliven`: has the agent add interaction to this page, or to all that have none; `more`: there are others.
  *  `holds`: one that works stands still now, for another tool than the one to use it with. `again` starts it anew. */
@@ -22,6 +22,8 @@ export function PageHead({
   holds,
   again,
   present,
+  note,
+  noted,
   tune,
   tunes,
   enliven,
@@ -35,8 +37,11 @@ export function PageHead({
   more: boolean;
   holds: boolean;
   again: () => void;
-  /** Shows it and those after it on the whole screen. */
-  present: () => void;
+  /** Shows it and those after it on the whole screen; `speaks`: with the view for the speaker. */
+  present: (speaks: boolean) => void;
+  /** Shows what the speaker says to it, or no longer. */
+  note: () => void;
+  noted: boolean;
   /** Shows what can be set in it, or no longer, as `tunes` says. */
   tune: () => void;
   tunes: boolean;
@@ -93,7 +98,22 @@ export function PageHead({
           <IconButton name="next" size={15} label={`${t("下一页")}  →`} off={at === all.length - 1} onClick={() => look(all[at + 1]!.id)} />
         </div>
       )}
-      <IconButton name="present" size={15} label={`${t("放映")}  F5`} onClick={present} />
+      <Menu label={t("放映")} icon="present" bare>
+        {(close) => {
+          const then = (pick: () => void) => () => {
+            close();
+            pick();
+          };
+          return (
+            <>
+              <Entry name={t("从此页放映")} also="F5" pick={then(() => present(false))} />
+              <Entry name={t("演讲者视图")} also="Alt+F5" pick={then(() => present(true))} />
+              <hr />
+              <Entry name={t("演讲备注")} on={noted} pick={then(note)} />
+            </>
+          );
+        }}
+      </Menu>
       <SavePage page={page} />
       {still &&
         enliven &&

@@ -43,7 +43,7 @@ export function useShown(p: {
       const is = { w: el.clientWidth, h: el.clientHeight };
       const all = roomOfAll(board, measure);
       if (!is.w || (is.w === was.w && is.h === was.h)) return;
-      // A page that is looked at by itself has a view of its own (alone.ts).
+      // A page that is looked at by itself has a view of its own (alone/alone.ts).
       if (all && view && was.w && !alone) setView(resized(view, all, was, is));
       was = is;
     });

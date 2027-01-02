@@ -10,6 +10,7 @@ import type { T } from "../words.ts";
 import { copied, grouped, grown, laid, loose, ungrouped, withCopies, withLock } from "./arrange.ts";
 import { type Clip, copy, pasted } from "./clip.ts";
 import { changedPart, elementOf, outer, type Part, spoken, writtenOf } from "./pick.ts";
+import type { Presents } from "./present/present.tsx";
 import { drawnIn } from "./shapes.tsx";
 import { inRows, type View } from "./view.ts";
 
@@ -24,8 +25,7 @@ interface Ground {
   pick: (part: Part | null) => void;
   /** A page with other HTML, and what is chosen in it then. */
   rewrite: (page: string, html: string, next: Part | null) => void;
-  /** Shows the pages on the whole screen, this one first. */
-  present: (page: string) => void;
+  present: Presents;
   paste: () => void;
 }
 
@@ -131,7 +131,14 @@ function shapeDeeds(g: Ground, chosen: ReadonlySet<string>): Action[] {
     off: !board.length && t("白板为空"),
     pick: () => choose(loose(board, new Set(board.map((s) => s.id)))),
   };
-  const presented = (name: string, first: string | undefined) => (first ? [{ name, keys: "F5", pick: () => g.present(first) }, null] : []);
+  const presented = (name: string, first: string | undefined) =>
+    first
+      ? [
+          { name, keys: "F5", pick: () => g.present(first) },
+          { name: t("演讲者视图"), keys: "Alt+F5", pick: () => g.present(first, true) },
+          null,
+        ]
+      : [];
   const these = board.filter((s) => chosen.has(s.id));
   if (!these.length) return [...presented(t("放映"), inRows(board.filter((s) => s.kind === "page"))[0]?.id), pasted, all];
   const free = loose(board, chosen);

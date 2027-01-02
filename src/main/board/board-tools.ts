@@ -65,6 +65,7 @@ export const BOARD_TOOL_LIST: readonly ToolInfo[] = [
               "Of a page, instead of html: the id of the page whose program it shows. What changes there changes here. An app of several screens is one page with html, and beside it one page with `of` and `start` for each other screen: so the user sees them all at once.",
             ),
             start: text("With of: the screen it begins at, by the name that the script knows, such as today."),
+            notes: text("Of a page that is a slide: what the speaker says to it. Only the speaker sees it, while presenting."),
             replace: {
               type: "array",
               description: "To change a page that is there, instead of all its html. Each old text has to be in it once.",
@@ -119,7 +120,7 @@ export const boardOf =
       if (input.page === undefined) return told(toldOf(board, byHand));
       const page = board.find((s) => s.id === input.page);
       if (page?.kind !== "page") throw new Error(`There is no page ${JSON.stringify(input.page)} on the board.`);
-      return told(page.html);
+      return told(page.notes ? `${page.html}\n\nSpeaker notes, not part of the HTML:\n${page.notes}` : page.html);
     }
     let change: BoardChange | undefined;
     let before: Board = [];

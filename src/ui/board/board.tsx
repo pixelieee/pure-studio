@@ -33,10 +33,9 @@ import { openMenu } from "../parts/context-menu.tsx";
 import { chordIn } from "../parts/press.ts";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
 import type { Task } from "../state/state.ts";
-import { say } from "../state/tasks/messages.ts";
-import { toMessage } from "../state/view.ts";
-import { toWork } from "../words.ts";
-import { useAlone } from "./alone.ts";
+import { useAlone } from "./alone/alone.ts";
+import { enliven } from "./alone/enliven.ts";
+import { PageHead } from "./alone/page-head.tsx";
 import { grown, loose, resized, within, withLock } from "./arrange.ts";
 import { useAsked } from "./asked.ts";
 import { useRoomBeside } from "./beside.ts";
@@ -47,9 +46,9 @@ import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
 import { PageBar, RunMenu } from "./page-bar.tsx";
-import { PageHead } from "./page-head.tsx";
 import { ThePart } from "./part.tsx";
 import { covers, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
+import { Notes } from "./present/notes.tsx";
 import { usePresent } from "./present/present.tsx";
 import { Tweaks } from "./properties/tweaks.tsx";
 import { nameOf, useRuns } from "./runs.ts";
@@ -85,6 +84,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const [alone, setAlone] = useState("");
   /** Whether what can be set in it is set now, and the page on the board for which. */
   const [tunes, setTunes] = useState("");
+  /** Whether what a speaker says to it is written beside it. */
+  const [notes, setNotes] = useState(false);
   /** The part of a page that was clicked on, and the one under the pointer. */
   const [part, setPart] = useState<Part | null>(null);
   const [near, setNear] = useState<Part | null>(null);
@@ -96,6 +97,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const led = tool === "use" ? pages.find((s) => s.id === trails[alone]?.way.at(-1)) : undefined;
   const tunable = page ? (tunes ? (led ?? page) : undefined) : pages.find((s) => s.id === tunes);
   const tuned = tunable?.tweaks?.length && !tunable.locked ? tunable : undefined;
+  const noted = notes && !tuned ? (led ?? page) : undefined;
   /** What is there to be seen. */
   const there = page ? board.filter((s) => s.kind !== "page" || s === page) : board;
   /** The tool from before a page that can be used was looked at by itself. */
@@ -129,7 +131,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const busy = () => !!doing.current || !!writes || !!page;
   useShown({ on, drew, board, box, view, setView, busy, alone: !!page });
   useAlone(page, box, view, setView, board);
-  useRoomBeside({ page: tuned, alone: !!page, box, view, setView });
+  useRoomBeside({ page: tuned ?? noted, alone: !!page, box, view, setView });
   const look = (one: string) => {
     setPart(null);
     setNear(null);
@@ -400,7 +402,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (mod && e.key.toLowerCase() === "z") return does(() => (e.shiftKey ? again(id) : back(id)));
     if (mod && e.key.toLowerCase() === "y") return does(() => again(id));
     const chord = chordIn(e.nativeEvent);
-    if (page && chord === "F5") return does(() => present((led ?? page).id));
+    if (page && (chord === "F5" || chord === "Alt+F5")) return does(() => present((led ?? page).id, chord !== "F5"));
     const deed = !page || part ? deeds().find((d) => d?.keys === chord) : undefined;
     if (deed)
       return does(() => {
@@ -446,18 +448,6 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
   const text = board.find((s) => s.id === writes);
   const still = pages.filter((s) => isStill(s.html));
   const works = pages.filter((s) => !isStill(s.html));
-  const enliven = (which: readonly Page[]) => {
-    void say(
-      task,
-      toWork(
-        which.map((s) => s.text || s.id),
-        lang,
-      ),
-      [],
-    );
-    setAlone("");
-    toMessage();
-  };
   const head = (page: Page) => (
     <PageHead
       page={led ?? page}
@@ -468,10 +458,20 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       more={still.length > 1}
       holds={tool !== "use"}
       again={() => run(page.id)}
-      present={() => present((led ?? page).id)}
+      present={(speaks) => present((led ?? page).id, speaks)}
+      note={() => {
+        setTunes("");
+        setNotes(!noted);
+      }}
+      noted={!!noted}
       tune={tuned ? () => setTunes("") : () => setTunes(page.id)}
       tunes={!!tuned}
-      {...(begun && { enliven: (all) => enliven(all ? still : [led ?? page]) })}
+      {...(begun && {
+        enliven: (all) => {
+          enliven(task, all ? still : [led ?? page], lang);
+          setAlone("");
+        },
+      })}
     />
   );
   /** Where a part is, as long as the page is the one it was found in and is drawn. */
@@ -574,6 +574,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
         />
       )}
       {tuned && !clicked && <Tweaks key={tuned.id} task={id} board={board} page={tuned} close={() => setTunes("")} />}
+      {noted && !clicked && <Notes task={id} page={noted} close={() => setNotes(false)} speak={() => present(noted.id, true)} />}
       {pages.length > 1 && !page && !part && !tuned && <SaveAll pages={pages} title={task.title} />}
       {talk.layer}
       {text && text.kind !== "pen" && <Writes key={writes} board={board} shape={text} view={v} done={written} />}
