@@ -31,6 +31,19 @@ test("one that the task waits for: the line at the end says so, its step shows t
   fs.rmSync(there("end"));
 });
 
+test("one that runs for a while can go on in the background, and the task goes on", async () => {
+  await start("go on, wait");
+  await app.see(".now", "npm test");
+  assert.equal(await app.run("!!document.querySelector('.now-and .look')"), false, "not at once");
+  await app.click(".now-and .look", "转到后台");
+  await app.see(".step .fate", "后台运行中");
+  await app.see(".now", "等 1 个后台命令结束");
+  await app.gone(".now-and .look");
+  fs.writeFileSync(there("end"), "");
+  await app.see(".end");
+  fs.rmSync(there("end"));
+});
+
 test("a service outlasts its task; the overview has it, a click shows what it prints, and it can be stopped there", async () => {
   await start("beside serve 启动开发服务，并把名字写得比这一行能放下的长很多");
   await app.see(".end");

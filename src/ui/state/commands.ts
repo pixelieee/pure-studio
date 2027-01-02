@@ -1,7 +1,8 @@
 // The commands that the agent of a task has in the background: what pure says of them, and what the user does with them.
 import type { AgentLine, BackgroundCommand } from "../../shared/protocol.ts";
+import { langOf, translator } from "../words.ts";
 import { ask } from "./processes.ts";
-import { reason, type Task } from "./state.ts";
+import { reason, state, type Task } from "./state.ts";
 
 /** The commands of a task after these lines, oldest first. Pure. */
 export function heard(before: readonly BackgroundCommand[], lines: readonly AgentLine[]): readonly BackgroundCommand[] {
@@ -24,6 +25,14 @@ export const awaited = (t: Task): number => (t.commands ?? []).filter((c) => !c.
 
 /** What the user reads of it: what it is for, or else the command itself. */
 export const callOf = (c: BackgroundCommand): string => c.description || c.command;
+
+/** Have the command that a task waits for go on in the background; the agent goes on at once. Throws with the agent's words. */
+export async function moveOn(task: Task): Promise<void> {
+  await ask(task.id, { type: "move_to_background" }).catch((e) => {
+    const why = reason(e);
+    throw new Error(why.startsWith("unknown type") ? translator(langOf(state.boot))("这个版本的 pure 还不支持转到后台") : why);
+  });
+}
 
 /** Stop one. Throws with the agent's words. */
 export async function stopCommand(task: Task, id: string): Promise<void> {

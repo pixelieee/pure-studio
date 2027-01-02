@@ -11,6 +11,7 @@ import { parts, type Quiet } from "./parts.ts";
 import { cutAfter } from "./risen.ts";
 import { Latest } from "./steps.tsx";
 import { halting, type Item, type Step, type Thread } from "./thread.ts";
+import { ToBackground } from "./to-background.tsx";
 import { told } from "./verbs.ts";
 import { long, telling, writtenAs } from "./writes.ts";
 
@@ -111,6 +112,7 @@ export function atEnd(items: readonly Item[]): { id: number; run: Quiet[] } | nu
  * rows of it stand above the plan already.
  */
 export function Now({
+  task,
   thread,
   workers,
   commands,
@@ -118,6 +120,7 @@ export function Now({
   opened,
   setOpened,
 }: {
+  task: string;
   thread: Thread;
   workers: number;
   commands: number;
@@ -177,6 +180,7 @@ export function Now({
           {thread.began > 0 && <span className="time">{lang === "zh" ? `已用 ${took}` : `${took} so far`}</span>}
           {can && <Icon name="next" size={14} />}
         </button>
+        {!halting(thread) && <ToBackground task={task} tool={step?.tool} ran={stepFor} />}
         {thread.pages.agent && steps.some((s) => s.deed) && <Look known={thread.pages.agent} />}
       </div>
       <Motion on={open} kind="grow">

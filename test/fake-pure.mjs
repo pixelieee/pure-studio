@@ -581,6 +581,9 @@ input.on("line", (line) => {
     case "answer":
     case "approve":
       return after?.(m.allow, m);
+    case "move_to_background":
+      reply({ type: "moved_to_background", moved: 1 });
+      return commandIn("beside 运行测试", { say, out, text, done }, true);
     case "stop_background_command":
       return reply(besides.stop(m.id, "user"));
     case "interrupt":
