@@ -1,7 +1,7 @@
 // What a conversation in the window consists of. How the agent's lines change it is in thread.ts.
 import type { FileChange } from "../../shared/bridge.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
-import type { Question, Ways } from "../../shared/protocol.ts";
+import type { Question, Summed, Ways } from "../../shared/protocol.ts";
 import type { Row } from "../review/diff.ts";
 import type { Todo } from "./after/plan-items.ts";
 import type { Named } from "./labels/board-label.ts";
@@ -42,7 +42,7 @@ export type Item =
   | { kind: "steps"; id: number; of?: string; steps: Step[] }
   | { kind: "note"; id: number; tone: "plain" | "bad"; note: Note; detail: string /** A new try that came through. */; over?: true }
   /** The conversation was made shorter by itself or on request: how long it was, in tokens. `failed`: why it was not. */
-  | { kind: "packed"; id: number; before: number; failed?: string }
+  | ({ kind: "packed"; id: number; before: number; failed?: string } & Summed)
   /** What the user wrote to a worker, which ended without reading it. */
   | { kind: "unread"; id: number; worker: string; texts: string[] }
   /** `at`: when, in ms; a conversation opened again does not say. */

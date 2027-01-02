@@ -122,10 +122,10 @@
   opacity: 1;
 }
 /* A line that stands for several things shows that it opens. */
-:is(.run, .plan) > .step > .icon:last-child {
+:is(.run, .plan, .packed) > .step > .icon:last-child {
   opacity: 0.55;
 }
-:is(.run, .plan) > .step:is(:hover, [aria-expanded="true"]) > .icon:last-child {
+:is(.run, .plan, .packed) > .step:is(:hover, [aria-expanded="true"]) > .icon:last-child {
   opacity: 1;
 }
 /* What a line opened. Rows are in a box, whether the work goes on or is over: steps, what was thought between them, and a plan. */
@@ -154,6 +154,17 @@
 /* Below its line, under the words. */
 .boxed .thought.unfolded {
   padding: 0 0 4px 23px;
+}
+/* What the conversation was compacted into: under the words of its row. */
+.packed .unfolded {
+  padding: 2px 0 8px 23px;
+  display: block;
+  color: var(--ink2);
+}
+.quoted-count {
+  margin-top: 10px;
+  color: var(--ink3);
+  font-size: 12.5px;
 }
 /* A row that opens, with a link of its own in it: the button's reach is the whole row, the link lies on top. */
 .step,

@@ -5,7 +5,7 @@ import type { Changes } from "../../shared/bridge.ts";
 import { pageTool } from "../../shared/browser.ts";
 import { computerTool } from "../../shared/computer.ts";
 import type { OwnAsk } from "../../shared/own-asks.ts";
-import type { AgentEvent, AgentLine } from "../../shared/protocol.ts";
+import type { AgentEvent, AgentLine, Summed } from "../../shared/protocol.ts";
 import { exact } from "../parts/exact.ts";
 import { changeOf } from "../review/diff.ts";
 import { type Todo, todosOf } from "./after/plan-items.ts";
@@ -162,7 +162,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
   const tried = last(earlier);
   if (agent === LEAD && e.type !== "retry" && tried?.kind === "note" && tried.note === "retry" && !tried.over)
     return onEvent(swapLast(earlier, { ...tried, over: true }), e, agent, time);
-  if (agent === LEAD && earlier.packing) return onEvent({ ...earlier, packing: 0 }, e, agent, time);
+  // A summary that is asked for again goes on.
+  if (agent === LEAD && earlier.packing && e.type !== "retry") return onEvent({ ...earlier, packing: 0 }, e, agent, time);
   if (agent === LEAD && earlier.waits) return onEvent({ ...earlier, waits: false }, e, agent, time);
   if (agent === LEAD && earlier.writes && e.type !== "call_writing") {
     const { writes: _, ...rest } = earlier;
@@ -299,7 +300,7 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
     case "compaction_start":
       return { ...t, packing: time };
     case "compaction":
-      if (e.ok) return packedFrom(t, e.tokensBefore);
+      if (e.ok) return packedFrom(t, e.tokensBefore, e);
       // What the user asked for is answered where they asked; what they stopped needs no word.
       return e.trigger === "manual" || !e.error || e.error === "interrupted"
         ? t
@@ -346,7 +347,8 @@ function onEvent(earlier: Thread, e: AgentEvent, agent: string, time: number): T
 }
 
 /** The conversation has been summarized, and was so long before. */
-export const packedFrom = (t: Thread, before: number): Thread => add(t, { kind: "packed", before });
+export const packedFrom = (t: Thread, before: number, { summary, quoted }: Summed = {}): Thread =>
+  add(t, { kind: "packed", before, ...(summary && { summary }), ...(quoted && { quoted }) });
 
 /** Nothing runs any more: open steps ended with it, and nobody waits for an answer. */
 function stop(t: Thread, time: number): Thread {

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { isBoard } from "../../shared/picked.ts";
 import { useWords } from "../context.ts";
 import { Icon } from "../parts/icons.tsx";
-import { modelsAt } from "../state/settings.ts";
+import { modelsAt, stopCompact } from "../state/settings.ts";
 import { agentAt, front, type State } from "../state/state.ts";
 import { dropPicture, interrupt, submit, type } from "../state/tasks/messages.ts";
 import { seekTaken } from "../state/view.ts";
@@ -39,8 +39,8 @@ export function Composer({ state }: { state: State }): ReactNode {
   const pictures = task ? task.pictures : state.pictures;
   // The board goes along with what is said, and is nothing to say by itself.
   const empty = !draft.trim() && quotes.every((q) => isBoard(q.text)) && !pictures.length;
-  const stop = running && empty;
-  const stopping = stop && halting(task!.thread);
+  const stop = (running || !!task?.packing) && empty;
+  const stopping = stop && (task!.packing ? !!task!.packEnds : halting(task!.thread));
   const does = t(stopping ? "正在停止" : stop ? "停止" : "发送");
   const place = { project: task?.project ?? state.project ?? "", task: state.open, text: draft };
   const offers = useOffers(box, place, commandsFor(state, t), () => void submit());
@@ -130,8 +130,10 @@ export function Composer({ state }: { state: State }): ReactNode {
           title={does}
           disabled={!stop && empty}
           onClick={() => {
-            if (stop) return interrupt();
-            void submit();
+            if (!stop) void submit();
+            else if (task!.packing) stopCompact(task!.id);
+            else interrupt();
+            // Also after a stop: the button goes out, and would take the keyboard with it.
             box.current?.focus();
           }}
         >

@@ -6,18 +6,18 @@ import { front, useStore } from "../../state/state.ts";
 import { duration } from "../../words.ts";
 
 export function Packing(): ReactNode {
-  const since = front(useStore())?.packing;
-  return since ? <Since key={since} since={since} /> : null;
+  const { packing, packEnds = false } = front(useStore()) ?? {};
+  return packing ? <Since key={packing} since={packing} ends={packEnds} /> : null;
 }
 
-function Since({ since }: { since: number }): ReactNode {
+function Since({ since, ends }: { since: number; ends: boolean }): ReactNode {
   const { t, lang } = useWords();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const label = t("正在压缩对话");
+  const label = t(ends ? "正在停止" : "正在压缩对话");
   return (
     <p className="now" role="status">
       <Beat />

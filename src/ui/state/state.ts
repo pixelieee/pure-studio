@@ -97,6 +97,8 @@ export interface Task {
   tree: Tree;
   /** Since when its conversation is being summarized because the user asked for it, in ms; 0 once that is over. */
   packing?: number;
+  /** The user has stopped that, and the agent has not yet. */
+  packEnds?: boolean;
   /** What the last summary left. */
   packed?: Packed;
   /** The key, the model or the conversation was changed since it failed. */

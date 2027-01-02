@@ -500,6 +500,7 @@ test("while a task makes room in its context that is what goes on, and when it c
   const over = (more) => ({ type: "compaction", ok: false, tokensBefore: 9, trigger: "auto", ...more });
   const t = apply(run(user("hi")), [{ ...ev(start), time: 7 }]);
   assert.equal(t.packing, 7);
+  assert.equal(apply(t, [ev({ type: "retry", reason: "broken" })]).packing, 7, "its request is sent again");
   // Whatever comes next ends it: a hook can refuse it without a word.
   for (const e of [{ type: "text", delta: "a" }, { type: "done", stopReason: "end_turn" }, over({ ok: true })])
     assert.ok(!apply(t, [ev(e)]).packing, e.type);

@@ -33,19 +33,19 @@ export async function warm(project: string): Promise<void> {
   for (const p of state.boot?.settings.projects ?? []) if (p !== project && !state.saved[p]) void list(mine.id, p, true);
   const fresh = await mine.first;
   if (fresh && spare === mine) set({ fresh });
-  void probe(mine.id);
   set({ asked: true });
 }
 
 /** A new process, with what the user lets every new task do. This goes out before anything they send. */
 async function beginning(id: string): Promise<AgentState> {
+  void probe(id);
   const mode = state.boot?.settings.mode ?? "ask";
   return mode === "ask" ? stateOf(id) : ask(id, { type: "set", mode }).catch(() => stateOf(id));
 }
 
 /** Whether this pure knows `compact`: one with no conversation has nothing to summarize, and says so when it does. */
 async function probe(id: string): Promise<void> {
-  if (state.packs || taskOf(id)) return;
+  if (state.packs) return;
   const why = await window.studio.ask(id, { type: "compact" }).then(() => "", reason);
   if (why === "nothing to compact yet") set({ packs: true });
 }
