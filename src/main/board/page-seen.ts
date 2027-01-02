@@ -3,7 +3,7 @@
 /** One page that was run. */
 export interface Seen {
   id: string;
-  /** What its scripts reported as gone wrong, each with the line of its source where that is known. */
+  /** What its scripts reported as gone wrong, each with the line of its source where that is known; and where its HTML is broken. */
   errors: readonly string[];
   /** The text that is to be seen on it. */
   text: string;
@@ -18,6 +18,10 @@ const MOST_TEXT = 3000;
 /** Whether running it can show more than its HTML says. */
 export const runs = (html: string): boolean => /<script\b|\sonload\s*=/i.test(html);
 
+/** A tag whose quote is not closed, as far as the browser took it for the value. */
+export const openQuoteIn = (tag: string): string =>
+  `A quote is not closed, so what follows is no HTML: ${tag.replace(/\s+/g, " ").trim()}…`;
+
 /** An error with the line of `html` that it is about, as written there: nobody counts lines. */
 export function errorOf(message: string, line: number, html: string): string {
   const source = html.split("\n")[line - 1]?.trim() ?? "";
@@ -25,7 +29,8 @@ export function errorOf(message: string, line: number, html: string): string {
   return source ? `${said} At: ${source.length > 160 ? `${source.slice(0, 160)}…` : source}` : said;
 }
 
-/** All of them in words, the errors first. */
+/** All of them in words, the errors first. That there are none is not said: it was taken for "all is well" with a page that showed its
+ *  own source, as a quote that was not closed had swallowed the script. */
 export function seenTold(seen: readonly Seen[]): string {
   const each = Math.floor(MOST_TEXT / Math.max(seen.length, 1));
   return seen
@@ -38,7 +43,7 @@ export function seenTold(seen: readonly Seen[]): string {
         return `${id} was run, and could not be looked at within 4 seconds: one of its scripts runs on and on, or leaves the page.${amiss}`;
       const is = text.replace(/\s+/g, " ").trim();
       const shows = is ? `shows this text: ${is.length > each ? `${is.slice(0, each)}…` : is}` : "shows no text.";
-      return `${id} was run.${amiss ? `${amiss}\nIt ${shows}` : ` No errors. It ${shows}`}`;
+      return `${id} was run.${amiss ? `${amiss}\nIt` : " It"} ${shows}`;
     })
     .join("\n\n");
 }

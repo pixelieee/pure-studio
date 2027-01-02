@@ -1,7 +1,7 @@
 // Runs pages of the board where nobody sees it, to learn what they show and what goes wrong in them (page-seen.ts). A window of its
 // own, with the same rules as a page that the user runs: nothing is loaded, nothing is kept.
 import { BrowserWindow, type Session, session } from "electron";
-import { errorOf, type Seen } from "./page-seen.ts";
+import { errorOf, openQuoteIn, type Seen } from "./page-seen.ts";
 import { closeOff, isAt, keepPlace, letGo, runPage } from "./run-page.ts";
 
 /** One that was not there by now runs on and on. */
@@ -13,8 +13,23 @@ const MOST_LOOKS = 14;
 /** So many at a time: each has a process of its own. */
 const AT_ONCE = 2;
 const MOST_TEXT = 20_000;
-/** Nothing as long as it still loads. */
-const READS = `document.readyState === "complete" ? (document.body?.innerText ?? "").slice(0, ${MOST_TEXT}) : null`;
+/** Its text, and the tags whose quote is not closed: what follows there is read as names of attributes, with a quote in them.
+ *  Nothing as long as it still loads. */
+const READS = `document.readyState === "complete" ? {
+  text: (document.body?.innerText ?? "").slice(0, ${MOST_TEXT}),
+  open: [...document.querySelectorAll("*")].flatMap((e) => {
+    const all = [...e.attributes];
+    const at = all.findIndex((a) => /["'<]/.test(a.name));
+    const from = all[Math.max(at - 1, 0)];
+    return at < 0 ? [] : ["<" + e.localName + " " + (at ? from.name + '="' + from.value : from.name).slice(0, 100)];
+  }).slice(0, 5),
+} : null`;
+
+/** What came back of it. The page runs in the same world and may have changed what it is made of. */
+const looked = (v: unknown): { text: string; open: string[] } | null =>
+  typeof v === "object" && v !== null && "text" in v && typeof v.text === "string" && "open" in v && Array.isArray(v.open)
+    ? { text: v.text.slice(0, MOST_TEXT), open: v.open.map((o) => String(o).slice(0, 200)).slice(0, 5) }
+    : null;
 
 let apart: Promise<Session> | undefined;
 const away = (): Promise<Session> => {
@@ -44,6 +59,7 @@ async function seeOne({ id, html, w, h }: Runs): Promise<Seen> {
   const errors: string[] = [];
   const address = runPage(html, true);
   let over = false;
+  let open: string[] = [];
   around.setAudioMuted(true);
   around.setWindowOpenHandler(() => ({ action: "deny" }));
   keepPlace(around, () => false);
@@ -60,8 +76,10 @@ async function seeOne({ id, html, w, h }: Runs): Promise<Seen> {
       if (over) break;
       const page = around.mainFrame.frames[0];
       if (!page || !isAt(page.url)) continue;
-      const now: unknown = await page.executeJavaScript(READS).catch(() => null);
-      if (typeof now !== "string") continue;
+      const is = looked(await page.executeJavaScript(READS).catch(() => null));
+      if (!is) continue;
+      const now = is.text;
+      open = is.open;
       looks++;
       same = now === text ? same + 1 : 0;
       text = now;
@@ -70,7 +88,7 @@ async function seeOne({ id, html, w, h }: Runs): Promise<Seen> {
   };
   try {
     const text = await Promise.race([look(), wait(PATIENCE_MS).then(() => null)]);
-    return { id, errors: [...errors], text: text ?? "", stuck: text === null };
+    return { id, errors: [...open.map(openQuoteIn), ...errors], text: text ?? "", stuck: text === null };
   } finally {
     over = true;
     letGo(address);

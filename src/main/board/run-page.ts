@@ -25,7 +25,8 @@ const RULES = [
  * all of this (ui/board/runs.ts).
  */
 const LEADS = `<script>
-// It is no part of the page: what is held of it has only what was made.
+// It is no part of the page: what is held of it has only what was made, and in this block no name of it is taken.
+{
 document.currentScript.remove();
 const leads = (to) => parent.postMessage({ page: to.slice(1) }, "*");
 addEventListener("click", (e) => {
@@ -107,6 +108,7 @@ addEventListener("message", async (e) => {
   copy.querySelector("head")?.append(rests);
   parent.postMessage({ now: (document.doctype ? "<!doctype html>" : "") + copy.outerHTML }, "*");
 });
+}
 </script>`;
 
 /** A frame in a process of its own may learn only after its scripts have run how large it is: a page that lays itself out by that

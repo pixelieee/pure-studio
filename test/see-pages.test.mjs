@@ -10,8 +10,8 @@ import { openApp } from "./window.mjs";
 
 test("in words: errors first and each once, the text on one line, a page without an end, and no more than a little", () => {
   const ok = { id: "a", errors: [], text: " Sales\n\n 12 ", stuck: false };
-  assert.equal(seenTold([ok]), "a was run. No errors. It shows this text: Sales 12");
-  assert.equal(seenTold([{ ...ok, text: "\n" }]), "a was run. No errors. It shows no text.");
+  assert.equal(seenTold([ok]), "a was run. It shows this text: Sales 12");
+  assert.equal(seenTold([{ ...ok, text: "\n" }]), "a was run. It shows no text.");
   assert.equal(
     seenTold([
       { ...ok, errors: ["x", "x", "y"] },
@@ -53,6 +53,8 @@ const up = setInterval(() => { document.querySelector("h1").textContent = "sum "
     ),
     page("stuck", "<p>x</p><script>for (;;);</script>"),
     page("closes", "<p>still here</p><script>close(); alert(1); open('about:blank'); location = 'https://example.com/';</script>"),
+    page("open", `<div id="a'></div><p class="x">text</p><script>document.body.append("never")</script>`),
+    page("sells", `<h1></h1><script>const leads = [1, 2]; document.querySelector("h1").textContent = leads.length + " leads";</script>`),
     page("plain", "<p>as it is</p>"),
   ];
   try {
@@ -61,7 +63,7 @@ const up = setInterval(() => { document.querySelector("h1").textContent = "sum "
     await app.see(".end");
     const heard = fs.readFileSync(told, "utf8").split("\n\n");
     const of = (id) => heard.find((part) => part.startsWith(`${id} was run`));
-    assert.equal(of("counts"), "counts was run. No errors. It shows this text: sum 12");
+    assert.equal(of("counts"), "counts was run. It shows this text: sum 12");
     assert.equal(
       of("fails"),
       "fails was run. Errors:\n- Uncaught ReferenceError: missing is not defined At: missing.go();\nIt shows this text: before",
@@ -69,6 +71,12 @@ const up = setInterval(() => { document.querySelector("h1").textContent = "sum "
     assert.match(of("asks"), /Content Security Policy[\s\S]*shows this text: refused 900 500$/);
     assert.match(of("stuck"), /could not be looked at/);
     assert.match(of("closes"), /alert[\s\S]*shows this text: still here$/);
+    assert.equal(of("sells"), "sells was run. It shows this text: 2 leads");
+    // The quote swallows what comes after it, and no script says a word.
+    assert.match(
+      of("open"),
+      /^open was run\. Errors:\n- A quote is not closed, so what follows is no HTML: <div id="a'><\/div><p class=…\nIt shows this text: text/,
+    );
     assert.equal(of("plain"), undefined);
     const rest = (n) => `document.querySelectorAll(".a-page iframe")[${n}]?.contentDocument?.querySelector("h1")?.textContent`;
     await app.is(rest(0), "sum 12");
