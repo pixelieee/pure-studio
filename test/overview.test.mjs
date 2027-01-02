@@ -150,17 +150,53 @@ test("what runs is there with its time and an end of its own, and Escape closes 
   assert.equal(await app.run("document.querySelectorAll('.overview .fact').length"), 0, "a closed card draws nothing");
 });
 
-test("in a wide window too it is a card over the corner of the conversation, under its button, which makes no room for it", async () => {
+test("with more than one thing running there is an end for all of it", async () => {
+  await app.key("n", 2);
+  await app.click(".adds");
+  await app.click(".adds + .menu .entry", "Swarm");
+  await app.see(".swarm");
+  await start("swarm it");
+  await app.see(".ask");
+  await app.click("header .glance");
+  await app.is(`[...document.querySelectorAll('${card} .halts')].map((b) => b.ariaLabel).join()`, "停止 test-fixes,停止 review");
+  await app.click(`${card} h2 button`, "全部停止");
+  await app.gone(`${card} .halts`);
+  await app.gone(`${card} h2 button`);
+  await app.key("Escape");
+});
+
+test("where there is room it is a column beside the conversation, for every task, and a card again beside an open pane", async () => {
   const size = (width) => app.call("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
   const box = (of) =>
     app.run(`(({ left, right, width }) => ({ left, right, width }))(document.querySelector('${of}').getBoundingClientRect())`);
+  const column = ".overview.beside";
   await app.gone(card);
   await size(1700);
   const before = await box(".front");
   await app.click("header .glance");
+  await app.see(`${column} .fact`, path.basename(project));
+  await app.is(`document.querySelector('${column}').getBoundingClientRect().right`, (await box(".desk")).right);
+  await app.is("document.querySelector('.front').getBoundingClientRect().width", before.width - 300);
+  await app.gone(card);
+  // A click into the conversation closes a card, and not a column.
+  await app.click("header .aside");
+  await app.gone(column);
+  await app.click("header .glance");
   await app.see(`${card} .fact`, path.basename(project));
-  assert.deepEqual(await box(".front"), before);
   assert.ok((await box(card)).right <= (await box(".desk")).right);
   await app.key("Escape");
   await app.gone(card);
+  await app.click("header .aside");
+  await app.see(`${column} .fact`, path.basename(project));
+  await app.key("n", 2);
+  await start("which place");
+  await app.see(`${column} .fact`, path.basename(project));
+  // In a window without the room for both it makes way, and is a card.
+  await size(1100);
+  await app.gone(column);
+  await size(1700);
+  await app.see(`${column} .fact`, path.basename(project));
+  await app.key("O", 2 + 8);
+  await app.gone(column);
+  assert.equal(app.settings().glance, false);
 });

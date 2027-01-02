@@ -50,6 +50,8 @@ export interface Settings {
   models: { model: string; effort?: Effort }[];
   sideWidth: number;
   sideOpen: boolean;
+  /** The overview of a task stands beside the conversation, where there is room for it. */
+  glance: boolean;
   /** What to tell the user while another window is in front. */
   notify: Record<Notice, boolean>;
   /** What the agent of a new task may do unasked. */
