@@ -399,6 +399,8 @@ export interface Bridge {
   readBoard(task: string, session: string | null): Promise<Board>;
   /** Hold a page of the board, or a picture of an answer, ready to run. Gives the address to show it from. */
   runPage(html: string, apart?: boolean): Promise<string>;
+  /** What is on the clipboard comes to where the keyboard is, as a `paste` event. */
+  paste(): void;
   keepBoard(task: string, session: string | null, board: Board): Promise<void>;
   /** The agent of a task has drawn on its board. */
   onBoard(listener: (news: { task: string; change: BoardChange }) => void): () => void;

@@ -11,12 +11,14 @@ export interface System {
   settings: () => Settings;
   /** Whether the user should not be told now: they look at the window, or a test runs. */
   quiet: () => boolean;
+  /** The system's own paste into the window, as its menu does it. */
+  paste: () => void;
   /** The user has clicked what they were told about this task. */
   called: (task: string) => void;
 }
 
 /** Gives the way to let the computer sleep again. */
-export function answerForSystem({ handle, hear }: Calls, { shells, project, settings, quiet, called }: System): () => void {
+export function answerForSystem({ handle, hear }: Calls, { shells, project, settings, quiet, paste, called }: System): () => void {
   handle("openShell", (shell, dir, cols, rows) => shells.open(text(shell), project(dir), count(cols), count(rows)));
   hear("shell", (what, shell, ...args) => {
     const id = text(shell);
@@ -25,6 +27,8 @@ export function answerForSystem({ handle, hear }: Calls, { shells, project, sett
     else if (what === "drawn") shells.drawn(id, count(args[0]));
     else if (what === "close") shells.close(id);
   });
+
+  hear("paste", paste);
 
   /** Set while the computer is kept awake. */
   let blocker: number | null = null;

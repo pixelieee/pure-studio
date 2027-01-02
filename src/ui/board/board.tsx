@@ -1,6 +1,7 @@
 // The board of a task: boxes, words, arrows, lines by hand and remarks, on a ground without end. What is on it goes into the
 // next message as words and as a picture.
 import {
+  type MouseEvent,
   type KeyboardEvent as ReactKey,
   type ReactNode,
   type PointerEvent as ReactPointer,
@@ -10,6 +11,7 @@ import {
   useState,
 } from "react";
 import {
+  around,
   changed,
   type End,
   isStill,
@@ -28,19 +30,23 @@ import {
 import { holderOf, own } from "../../shared/program.ts";
 import { useWords } from "../context.ts";
 import { useKept } from "../pane/kept.ts";
+import { openMenu } from "../parts/context-menu.tsx";
+import { chordIn } from "../parts/press.ts";
 import { again, back, draw, drawnOf, keep, loadBoard } from "../state/board.ts";
 import type { Task } from "../state/state.ts";
 import { say } from "../state/tasks/messages.ts";
 import { toMessage } from "../state/view.ts";
 import { toWork } from "../words.ts";
 import { useAlone } from "./alone.ts";
+import { grown, loose, within, withLock } from "./arrange.ts";
 import { useAsked } from "./asked.ts";
+import { useDeeds } from "./deeds.ts";
 import { useDrawn } from "./drawn.ts";
 import { CORNERS, Marks } from "./marks.tsx";
 import { PageBar, RunMenu } from "./page-bar.tsx";
 import { PageHead } from "./page-head.tsx";
 import { ThePart } from "./part.tsx";
-import { changedPart, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
+import { covers, elementOf, type Page, type Part, partAt, partStill, placeOf } from "./pick.ts";
 import { nameOf, useRuns } from "./runs.ts";
 import { drawnIn, measure, ShapeView } from "./shapes.tsx";
 import { useShown } from "./shown.ts";
@@ -51,10 +57,11 @@ import { Writes } from "./writes.tsx";
 
 /** So far beside a line a click still means it, in px of the window. */
 const REACH = 6;
-/** What the pointer does while it is down. `was`: the board, or the view, as it was before. */
+/** What the pointer does while it is down. `was`: the board, or the view, as it was before. `one`: the shape that was taken hold of, and
+ *  whether it `had` been chosen before. */
 type Deed =
   | { does: "pan"; at: Point; was: View }
-  | { does: "move"; at: Point; was: Shapes; ids: ReadonlySet<string>; goes: boolean }
+  | { does: "move"; at: Point; was: Shapes; ids: ReadonlySet<string>; one: string; had: boolean; goes: boolean }
   | { does: "size"; was: Shapes; id: string; fixed: Point; goes: boolean }
   | { does: "frame"; at: Point; to: Point }
   | { does: "make"; at: Point; id: string; was: Shapes; goes: boolean };
@@ -162,7 +169,9 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     return { x: e.clientX - left, y: e.clientY - top };
   };
   const at = (e: { clientX: number; clientY: number }) => onBoard(v, pointOf(e));
-  const under = (p: Point) => shapeAt(there, p, REACH / v.scale, measure);
+  /** A locked page is still there to be looked into. */
+  const held = (s: Shape) => !!s.locked && s.kind !== "page";
+  const under = (p: Point, all = false) => shapeAt(all ? there : there.filter((s) => !held(s)), p, REACH / v.scale, measure);
   const endAt = (p: Point, not = ""): End => {
     const s = shapeAt(
       board.filter((o) => o.kind !== "arrow" && o.kind !== "pen" && o.id !== not),
@@ -188,7 +197,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (what === "use") setChosen(new Set());
   };
   const down = (e: ReactPointer) => {
-    if ((e.target as Element).closest(OURS)) return;
+    if (e.button === 2 || (e.target as Element).closest(OURS)) return;
     setPart(null);
     setNear(null);
     // From here on it is the user who decides what is in sight.
@@ -220,15 +229,13 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       // It stays where it is while it is looked at by itself, and a click picks a part of it.
       if (s === page) {
         setChosen(new Set());
-        return setDeed({ does: "move", at: p, was: board, ids: new Set([s.id]), goes: false });
+        return setDeed({ does: "move", at: p, was: board, ids: new Set([s.id]), one: s.id, had: false, goes: false });
       }
-      const ids = e.shiftKey
-        ? new Set(chosen.has(s.id) ? [...chosen].filter((c) => c !== s.id) : [...chosen, s.id])
-        : chosen.has(s.id)
-          ? chosen
-          : new Set([s.id]);
+      const its = grown(board, [s.id]);
+      const had = chosen.has(s.id);
+      const ids = e.shiftKey ? new Set(had ? [...chosen].filter((c) => !its.has(c)) : [...chosen, ...its]) : had ? chosen : its;
       setChosen(ids);
-      return setDeed({ does: "move", at: p, was: board, ids, goes: false });
+      return setDeed({ does: "move", at: p, was: board, ids, one: s.id, had: had && !e.shiftKey, goes: false });
     }
     if (tool === "use") return;
     const name = nextId(board, tool);
@@ -267,8 +274,10 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     }
     const far = Math.hypot(p.x - deed.at.x, p.y - deed.at.y) * v.scale;
     if (!deed.goes && far < 4) return;
-    if (deed.does === "move")
-      return page && deed.ids.has(page.id) ? undefined : put((was) => moved(was, deed.ids, p.x - deed.at.x, p.y - deed.at.y));
+    if (deed.does === "move") {
+      const free = loose(board, deed.ids);
+      return !free.size || (page && free.has(page.id)) ? undefined : put((was) => moved(was, free, p.x - deed.at.x, p.y - deed.at.y));
+    }
     const { at: from } = deed;
     if (tool === "box")
       put((was) => [
@@ -311,17 +320,18 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       return;
     }
     if (deed.does === "frame") {
-      const [l, r] = [Math.min(deed.at.x, deed.to.x), Math.max(deed.at.x, deed.to.x)];
-      const [a, b] = [Math.min(deed.at.y, deed.to.y), Math.max(deed.at.y, deed.to.y)];
-      if (r - l < 3 && b - a < 3) return;
-      const inside = board.filter((s) => {
-        const room = roomOf(board, s, measure);
-        return room && room.x >= l && room.y >= a && room.x + room.w <= r && room.y + room.h <= b;
-      });
-      return setChosen(new Set([...chosen, ...inside.map((s) => s.id)]));
+      const { at: from, to } = deed;
+      if (Math.abs(from.x - to.x) < 3 && Math.abs(from.y - to.y) < 3) return;
+      return setChosen(new Set([...chosen, ...within(board, around([from, to]))]));
     }
     // A click, and no way that the page was moved.
-    if (deed.does === "move" && !deed.goes && deed.ids.size === 1) return setPart(partUnder(deed.at));
+    if (deed.does === "move" && !deed.goes) {
+      if (deed.ids.size === 1) return setPart(partUnder(deed.at));
+      // Of several it goes one step further in: to its group, and then to the shape.
+      const its = grown(board, [deed.one]);
+      if (deed.had) setChosen(its.size < deed.ids.size ? its : new Set([deed.one]));
+      return;
+    }
     if (deed.does !== "make") return;
     const { x, y } = deed.at;
     if (!deed.goes) {
@@ -359,6 +369,39 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     if (!text.trim() && (s.kind === "text" || s.kind === "note")) return draw(id, (is) => without(is, new Set([one])), true);
     if (text !== s.text) draw(id, (is) => is.map((o) => (o.id === one ? ({ ...o, text } as Shape) : o)), !s.text);
   };
+  const { deeds, onPaste } = useDeeds({
+    task,
+    board,
+    box,
+    view: v,
+    part,
+    chosen,
+    setChosen,
+    pick: setPart,
+    rewrite: (...page) => rewrite(...page),
+  });
+  const menu = (e: MouseEvent<HTMLElement>) => {
+    const on = e.target as Element;
+    if (tool === "use" || on.closest("textarea, .board-tools, .page-head, .properties, .remark")) return;
+    const p = at(e);
+    const name = on.closest<HTMLElement>(".page-name")?.dataset.of;
+    const s = board.find((o) => o.id === name) ?? under(p, true);
+    const one = s && !name && s.kind === "page" ? (part && covers(part, s, drawnIn(s.id), p) ? part : partUnder(p)) : null;
+    if (page && !one) return e.preventDefault();
+    const ids = !s ? new Set<string>() : chosen.has(s.id) ? chosen : grown(board, [s.id]);
+    setNear(null);
+    setPart(one);
+    setChosen(ids);
+    // The menu takes the keyboard, and the next keys are for the board again.
+    const then = (pick: () => void) => () => {
+      pick();
+      box.current?.focus();
+    };
+    openMenu(
+      e,
+      deeds(one, ids, p).map((d) => d && { ...d, pick: then(d.pick) }),
+    );
+  };
   const key = (e: ReactKey) => {
     if ((e.target as Element).closest("textarea, .page-head .menu")) return;
     const does = (f: () => void) => {
@@ -376,21 +419,16 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
     }
     if (mod && e.key.toLowerCase() === "z") return does(() => (e.shiftKey ? again(id) : back(id)));
     if (mod && e.key.toLowerCase() === "y") return does(() => again(id));
-    if (mod && e.key.toLowerCase() === "a") return does(() => (take("select"), setChosen(new Set(board.map((s) => s.id)))));
+    const chord = chordIn(e.nativeEvent);
+    const deed = !page || part ? deeds().find((d) => d?.keys === chord) : undefined;
+    if (deed)
+      return does(() => {
+        if (tool === "use" && chord === "Ctrl+A") take("select");
+        if (!deed.off) deed.pick();
+      });
     if (mod || e.altKey) return;
     if (e.key === " " && e.target === box.current) return does(() => setSpace(true));
     if (part && e.key === "Escape") return does(() => setPart(null));
-    if ((e.key === "Delete" || e.key === "Backspace") && (chosen.size || part))
-      return does(() => {
-        if (part)
-          return rewrite(
-            part.page,
-            changedPart(part, (it) => it.remove()),
-            null,
-          );
-        draw(id, (is) => without(is, chosen));
-        setChosen(new Set());
-      });
     if (e.key === "Escape" && ((tool !== "select" && tool !== "use") || chosen.size))
       return does(() => {
         setTool("select");
@@ -398,10 +436,11 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       });
     if (page && e.key === "Escape") return does(led ? () => leadBack(page.id) : leave);
     const one = chosen.size === 1 && board.find((s) => chosen.has(s.id));
-    if (e.key === "Enter" && one && one.kind !== "pen") return does(() => write(one.id));
+    if (e.key === "Enter" && one && one.kind !== "pen" && !one.locked) return does(() => write(one.id));
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (step && chosen.size)
-      return does(() => draw(id, (is) => moved(is, chosen, step[0]! * (e.shiftKey ? 10 : 1), step[1]! * (e.shiftKey ? 10 : 1))));
+    const free = loose(board, chosen);
+    if (step && free.size)
+      return does(() => draw(id, (is) => moved(is, free, step[0]! * (e.shiftKey ? 10 : 1), step[1]! * (e.shiftKey ? 10 : 1))));
     const other = TOOLS.find(([, , k]) => k === e.key.toUpperCase());
     if (other) does(() => take(other[0]));
   };
@@ -470,6 +509,8 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
       onPointerCancel={() => setDeed(null)}
       onPointerLeave={() => setNear(null)}
       onDoubleClick={twice}
+      onContextMenu={menu}
+      onPaste={onPaste}
       onKeyDown={key}
       onKeyUp={(e) => e.key === " " && setSpace(false)}
       onBlur={() => setSpace(false)}
@@ -499,7 +540,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
           board={board}
           view={v}
           chosen={clicked ? [] : board.filter((s) => !isLine(s) && chosen.has(s.id) && s.id !== writes)}
-          sized={!writes && !clicked && (only?.kind === "box" || only?.kind === "page") ? only : undefined}
+          sized={!writes && !clicked && !only?.locked && (only?.kind === "box" || only?.kind === "page") ? only : undefined}
           asked={there.filter((s) => lit.ids.includes(s.id))}
           time={lit.time}
           frame={frame}
@@ -522,6 +563,7 @@ export function Board({ task, on }: { task: Task; on: boolean }): ReactNode {
               back={() => leadBack(s.id)}
               stop={() => stop(s.id)}
               whole={() => look(s.id)}
+              unlock={s.locked && (() => draw(id, (is) => withLock(is, new Set([s.id]), false)))}
             />
           ),
       )}

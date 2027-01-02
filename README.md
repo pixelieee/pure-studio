@@ -105,6 +105,8 @@ without a script, a field or a link to another page, has nothing to run. The arr
 around it (`src/ui/board/asked.ts`). How a part of a page looks can be changed by hand
 (`src/ui/board/properties/`): for this part alone it is written into the element, for all of its kind into the rule of their class.
 The rest of the style sheet stays as the agent wrote it, as it may look for that text again.
+What can be done with what is chosen is one table (`src/ui/board/deeds.ts`), for the menu of a right click and for the keys: copy,
+duplicate, group, lock. What the user has locked stays as it is for the agent too.
 
 The agent of a task can use the tabs of that task, and no others (`src/main/browser`): each agent process is given an MCP
 server of the app, on this computer only and with a secret of its own, through pure's `--mcp-config`. It gets the page as

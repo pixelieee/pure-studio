@@ -43,7 +43,7 @@ export function ThePart({
   const [opens, setOpens] = useKept("properties of a part", false);
   const e = elementOf(drawn, part.path);
   const has = useMemo(() => (e ? writtenOf(part, e) : ""), [part, e]);
-  const written = has === "all";
+  const written = has === "all" && !page.locked;
   if (!e) return null;
   const room = placeOf(page, e, view);
   const words = wordsOf(e);
@@ -97,9 +97,11 @@ export function ThePart({
               {t("编辑文字")}
             </button>
           )}
-          <button type="button" aria-pressed={opens} onClick={() => setOpens(!opens)}>
-            {t("属性")}
-          </button>
+          {!page.locked && (
+            <button type="button" aria-pressed={opens} onClick={() => setOpens(!opens)}>
+              {t("属性")}
+            </button>
+          )}
           {around && (
             <button type="button" onClick={() => pick(around)}>
               {t("选中外层")}
@@ -120,7 +122,7 @@ export function ThePart({
           )}
         </div>
       )}
-      {opens && (
+      {opens && !page.locked && (
         <Properties
           {...{ page, part, drawn, held, view, restyle }}
           written={!!has}

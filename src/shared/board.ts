@@ -11,8 +11,17 @@ export interface Point {
 /** Where an arrow ends: at a shape, and then it goes with it, or somewhere on the board. */
 export type End = { on: string } | Point;
 
+/** Of any shape. `group`: those with the same name are taken hold of together. `locked`: by the user; nobody moves or changes it until
+ *  the user unlocks it. */
+interface Held {
+  group?: string;
+  locked?: true;
+}
+
+export type Shape = Drawn & Held;
+
 /** `text`: what stands in it, on it or at it. */
-export type Shape =
+type Drawn =
   | { id: string; kind: "box"; x: number; y: number; w: number; h: number; text: string }
   | { id: string; kind: "text"; x: number; y: number; text: string }
   /** A remark, on a slip of paper. */
@@ -222,7 +231,8 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
   return board
     .map((s) => {
       const text = "text" in s && s.text ? ` ${JSON.stringify(s.text)}` : "";
-      if (s.kind === "arrow") return `${s.id}: arrow ${end(s.from)} -> ${end(s.to)}${text}`;
+      const locked = s.locked ? ", locked by the user" : "";
+      if (s.kind === "arrow") return `${s.id}: arrow ${end(s.from)} -> ${end(s.to)}${text}${locked}`;
       const r = roomOf(board, s)!;
       const html =
         s.kind === "page"
@@ -230,7 +240,7 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
             ? `, the program of ${s.of} begun at ${JSON.stringify(s.start)}`
             : `, ${s.html.length} characters of HTML${isStill(s.html) ? ", only a look: a click in it does nothing" : ""}${byHand?.has(s.id) ? ", changed by the user since you last saw it" : ""}`
           : "";
-      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}`;
+      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}${locked}`;
     })
     .join("\n");
 }
@@ -239,10 +249,15 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 /** Shapes of one board, points of one line, characters of one text, and px from the middle: more is no board. */
 const MOST = { shapes: 2000, points: 5000, text: 5000, html: 200_000, far: 100_000 };
 
+const isId = (v: unknown): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v);
+
 /** A shape from what a file or an agent gives; null for what is none. */
 export function shapeFrom(v: unknown): Shape | null {
-  if (!isObject(v) || typeof v.id !== "string" || !/^[\w-]{1,40}$/.test(v.id)) return null;
-  const { id } = v;
+  const s = isObject(v) && isId(v.id) ? drawnFrom(v, v.id) : null;
+  return s && { ...s, ...(isId((v as Held).group) && { group: (v as Held).group }), ...((v as Held).locked === true && { locked: true }) };
+}
+
+function drawnFrom(v: Record<string, unknown>, id: string): Drawn | null {
   const text = typeof v.text === "string" ? v.text.slice(0, MOST.text) : "";
   const num = (n: unknown): n is number => typeof n === "number" && Math.abs(n) <= MOST.far;
   const point = (p: unknown): Point | null => (isObject(p) && num(p.x) && num(p.y) ? { x: p.x, y: p.y } : null);
@@ -315,6 +330,10 @@ function replaced(html: string, edits: unknown): string {
   }, html);
 }
 
+function loose(s: Shape): void {
+  if (s.locked) throw new Error(`The user has locked ${s.id}: it stays as it is until they unlock it on the board.`);
+}
+
 /** The change that an agent asks for. What it leaves out of a shape that is there stays. `byHand`: the pages that the user has changed
  *  since the agent last saw them, which it can't write over as a whole. Throws what is wrong, in words for it. */
 export function changeFrom(board: Board, given: Record<string, unknown>, byHand?: ReadonlySet<string>): BoardChange {
@@ -324,7 +343,9 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
     return v;
   };
   const remove = list(given.remove, "remove").map((id) => {
-    if (!board.some((s) => s.id === id)) throw new Error(`There is no shape ${JSON.stringify(id)} on the board. Read it with board_read.`);
+    const there = board.find((s) => s.id === id);
+    if (!there) throw new Error(`There is no shape ${JSON.stringify(id)} on the board. Read it with board_read.`);
+    loose(there);
     return id as string;
   });
   const put: Shape[] = [];
@@ -335,6 +356,7 @@ export function changeFrom(board: Board, given: Record<string, unknown>, byHand?
   for (const v of shapes) {
     const said = isObject(v) ? v : {};
     const there = board.find((s) => s.id === said.id);
+    if (there) loose(there);
     if (there && byHand?.has(there.id) && ("html" in said || "of" in said))
       throw new Error(
         `The user has changed the page ${there.id} by hand since you last saw it, and its whole html would undo that. Read it with board_read and page, or change it by "replace".`,
