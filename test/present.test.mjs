@@ -1,7 +1,8 @@
 // Pages of the board shown one after the other on the whole screen.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filling, slidesWith, turnedTo } from "../src/ui/board/present/slides.ts";
+import { placeOfStage } from "../src/main/board/stage-place.ts";
+import { filling, slidesWith, timeOf, turnedTo } from "../src/ui/board/present/slides.ts";
 import { agent, app, openShared, project, start } from "./shared.mjs";
 import { openApp } from "./window.mjs";
 
@@ -64,13 +65,52 @@ test("a page is presented with those after it, by keys and by clicks, and Escape
 test("from a page that is looked at by itself, and back to the one that was shown last", async () => {
   await app.run(`void document.querySelector("[aria-label='单独查看 One']").click()`);
   await app.see(".page-head .leads-back", "One");
-  await app.run(`void document.querySelector(".page-head [aria-label^='放映']").click()`);
+  await app.run(`void document.querySelector(".page-head [aria-label='放映']").click()`);
+  await app.click(".menu .entry", "从此页放映");
   await app.is(seen, "One");
   await app.key("ArrowRight");
   await app.is(seen, "Two");
   await app.run(`void document.querySelector(".stage-acts [aria-label^='结束放映']").click()`);
   await app.gone(".stage");
   await app.see(".page-head .leads-back", "Two");
+});
+
+test("what the speaker says to a page is written beside it, and the agent is told", async () => {
+  await app.run(`void document.querySelector(".page-head [aria-label='放映']").click()`);
+  await app.click(".menu .entry", "演讲备注");
+  await app.see(".notes .about-part", "演讲备注");
+  await app.run(`void document.querySelector(".notes textarea").focus()`);
+  await app.call("Input.insertText", { text: "Say hello first." });
+  await app.is(`document.querySelector(".notes textarea").value`, "Say hello first.");
+  // The card stays for the next page, which has none.
+  await app.run(`void document.querySelector(".page-turn [aria-label^='下一页']").click()`);
+  await app.is(`document.querySelector(".notes textarea").value`, "");
+  await app.run(`void document.querySelector(".page-turn [aria-label^='上一页']").click()`);
+  await app.is(`document.querySelector(".notes textarea").value`, "Say hello first.");
+});
+
+test("the speaker sees the notes, the next page and the time, and the audience the page alone", async () => {
+  await app.click(".notes .pick", "演讲者视图");
+  await app.see(".presenter-turn", "2 / 3");
+  await app.see(".presenter-beside p", "Say hello first.");
+  await app.is(`[...document.querySelectorAll(".slide-look iframe")].map((f) => f.title).join()`, "Two,Three");
+  const stage = await app.page("about:blank");
+  await app.until("the audience sees it", async () => (await stage.run(seen)) === "Two");
+  assert.equal(await stage.run("document.body.innerText.trim()"), "");
+  await app.key("ArrowRight");
+  await app.see(".presenter-beside h6", "最后一页");
+  await app.until("the audience sees the next", async () => (await stage.run(seen)) === "Three");
+  // Whoever closes the window of the audience has ended it.
+  await stage.run("void window.close()").catch(() => {});
+  await app.gone(".presenter");
+  await app.see(".page-head .leads-back", "Three");
+});
+
+test("the audience is on the other screen, and without one in a window of the same", () => {
+  const at = (id, x, width = 1000) => ({ id, bounds: { x, y: 0, width, height: 800 }, workArea: { x, y: 0, width, height: 760 } });
+  assert.deepEqual(placeOfStage([at(1, 0), at(2, 1000, 1920)], at(1, 0)), { x: 1000, y: 0, width: 1920, height: 800, whole: true });
+  assert.deepEqual(placeOfStage([at(1, 0)], at(1, 0)), { x: 200, y: 211, width: 600, height: 338, whole: false });
+  assert.deepEqual([timeOf(187_000), timeOf(3_765_900)], ["3:07", "1:02:45"]);
 });
 
 // It would cover the screen of whoever runs the tests, so only the machines of the checks do this.

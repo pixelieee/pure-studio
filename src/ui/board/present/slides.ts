@@ -31,3 +31,11 @@ export function filling(page: { w: number; h: number }, w: number, h: number): {
   const scale = Math.min(w / page.w, h / page.h);
   return { scale, x: (w - page.w * scale) / 2, y: (h - page.h * scale) / 2 };
 }
+
+/** How long it has gone on, as 3:07 or 1:02:45. */
+export function timeOf(ms: number): string {
+  const all = Math.floor(ms / 1000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const [h, m, s] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}

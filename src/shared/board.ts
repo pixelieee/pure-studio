@@ -30,7 +30,8 @@ type Drawn =
   | { id: string; kind: "note"; x: number; y: number; text: string }
   | { id: string; kind: "arrow"; from: End; to: End; text: string }
   /** What a screen of a program looks like: a whole page of HTML, `text` its name. With `of` it shows the program of that page,
-   *  begun at the screen `start`; its `html` and `tweaks` follow (program.ts). */
+   *  begun at the screen `start`; its `html` and `tweaks` follow (program.ts). `notes`: what a speaker
+   *  says to it. */
   | {
       id: string;
       kind: "page";
@@ -43,6 +44,7 @@ type Drawn =
       of?: string;
       start?: string;
       tweaks?: readonly Tweak[];
+      notes?: string;
     }
   /** Drawn by hand. */
   | { id: string; kind: "pen"; points: Point[] };
@@ -258,7 +260,8 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
                 .map((f) => `, data from ${f}`)
                 .join("")}`
           : "";
-      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}${locked}`;
+      const notes = s.kind === "page" && s.notes ? `, ${s.notes.length} characters of speaker notes` : "";
+      return `${s.id}: ${s.kind}${text} at ${whole(r.x)}, ${whole(r.y)}, ${whole(r.w)}×${whole(r.h)}${html}${notes}${locked}`;
     })
     .join("\n");
 }
@@ -266,6 +269,11 @@ export function toldOf(board: Board, byHand?: ReadonlySet<string>): string {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Shapes of one board, points of one line, characters of one text, and px from the middle: more is no board. */
 const MOST = { shapes: 2000, points: 5000, text: 5000, html: 200_000, far: 100_000 };
+
+/** What a speaker says to one page, in characters: half an hour of talking. */
+export const MOST_NOTES = 10_000;
+/** The window in which an audience sees the slides, by the name it is opened with. */
+export const STAGE = "stage";
 
 const isId = (v: unknown): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
@@ -291,6 +299,7 @@ function drawnFrom(v: Record<string, unknown>, id: string): Drawn | null {
             ...{ id, kind: "page", ...at, w: Math.max(LEAST.w, v.w), h: Math.max(LEAST.h, v.h), text, html: v.html },
             ...(typeof v.of === "string" && { of: v.of, start: typeof v.start === "string" ? v.start.slice(0, 80) : "" }),
             ...(Array.isArray(v.tweaks) && v.tweaks.length && { tweaks: tweaksFrom(v.tweaks) }),
+            ...(typeof v.notes === "string" && v.notes.trim() && { notes: v.notes.slice(0, MOST_NOTES) }),
           }
         : null;
     case "text":

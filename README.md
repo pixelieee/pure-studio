@@ -95,7 +95,7 @@ agent draws is one step to take back. The agents of other makers do not have the
 A screen on the board is a page: a whole HTML document that the agent writes, shown in a sandboxed frame without scripts and
 without the network. The agent changes one by replacing a few words of it, and leaves out where it goes: the app puts it beside
 what is there. A double click, or the button at its name, shows it by itself: the board shows it as wide as there is room
-(`src/ui/board/alone.ts`), with the same tools. One that works is used with the pointer that browses, and runs at an address of its
+(`src/ui/board/alone/`), with the same tools. One that works is used with the pointer that browses, and runs at an address of its
 own (`src/ui/board/runs.ts`). The screens of one program are one page with one set of data (`src/shared/program.ts`): its script switches
 between them, and the other pages show the same program begun at another screen (`of` and `start`). There is one copy of the code, so
 a change shows in all of them. A link to a page that is a program of its own shows that one in the same place, also where the page is seen by itself or
@@ -120,7 +120,9 @@ An agent can't look at the page that it has made. So each page that it changes i
 under the same rules as in the window, and the answer to the agent says which errors its scripts had and what text it shows.
 The pages of one size are slides: F5, or the button at a page's name, shows them one after the other on the whole screen, in the order
 they are read (`src/ui/board/present/`). Each begins anew when it is turned to. The arrow keys turn, also from within a page, unless it
-uses them itself; a click goes on where there is nothing to use.
+uses them itself; a click goes on where there is nothing to use. A page can have speaker notes, written by the agent or beside the page.
+Alt+F5 presents with them: the audience gets a window of its own (`src/main/board/stage-window.ts`), on another screen where there is
+one, and the app shows the notes, the next page and the time.
 A page is saved as a picture, a PDF or its HTML (`src/ui/board/saving/`), and all of them, in the order they are read, as one PDF, as
 pictures or as web pages that lead to one another. A PDF is printed out of sight from the drawing that the picture is made of
 (`src/main/board/print-pages.ts`), so its text is text.

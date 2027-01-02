@@ -98,7 +98,7 @@
   background: var(--hov);
   color: var(--ink);
 }
-/* What stands over one page by itself (board/page-head.tsx). */
+/* What stands over one page by itself (board/alone/page-head.tsx). */
 .page-head {
   position: absolute;
   inset: 0 0 auto;
