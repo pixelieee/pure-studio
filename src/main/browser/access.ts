@@ -4,7 +4,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { Runs, ToolServer } from "./server.ts";
+import type { Runs, Told, ToolServer } from "./server.ts";
 
 /** What one process is started with, and what is to be done once it is gone. */
 export interface Given {
@@ -19,6 +19,8 @@ export interface Own {
   server: ToolServer;
   /** A client of a task's process has come. */
   begin: (task: string) => Runs;
+  /** What is told of its tools to the process of a task, when that differs. Asked once for each process. */
+  told?: (task: string) => Told;
   /** `readOnly`: what changes something is asked about by pure, as with any tool. `all`: the app asks the user itself. */
   autoApprove: "readOnly" | "all";
   /** Tools that pure is to ask about while a plan is made, and not to refuse. A pure that does not know this refuses. */
@@ -40,7 +42,7 @@ export class Access {
   /** Null when it can't be: a task does its work without these tools too. */
   give = (task: string): Given | null => {
     const entries = this.own.flatMap((own) => {
-      const entry = own.on?.() === false ? null : own.server.admit(() => own.begin(task));
+      const entry = own.on?.() === false ? null : own.server.admit(() => own.begin(task), own.told?.(task));
       return entry ? [{ ...own, entry }] : [];
     });
     if (!entries.length) return null;

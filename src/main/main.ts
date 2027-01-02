@@ -29,7 +29,7 @@ import { Asks } from "./agent/own-asks.ts";
 import { Skills } from "./agent/skills.ts";
 import { isOver, Tasks } from "./agent/tasks.ts";
 import { Boards } from "./board/board-store.ts";
-import { BOARD_TOOL_LIST, boardOf, whoseBoard } from "./board/board-tools.ts";
+import { BOARD_TOOL_LIST, boardOf, boardToolsWith, whoseBoard } from "./board/board-tools.ts";
 import { Comments } from "./board/comment-store.ts";
 import { COMMENT_TOOL, withComments } from "./board/comment-tools.ts";
 import { printPages } from "./board/print-pages.ts";
@@ -57,6 +57,7 @@ import { answerForProjects } from "./project/calls.ts";
 import { Snapshots } from "./project/changes.ts";
 import { nameOf, placeIn } from "./project/files.ts";
 import { forgetOld } from "./project/old-snapshots.ts";
+import { lookOf } from "./project/project-look.ts";
 import { Undo } from "./project/undo.ts";
 import { Copies } from "./project/worker-copies.ts";
 import { answerForSystem } from "./system/calls.ts";
@@ -157,6 +158,14 @@ const own: Own[] = [
         () => whose(task),
         (deeds) => window?.webContents.send("commentNews", { task, deeds }),
       ),
+    told: (task) => {
+      // Once for a process: what a model is told at the start of its requests stays, or nothing of them is cached.
+      let look: Promise<string> | undefined;
+      return async (tools) => {
+        look ??= lookOf(running().folderOf(task));
+        return boardToolsWith(tools, await look);
+      };
+    },
     autoApprove: "all",
   },
 ];

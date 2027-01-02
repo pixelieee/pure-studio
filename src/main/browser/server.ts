@@ -28,9 +28,13 @@ export type Content = { type: "text"; text: string } | { type: "image"; data: st
 /** Runs a tool. What it throws goes to the model in its words. `signal`: nobody waits for the answer any more. */
 export type Runs = (tool: string, input: Record<string, unknown>, signal: AbortSignal) => Promise<Content[]>;
 
+/** The tools as one agent process is told of them, when that differs. */
+export type Told = (tools: readonly ToolInfo[]) => Promise<readonly ToolInfo[]>;
+
 /** One agent process that may call. */
 interface Guest {
   begin: () => Runs;
+  told: Told;
   sessions: Map<string, Session>;
 }
 /** One client of it: a worker of a swarm has the secret of its lead, and is a client of its own. */
@@ -85,10 +89,10 @@ export class ToolServer {
   }
 
   /** Let one agent process in, by a secret of its own. Null while this does not listen. `begin`: a client of it has come. */
-  admit(begin: () => Runs): Entry | null {
+  admit(begin: () => Runs, told: Told = async (tools) => tools): Entry | null {
     if (!this.port) return null;
     const secret = randomBytes(32).toString("hex");
-    const guest: Guest = { begin, sessions: new Map() };
+    const guest: Guest = { begin, told, sessions: new Map() };
     this.guests.set(digest(secret), guest);
     return {
       url: `http://${HOST}:${this.port}${PATH}`,
@@ -138,7 +142,7 @@ export class ToolServer {
       return end(202);
     }
     if (m.method === "ping") return end(200, { jsonrpc: "2.0", id: m.id, result: {} });
-    if (m.method === "tools/list") return end(200, { jsonrpc: "2.0", id: m.id, result: { tools: this.tools } });
+    if (m.method === "tools/list") return end(200, { jsonrpc: "2.0", id: m.id, result: { tools: await guest.told(this.tools) } });
     if (m.method !== "tools/call") return end(200, fault(m.id, -32601, "no such method"));
     const { name, arguments: input = {} } = params;
     if (!this.tools.some((t) => t.name === name) || !isObject(input)) return end(200, fault(m.id, -32602, "no such tool"));

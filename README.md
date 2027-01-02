@@ -108,6 +108,9 @@ The rest of the style sheet stays as the agent wrote it, as it may look for that
 What the agent leaves the user to set, such as an accent colour or how close things stand, it names with the page (`tweaks`): each is a
 variable of `:root` or an attribute of the html tag, and its value stands there only (`src/shared/tweaks.ts`). A page that runs takes a new
 value and goes on. The page moves beside the card meanwhile (`src/ui/board/beside.ts`).
+A new page is to look like the project it is for. With the tool that draws, the agent is told what the project is, by the start of its
+`README.md`, and how its screens look: by the start of its `DESIGN.md`, or, where there is none, by the colours, fonts and measures
+that its style sheets define as custom properties (`src/main/project/project-look.ts`). They are read when a task's process starts.
 What the user says about a place on the board is pinned there (`src/ui/board/comments/`) and kept in a file beside that of the board
 (`src/main/board/comment-store.ts`). It goes to the agent with the next message, or stays for the user alone. A pin goes with the
 element it was put on, found again by what it is and says (`spot.ts`). The agent answers there and says what is done with a third tool
