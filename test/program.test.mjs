@@ -115,7 +115,10 @@ test("each is the whole program in its own place: the user goes through its scre
         ...(type !== "mouseMoved" && { button: "left", clickCount: 1 }),
       });
   };
-  while (!(await app.run("told.some((t) => t.feels)"))) await press("mouseMoved");
+  await app.until("the page feels the mouse", async () => {
+    await press("mouseMoved");
+    return app.run("told.some((t) => t.feels)");
+  });
   for (const now of ['{"screen":"home","n":1}', '{"screen":"today","n":2}']) {
     await press("mousePressed", "mouseReleased");
     await app.is("JSON.stringify(told.filter((t) => t.screen).at(-1))", now);

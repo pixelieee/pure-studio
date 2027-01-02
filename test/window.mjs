@@ -26,6 +26,8 @@ async function talkTo(target) {
   const call = (method, params = {}) =>
     new Promise((r) => {
       waiting.set(++id, r);
+      // Over a frame that has just come Chromium may never answer to what the mouse does. What comes next arrives.
+      if (method === "Input.dispatchMouseEvent") setTimeout(r, 2000).unref();
       ws.send(JSON.stringify({ id, method, params }));
     });
   const run = async (expression) => {
