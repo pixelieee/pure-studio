@@ -1,6 +1,5 @@
 // One thing asked and what came of it: the message, the work, the answer, and how it ended.
 import { memo, type ReactNode, useMemo, useState } from "react";
-import { short } from "../compose/tokens.ts";
 import { useWords } from "../context.ts";
 import { Team } from "../crew/team.tsx";
 import { Unread } from "../crew/unread.tsx";
@@ -23,6 +22,7 @@ import { Thumbs } from "./pictures/thumbnails.tsx";
 import { Prose } from "./prose/prose.tsx";
 import { NewsLine } from "./scroll/unread-line.tsx";
 import { cutAfter } from "./steps/finished-steps.ts";
+import { PackedLine } from "./steps/packed-line.tsx";
 import { settled, worded } from "./steps/running-line.tsx";
 import { Run } from "./steps/steps.tsx";
 import type { Item, Note, Touched, Turn } from "./thread.ts";
@@ -54,12 +54,7 @@ const Row = memo(function Row({ item, live }: { item: Item; live: boolean }): Re
         </p>
       );
     case "packed":
-      return (
-        <p className="note">
-          {t(item.failed ? "对话未能压缩" : "对话已压缩")}
-          <span>{item.failed ?? (lang === "zh" ? `原来 ${short(item.before)} tokens` : `from ${short(item.before)} tokens`)}</span>
-        </p>
-      );
+      return <PackedLine item={item} />;
     case "unread":
       return <Unread worker={item.worker} texts={item.texts} />;
     default:

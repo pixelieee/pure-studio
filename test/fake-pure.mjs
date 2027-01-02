@@ -99,6 +99,14 @@ const MANY = [
 const problem = keys && fs.existsSync(keys) ? "" : process.env.FAKE_PROBLEM;
 if (problem) Object.assign(state, { provider: null, model: null, problem });
 let running = false;
+/** What a conversation is compacted into. */
+const SUMMARY = [
+  "## Goal\n让购物车的合计按优惠后的价格计算，并保留两位小数。",
+  "## Constraints & Preferences\n- 不改动 `src/cart.mjs` 的导出名称\n- 提交前运行 `npm test`",
+  "## Progress\n### Done\n- 已读 `src/cart.mjs` 与 `test/cart.test.mjs`\n### In Progress\n- 正在处理折扣为 0 的情况",
+  "## Next Steps\n1. 补一条折扣为 0 的测试\n2. 运行全部测试",
+].join("\n\n");
+let giveUp; // ends the summary that is being written, when the user stops it
 let late = false; // it does not hear the first time that it is to stop
 let after; // what an answer goes on to
 let rest = null; // tells the end of an answer that was begun
@@ -336,7 +344,7 @@ function prompt(content, images = []) {
     const wait = setInterval(() => {
       if (!fs.existsSync(process.env.FAKE_PACK)) return;
       clearInterval(wait);
-      over({ ok: true });
+      over({ ok: true, summary: SUMMARY, quoted: { kept: 12, left: 3 } });
     }, 20);
     return;
   }
@@ -614,6 +622,11 @@ input.on("line", (line) => {
     case "stop_background_command":
       return reply(besides.stop(m.id, "user"));
     case "interrupt":
+      if (giveUp) {
+        giveUp();
+        giveUp = undefined;
+        return;
+      }
       if (!m.keep) besides.stopAll();
       // One that is in the middle of something hears it late: at the second time.
       if (!late) return done("interrupted");
@@ -681,15 +694,18 @@ input.on("line", (line) => {
       if (running) return reply({ type: "error", message: "busy" });
       if (!state.stats.context) return reply({ type: "error", message: "nothing to compact yet" });
       // The state goes on naming the last request until there is another.
-      const packed = () => reply({ type: "compacted", before: state.stats.context, after: 21002, state });
+      const packed = () =>
+        reply({ type: "compacted", before: state.stats.context, after: 21002, summary: SUMMARY, quoted: { kept: 2, left: 0 }, state });
       // The test says when, by a file.
       const { FAKE_PACK } = process.env;
       if (!FAKE_PACK) return packed();
       const wait = setInterval(() => {
         if (!fs.existsSync(FAKE_PACK)) return;
         clearInterval(wait);
+        giveUp = undefined;
         packed();
       }, 20);
+      giveUp = () => (clearInterval(wait), reply({ type: "error", message: "Compaction failed: interrupted" }));
       return;
     }
     case "models":

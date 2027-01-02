@@ -1,7 +1,17 @@
 // The settings of the window and of the agent, and the models it can use.
 import { type Settings, SIZES } from "../../shared/bridge.ts";
 import type { Config, ConfigPatch } from "../../shared/config.ts";
-import type { AgentState, Effort, Kept, Mode, ModelEntry, ProviderCheck, ProviderEntry, SkillEntry } from "../../shared/protocol.ts";
+import type {
+  AgentState,
+  Effort,
+  Kept,
+  Mode,
+  ModelEntry,
+  ProviderCheck,
+  ProviderEntry,
+  SkillEntry,
+  Summed,
+} from "../../shared/protocol.ts";
 import type { UsageReport } from "../../shared/usage.ts";
 import { plainName } from "../parts/exact.ts";
 import { packedFrom } from "../talk/thread.ts";
@@ -32,32 +42,41 @@ export function setBrowse(browse: boolean): void {
   renewAll();
 }
 
+/** Give up the summary that the user asked for. The conversation stays as it was. */
+export function stopCompact(id: string): void {
+  change(id, (t) => ({ ...t, packEnds: true }));
+  window.studio.send(id, { type: "interrupt" });
+}
+
 /** Summarize the conversation of a task, to make room in its context. */
 export async function compact(id: string): Promise<void> {
   const task = taskOf(id);
   if (!task || !restful(task)) return;
-  change(id, (t) => ({ ...t, packing: Date.now() }));
+  change(id, (t) => ({ ...t, packing: Date.now(), packEnds: false }));
   set({ trouble: "" });
   try {
     await awake(task);
+    // Stopped before there was an agent to ask.
+    if (taskOf(id)?.packEnds) return change(id, (t) => ({ ...t, packing: 0 }));
     const {
       before,
       after,
       state: s,
+      ...summed
     } = (await window.studio.ask(id, { type: "compact" })) as unknown as {
       before: number;
       after: number;
       state: AgentState;
-    };
+    } & Summed;
     change(id, (t) => ({
       ...t,
       state: sized(t.state, s),
-      thread: packedFrom(t.thread, before),
+      thread: packedFrom(t.thread, before, summed),
       ...(Number.isFinite(after) && { packed: { context: s.stats.context, after } }),
       mended: true,
     }));
   } catch (e) {
-    set({ trouble: reason(e) });
+    if (!taskOf(id)?.packEnds) set({ trouble: reason(e) });
   }
   change(id, (t) => ({ ...t, packing: 0 }));
 }

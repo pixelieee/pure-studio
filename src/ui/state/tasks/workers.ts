@@ -1,6 +1,7 @@
 // What the user does with the workers of a task: looking at one, telling it something, stopping it.
 import { busy as atWork, received, sending } from "../../crew/swarm.ts";
 import { ask } from "../agents/calls.ts";
+import { stopCompact } from "../settings.ts";
 import { change, front, reason, set, state, taskOf } from "../state.ts";
 import { uncover } from "../view.ts";
 import { interrupt } from "./messages.ts";
@@ -20,7 +21,7 @@ export const aim = (task: string, name: string, text: string): void => change(ta
 /** Stop what is in front: the worker, or the task with all of them. */
 export function halt(): void {
   const task = front(state);
-  if (!state.worker) return void (task?.thread.running && interrupt());
+  if (!state.worker) return void (task?.packing ? stopCompact(task.id) : task?.thread.running && interrupt());
   if (task?.swarm.workers.some((w) => w.name === state.worker && atWork(w)))
     void stopWorker(task.id, state.worker).catch((e: Error) => set({ trouble: e.message }));
 }

@@ -79,9 +79,15 @@ export type AgentEvent =
   /** It summarizes the conversation to make room in its context; nothing else comes until that is over. */
   | { type: "compaction_start"; trigger?: string; tokens: number }
   /** `error`: why it did not work. */
-  | { type: "compaction"; ok: boolean; tokensBefore: number; trigger?: string; error?: string }
+  | ({ type: "compaction"; ok: boolean; tokensBefore: number; trigger?: string; error?: string } & Summed)
   | { type: "failure"; message: string }
   | { type: "done"; stopReason: string; usage: { inputTokens: number; outputTokens: number } };
+
+/** What a conversation was compacted into, in words, and how many messages of the user the agent goes on seeing word for word, and how many older ones not. */
+export interface Summed {
+  summary?: string;
+  quoted?: { kept: number; left: number };
+}
 
 /** The state of a session's process: answers `state`, `set`, `rename`, and part of `opened`. */
 export interface AgentState {

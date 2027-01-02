@@ -26,7 +26,8 @@ async function using(env, f) {
     const [x, y] = await app.run(
       `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
     );
-    await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    // As a hand does, from beside it: straight from a button that is off, or from what has gone, React hears of no entering.
+    for (const from of [30, 0]) await app.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x - from, y });
   };
   try {
     await f({ app, start, ring, card, point, pack: () => fs.writeFileSync(pack, ""), unpack: () => fs.rmSync(pack) });
@@ -136,9 +137,16 @@ test("the conversation says that it is being compacted, by itself and on request
     await start("make room");
     await app.see(".going .now", "正在压缩对话");
     pack();
-    await app.see(".note", "对话已压缩原来 160k tokens");
+    await app.see(".packed > .step", "对话已压缩原来 160k tokens");
     await app.see(".prose", "接着做。");
     await app.gone(".going");
+    // What the agent goes on with is there to read.
+    await app.gone(".packed .unfolded");
+    await app.click(".packed > .step");
+    await app.see(".packed .prose", "让购物车的合计按优惠后的价格计算");
+    await app.see(".packed .quoted-count", "你的 12 条消息逐字保留，更早的 3 条只在摘要中");
+    await app.click(".packed > .step");
+    await app.gone(".packed .unfolded");
 
     await start("make room in vain");
     await app.see(".note", "对话未能压缩the summary was empty");
@@ -152,7 +160,37 @@ test("the conversation says that it is being compacted, by itself and on request
     await app.click(".sure .main", "压缩");
     await app.see(".column > .now", "正在压缩对话");
     pack();
-    await app.see(".note", "对话已压缩");
+    await app.see(".packed > .step", "对话已压缩");
     await app.gone(".column > .now");
+  });
+});
+
+test("a summary that the user asked for can be stopped, by the button and by Esc", async () => {
+  await using({}, async ({ app, start, ring, point, pack }) => {
+    await start("fill 57");
+    await ring("上下文已用 57%");
+    for (const stop of [() => app.click(".send[aria-label='停止']"), () => app.key("Escape")]) {
+      await point(".usage");
+      await app.click(".used .entry", "压缩对话");
+      await app.click(".sure .main", "压缩");
+      await app.see(".column > .now", "正在压缩对话");
+      await point(".mine");
+      await app.is("document.querySelector('.used:popover-open')", null);
+      await stop();
+      await app.gone(".column > .now");
+      await ring("上下文已用 57%");
+      await app.is("document.querySelector('.send').ariaLabel", "发送");
+      await app.is("document.activeElement.id", "message");
+      assert.equal(
+        await app.run("document.querySelectorAll('.packed, .trouble').length"),
+        0,
+        "nothing has changed, and that needs no word",
+      );
+    }
+    pack();
+    await point(".usage");
+    await app.click(".used .entry", "压缩对话");
+    await app.click(".sure .main", "压缩");
+    await app.see(".packed > .step", "对话已压缩");
   });
 });
