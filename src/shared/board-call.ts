@@ -18,9 +18,12 @@ export function shapesIn(input: Given): unknown {
   return Array.isArray(shapes) ? shapes.map((s: unknown) => (isPage(s) ? { ...s, kind: "page" } : s)) : shapes;
 }
 
+/** Where a title is none of the page: a tip in a drawing, also in one that a script writes. To the end, when it is still being written. */
+const ELSEWHERE = /<(script|style|svg)\b[\s\S]*?(?:<\/\1\s*>|$)/gi;
+
 /** What a new page is called: as the agent says, or as its own title does, or else by its id, so that none is without a name. */
 export function nameOf(page: Given): string {
-  const title = /<title[^>]*>([^<]*)/i.exec(words(page.html))?.[1] ?? "";
+  const title = /<title[^>]*>([^<]*)/i.exec(words(page.html).replace(ELSEWHERE, ""))?.[1] ?? "";
   const plain = title.replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) => PLAIN[name] ?? "").trim();
   return words(page.text) || (page.of === undefined ? plain : words(page.start)) || words(page.id);
 }
