@@ -19,6 +19,7 @@ import { marks, markTests } from "./marks.ts";
 import { goAlong } from "./messages.ts";
 import { noticeOf } from "./notices.ts";
 import { onAsk } from "./own-asks.ts";
+import { keepPanes } from "./panes.ts";
 import { list, lost, measure, outdated, refresh, resting, settle, warm } from "./processes.ts";
 import { handIn, stoppedFor } from "./send-now.ts";
 import { turnOver } from "./settings.ts";
@@ -42,6 +43,7 @@ export async function begin(): Promise<void> {
   window.studio.keepKeys(inPage());
   keepDrafts();
   keepTimes();
+  keepPanes();
   void loadOthers().then(stay);
   if (!boot.problem) await warm(project ?? "");
   stay();
