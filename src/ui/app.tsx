@@ -144,7 +144,7 @@ function Header({ state }: { state: State }): ReactNode {
                 <Title key={task.id} task={task} naming={state.naming === task.id} />
               )}
             </div>
-            <OverviewButton />
+            <OverviewButton state={state} />
           </div>
           <span className="fill" />
         </>
@@ -212,7 +212,7 @@ function Stage({ state, over }: { state: State; over: boolean }): ReactNode {
   return (
     <>
       {task ? (
-        <Desk task={task}>
+        <Desk state={state} task={task} pane={open}>
           <Front state={state} task={task} behind={open && over} />
         </Desk>
       ) : (

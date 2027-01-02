@@ -223,6 +223,8 @@ export interface State {
   seek: boolean;
   /** The window has no room for the sidebar beside the conversation; and whether it lies over it for the moment. */
   slim: boolean;
+  /** There is room for the overview beside the conversation. */
+  roomy: boolean;
   aside: boolean;
   /** The search box is open. */
   finding: boolean;
@@ -276,6 +278,7 @@ export let state: State = {
   trouble: "",
   settings: null,
   slim: false,
+  roomy: false,
   aside: false,
   sought: "",
   review: null,

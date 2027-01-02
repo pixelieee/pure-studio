@@ -412,6 +412,7 @@ const EN = {
   "它的改动在单独的副本里，合并后才进入项目": "What it changes is in a copy of its own, and gets into the project when it is merged",
   查看后台命令: "Look at the background command",
   停止后台命令: "Stop the background command",
+  全部停止: "Stop all",
   暂无输出: "No output yet",
   后台运行中: "Running in the background",
   超时停止: "Stopped at its time limit",

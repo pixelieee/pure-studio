@@ -136,6 +136,7 @@ test("settings: wrong fields get their default, a damaged file too", (t) => {
       models: [],
       sideWidth: 264,
       sideOpen: true,
+      glance: false,
       notify: { waiting: true, over: true },
       mode: "ask",
       browse: true,

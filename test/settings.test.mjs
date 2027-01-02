@@ -45,6 +45,7 @@ test("the language and the look change at once and are kept", async () => {
       models: [],
       sideWidth: 264,
       sideOpen: true,
+      glance: false,
       notify: { waiting: true, over: false },
       mode: "ask",
       browse: true,

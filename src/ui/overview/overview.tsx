@@ -1,7 +1,7 @@
 // What a task stands on and has brought about: where it works, what it made, what it changed, and what still runs. A
-// part with nothing in it is not there. It belongs to the conversation: a column at its right where there is room for
-// one, which stays, else a card over its corner.
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+// part with nothing in it is not there. It belongs to the conversation: a column at its right while no pane is open and
+// there is room for one, which stays until it is not wanted, else a card over its corner.
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { FileChange } from "../../shared/bridge.ts";
 import { useWords } from "../context.ts";
 import { busy } from "../crew/swarm.ts";
@@ -14,12 +14,14 @@ import { copyAndSay } from "../parts/copied.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { Mark } from "../parts/mark.tsx";
 import { Entry, Menu } from "../parts/menu.tsx";
+import { Motion } from "../parts/motion.tsx";
 import { baseName } from "../parts/path.ts";
 import { Count, total } from "../review/count.tsx";
 import { useProjectName } from "../side/project-name.tsx";
 import { BranchChoices } from "../start/branch.tsx";
 import { drawnOf, loadBoard, openBoard } from "../state/board.ts";
-import { set, type Task } from "../state/state.ts";
+import { save } from "../state/settings.ts";
+import { type State, set, type Task } from "../state/state.ts";
 import { callOf, stopCommand } from "../state/tasks/background-commands.ts";
 import { openWorker, stopWorker } from "../state/tasks/workers.ts";
 import { count, openCommand, openFile, openSettings, review, turnTab } from "../state/view.ts";
@@ -81,10 +83,14 @@ function Row({
   );
 }
 
-function Part({ name, children }: { name: string; children: ReactNode }): ReactNode {
+/** `act`: what can be done with all of it, at the end of its name. */
+function Part({ name, act, children }: { name: string; act?: ReactNode; children: ReactNode }): ReactNode {
   return (
     <section aria-label={name}>
-      <h2>{name}</h2>
+      <h2>
+        {name}
+        {act}
+      </h2>
       {children}
     </section>
   );
@@ -213,8 +219,19 @@ function Running({ task, leave }: { task: Task; leave: (then: () => void) => () 
   const now = useNow(runs);
   if (!runs) return null;
   const since = (began: number) => duration(Math.max(0, now - began), lang);
+  // As Ctrl+C in it: what runs ends, the shell and what it has shown stay.
+  const ends = [
+    ...workers.filter(busy).map((w) => () => void stopWorker(task.id, w.name).catch(told)),
+    ...commands.map((c) => () => void stopCommand(task, c.id).catch(told)),
+    ...shells.map((s) => () => window.studio.writeShell(s.id, "\x03")),
+  ];
+  const all = ends.length > 1 && (
+    <button type="button" onClick={() => ends.forEach((end) => void end())}>
+      {t("全部停止")}
+    </button>
+  );
   return (
-    <Part name={t("后台")}>
+    <Part name={t("后台")} act={all}>
       {workers.map(
         (w, i) =>
           busy(w) && (
@@ -247,7 +264,6 @@ function Running({ task, leave }: { task: Task; leave: (then: () => void) => () 
           name={s.runs}
           note={since(s.since)}
           open={leave(() => turnTab(s.id))}
-          // As Ctrl+C in it: what runs ends, the shell and what it has shown stay.
           end={{ label: `${t("停止")} ${s.runs}`, stop: () => window.studio.writeShell(s.id, "\x03") }}
         />
       ))}
@@ -291,10 +307,13 @@ function Card({ task, close }: { task: Task; close: () => void }): ReactNode {
 const CARD = "overview";
 
 /** The button, at the end of what the title bar has over the conversation. */
-export function OverviewButton(): ReactNode {
+export function OverviewButton({ state }: { state: State }): ReactNode {
   const { t, lang } = useWords();
+  const stands = !!state.boot?.settings.glance;
+  // The browser closes a card on a click outside or Escape, as it does a menu; the column stays, for every task.
+  const how = state.roomy ? { "aria-pressed": stands, onClick: () => save({ glance: !stands }) } : { popoverTarget: CARD };
   return (
-    <button type="button" className="round glance" aria-label={t("概览")} title={hintOf(t("概览"), "概览", lang)} popoverTarget={CARD}>
+    <button type="button" className="round glance" aria-label={t("概览")} title={hintOf(t("概览"), "概览", lang)} {...how}>
       <PaneIcon name="overview" />
     </button>
   );
@@ -318,12 +337,22 @@ function OverCorner({ task }: { task: Task }): ReactNode {
   );
 }
 
-/** The conversation with its overview. What the title bar says about it ends where it ends, before the pane. */
-export function Desk({ task, children }: { task: Task; children: ReactNode }): ReactNode {
+const stay = (): void => {};
+
+/** The conversation at the width that its text likes, and the column beside it, in px. */
+const ROOM = 760 + 300;
+
+/** The conversation with its overview. What the title bar says about it ends where it ends, before the pane, if that is open. */
+export function Desk({ state, task, pane, children }: { state: State; task: Task; pane: boolean; children: ReactNode }): ReactNode {
+  const { t } = useWords();
+  const [wide, setWide] = useState(false);
+  const roomy = wide && !pane;
+  useLayoutEffect(() => set({ roomy }), [roomy]);
   const watch = useCallback((desk: HTMLDivElement | null) => {
     if (!desk) return;
     const look = new ResizeObserver(() => {
-      const { right } = desk.getBoundingClientRect();
+      const { right, width } = desk.getBoundingClientRect();
+      setWide(width >= ROOM);
       const titled = document.querySelector<HTMLElement>("header .titled");
       if (titled) titled.style.flexBasis = `${right - titled.getBoundingClientRect().left - 8}px`;
     });
@@ -333,7 +362,12 @@ export function Desk({ task, children }: { task: Task; children: ReactNode }): R
   return (
     <div className="desk" ref={watch}>
       {children}
-      <OverCorner task={task} />
+      <Motion on={roomy && !!state.boot?.settings.glance} kind="slide">
+        <aside className="overview beside scroll" aria-label={t("概览")}>
+          <Card key={task.id} task={task} close={stay} />
+        </aside>
+      </Motion>
+      {!roomy && <OverCorner task={task} />}
     </div>
   );
 }

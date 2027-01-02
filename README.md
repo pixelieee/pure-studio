@@ -76,7 +76,7 @@ Inside `src/ui`:
 | `review` | The changes: comments, undo, commit |
 | `crew` | The workers of a swarm and their picture |
 | `memory` | What pure remembers, and what the agent would add to it: that is written down only on a click |
-| `overview` | One card with what a task stands on, made and still runs |
+| `overview` | What a task stands on, made and still runs: a column where there is room, else a card |
 | `start`, `settings` | The new-task page with its water; the settings pages |
 | `code` | Code in colour |
 | `parts` | Icons, menus, motion, the edge to drag: used everywhere, know nothing of tasks |
